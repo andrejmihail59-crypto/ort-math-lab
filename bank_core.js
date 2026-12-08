@@ -1,0 +1,55 @@
+/* ОРТ суроолор банкынын ортоктуу өзөгү: браузерде да, серверде да иштейт.
+   Бардык булактарды бириктирет, ар бир суроого бөлүм (sec) жана тема (topicId) belгилейт. */
+(function(g){
+function build(W){
+  const SEC_LABEL={A:'1. Колонкалар',B:'2. Математика',C:'3. Аналогия',D:'4. Окуп түшүнүү',E:'5. Грамматика'};
+  const raw=W.ORT_BANK_V7||[];
+  const topics=W.ORT_TOPICS||[];
+  const byId=Object.fromEntries(topics.map(t=>[t.id,t]));
+  const secOfTopic=Object.fromEntries(topics.map(t=>[t.id,t.sec]));
+  function secOf(q){
+    if(q.sec)return q.sec;
+    if(q.topic&&secOfTopic[q.topic])return secOfTopic[q.topic];
+    const c=q.category||'';
+    if(c==='Математика I — чоңдуктарды салыштыруу')return 'A';
+    if(c==='Сөздүк аналогия'||c==='Сүйлөмдү толуктоо')return 'C';
+    if(c==='Текстти талдоо')return 'D';
+    if(c==='Орфография жана грамматика')return 'E';
+    return 'B';
+  }
+  function topicOf(q){
+    if(q.topic)return q.topic;
+    for(const t of topics){const s=t.src||{};
+      if((s.cats||[]).includes(q.category)){
+        if(s.re&&!new RegExp(s.re,'i').test(q.question))continue;
+        return t.id;}}
+    return null;
+  }
+  const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function mathText(s){return escapeHTML(s).replace(/\^(\d+)/g,'<sup>$1</sup>').replace(/(\d+!?)\/(\d+!?)/g,'<span class="ort-frac"><span>$1</span><span>$2</span></span>');}
+  function questionDiagram(q){return (q.figure||'')+(q.columns?'<div class="ort-columns">'+q.columns.map((x,i)=>'<div><b>'+['А КОЛОНКАСЫ','Б КОЛОНКАСЫ'][i]+'</b><div class="ort-column-box">'+mathText(x)+'</div></div>').join('')+'</div>':'');}
+  const seen=new Set();
+  const all=[];
+  raw.forEach(q=>{
+    if(!q||!q.question||!Array.isArray(q.options)||q.options.length<2)return;
+    const key=JSON.stringify([q.question,q.options,q.columns,q.figure,q.passageId]);
+    if(seen.has(key))return;seen.add(key);
+    const cat=String(q.category||'').startsWith('Тема: ')?(byId[q.topic]?.title||q.category):q.category;
+    all.push({...q,category:cat,id:q.id,diagram:questionDiagram(q),sec:secOf(q),topicId:topicOf(q)});
+  });
+  // «Логика» вариантына кошумча ой жүгүртүү суроолору
+  const logic=all.filter(q=>q.topicId==='logic'||q.category==='Логика');
+  function forTopic(id){return all.filter(q=>q.topicId===id)}
+  const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  /* Мультиплеер үчүн суроолорду тандоо */
+  function pick({variant,count,topicId}){
+    count=Math.max(1,Math.min(30,+count||5));
+    if(variant==='ort')return ['A','B','C','D','E'].flatMap(s=>shuffle(all.filter(q=>q.sec===s)).slice(0,count));
+    if(variant==='logic')return shuffle(logic).slice(0,count);
+    if(variant==='topic')return shuffle(forTopic(topicId)).slice(0,count);
+    return shuffle(all.filter(q=>q.sec==='A'||q.sec==='B')).slice(0,count);
+  }
+  return{all,topics,byId,SEC_LABEL,secOf,topicOf,forTopic,pick,shuffle};
+}
+if(typeof module!=='undefined'&&module.exports)module.exports=build;else g.ORT_buildBank=build;
+})(typeof window!=='undefined'?window:globalThis);

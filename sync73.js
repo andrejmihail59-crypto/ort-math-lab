@@ -1,0 +1,11 @@
+/* Optional automatic BACKUP, not multi-device merge. Revision checks prevent remote overwrites. */
+(()=>{'use strict';const pref='ort_sync73',keys=['ort_platform_6_state','ort_math_lab_kg_v2','ort_topics_progress_v1','ort_tutor73_progress','ort_smart10_state'];let busy=false;
+function get(){try{return JSON.parse(localStorage.getItem(pref)||'null')}catch{return null}}
+function put(v){try{if(v)localStorage.setItem(pref,JSON.stringify(v));else localStorage.removeItem(pref)}catch{}}
+function collect(){return Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!==null))}
+async function api(action,body){const r=await fetch('/api/account/'+action,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error(String(r.status));return r.json()}
+function status(message){let e=document.getElementById('syncStatus');if(e)e.textContent=message}
+async function flush(){const setting=get();if(!setting||busy||setting.paused)return;busy=true;try{const me=await api('me');if(me.email!==setting.email){put(null);status('Автосактоо өчүрүлдү: аккаунт өзгөрдү.');return}if((me.updated??null)!==(setting.updated??null)){put({...setting,paused:true});status('Автосактоо токтоду: серверде башка өзгөрүү бар. Кол менен текшер.');return}let backup=collect(),snapshot=JSON.stringify(backup);if(snapshot===setting.snapshot)return;if(new Blob([snapshot]).size>2500000){put({...setting,paused:true});status('Резерв өтө чоң. JSON файлга сакта.');return}const current=get();if(!current||current.email!==setting.email||current.paused)return;let r=await api('backup',{backup,expectedUpdated:setting.updated,expectedEmail:setting.email});if(get()?.email===setting.email)put({...setting,updated:r.updated,snapshot});status('Автоматтык резерв: '+r.updated)}catch(e){if(e.message==='409'){put({...setting,paused:true});status('Автосактоо токтоду: резерв өзгөргөн.')}else status('Сервер жеткиликсиз; жергиликтүү маалымат сакталат.')}finally{busy=false}}
+window.ORT_SYNC73={get,stop(){put(null)},enable(email,updated){put({email,updated:updated??null,snapshot:JSON.stringify(collect()),paused:false});status('Автоматтык резерв иштетилди.')},flush};
+setInterval(flush,20000);window.addEventListener('online',flush);
+})();

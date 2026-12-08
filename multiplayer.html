@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ky">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1e3a8a">
+<title>ORT MATH LAB — QR таймаш (мугалим)</title>
+<link rel="stylesheet" href="mp.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="ort7.css">
+</head>
+<body class="mp">
+<div class="mp-wrap">
+  <div class="mp-top">
+    <div>
+      <a href="index.html">← Негизги программа</a> · <a href="topics.html">Темалар</a>
+      <h1>🏆 QR таймаш — мугалим экраны</h1>
+    </div>
+    <div><span class="pill warn" id="conn">Серверге туташууда…</span> <button class="btn alt" id="fs" style="padding:7px 12px;font-size:13px">⛶ Толук экран</button></div>
+  </div>
+
+  <div class="card hide" id="noServer">
+    <h2>⚠️ Сервер иштеген жок</h2>
+    <p>Бул барак серверсиз ачылган (файл катары). Таймаш үчүн серверди иштетиш керек:</p>
+    <ol><li>Папкада терминал ачып: <code>npm install</code></li><li><code>npm start</code></li><li>Браузерде <b>http://localhost:3000/multiplayer.html</b> ач.</li></ol>
+    <p class="muted">Же долбоорду Render сыяктуу хостингге жүктөп, берилген HTTPS даректи ач (DEPLOYMENT.md).</p>
+  </div>
+
+  <!-- 1. Жөндөө -->
+  <section class="screen on card" id="s-setup">
+    <h2>Туташуу режими</h2>
+    <label class="lbl" for="networkMode">Окуучулар кантип кошулат?</label>
+    <select id="networkMode" class="field"><option value="online">Интернет — өзүнүн мобилдик интернети / Wi-Fi</option><option value="lan">Жергиликтүү тармак — бир Wi-Fi</option></select>
+    <div id="publicSetup" class="hide" style="margin:12px 0;padding:12px;border:1px solid #ccd8f7;border-radius:12px"><p class="muted">Интернет режиминде мугалим да, окуучу да бир коомдук HTTPS серверине кириши керек. Локалдык QR башка интернеттен иштебейт.</p><label for="publicURL" class="lbl">Жайгаштырылган сайттын HTTPS дареги</label><input id="publicURL" type="url" class="field" placeholder="https://сенин-сайтың.onrender.com" autocomplete="off"><button class="btn alt" id="openPublic" type="button">Онлайн серверди ачуу</button><p class="muted">Алгач мугалим же администратор серверди жайгаштырат. <a href="online-setup.html">Иштетүү нускамасы</a></p></div>
+    <p id="networkStatus" class="muted" role="status"></p>
+    <h2>Таймаштын түрү</h2>
+    <div class="variants" id="variants">
+      <div class="variant active" data-v="ort"><b>ОРТ · 5 бөлүм</b><small>колонкалар, математика, аналогия, окуп түшүнүү, грамматика</small></div>
+      <div class="variant" data-v="topic"><b>Тема боюнча</b><small>бир тема тандалат</small></div>
+      <div class="variant" data-v="logic"><b>Логика</b><small>ой жүгүртүү, катарлар, табышмактар</small></div>
+      <div class="variant" data-v="math"><b>Математика + геометрия</b><small>колонкалар жана математика</small></div>
+    </div>
+    <div id="topicRow" class="hide"><label class="lbl">Тема</label><select id="topic" class="field"></select></div>
+    <div class="grid2">
+      <div><label class="lbl" id="countLbl">Суроолор саны</label>
+        <select id="count" class="field"><option>3</option><option selected>5</option><option>10</option><option>15</option><option>20</option></select>
+        <small class="muted" id="countHint">ОРТ: ар бир бөлүмдөн ушунча суроо (жалпы ×5).</small></div>
+      <div><label class="lbl">Бир суроого убакыт</label>
+        <select id="seconds" class="field"><option>15</option><option>20</option><option selected>30</option><option>45</option><option>60</option><option>90</option><option>120</option></select>
+        <small class="muted">Баары жооп берсе — убакытты күтпөй жооп көрсөтүлөт.</small></div>
+    </div>
+    <button class="btn big" id="create">▶ Баштоо — QR жана код чыгаруу</button>
+    <p id="setupErr" class="muted" style="color:#c0283b"></p>
+  </section>
+
+  <!-- 2. Лобби -->
+  <section class="screen" id="s-lobby">
+    <div class="card">
+      <div class="lobby">
+        <div class="codebox">
+          <div class="hint">Телефондон <b id="joinHost">…</b> ачып, кодду жаз же QR сканер кыл</div>
+          <div class="code" id="code">·····</div>
+          <div id="qr"></div>
+          <div class="joinurl" id="joinUrl"></div><button class="btn alt" id="copyJoin" type="button" style="margin-top:8px">Шилтемени көчүрүү</button><p id="copyStatus" class="muted" role="status"></p>
+          <div id="lanRow" class="hide" style="margin-top:10px;font-size:13px">Wi-Fi дареги: <select id="lanSel" style="padding:4px;border-radius:8px"></select></div>
+        </div>
+        <div>
+          <h2>Кошулгандар: <span id="pCount">0</span></h2>
+          <div class="chips" id="players"><span class="muted">Окуучулар кошулушун күтүп жатабыз…</span></div>
+          <p class="muted" id="lobbyInfo"></p>
+          <button class="btn big" id="start" disabled>▶ Таймашты баштоо</button>
+          <button class="btn danger" id="cancel" style="margin-top:10px">Жокко чыгаруу</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Суроо -->
+  <section class="screen card" id="s-q">
+    <div class="qhead"><span class="badge" id="qCount"></span><span class="badge" id="qSec"></span><span class="badge" id="qAns">0 жооп</span><span class="timer" id="qTimer">30</span></div>
+    <div class="bar"><span id="qBar"></span></div>
+    <div class="qtext" id="qText"></div>
+    <div class="passage hide" id="qPassage"></div>
+    <div class="diagram" id="qDiagram"></div>
+    <div class="opts" id="qOpts"></div>
+    <div id="revealBox" class="hide"><div class="expl" id="expl"></div><h3 style="margin:18px 0 6px">🏅 Алдыңкылар</h3><div id="top5"></div></div>
+    <button class="btn big dark" id="next" style="margin-top:16px">Жоопту көрсөтүү</button>
+  </section>
+
+  <!-- 4. Жыйынтык -->
+  <section class="screen card" id="s-end">
+    <h2 class="ctr">🏁 Таймаш аяктады!</h2>
+    <div class="podium" id="podium"></div>
+    <div id="finalBoard"></div>
+    <button class="btn big" id="again" style="margin-top:14px">Жаңы таймаш</button>
+  </section>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="qr-mode.js"></script>
+<script src="host.js"></script>
+<script src="/pwa.js"></script>
+</body>
+</html>

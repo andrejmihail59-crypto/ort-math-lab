@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+*.pdf
+*.docx
+*.zip
+accounts.json
+accounts.json.tmp
+storage/
+data/

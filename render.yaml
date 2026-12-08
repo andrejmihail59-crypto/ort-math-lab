@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ort-math-lab-kg
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: ORT_HTTPS
+        value: "1"
+      - key: NODE_VERSION
+        value: "22.16.0"
