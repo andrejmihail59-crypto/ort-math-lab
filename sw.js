@@ -1,7 +1,7 @@
-const CACHE_NAME = 'ort-math-lab-v10-1-materials';
+const CACHE_NAME = 'ort-math-lab-v11-0-guide';
 const CORE = [
   '/', '/index.html', '/ort-platform.html', '/topics.html', '/ort-info.html',
-  '/multiplayer.html', '/join.html', '/materials.html', '/study-guide.html', '/materials.css', '/materials.js', '/source-catalog.js', '/qr-mode.js', '/online-setup.html', '/styles.css', '/topics.css', '/mp.css',
+  '/multiplayer.html', '/join.html', '/study-guide.html', '/qr-mode.js', '/online-setup.html', '/styles.css', '/topics.css', '/mp.css',
   '/smart10.html', '/smart10.js', '/smart10-core.js', '/smart10.css', '/tutor72.html', '/tutor72.js', '/tutor73-core.js', '/sync73.js', '/ru-bank72.js', '/bank7.js', '/ort7.css', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js',
   '/ort_topic_bank.js', '/ort_lang_bank.js', '/topics.js', '/bank_core.js',
   '/platform-upgrade.js', '/account.html', '/account.js', '/pwa.js', '/app.js', '/topics-app.js', '/host.js', '/join.js', '/manifest.webmanifest',

@@ -28,7 +28,7 @@ function topic(id){
   <div class="card"><h2>📖 Түшүндүрмө</h2>${t.explain.map(x=>`<p>${x}</p>`).join('')}
    ${t.formulas?.length?`<h3>Формулалар жана эрежелер</h3>${t.formulas.map(f=>`<span class="formula">${esc(f)}</span>`).join('')}`:''}
    ${t.tip?`<div class="tip">💡 <b>Кеңеш:</b> ${esc(t.tip)}</div>`:''}</div>
-  <div class="card"><h2>ЦООМО: булак материалдары</h2><p>Бул бөлүмгө тиешелүү PDF беттерди ачып, түпнуска суроолорду өзүңдүн файлдарыңдан иште. Тандоо бөлүм боюнча жүргүзүлөт.</p><a class="btn" href="materials.html?section=${encodeURIComponent(t.sec)}">PDF тапшырмалар</a> <a class="btn alt" href="study-guide.html?page=${({A:21,B:10,C:35,D:50,E:64})[t.sec]||1}">Колдонмонун бөлүмү</a></div>
+  <div class="card"><h2>ОРТ колдонмосу</h2><p>Бул бөлүмдүн эрежелерин жана чыгаруу ыкмаларын кайтала.</p><a class="btn alt" href="study-guide.html#${encodeURIComponent(t.sec)}">Колдонмонун бөлүмү</a></div>
   <div class="card"><h2>✏️ Автордук иштелген мисалдар</h2>${t.examples.map((e,i)=>`<div class="example"><div class="q">Мисал ${i+1}. ${esc(e.q)}</div><ol>${e.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><span class="ans">Жооп: ${esc(e.a)}</span></div>`).join('')}</div>
   <div class="card"><h2>🎯 Өзүңдү сына</h2><div id="practice"></div></div>
   <div class="nav"><span>${prev?`<a class="btn alt" href="#${prev.id}">← ${esc(prev.title)}</a>`:''}</span><a class="btn green" href="multiplayer.html?topic=${t.id}">🏆 Бул тема боюнча QR таймаш</a><span>${next?`<a class="btn alt" href="#${next.id}">${esc(next.title)} →</a>`:''}</span></div>`;
