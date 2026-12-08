@@ -1,7 +1,7 @@
 const ORT_BANK = ORT_buildBank(window);
 const ORT_QUESTIONS = ORT_BANK.all;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const KEY="ort_math_lab_kg_v2";
+const KEY=window.ORT_PROFILE12.key('ort_math_lab_kg_v2');
 const initial={students:["Айбек","Алина","Бекзат","Нуриза","Эрмек","Айдана","Самат","Жазгүл"],scores:{},tasks:[],lessons:[],history:[],notes:"",boardImage:"",theme:"light",settings:{club:"Математика кружогу",teacher:"Мугалим",duration:60},session:null};
 let state=load(),currentPage="dashboard",quizState=null,timerInterval=null,remaining=25*60,seconds=25*60;
 function load(){try{return {...initial,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){return structuredClone(initial)}}

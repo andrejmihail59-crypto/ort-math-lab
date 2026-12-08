@@ -3,7 +3,7 @@ const BANK=ORT_buildBank(window);
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const META=Object.fromEntries(window.ORT_SECTIONS_META.map(s=>[s.id,s]));
-const KEY='ort_topics_progress_v1';
+const KEY=window.ORT_PROFILE12.key('ort_topics_progress_v1');
 const prog=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}};
 const saveProg=(id,best)=>{try{const p=prog();p[id]=Math.max(p[id]||0,best);localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}};
 

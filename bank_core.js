@@ -1,7 +1,9 @@
 /* ОРТ суроолор банкынын ортоктуу өзөгү: браузерде да, серверде да иштейт.
    Бардык булактарды бириктирет, ар бир суроого бөлүм (sec) жана тема (topicId) belгилейт. */
 (function(g){
+const cache=new WeakMap();
 function build(W){
+  const old=cache.get(W);if(old&&old.raw===W.ORT_BANK_V7&&old.topics===W.ORT_TOPICS)return old.result;
   const SEC_LABEL={A:'1. Колонкалар',B:'2. Математика',C:'3. Аналогия',D:'4. Окуп түшүнүү',E:'5. Грамматика'};
   const raw=W.ORT_BANK_V7||[];
   const topics=W.ORT_TOPICS||[];
@@ -39,7 +41,8 @@ function build(W){
   });
   // «Логика» вариантына кошумча ой жүгүртүү суроолору
   const logic=all.filter(q=>q.topicId==='logic'||q.category==='Логика');
-  function forTopic(id){return all.filter(q=>q.topicId===id)}
+  const topicIndex=new Map();for(const q of all){if(!topicIndex.has(q.topicId))topicIndex.set(q.topicId,[]);topicIndex.get(q.topicId).push(q)}
+  function forTopic(id){return topicIndex.get(id)||[]}
   const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   /* Мультиплеер үчүн суроолорду тандоо */
   function pick({variant,count,topicId}){
@@ -49,7 +52,7 @@ function build(W){
     if(variant==='topic')return shuffle(forTopic(topicId)).slice(0,count);
     return shuffle(all.filter(q=>q.sec==='A'||q.sec==='B')).slice(0,count);
   }
-  return{all,topics,byId,SEC_LABEL,secOf,topicOf,forTopic,pick,shuffle};
+  const result={all,topics,byId,SEC_LABEL,secOf,topicOf,forTopic,pick,shuffle};cache.set(W,{raw:W.ORT_BANK_V7,topics:W.ORT_TOPICS,result});return result;
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=build;else g.ORT_buildBank=build;
 })(typeof window!=='undefined'?window:globalThis);

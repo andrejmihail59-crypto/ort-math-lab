@@ -3,6 +3,8 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(err => console.warn('PWA offline cache:', err)));
   }
   let installPrompt = null;
+  const installButton = document.getElementById('installApp');
+  if(installButton && !window.matchMedia('(display-mode: standalone)').matches) installButton.hidden=false;
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault(); installPrompt = event;
     const button = document.getElementById('installApp');

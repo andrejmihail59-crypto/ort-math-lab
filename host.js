@@ -25,7 +25,7 @@ function fillTopics(){
 /* ---- Вариант тандоо ---- */
 document.querySelectorAll('.variant').forEach(v=>v.onclick=()=>{
   document.querySelectorAll('.variant').forEach(x=>x.classList.remove('active'));v.classList.add('active');variant=v.dataset.v;
-  $('#topicRow').classList.toggle('hide',variant!=='topic');
+  $('#topicRow').classList.toggle('hide',variant!=='topic');$('#customRow').classList.toggle('hide',variant!=='custom');
   $('#countHint').textContent=variant==='ort'?'ОРТ: ар бир бөлүмдөн ушунча суроо (жалпы ×5).':'Бардыгы болуп ушунча суроо.';
 });
 
@@ -74,8 +74,9 @@ $('#create').onclick=()=>{
   $('#setupErr').textContent='';
   if(modeEl.value==='online'&&!onlineHere){$('#setupErr').textContent='Адегенде онлайн HTTPS серверди ач. Локалдык бөлмө башка интернеттен жеткиликсиз.';return;}
   if(!socket||!socket.connected){$('#setupErr').textContent='Серверге туташкан жок. Бир аз күтүп кайра бас.';return}
+  let custom=null;if(variant==='custom'){custom=$('#customQuestions').value.trim().split(/\n/).filter(Boolean).map(line=>{const a=line.split('|').map(x=>x.trim());return {question:a[0],options:a.slice(1,5),answer:Number(a[5])-1}});if(!custom.length||custom.length>30||custom.some(q=>!q.question||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)){$('#setupErr').textContent='Ар бир саптагы 6 бөлүктү жана жооптун 1–4 номерин текшер.';return}}
   $('#create').disabled=true;
-  socket.emit('host:create',{variant,count:+$('#count').value,seconds:+$('#seconds').value,topicId:variant==='topic'?$('#topic').value:null},res=>{
+  socket.emit('host:create',{variant,custom,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,topicId:variant==='topic'?$('#topic').value:null},res=>{
     $('#create').disabled=false;
     if(!res?.ok){$('#setupErr').textContent=res?.error||'Бөлмө ачылган жок';return}
     room={code:res.code,hostKey:res.hostKey,total:res.total};
@@ -85,7 +86,7 @@ $('#create').onclick=()=>{
 };
 function renderLobby(st){
   const ps=st.players||[];$('#pCount').textContent=ps.length;
-  $('#players').innerHTML=ps.length?ps.map(p=>`<span class="chip">${esc(p.name)}<button data-k="${esc(p.id)}" title="Чыгаруу">×</button></span>`).join(''):'<span class="muted">Окуучулар кошулушун күтүп жатабыз…</span>';
+  $('#players').innerHTML=ps.length?ps.map(p=>`<span class="chip">${esc(p.name)}${p.team?` · ${esc(p.team)}`:""}<button data-k="${esc(p.id)}" title="Чыгаруу">×</button></span>`).join(''):'<span class="muted">Окуучулар кошулушун күтүп жатабыз…</span>';
   $('#players').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>socket.emit('host:kick',{id:b.dataset.k}));
   $('#start').disabled=!ps.length;
 }
@@ -101,7 +102,9 @@ function startClock(endsAt){
     $('#qTimer').textContent=Math.ceil(left/1000);$('#qBar').style.width=(total>0?Math.min(100,left/total*100):0)+'%';
     if(left<=0)clearInterval(clock)};tick();clock=setInterval(tick,200);
 }
+function beep12(){if(!$("#sound12")?.checked)return;try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=660;g.gain.value=.035;o.start();o.stop(c.currentTime+.12);o.onended=()=>c.close()}catch{}}
 function showQuestion(d){
+  beep12();
   clockOffset=d.serverNow-Date.now();
   const q=d.question;show('s-q');
   $('#qCount').textContent=`Суроо ${d.index} / ${d.total}`;$('#qSec').textContent=q.section||q.category||'';$('#qSec').classList.toggle('hide',!(q.section||q.category));
@@ -127,7 +130,10 @@ $('#next').onclick=()=>socket.emit('host:next');
 
 /* ---- Жыйынтык ---- */
 socket?.on('game:finished',d=>{
-  clearInterval(clock);sessionStorage.removeItem('ort_host');show('s-end');
+  clearInterval(clock);sessionStorage.removeItem('ort_host');show('s-end');beep12();
+  let key=window.ORT_PROFILE12.key('ort12_qr_history');try{let old=JSON.parse(localStorage.getItem(key)||'[]');old.push({date:new Date().toISOString(),total:d.total,leaderboard:d.leaderboard,teams:d.teams||[]});localStorage.setItem(key,JSON.stringify(old.slice(-100)))}catch{}
+  $('#teamBoard12').innerHTML=(d.teams||[]).map(t=>`<div class="row"><b>${esc(t.name)} · ${t.members} катышуучу</b><span>${t.score} орточо упай</span></div>`).join('');
+  $('#exportQR12').onclick=()=>{const cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';const csv=[['Орун','Аты','Команда','Упай','Туура','Жалпы'],...d.leaderboard.map(p=>[p.rank,p.name,p.team,p.score,p.correct,d.total])].map(r=>r.map(cell).join(';')).join('\r\n');const u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='ORT-QR.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
   const t=d.leaderboard.slice(0,3);const order=[t[1],t[0],t[2]].filter(Boolean);
   $('#podium').innerHTML=order.map(p=>`<div class="pod p${p.rank}"><div style="font-size:30px">${['','🥇','🥈','🥉'][p.rank]}</div><div class="nm">${esc(p.name)}</div><div class="sc">${p.score} упай · ${p.correct}/${d.total}</div></div>`).join('');
   $('#finalBoard').innerHTML=d.leaderboard.map(p=>`<div class="row top${p.rank<=3?p.rank:''}"><span>#${p.rank} ${esc(p.name)}</span><span>${p.score} упай · ${p.correct}/${d.total} туура</span></div>`).join('');

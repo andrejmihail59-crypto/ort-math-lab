@@ -10,7 +10,7 @@ const QRCode = require('qrcode');
 const crypto = require('crypto');
 
 const app = express();
-if(process.env.ORT_HTTPS==='1')app.set('trust proxy',1);
+if(process.env.RENDER||process.env.ORT_HTTPS==='1')app.set('trust proxy',1);
 require('./account-server')(app,express);
 require('./tutor-server')(app,express,bank);
 const server = http.createServer(app);
@@ -50,11 +50,11 @@ const rid = () => crypto.randomBytes(24).toString('hex');
 function ranking(room) {
   return [...room.players.values()]
     .sort((a, b) => b.score - a.score || b.correct - a.correct || a.name.localeCompare(b.name, 'ky'))
-    .map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, score: p.score, correct: p.correct, streak: p.streak, connected: p.connected }));
+    .map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, score: p.score, correct: p.correct, streak: p.streak, connected: p.connected, team:p.team||null }));
 }
 const publicPlayers = room => ranking(room).map(({ id, ...p }) => p);
 function lobbyState(room) {
-  return { code: room.code, status: room.status, total: room.questions.length, players: [...room.players.values()].map(p => ({ id: p.id, name: p.name })), variant: room.meta };
+  return { code: room.code, status: room.status, total: room.questions.length, players: [...room.players.values()].map(p => ({ id: p.id, name: p.name, team:p.team||null })), variant: room.meta };
 }
 function publicQuestion(room) {
   const q = room.questions[room.current];
@@ -110,15 +110,16 @@ function revealQuestion(room) {
   }
 }
 
+function teamBoard(room){if(room.meta.playMode!=="teams")return [];return ["Көк","Кызыл"].map(name=>{const members=[...room.players.values()].filter(p=>p.team===name);return {name,members:members.length,score:members.length?Math.round(members.reduce((a,p)=>a+p.score,0)/members.length):0}}).sort((a,b)=>b.score-a.score)}
 function finishGame(room) {
   clearTimer(room);
   room.status = 'finished';
   const board = ranking(room);
-  io.to(room.hostSocketRoom).emit('game:finished', { leaderboard: board.map(({ id, ...p }) => p), total: room.questions.length });
+  io.to(room.hostSocketRoom).emit('game:finished', { leaderboard: board.map(({ id, ...p }) => p), teams:teamBoard(room), total: room.questions.length });
   for (const p of room.players.values()) {
     if (!p.socketId) continue;
     const me = board.find(b => b.id === p.id);
-    io.to(p.socketId).emit('game:finished', { leaderboard: board.slice(0, 5).map(({ id, ...x }) => x), me: me && { rank: me.rank, score: me.score, correct: me.correct }, total: room.questions.length, of: board.length });
+    io.to(p.socketId).emit('game:finished', { leaderboard: board.slice(0, 5).map(({ id, ...x }) => x), teams:teamBoard(room), me: me && { rank: me.rank, score: me.score, correct: me.correct }, total: room.questions.length, of: board.length });
   }
   room.finishedAt = Date.now();
 }
@@ -129,12 +130,19 @@ io.on('connection', socket => {
   /* ----- Мугалим ----- */
   socket.on('host:create', (opts, cb) => {
     try {
-      const variant = ['ort', 'logic', 'math', 'topic'].includes(opts?.variant) ? opts.variant : 'ort';
-      const questions = bank.pick({ variant, count: opts?.count, topicId: opts?.topicId });
+      const variant = ['ort', 'logic', 'math', 'topic','custom'].includes(opts?.variant) ? opts.variant : 'ort';
+      let questions;
+      if(variant==='custom'){
+        const list=opts?.custom;if(!Array.isArray(list)||list.length<1||list.length>30)return cb?.({ok:false,error:'1–30 суроо керек'});
+        if(list.some(q=>!q||typeof q.question!=='string'||!q.question.trim()||q.question.length>500||!Array.isArray(q.options)||q.options.length!==4||q.options.some(o=>typeof o!=='string'||!o.trim()||o.length>200)||new Set(q.options).size!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))return cb?.({ok:false,error:'Суроонун форматы туура эмес'});
+        questions=list.map((q,i)=>({id:'custom-'+i,sec:'B',category:'Мугалимдин суроосу',question:q.question,options:q.options,answer:q.answer,explanation:String(q.explanation||'').slice(0,500)}));
+      }else questions = bank.pick({ variant, count: opts?.count, topicId: opts?.topicId });
+      const playMode=['solo','teams','duel'].includes(opts?.playMode)?opts.playMode:'solo';
+      if(rooms.size>=150)return cb?.({ok:false,error:'Серверде бөлмөлөр көп. Кийин кайра сына.'});
       if (!questions.length) return cb?.({ ok: false, error: 'Суроолор табылган жок. Башка вариант тандаңыз.' });
       const seconds = Math.max(5, Math.min(180, Number(opts?.seconds) || 30));
       const code = newCode();
-      const room = { code, hostSocketId: socket.id, hostKey: rid(), hostSocketRoom: code + ':host', questions, seconds, players: new Map(), status: 'lobby', current: -1, answers: new Map(), timer: null, createdAt: Date.now(), meta: { variant, topicId: opts?.topicId || null, title: variant === 'topic' ? bank.byId[opts?.topicId]?.title : undefined } };
+      const room = { code, hostSocketId: socket.id, hostKey: rid(), hostSocketRoom: code + ':host', questions, seconds, players: new Map(), status: 'lobby', current: -1, answers: new Map(), timer: null, createdAt: Date.now(), meta: { variant,playMode, topicId: opts?.topicId || null, title: variant === 'topic' ? bank.byId[opts?.topicId]?.title : undefined } };
       rooms.set(code, room);
       socket.join(code); socket.join(room.hostSocketRoom);
       socket.data.hostRoom = code;
@@ -154,6 +162,8 @@ io.on('connection', socket => {
     const room = hostRoomOf(socket); if (!room) return cb?.({ ok: false, error: 'Бөлмө табылган жок' });
     if (room.status !== 'lobby') return cb?.({ ok: false, error: 'Таймаш башталган' });
     if (!room.players.size) return cb?.({ ok: false, error: 'Адегенде кеминде бир окуучу кошулсун' });
+    if(room.meta.playMode==='duel'&&room.players.size!==2)return cb?.({ok:false,error:'Дуэль үчүн эки катышуучу керек'});
+    if(room.meta.playMode==='teams'&&room.players.size<2)return cb?.({ok:false,error:'Командалык таймашка эки же көп катышуучу керек'});
     io.to(room.code).emit('game:started', { total: room.questions.length });
     askQuestion(room);
     cb?.({ ok: true });
@@ -190,11 +200,13 @@ io.on('connection', socket => {
       return cb?.({ ok: true, playerId: existing.id, name: existing.name, code: room.code, status: room.status, question: room.status === 'question' ? publicQuestion(room) : null, answered: room.status === 'question' && room.answers.has(existing.id) });
     }
     if (room.status !== 'lobby') return cb?.({ ok: false, error: 'Таймаш башталып кеткен. Кийинки жолу эртерээк кошул.' });
+    if(room.players.size>=(room.meta.playMode==='duel'?2:100))return cb?.({ok:false,error:'Бөлмө толду'});
     let clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20);
     if (!clean) return cb?.({ ok: false, error: 'Атыңды жаз' });
     const taken = new Set([...room.players.values()].map(p => p.name.toLowerCase()));
     let finalName = clean, n = 2; while (taken.has(finalName.toLowerCase())) finalName = `${clean} ${n++}`;
-    const p = { id: rid(), name: finalName, socketId: socket.id, connected: true, score: 0, correct: 0, streak: 0 };
+    const team=room.meta.playMode==='teams'?([...room.players.values()].filter(p=>p.team==='Көк').length<=[...room.players.values()].filter(p=>p.team==='Кызыл').length?'Көк':'Кызыл'):null;
+    const p = { id: rid(), name: finalName,team, socketId: socket.id, connected: true, score: 0, correct: 0, streak: 0 };
     room.players.set(p.id, p);
     socket.join(room.code); socket.data.playerRoom = room.code; socket.data.playerId = p.id;
     cb?.({ ok: true, playerId: p.id, name: p.name, code: room.code, status: room.status });

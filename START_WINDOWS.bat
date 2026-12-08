@@ -15,6 +15,6 @@ if errorlevel 1 (
   exit /b 1
  )
 )
-start "ORT MATH LAB KG 10.1" cmd /k "node server.js"
+start "ORT MATH LAB KG 12.0" cmd /k "node server.js"
 timeout /t 3 /nobreak >nul
 start "" http://localhost:3000

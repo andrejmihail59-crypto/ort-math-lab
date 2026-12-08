@@ -1,14 +1,14 @@
-const CACHE_NAME = 'ort-math-lab-v11-0-guide';
+const CACHE_NAME = 'ort-math-lab-v12-ultra-1';
 const CORE = [
   '/', '/index.html', '/ort-platform.html', '/topics.html', '/ort-info.html',
-  '/multiplayer.html', '/join.html', '/study-guide.html', '/qr-mode.js', '/online-setup.html', '/styles.css', '/topics.css', '/mp.css',
+  '/profile12.js','/guide12.js','/ultra-tools.html','/ultra-tools.js','/ultra.css','/multiplayer.html', '/join.html', '/study-guide.html', '/qr-mode.js', '/online-setup.html', '/styles.css', '/topics.css', '/mp.css',
   '/smart10.html', '/smart10.js', '/smart10-core.js', '/smart10.css', '/tutor72.html', '/tutor72.js', '/tutor73-core.js', '/sync73.js', '/ru-bank72.js', '/bank7.js', '/ort7.css', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js',
   '/ort_topic_bank.js', '/ort_lang_bank.js', '/topics.js', '/bank_core.js',
   '/platform-upgrade.js', '/account.html', '/account.js', '/pwa.js', '/app.js', '/topics-app.js', '/host.js', '/join.js', '/manifest.webmanifest',
-  '/icons/icon-192.png', '/icons/icon-512.png'
+  '/manifest.webmanifest'
 ];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll([...new Set(CORE)]).then(()=>Promise.allSettled(['/icons/icon-192.png','/icons/icon-512.png'].map(u=>cache.add(u))))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('ort-math-lab-') && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
@@ -18,10 +18,8 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   const url = new URL(request.url);
   if (url.pathname.startsWith('/socket.io/') || url.pathname.startsWith('/api/')) return;
-  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
-    if (response.ok && (request.destination === 'script' || request.destination === 'style' || request.destination === 'image' || request.mode === 'navigate')) {
-      const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-    }
-    return response;
-  }).catch(() => caches.match('/index.html'))));
+  // Versioned offline cache. Pages refresh from network; no account/API response cached.
+  const cacheName=CACHE_NAME;
+  if(request.mode==='navigate') {event.respondWith(fetch(request).then(r=>{if(r.ok){const c=r.clone();caches.open(cacheName).then(k=>k.put(request,c));}return r}).catch(async()=>await caches.match(request)||await caches.match(url.pathname)||new Response('Интернет жок. Адегенде сайтты онлайн ач.',{status:503})));return;}
+  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(r=>{if(r.ok&&['script','style','image'].includes(request.destination)){const c=r.clone();caches.open(cacheName).then(k=>k.put(request,c));}return r;}).catch(()=>new Response('Offline resource unavailable',{status:503}))));
 });

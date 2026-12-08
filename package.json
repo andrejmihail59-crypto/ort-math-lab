@@ -1,6 +1,6 @@
 {
   "name": "ort-math-lab-kg",
-  "version": "10.1.0",
+  "version": "12.0.0",
   "private": true,
   "description": "ORT prep platform with PWA support and offline-local QR generation",
   "main": "server.js",
@@ -11,7 +11,8 @@
   "dependencies": {
     "express": "^4.21.2",
     "socket.io": "^4.8.1",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "pg": "^8.13.0"
   },
   "engines": {
     "node": ">=18"
