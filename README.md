@@ -1,7 +1,3 @@
-# ORT MATH LAB KG 10.0 PREVIEW 1
+# ORT MATH LAB KG 14.0 Education Pro BETA
 
-Кыргызча нускама: README_10_KG.md
-Мурунку функциялар: README_7_3_KG.md
-
-## 10.1
-Материалдар жана QR режимдери: README_10_1_KG.md.
+Кыргызча нускама: README_14_KG.md

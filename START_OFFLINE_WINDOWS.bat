@@ -6,6 +6,6 @@ if errorlevel 1 (
  pause
  exit /b 1
 )
-start "ORT MATH LAB 12.0 OFFLINE" cmd /k "node offline-server.js"
+start "ORT MATH LAB 14.0 OFFLINE" cmd /k "node offline-server.js"
 timeout /t 2 /nobreak >nul
 start "" http://localhost:3000

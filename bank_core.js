@@ -45,11 +45,11 @@ function build(W){
   function forTopic(id){return topicIndex.get(id)||[]}
   const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   /* Мультиплеер үчүн суроолорду тандоо */
-  function pick({variant,count,topicId}){
+  function pick({variant,count,topicId,difficulty}){
     count=Math.max(1,Math.min(30,+count||5));
     if(variant==='ort')return ['A','B','C','D','E'].flatMap(s=>shuffle(all.filter(q=>q.sec===s)).slice(0,count));
     if(variant==='logic')return shuffle(logic).slice(0,count);
-    if(variant==='topic')return shuffle(forTopic(topicId)).slice(0,count);
+    if(variant==='topic'){const pool=forTopic(topicId).filter(q=>!difficulty||difficulty==='all'||q.level===difficulty);return pool.length>=count?shuffle(pool).slice(0,count):[];}
     return shuffle(all.filter(q=>q.sec==='A'||q.sec==='B')).slice(0,count);
   }
   const result={all,topics,byId,SEC_LABEL,secOf,topicOf,forTopic,pick,shuffle};cache.set(W,{raw:W.ORT_BANK_V7,topics:W.ORT_TOPICS,result});return result;

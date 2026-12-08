@@ -6,7 +6,7 @@ if errorlevel 1 (
  pause
  exit /b 1
 )
-node -e "require('express');require('socket.io');require('qrcode')" >nul 2>nul
+node -e "require('express');require('socket.io');require('qrcode');require('pg')" >nul 2>nul
 if errorlevel 1 (
  call npm install
  if errorlevel 1 (
@@ -15,6 +15,6 @@ if errorlevel 1 (
   exit /b 1
  )
 )
-start "ORT MATH LAB KG 12.0" cmd /k "node server.js"
+start "ORT MATH LAB KG 14.0" cmd /k "node server.js"
 timeout /t 3 /nobreak >nul
 start "" http://localhost:3000

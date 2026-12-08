@@ -76,7 +76,7 @@ $('#create').onclick=()=>{
   if(!socket||!socket.connected){$('#setupErr').textContent='Серверге туташкан жок. Бир аз күтүп кайра бас.';return}
   let custom=null;if(variant==='custom'){custom=$('#customQuestions').value.trim().split(/\n/).filter(Boolean).map(line=>{const a=line.split('|').map(x=>x.trim());return {question:a[0],options:a.slice(1,5),answer:Number(a[5])-1}});if(!custom.length||custom.length>30||custom.some(q=>!q.question||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)){$('#setupErr').textContent='Ар бир саптагы 6 бөлүктү жана жооптун 1–4 номерин текшер.';return}}
   $('#create').disabled=true;
-  socket.emit('host:create',{variant,custom,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,topicId:variant==='topic'?$('#topic').value:null},res=>{
+  socket.emit('host:create',{variant,custom,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,difficulty:$('#difficulty14').value,topicId:variant==='topic'?$('#topic').value:null},res=>{
     $('#create').disabled=false;
     if(!res?.ok){$('#setupErr').textContent=res?.error||'Бөлмө ачылган жок';return}
     room={code:res.code,hostKey:res.hostKey,total:res.total};

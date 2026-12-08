@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="ort7.css"><link rel="stylesheet" href="ultra.css">
-<script src="profile12.js"></script></head>
+<script src="profile12.js"></script><link rel="stylesheet" href="education14.css"></head>
 <body class="mp">
 <div class="mp-wrap">
   <div class="mp-top">
@@ -44,17 +44,17 @@
       <div class="variant" data-v="custom"><b>Өз тестим</b><small>Тексттик суроолорду түзүү</small></div>
       <div class="variant" data-v="math"><b>Математика + геометрия</b><small>колонкалар жана математика</small></div>
     </div>
-    <label class="lbl">Жарыш форматы</label><select id="playMode" class="field"><option value="solo">Жеке таймаш</option><option value="teams">Эки команда (орточо упай)</option><option value="duel">Дуэль (2 окуучу)</option></select><label><input type="checkbox" id="sound12"> Үн эффекттери</label><div id="customRow" class="hide"><label class="lbl">Ар бир сап: Суроо | А | Б | В | Г | туура жооптун саны (1–4)</label><textarea id="customQuestions" class="field" rows="5" placeholder="2+3 канча? | 4 | 5 | 6 | 7 | 2"></textarea></div><div id="topicRow" class="hide"><label class="lbl">Тема</label><select id="topic" class="field"></select></div>
+    <label class="lbl">Жарыш форматы</label><select id="playMode" class="field"><option value="solo">Жеке таймаш</option><option value="teams">Эки команда (орточо упай)</option></select><label><input type="checkbox" id="sound12"> Үн эффекттери</label><div id="customRow" class="hide"><label class="lbl">Ар бир сап: Суроо | А | Б | В | Г | туура жооптун саны (1–4)</label><textarea id="customQuestions" class="field" rows="5" placeholder="2+3 канча? | 4 | 5 | 6 | 7 | 2"></textarea></div><div id="topicRow" class="hide"><label class="lbl">Тема</label><select id="topic" class="field"></select><label class="lbl" for="difficulty14">Татаалдык</label><select id="difficulty14" class="field"><option value="all">Аралаш</option><option>Жеңил</option><option>Орто</option><option>Кыйын</option></select></div>
     <div class="grid2">
       <div><label class="lbl" id="countLbl">Суроолор саны</label>
-        <select id="count" class="field"><option>3</option><option selected>5</option><option>10</option><option>15</option><option>20</option></select>
+        <select id="count" class="field"><option>3</option><option selected>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option></select>
         <small class="muted" id="countHint">ОРТ: ар бир бөлүмдөн ушунча суроо (жалпы ×5).</small></div>
       <div><label class="lbl">Бир суроого убакыт</label>
         <select id="seconds" class="field"><option>15</option><option>20</option><option selected>30</option><option>45</option><option>60</option><option>90</option><option>120</option></select>
         <small class="muted">Баары жооп берсе — убакытты күтпөй жооп көрсөтүлөт.</small></div>
     </div>
     <button class="btn big" id="create">▶ Баштоо — QR жана код чыгаруу</button>
-    <p><a href="ultra-tools.html#qr">Мурунку QR жыйынтыктар</a></p><p id="setupErr" class="muted" style="color:#c0283b"></p>
+    <p></p><p id="setupErr" class="muted" style="color:#c0283b"></p>
   </section>
 
   <!-- 2. Лобби -->

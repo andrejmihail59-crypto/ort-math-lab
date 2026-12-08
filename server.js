@@ -14,11 +14,13 @@ if(process.env.RENDER||process.env.ORT_HTTPS==='1')app.set('trust proxy',1);
 require('./account-server')(app,express);
 require('./tutor-server')(app,express,bank);
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*' } });
+const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 
 /* ---------- Статикалык файлдар ---------- */
 const fs = require('fs');
+app.get(['/ultra-tools.html','/smart10.html','/tutor72.html','/materials.html'],(req,res)=>res.redirect('/'));
+app.get(['/teacher14.html','/multiplayer.html'],(req,res,next)=>{res.set('Cache-Control','no-store');if(!(process.env.RENDER||process.env.DATABASE_URL)||['teacher','admin'].includes(app.locals.ortAccountRole(req)))return next();res.redirect('/');});
 const publicFiles = new Set(fs.readdirSync(__dirname).filter(n=>/\.(html|css|js|webmanifest)$/.test(n)&&!/(server\.js$|^server\.js$)/.test(n)).concat(['icons/icon-192.png','icons/icon-512.png']));
 app.use((req,res,next)=>{if(req.path==='/'||publicFiles.has(req.path.slice(1))) return express.static(__dirname,{dotfiles:'ignore'})(req,res,next);next();});
 
@@ -130,16 +132,17 @@ io.on('connection', socket => {
   /* ----- Мугалим ----- */
   socket.on('host:create', (opts, cb) => {
     try {
+      if(process.env.RENDER||process.env.DATABASE_URL){const role=app.locals.ortAccountRole(socket.request);if(!['teacher','admin'].includes(role))return cb?.({ok:false,error:'Ырасталган мугалим аккаунту керек.'});}
       const variant = ['ort', 'logic', 'math', 'topic','custom'].includes(opts?.variant) ? opts.variant : 'ort';
       let questions;
       if(variant==='custom'){
         const list=opts?.custom;if(!Array.isArray(list)||list.length<1||list.length>30)return cb?.({ok:false,error:'1–30 суроо керек'});
         if(list.some(q=>!q||typeof q.question!=='string'||!q.question.trim()||q.question.length>500||!Array.isArray(q.options)||q.options.length!==4||q.options.some(o=>typeof o!=='string'||!o.trim()||o.length>200)||new Set(q.options).size!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))return cb?.({ok:false,error:'Суроонун форматы туура эмес'});
         questions=list.map((q,i)=>({id:'custom-'+i,sec:'B',category:'Мугалимдин суроосу',question:q.question,options:q.options,answer:q.answer,explanation:String(q.explanation||'').slice(0,500)}));
-      }else questions = bank.pick({ variant, count: opts?.count, topicId: opts?.topicId });
-      const playMode=['solo','teams','duel'].includes(opts?.playMode)?opts.playMode:'solo';
+      }else questions = bank.pick({ variant, count: opts?.count, topicId: opts?.topicId, difficulty:opts?.difficulty });
+      const playMode=['solo','teams'].includes(opts?.playMode)?opts.playMode:'solo';
       if(rooms.size>=150)return cb?.({ok:false,error:'Серверде бөлмөлөр көп. Кийин кайра сына.'});
-      if (!questions.length) return cb?.({ ok: false, error: 'Суроолор табылган жок. Башка вариант тандаңыз.' });
+      if (!questions.length) return cb?.({ ok: false, error: 'Бул тема жана деңгээл боюнча жетиштүү суроо жок. Суроо санын азайт же деңгээлди өзгөрт.' });
       const seconds = Math.max(5, Math.min(180, Number(opts?.seconds) || 30));
       const code = newCode();
       const room = { code, hostSocketId: socket.id, hostKey: rid(), hostSocketRoom: code + ':host', questions, seconds, players: new Map(), status: 'lobby', current: -1, answers: new Map(), timer: null, createdAt: Date.now(), meta: { variant,playMode, topicId: opts?.topicId || null, title: variant === 'topic' ? bank.byId[opts?.topicId]?.title : undefined } };

@@ -1,6 +1,6 @@
 {
   "name": "ort-math-lab-kg",
-  "version": "13.0.0",
+  "version": "14.0.0",
   "private": true,
   "description": "ORT prep platform with PWA support and offline-local QR generation",
   "main": "server.js",

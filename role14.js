@@ -1,0 +1,1 @@
+(()=>{fetch('/api/account/me',{cache:'no-store'}).then(r=>r.json()).then(m=>{if(!['teacher','admin'].includes(m.role))return;const show=()=>document.querySelectorAll('[data-teacher14]').forEach(e=>e.hidden=false);show();new MutationObserver(show).observe(document.body,{childList:true,subtree:true});}).catch(()=>{});})();

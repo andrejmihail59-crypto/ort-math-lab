@@ -1,10 +1,11 @@
-const CACHE_NAME = 'ort-math-lab-v13-pro-1';
+const CACHE_NAME = 'ort-math-lab-v14-edu-1';
 const CORE = [
+ '/education14.css','/dashboard14.js','/topics14.js','/logic14.html','/logic-page14.js','/role14.js',
   '/', '/index.html', '/ort-platform.html', '/topics.html', '/ort-info.html',
-  '/auth13.js','/logic13.js','/logic-game13.js','/classroom13.html','/classroom13.js','/scratch13.js','/pro13.css','/profile12.js','/guide12.js','/ultra-tools.html','/ultra-tools.js','/ultra.css','/multiplayer.html', '/join.html', '/study-guide.html', '/qr-mode.js', '/online-setup.html', '/styles.css', '/topics.css', '/mp.css',
-  '/smart10.html', '/smart10.js', '/smart10-core.js', '/smart10.css', '/tutor72.html', '/tutor72.js', '/tutor73-core.js', '/sync73.js', '/ru-bank72.js', '/bank7.js', '/ort7.css', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js',
+  '/auth13.js','/logic13.js','/logic-game13.js','/classroom13.js','/scratch13.js','/pro13.css','/profile12.js','/guide12.js','/ultra-tools.js','/ultra.css', '/join.html', '/study-guide.html', '/qr-mode.js', '/online-setup.html', '/styles.css', '/topics.css', '/mp.css',
+   '/smart10.js', '/smart10-core.js', '/smart10.css',  '/tutor72.js', '/tutor73-core.js', '/sync73.js', '/ru-bank72.js', '/bank7.js', '/ort7.css', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js',
   '/ort_topic_bank.js', '/ort_lang_bank.js', '/topics.js', '/bank_core.js',
-  '/platform-upgrade.js', '/account.html', '/account.js', '/pwa.js', '/app.js', '/topics-app.js', '/host.js', '/join.js', '/manifest.webmanifest',
+  '/platform-upgrade.js',  '/account.js', '/pwa.js', '/app.js', '/topics-app.js', '/host.js', '/join.js', '/manifest.webmanifest',
   '/manifest.webmanifest'
 ];
 self.addEventListener('install', event => {
@@ -17,7 +18,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   const url = new URL(request.url);
-  if (url.pathname.startsWith('/socket.io/') || url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/socket.io/') || url.pathname.startsWith('/api/') || ['/teacher14.html','/multiplayer.html','/login14.html','/account.html','/classroom13.html'].includes(url.pathname)) return;
   // Versioned offline cache. Pages refresh from network; no account/API response cached.
   const cacheName=CACHE_NAME;
   if(request.mode==='navigate') {event.respondWith(fetch(request).then(r=>{if(r.ok){const c=r.clone();caches.open(cacheName).then(k=>k.put(request,c));}return r}).catch(async()=>await caches.match(request)||await caches.match(url.pathname)||new Response('Интернет жок. Адегенде сайтты онлайн ач.',{status:503})));return;}
