@@ -1,7 +1,7 @@
-const CACHE_NAME = 'ort-math-lab-v12-ultra-1';
+const CACHE_NAME = 'ort-math-lab-v13-pro-1';
 const CORE = [
   '/', '/index.html', '/ort-platform.html', '/topics.html', '/ort-info.html',
-  '/profile12.js','/guide12.js','/ultra-tools.html','/ultra-tools.js','/ultra.css','/multiplayer.html', '/join.html', '/study-guide.html', '/qr-mode.js', '/online-setup.html', '/styles.css', '/topics.css', '/mp.css',
+  '/auth13.js','/logic13.js','/logic-game13.js','/classroom13.html','/classroom13.js','/scratch13.js','/pro13.css','/profile12.js','/guide12.js','/ultra-tools.html','/ultra-tools.js','/ultra.css','/multiplayer.html', '/join.html', '/study-guide.html', '/qr-mode.js', '/online-setup.html', '/styles.css', '/topics.css', '/mp.css',
   '/smart10.html', '/smart10.js', '/smart10-core.js', '/smart10.css', '/tutor72.html', '/tutor72.js', '/tutor73-core.js', '/sync73.js', '/ru-bank72.js', '/bank7.js', '/ort7.css', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js',
   '/ort_topic_bank.js', '/ort_lang_bank.js', '/topics.js', '/bank_core.js',
   '/platform-upgrade.js', '/account.html', '/account.js', '/pwa.js', '/app.js', '/topics-app.js', '/host.js', '/join.js', '/manifest.webmanifest',
