@@ -166,6 +166,11 @@
         const progress = details(journal, `${member.alias} · ${member.count} тест · Мыктысы ${member.best ?? '—'}`);
         for (const row of member.progress) progress.append(el('p', `${row.day} · ${row.score} / 245`));
       }
+      const paper = details(journal, 'AGARTUU Scan жыйынтыктары');
+      for (const record of group.paperGrades || []) {
+        paper.append(el('p', `${record.alias} · ${record.title} · ${record.correct}/${record.total} · ${record.percent}%`));
+      }
+      if (!(group.paperGrades || []).length) paper.append(el('p', 'Сакталган кагаз тест жок.'));
       button(journal, 'Журналды CSV кылып жүктөө', () => csv('AGARTUU-classroom.csv', [
         ['Окуучу', 'Тесттер', 'Акыркы балл', 'Мыкты балл', 'Орточо балл'],
         ...members.map(member => [member.alias, member.count, member.last, member.best, member.average]),
@@ -174,7 +179,10 @@
         ...(group.attendance || []).map(session => [session.title, session.attendees.join(', ')]),
         [],
         ['Тапшырма', 'Окуучу', 'Балл'],
-        ...(group.assignments || []).flatMap(task => task.submissions.map(row => [task.title, row.memberId, row.score]))
+        ...(group.assignments || []).flatMap(task => task.submissions.map(row => [task.title, row.memberId, row.score])),
+        [],
+        ['Кагаз тести', 'Окуучу', 'Туура', 'Жоопсуз', 'Жалпы', 'Пайыз'],
+        ...(group.paperGrades || []).map(row => [row.title, row.alias, row.correct, row.unanswered, row.total, row.percent])
       ]));
       const rename = details(node, 'Группанын атын өзгөртүү');
       const fields = form(rename);
@@ -183,6 +191,10 @@
       button(fields, 'Группаны өчүрүү', () => {
         if (confirm('Группа жана ага тиешелүү журнал өчүрүлөт. Улантасыңбы?')) return update({ action: 'delete-group', id: group.id });
       });
+    }
+    if (!owner && group.paperGrades?.length) {
+      const paper = details(node, 'Менин кагаз тесттерим');
+      for (const record of group.paperGrades) paper.append(el('p', `${record.title} · ${record.correct}/${record.total} · ${record.percent}%`));
     }
     attendance(node, group, owner);
     assignments(node, group, owner);

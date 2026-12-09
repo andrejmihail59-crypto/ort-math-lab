@@ -17,7 +17,9 @@ function classroomDetails(group, owner, viewer) {
     marked: marks.includes(viewer),
     attendees: owner ? marks.map(email => (group.members || []).find(member => member.email === email)?.alias || 'Мурдагы мүчө') : undefined
   }));
-  return { assignments, attendance };
+  const paperGrades = (group.paperGrades16 || []).filter(record => owner || record.email === viewer)
+    .map(({ email, answers, ...record }) => ({ ...record, alias: owner ? group.members?.find(member => member.email === email)?.alias ?? 'Мурдагы мүчө' : undefined }));
+  return { assignments, attendance, paperGrades };
 }
 
 function createActions({ users, role, groupsOf, put, bad }) {

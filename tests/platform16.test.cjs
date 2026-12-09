@@ -129,6 +129,52 @@ test('legacy migration, durable cookies, role validation, Classroom, subject his
   assert.equal((await req('online-test/submit', student, { shareId, answers: [2] })).data.result.percent, 100);
   assert.equal((await req('online-test/submit', student, { shareId, answers: [0] })).data.result.percent, 100);
 
+  const papers = await req('paper-variants', staff, { id: saved.id, updated: saved.updated, count: 2 });
+  assert.equal(papers.status, 200);
+  assert.equal(new Set(papers.data.variants.map(row => row.code)).size, 2);
+  const paper = papers.data.variants[0];
+  const answersForPaper = paper.questions.map(row => row.answer);
+  assert.equal(paper.questions[0].options[answersForPaper[0]], '4');
+  assert.equal((await req('paper-variants/' + paper.code, student)).status, 403);
+  const member = (await req('classroom', staff)).data.groups[0].members[0];
+  const paperGrade = { code: paper.code, groupId: 'legacy-group', memberId: member.id, answers: answersForPaper };
+  const graded = await req('paper-grades', staff, paperGrade);
+  assert.equal(graded.data.grade.percent, 100);
+  const repeated = await req('paper-grades', staff, paperGrade);
+  assert(repeated.data.unchanged);
+  assert.equal(repeated.data.id, graded.data.id);
+  assert.equal((await req('classroom', student)).data.groups[0].paperGrades[0].correct, 1);
+  assert.equal((await req('classroom', student)).data.groups[0].paperGrades[0].answers, undefined);
+
+  const now = Date.now();
+  const event = { name: 'Алгебра CUP', testId: saved.id, opensAt: now - 1_000, closesAt: now + 120_000, duration: 1, listed: false };
+  assert.equal((await req('cup', student, event)).status, 403);
+  const newCup = await req('cup', staff, event);
+  assert.equal(newCup.status, 200);
+  const address = 'cup/' + newCup.data.cup.id;
+  assert.equal((await req('cup', student)).data.cups.length, 0);
+  assert.equal((await req(address + '/start', staff, { alias: 'Teacher' })).status, 403);
+  assert.equal((await req(address + '/start', student, { alias: 'Окуучу', ranking: true })).status, 200);
+  assert.equal((await req(address + '/start', other, { alias: 'Жашыруун', ranking: false })).status, 200);
+  const liveCup = (await req(address, student)).data;
+  assert.equal(liveCup.attempt.questions[0].answer, undefined);
+  assert.equal(liveCup.leaderboard, undefined);
+  assert.equal((await req(address + '/answer', student, { index: 0, choice: 2 })).status, 200);
+  assert.equal((await req(address, student)).data.attempt.answers[0], 2);
+  assert.equal((await req(address + '/finish', student, {})).status, 200);
+  assert.equal((await req(address + '/answer', student, { index: 0, choice: 1 })).status, 409);
+  assert.equal((await req(address, student)).data.result, undefined);
+  assert.equal((await req(address + '/start', student, { alias: 'Changes', ranking: false })).status, 200);
+
+  const advance = t.mock.method(Date, 'now', () => now + 125_000);
+  assert.equal((await req(address + '/answer', other, { index: 0, choice: 2 })).status, 409);
+  const ended = (await req(address, student)).data;
+  assert.equal(ended.result.review[0].correct, 2);
+  assert.equal(ended.result.percent, 100);
+  assert.deepEqual(ended.leaderboard.map(row => row.alias), ['Окуучу']);
+  assert.deepEqual((await req(address, staff)).data.leaderboard.map(row => row.alias), ['Окуучу', 'Жашыруун']);
+  advance.mock.restore();
+
   assert.equal((await app.request('logout', { cookie: staff, body: {}, origin: 'https://outside.example' })).status, 403);
   assert.equal((await req('logout', staff, {})).status, 200);
   assert.equal((await req('me', staff)).data.email, null);

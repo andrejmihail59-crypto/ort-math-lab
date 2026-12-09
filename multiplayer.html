@@ -38,15 +38,15 @@
     <p id="networkStatus" class="muted" role="status"></p>
     <h2>Таймаштын түрү</h2>
     <div class="variants" id="variants">
-      <button type="button" class="variant" data-v="subject"><b>Кошумча предмет</b><small>Предмет жана тема</small></button>
+      <button type="button" class="variant" data-v="subject"><b>Кошумча предмет</b><small>Предмет жана темалар</small></button>
       <button type="button" class="variant hide" id="savedVariant" data-v="saved"><b>Сакталган тест</b><small>AGARTUU Test Builder</small></button>
       <button type="button" class="variant active" data-v="ort"><b>ОРТ · 5 бөлүм</b><small>колонкалар, математика, аналогия, окуп түшүнүү, грамматика</small></button>
-      <button type="button" class="variant" data-v="topic"><b>Тема боюнча</b><small>бир тема тандалат</small></button>
+      <button type="button" class="variant" data-v="topic"><b>Тема боюнча</b><small>бир же бир нече тема</small></button>
       <button type="button" class="variant" data-v="logic"><b>Логика</b><small>ой жүгүртүү, катарлар, табышмактар</small></button>
       <button type="button" class="variant" data-v="custom"><b>Өз тестим</b><small>Тексттик суроолорду түзүү</small></button>
       <button type="button" class="variant" data-v="math"><b>Математика + геометрия</b><small>колонкалар жана математика</small></button>
     </div>
-    <label class="lbl">Жарыш форматы</label><select id="playMode" class="field"><option value="solo">Жеке таймаш</option><option value="teams">Эки команда (орточо упай)</option></select><div id="subjectRow" class="hide"><label class="lbl" for="liveSubject">Предмет</label><select id="liveSubject" class="field"></select><label class="lbl" for="liveSubjectTopic">Тема</label><select id="liveSubjectTopic" class="field"></select></div><p id="savedLabel" class="hide" role="status"></p><div id="customRow" class="hide"><label class="lbl">Ар бир сап: Суроо | А | Б | В | Г | туура жооптун саны (1–4)</label><textarea id="customQuestions" class="field" rows="5" placeholder="2+3 канча? | 4 | 5 | 6 | 7 | 2"></textarea></div><div id="topicRow" class="hide"><label class="lbl">Тема</label><select id="topic" class="field"></select><label class="lbl" for="difficulty14">Татаалдык</label><select id="difficulty14" class="field"><option value="all">Аралаш</option><option>Жеңил</option><option>Орто</option><option>Кыйын</option></select></div>
+    <label class="lbl">Жарыш форматы</label><select id="playMode" class="field"><option value="solo">Жеке таймаш</option><option value="teams">Эки команда (орточо упай)</option></select><div id="subjectRow" class="hide"><label class="lbl" for="liveSubject">Предмет</label><select id="liveSubject" class="field"></select><label class="lbl" for="liveSubjectTopic">Темалар (тандалбаса баары)</label><select id="liveSubjectTopic" class="field" multiple size="5"></select></div><p id="savedLabel" class="hide" role="status"></p><div id="customRow" class="hide"><label class="lbl">Ар бир сап: Суроо | А | Б | В | Г | туура жооптун саны (1–4)</label><textarea id="customQuestions" class="field" rows="5" placeholder="2+3 канча? | 4 | 5 | 6 | 7 | 2"></textarea></div><div id="topicRow" class="hide"><label class="lbl" for="topic">Бир же бир нече тема</label><select id="topic" class="field" multiple size="6"></select><label class="lbl" for="difficulty14">Татаалдык</label><select id="difficulty14" class="field"><option value="all">Аралаш</option><option>Жеңил</option><option>Орто</option><option>Кыйын</option></select></div>
     <div class="grid2">
       <div><label class="lbl" id="countLbl">Суроолор саны</label>
         <select id="count" class="field"><option>3</option><option selected>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option></select>
@@ -105,7 +105,12 @@
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="qr-mode.js"></script>
-<script src="subject15-bank.js"></script><script src="live-sound.js"></script><script src="host.js"></script>
+<script src="subject15-bank.js"></script>
+  <script src="subject-theory.js"></script>
+  <script src="subject-lessons-stem.js"></script>
+  <script src="subject-lessons-humanities.js"></script>
+  <script src="subject-lessons-languages.js"></script>
+  <script src="subject-number-practice.js"></script><script src="live-sound.js"></script><script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="host.js"></script>
 <script src="/pwa.js"></script>
 </body>
 </html>

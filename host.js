@@ -39,7 +39,7 @@ const subjectBank=window.ORT15_SUBJECTS;
 for(const [key,subject] of Object.entries(subjectBank))$('#liveSubject').add(new Option(subject.name,key));
 function subjectTopics(){
   const subject=subjectBank[$('#liveSubject').value];
-  $('#liveSubjectTopic').replaceChildren(new Option('Бардык темалар',''),...[...new Set(subject.rows.map(row=>row[0]))].map(topic=>new Option(topic,topic)));
+  $('#liveSubjectTopic').replaceChildren(...[...new Set(subject.rows.map(row=>row[0]))].map(topic=>new Option(topic,topic)));
 }
 $('#liveSubject').onchange=subjectTopics;subjectTopics();
 if(savedId)fetch('/api/account/tests',{cache:'no-store'}).then(response=>response.json()).then(data=>{
@@ -96,7 +96,7 @@ $('#create').onclick=()=>{
   if(!socket||!socket.connected){$('#setupErr').textContent='Серверге туташкан жок. Бир аз күтүп кайра бас.';return}
   let custom=null;if(variant==='custom'){custom=$('#customQuestions').value.trim().split(/\n/).filter(Boolean).map(line=>{const a=line.split('|').map(x=>x.trim());return {question:a[0],options:a.slice(1,5),answer:Number(a[5])-1}});if(!custom.length||custom.length>30||custom.some(q=>!q.question||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)){$('#setupErr').textContent='Ар бир саптагы 6 бөлүктү жана жооптун 1–4 номерин текшер.';return}}
   $('#create').disabled=true;
-  socket.emit('host:create',{variant,custom,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,difficulty:$('#difficulty14').value,topicId:variant==='topic'?$('#topic').value:variant==='subject'?$('#liveSubjectTopic').value:null,subject:$('#liveSubject').value,testId:savedId},res=>{
+  socket.emit('host:create',{variant,custom,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,difficulty:$('#difficulty14').value,topicId:variant==='topic'?$('#topic').value||null:null,topicIds:variant==='topic'||variant==='subject'?[...(variant==='topic'?$('#topic'):$('#liveSubjectTopic')).selectedOptions].map(option=>option.value):[],subject:$('#liveSubject').value,testId:savedId},res=>{
     $('#create').disabled=false;
     if(!res?.ok){$('#setupErr').textContent=res?.error||'Бөлмө ачылган жок';return}
     room={code:res.code,hostKey:res.hostKey,total:res.total};
@@ -143,7 +143,7 @@ function showQuestion(d){
   clockOffset=d.serverNow-Date.now();
   const q=d.question;show('s-q');
   $('#qCount').textContent=`Суроо ${d.index} / ${d.total}`;$('#qSec').textContent=q.section||q.category||'';$('#qSec').classList.toggle('hide',!(q.section||q.category));
-  $('#qAns').textContent='0 жооп';$('#qText').textContent=q.question;
+  $('#qAns').textContent='0 жооп';window.AGARTUU_MATH.text($('#qText'),q.question);
   $('#qPassage').textContent=q.passage?(q.passageTitle?q.passageTitle+'\n':'')+q.passage:'';$('#qPassage').classList.toggle('hide',!q.passage);
   $('#qDiagram').innerHTML=q.diagram||'';
   if(q.image){
@@ -151,6 +151,7 @@ function showQuestion(d){
     $('#qDiagram').append(image);
   }
   $('#qOpts').innerHTML=q.options.map((o,i)=>`<div class="opt c${i%5}" data-i="${i}"><span class="sh">${'АБВГД'[i]}</span><span>${q.columns?'':esc(o)}</span></div>`).join('');
+  if(!q.columns)$('#qOpts').querySelectorAll('.opt').forEach((option,i)=>window.AGARTUU_MATH.text(option.querySelector('span:nth-child(2)'),q.options[i]));
   $('#revealBox').classList.add('hide');$('#qTimer').classList.remove('hide');$('#qBar').parentElement.classList.remove('hide');
   $('#next').textContent='Жоопту көрсөтүү';$('#next').disabled=false;
   if(paused)pauseClock(d.remaining);else startClock(d.endsAt);

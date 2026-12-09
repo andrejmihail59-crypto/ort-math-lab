@@ -9,7 +9,8 @@
       ['exam', 'exam', 'Пробный ОРТ', 'ort-platform.html#setup'],
       ['topics', 'book', 'ОРТ темалары', 'topics.html'],
       ['guide', 'book', 'ОРТ колдонмосу', 'study-guide.html'],
-      ['subjects', 'subject', 'Кошумча предметтер', 'subject15.html']
+      ['subjects', 'subject', 'Кошумча предметтер', 'subject15.html'],
+      ['university', 'book', 'Университеттер', 'university.html']
     ]],
     ['Даярдануу', [
       ['plan', 'exam', 'Даярдануу планы', 'ort-platform.html#plan'],
@@ -21,6 +22,8 @@
     ]],
     ['Платформа', [
       ['live', 'qr', 'AGARTUU LIVE', 'join.html'],
+      ['cup', 'chart', 'AGARTUU CUP', 'cup.html'],
+      ['scan', 'qr', 'AGARTUU Scan', 'scan.html', 'teacher'],
       ['classroom', 'users', 'Группалар', 'classroom13.html', 'account'],
       ['builder', 'exam', 'Тест конструктору', 'test-builder.html', 'teacher'],
       ['analytics', 'chart', 'Аналитика', 'ort-platform.html#home'],
@@ -116,7 +119,7 @@
     const me = await response.json();
     role = me.role;
     const local = window.ORT_PROFILE12;
-    if (local && ['subjects', 'topics'].includes(page) && local.id !== (me.profileId || '')) {
+    if (local && ['subjects', 'topics', 'university', 'formula'].includes(page) && local.id !== (me.profileId || '')) {
       local.activate(me.profileId || '');
       location.reload();
     }

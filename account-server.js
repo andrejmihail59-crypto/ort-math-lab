@@ -33,6 +33,11 @@ module.exports=function(app,express){
   const email=await sessions.get(req);
   return email&&own(users,email)?{email,user:users[email],profileId:profileId(email)}:null;
  }
+ app.locals.ortLiveRoomStorage=async()=>{
+  await ready;
+  if(readyError)throw readyError;
+  return require('./live-rooms-server').openLiveRoomStore(dir,pool);
+ };
  app.locals.ortGetAccount=get;
  function limit(req,res,next){let k=req.ip+':'+req.path,x=attempts.get(k)||{start:Date.now(),n:0};if(Date.now()-x.start>900000)x={start:Date.now(),n:0};x.n++;attempts.set(k,x);if(x.n>20)return res.status(429).json({error:'Көп аракет. 15 мүнөттөн кийин кайра сына.'});next()}
  setInterval(()=>{const n=Date.now();for(const [k,v] of attempts)if(n-v.start>900000)attempts.delete(k)},60000).unref();
@@ -116,5 +121,7 @@ module.exports=function(app,express){
  return bad(res,'Белгисиз аракет.');})}));
 
  require('./learning16-server').install(app,{auth,route,serial,put,users,role,bad});
+ require('./paper-variants-server').install(app,{auth,route,serial,put,users,role,bad,profileId});
+ require('./cup-server').install(app,{auth,route,serial,put,users,role,bad});
 };
 module.exports.cleanResult=cleanResult;

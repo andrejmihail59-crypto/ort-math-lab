@@ -1,34 +1,30 @@
-window.AGARTUU_SUBJECT_THEORY = {
-  math: [
-    ['Логарифм', 'a > 0 жана a ≠ 1 болсо, logₐ b — aны bге жеткирүү үчүн көтөргөн даража. b сөзсүз оң болот.', 'log₂ 32 = 5, анткени 2⁵ = 32.'],
-    ['Ыктымалдуулук', 'Тең ыктымалдуу учурларда P(A) = m/n. m — окуяга туура келген учурлардын саны, n — бардык учурлар.', 'Адилет чүкөдө жуп сан чыгуу ыктымалдыгы 3/6 = 1/2.']
-  ],
-  physics: [
-    ['Кинематика', 'Туруктуу ылдамданууда v = v₀ + at жана s = v₀t + at²/2. Ылдамдануунун белгиси тандалган багытка көз каранды.', 'Тынч абалдан a = 2 м/с² менен 3 с кыймылдаса, v = 6 м/с жана s = 9 м.'],
-    ['Электр тогу', 'Ом мыйзамы I = U/R. I ампер, U вольт, R ом менен өлчөнөт.', 'U = 12 В жана R = 4 Ом болсо, I = 3 А.']
-  ],
-  chemistry: [
-    ['Химиялык теңдеме', 'Теңдемени теңдегенде формуланын индексин сакта. Молекуланын алдына коэффициент кой. Ар бир элементтин атомдорунун саны эки тарапта бирдей болушу керек.', '2H₂ + O₂ → 2H₂O. Эки тарапта төрт суутек атому жана эки кычкылтек атому бар.'],
-    ['Заттын саны', 'n = m/M. n моль, m грамм, M грамм/моль менен берилет.', '36 г H₂O үчүн n = 36/18 = 2 моль.']
-  ],
-  biology: [
-    ['Митоз', 'Митоздо бир клетканын ядросу бөлүнүп, эки ядро пайда болот. Хромосомалардын саны адатта сакталат.', 'Эгер баштапкы клеткада 2n = 8 болсо, митоздон кийин ар бир кыз клеткада 8 хромосома болот.'],
-    ['Экология', 'Өндүрүүчүлөр органикалык заттарды түзөт. Керектөөчүлөр башка организмдер менен азыктанат. Ажыратуучулар органикалык калдыктарды майдалайт.', 'Чөп → чегиртке → чымчык. Чөп — өндүрүүчү, чегиртке — биринчи деңгээлдеги керектөөчү.']
-  ],
-  history: [
-    ['Кыргызстандын эгемендүүлүгү', 'Кыргыз Республикасынын мамлекеттик көз карандысыздыгы 1991-жылдын 31-августунда жарыяланган.', 'Хронология үчүн 1991-жылдагы көз карандысыздыкты 1993-жылы Конституциянын кабыл алынышы менен салыштыр.'],
-    ['Булакты талдоо', 'Окуя болгон убакыт, булак жазылган убакыт жана автордун позициясы өз-өзүнчө каралат.', 'Окуя учурунда жазылган кат менен ондогон жылдардан кийинки эскерүүнү салыштырганда жанрды жана жазылган мезгилди белгилеп ал.']
-  ],
-  english: [
-    ['Articles', 'Use a/an to introduce one unspecified countable thing. Use the when the listener can identify which thing you mean.', 'I saw a dog. The dog followed me.'],
-    ['Conditionals', 'In the first conditional, use present simple in the if-clause and will + base verb for a likely future result.', 'If she studies tonight, she will feel more prepared tomorrow.']
-  ],
-  kyrgyz: [
-    ['Сөздүн курамы', 'Уңгу сөздүн негизги маанисин билдирет. Мүчө жаңы сөз жасай алат же сөздүн грамматикалык формасын өзгөртөт.', '«Ишчи» сөзүндөгү иш — уңгу, −чи — кесипти билдирген сөз жасоочу мүчө.'],
-    ['Сүйлөм мүчөлөрү', 'Ээ ким же эмне жөнүндө айтылганын көрсөтөт. Баяндооч ээ эмне кылганын, кандай же ким экенин билдирет.', '«Асан китеп окуду». Асан — ээ, окуду — баяндооч.']
-  ],
-  russian: [
-    ['Виды глагола', 'Несовершенный вид отвечает на вопрос «что делать?». Совершенный вид отвечает на вопрос «что сделать?» и обозначает действие с границей или результатом.', 'Читать — несовершенный вид. Прочитать — совершенный.'],
-    ['Однородные члены', 'Однородные члены отвечают на один вопрос и относятся к одному слову. Перед одиночным союзом «и» между двумя однородными членами запятая обычно не ставится.', 'На столе лежали тетрадь, книга и карандаш.']
-  ]
-};
+(() => {
+  'use strict';
+  const bank = window.ORT15_SUBJECTS;
+  const lessons = Object.fromEntries(Object.keys(bank).map(subject => [subject, []]));
+  const normalize = value => value.normalize('NFKC').trim().replace(/\s+/g, ' ');
+  const used = Object.fromEntries(Object.entries(bank).map(([subject, { rows }]) =>
+    [subject, new Set(rows.map(row => normalize(row[1])))]));
+  const codes = new Set();
+
+  function addQuestion(subject, topic, id, [question, answer, distractors, explanation, level = 'medium']) {
+    const key = normalize(question);
+    const options = [answer, ...distractors];
+    if (!question || !explanation || options.length !== 4 || new Set(options.map(normalize)).size !== 4 ||
+      used[subject].has(key) || codes.has(id)) throw Error('Invalid or repeated subject question: ' + id);
+    const slot = [...id].reduce((sum, char) => sum + char.codePointAt(0), 0) % 4;
+    options.splice(0, 1);
+    options.splice(slot, 0, answer);
+    bank[subject].rows.push([topic, question, options, slot, explanation, level, id]);
+    used[subject].add(key);
+    codes.add(id);
+  }
+
+  function addLesson(subject, id, topic, theory, worked, questions) {
+    lessons[subject].push({ id, topic, theory, worked });
+    questions.forEach((question, index) => addQuestion(subject, topic, subject + '-' + id + '-' + (index + 1), question));
+  }
+
+  window.AGARTUU_SUBJECT_THEORY = lessons;
+  window.AGARTUU_SUBJECT_CONTENT = { addLesson, addQuestion };
+})();

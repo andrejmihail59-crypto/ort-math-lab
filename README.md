@@ -10,4 +10,4 @@ npm test
 
 Жергиликтүү дарек — `http://localhost:3000`.
 
-[16.0 жаңыртуусу, текшерүүлөр жана Render нускамасы](AGARTUU_16_KG.md)
+[16.0 Beta 2 өзгөртүүлөрү жана текшерүүлөр](AGARTUU_16_BETA2_KG.md) · [Beta 1 отчёту жана Render нускамасы](AGARTUU_16_KG.md)

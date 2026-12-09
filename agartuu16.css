@@ -225,3 +225,31 @@ body.ag16-shell, body.ag16-login {
 .ed-foot .ag16-btn { margin-left: 10px; min-height: 34px; }
 
 #subjectHistory meter { width: min(38%, 135px); }
+
+.ag16-theory-lesson { border-bottom: 1px solid var(--ag16-line); padding: 8px 0; }
+.ag16-theory-lesson summary { cursor: pointer; font-weight: 650; }
+.ag16-worked-example { background: var(--ag16-soft); border-radius: 12px; padding: 12px; margin: 12px 0; }
+.ag16-worked-example h3 { font-size: 1rem; }
+
+.ag16-scan-image { display: block; margin-top: 15px; width: 100%; height: auto; border-radius: 8px; }
+.ag16-scan-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; }
+.ag16-scan-rows label { display: grid; gap: 6px; font-size: .86rem; padding: 8px; border-radius: 8px; }
+.ag16-scan-rows select { min-width: 0; border: 1px solid var(--ag16-line); border-radius: 6px; padding: 5px; color: var(--ag16-ink); background: var(--ag16-card); }
+.ag16-scan-review { background: var(--ag16-soft); border: 1px solid var(--ag16-link); }
+@media print {
+  .ag16-omr-print { break-inside: avoid; }
+  .ag16-omr-sheet { display: block; width: 180mm; height: auto; max-width: 100%; margin: 0 auto; }
+}
+
+.ag16-cup-question legend { font-weight: 700; white-space: pre-line; }
+.ag16-cup-question label { display: flex; align-items: start; gap: 7px; }
+.ag16-cup-question input[type=radio] { width: auto; min-height: auto; margin-top: 4px; }
+#cupTimer { position: sticky; top: 70px; z-index: 2; border-radius: 8px; padding: 9px 12px; color: var(--ag16-link); background: var(--ag16-soft); }
+
+#universityTable { overflow-x: auto; }
+.ag16-university-table { text-align: start; border-collapse: collapse; width: 100%; }
+.ag16-university-table th, .ag16-university-table td { text-align: start; padding: 10px 12px; border-bottom: 1px solid var(--ag16-line); }
+
+#workshop, #guideWorkshop section { scroll-margin-top: 80px; }
+#guideWorkshopList a { color: var(--ag16-link); }
+#guideWorkshop .ag16-form { margin-top: 12px; }

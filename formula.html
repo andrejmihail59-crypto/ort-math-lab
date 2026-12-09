@@ -42,6 +42,14 @@
         </div>
         <section id="formulaBoard" class="scratch-panel"></section>
       </section>
+      <section class="ag16-panel" id="formula-editor">
+        <h2>Формула редактору</h2>
+        <div class="ag16-form">
+          <label>LaTeX туюнтмасы <input id="formulaExpression" maxlength="250" placeholder="\frac{a}{b}"></label>
+          <div class="ag16-actions" id="formulaExamples"></div>
+          <p id="formulaPreview" class="ag16-worked-example" aria-live="polite"></p>
+        </div>
+      </section>
       <section class="ag16-panel" id="reference">
         <h2>Формулалар жана эрежелер</h2>
         <div class="ag16-form"><label>Формула же тема боюнча издөө <input id="formulaSearch" type="search"></label></div>
@@ -54,7 +62,7 @@
   <script src="scratch13.js"></script>
   <script src="premium15.js"></script>
   <script src="navigation16.js"></script>
-  <script src="formula.js"></script>
+  <script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="formula.js"></script>
   <script src="pwa.js"></script>
 </body>
 </html>

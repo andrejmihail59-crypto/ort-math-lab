@@ -1,6 +1,6 @@
 {
   "name": "ort-math-lab-kg",
-  "version": "16.0.0-beta.1",
+  "version": "16.0.0-beta.2",
   "private": true,
   "description": "AGARTUU education platform, PWA and subject practice",
   "main": "server.js",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "express": "^4.21.2",
+    "katex": "^0.16.47",
     "pg": "^8.13.0",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.1"

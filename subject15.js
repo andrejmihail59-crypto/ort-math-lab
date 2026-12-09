@@ -67,9 +67,22 @@
     picks.forEach(([key, pick]) => pick.setAttribute('aria-pressed', String(subjects.value === key)));
     refreshCount();
     theory.replaceChildren(el('h2', bank[subjects.value].name + ' · Теория'));
-    for (const [title, explanation, example] of window.AGARTUU_SUBJECT_THEORY[subjects.value]) {
-      const section = el('details');
-      section.append(el('summary', title), el('p', explanation), el('p', example));
+    const modules = window.AGARTUU_SUBJECT_THEORY[subjects.value];
+    theory.append(el('p', modules.length + ' сабак · кадамдык мисалдар жана темалык тесттер', 'ag16-muted'));
+    for (const lesson of modules) {
+      const section = el('details', undefined, 'ag16-theory-lesson');
+      section.append(el('summary', lesson.topic));
+      lesson.theory.forEach(text => section.append(el('p', text)));
+      const worked = el('div', undefined, 'ag16-worked-example');
+      const [prompt, solution] = lesson.worked;
+      worked.append(el('h3', 'Чыгарылган мисал'), el('p', prompt), el('p', solution));
+      const practice = button('Ушул темадан машыгуу', () => {
+        topics.value = lesson.topic;
+        level.value = 'all';
+        refreshCount();
+        start();
+      });
+      section.append(worked, practice);
       theory.append(section);
     }
     showHistory();

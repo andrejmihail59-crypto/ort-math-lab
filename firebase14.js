@@ -13,7 +13,7 @@ let auth, sdk, pendingUser, busy = false, mode = 'login';
 let destination = 'index.html';
 try {
   const next = new URL(new URLSearchParams(location.search).get('next') || '/', location.origin);
-  if (next.origin === location.origin && ['/classroom13.html', '/online-test.html'].includes(next.pathname)) destination = next.pathname + next.search;
+  if (next.origin === location.origin && ['/classroom13.html', '/online-test.html', '/cup.html', '/scan.html'].includes(next.pathname)) destination = next.pathname + next.search;
 } catch {}
 const resetMode = new URLSearchParams(location.search).get('mode') === 'reset';
 const controls = ['submitAuth', 'google', 'register', 'reset', 'verifyCheck', 'resend', 'linkOld', 'cancelAuth'];

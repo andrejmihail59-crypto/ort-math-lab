@@ -52,6 +52,28 @@
       }));
     }
     item.append(symbols);
+    const math = document.createElement('details');
+    math.append(create('summary', 'Формула редактору'));
+    const expression = field(math, 'LaTeX формуласы', create('input'));
+    expression.maxLength = 180;
+    expression.placeholder = '\\frac{a}{b}';
+    const output = create('div', undefined, 'ag16-worked-example');
+    const view = () => window.AGARTUU_MATH.formula(output, expression.value);
+    expression.oninput = view;
+    math.append(output, button('Формуланы суроого кошуу', () => {
+      if (!expression.value || !view()) {
+        status.textContent = 'Формуланын жазылышын текшер.';
+        return;
+      }
+      const value = '\\(' + expression.value + '\\)';
+      if (prompt.value.length - (prompt.selectionEnd - prompt.selectionStart) + value.length > prompt.maxLength) {
+        status.textContent = 'Суроонун узундугу 500 белгиден ашпашы керек.';
+        return;
+      }
+      prompt.setRangeText(value, prompt.selectionStart, prompt.selectionEnd, 'end');
+      prompt.focus();
+    }));
+    item.append(math);
     for (let i = 0; i < 4; i++) {
       const option = field(item, letters[i] + ' варианты', create('input'));
       option.dataset.option = i;
@@ -107,7 +129,10 @@
     $('builderActions').hidden = !test;
     $('useHint').hidden = !!test;
     $('onlineLink').hidden = true;
-    if (test) $('liveTest').href = 'multiplayer.html?test=' + encodeURIComponent(test.id);
+    if (test) {
+      $('liveTest').href = 'multiplayer.html?test=' + encodeURIComponent(test.id);
+      $('cupTest').href = 'cup.html?test=' + encodeURIComponent(test.id);
+    }
   }
   $('addQuestion').onclick = () => addQuestion();
   $('newTest').onclick = () => open(null);
@@ -143,53 +168,59 @@
       status.textContent = 'Шилтеме даяр.';
     } catch (error) { status.textContent = error.message; }
   };
-  function shuffled(rows) {
-    const copy = rows.slice();
-    for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-  }
-  $('printTest').onclick = () => {
+  $('printTest').onclick = async () => {
     if (!current) return;
+    const request = current;
     const count = Math.max(1, Math.min(10, Math.round(Number($('variantsCount').value) || 1)));
     const output = $('print');
-    output.replaceChildren();
-    function page(title) {
-      const section = create('section');
-      if (output.children.length) section.style.breakBefore = 'page';
-      section.append(create('h1', title));
-      output.append(section);
-      return section;
-    }
-    const keys = [];
-    for (let index = 1; index <= count; index++) {
-      const sheet = page(current.name + ' · Вариант ' + index);
-      const variant = shuffled(current.questions).map(question => ({
-        ...question, answers: shuffled(question.options.map((text, i) => ({ text, correct: i === question.answer })))
-      }));
-      variant.forEach((question, i) => {
-        const block = create('div', undefined, 'b15-q');
-        block.append(create('b', `${i + 1}. ${question.question}`));
-        if (question.image) {
-          const image = create('img', undefined, 'ag16-test-image');
-          image.src = question.image;
-          image.alt = 'Суроого тиркелген сүрөт';
-          block.append(image);
-        }
-        question.answers.forEach((answer, j) => block.append(create('div', letters[j] + ') ' + answer.text)));
-        sheet.append(block);
-      });
-      const response = page('Жооп баракчасы · Вариант ' + index);
-      response.append(create('p', 'Аты-жөнү __________________________________'));
-      variant.forEach((_, i) => response.append(create('p', `${i + 1}.  ○ А     ○ Б     ○ В     ○ Г`)));
-      keys.push(variant.map((question, i) => `${i + 1}. ${letters[question.answers.findIndex(answer => answer.correct)]}`).join('   '));
-    }
-    const key = page('Мугалим үчүн жооп ачкычы');
-    keys.forEach((value, i) => key.append(create('p', `Вариант ${i + 1} · ${value}`)));
-    const images = [...output.querySelectorAll('img')];
-    Promise.all(images.map(image => image.decode().catch(() => {}))).then(() => window.print());
+    $('printTest').disabled = true;
+    try {
+      const { variants } = await api('', { id: request.id, updated: request.updated, count }, '/api/account/paper-variants');
+      output.replaceChildren();
+      function page(title) {
+        const section = create('section');
+        if (output.children.length) section.style.breakBefore = 'page';
+        if (title) section.append(create('h1', title));
+        output.append(section);
+        return section;
+      }
+      for (const variant of variants) {
+        const sheet = page(variant.title + ' · Вариант ' + variant.number);
+        sheet.append(create('p', 'Жооп барагынын коду ' + variant.code));
+        variant.questions.forEach((question, i) => {
+          const block = create('div', undefined, 'b15-q');
+          const title = create('b');
+          window.AGARTUU_MATH.text(title, `${i + 1}. ${question.question}`);
+          block.append(title);
+          if (question.image) {
+            const image = create('img', undefined, 'ag16-test-image');
+            image.src = question.image;
+            image.alt = 'Суроого тиркелген сүрөт';
+            block.append(image);
+          }
+          question.options.forEach((answer, j) => {
+            const option = create('div');
+            window.AGARTUU_MATH.text(option, letters[j] + ') ' + answer);
+            block.append(option);
+          });
+          sheet.append(block);
+        });
+        const response = page();
+        response.className = 'ag16-omr-print';
+        response.innerHTML = window.AGARTUU_SCAN_SHEET.sheet(variant.code, variant.questions.length, {
+          title: variant.title, number: variant.number
+        });
+      }
+      const key = page('Мугалим үчүн жооп ачкычы');
+      for (const variant of variants) {
+        const value = variant.questions.map((question, i) => `${i + 1}. ${letters[question.answer]}`).join('   ');
+        key.append(create('p', `Вариант ${variant.number} · ${variant.code} · ${value}`));
+      }
+      await Promise.all([...output.querySelectorAll('img')].map(image => image.decode().catch(() => {})));
+      status.textContent = 'PDF үчүн жооп барактары даяр.';
+      window.print();
+    } catch (error) { status.textContent = error.message; }
+    finally { $('printTest').disabled = false; }
   };
   const pool = '/api/account/test-pool';
   api('', undefined, pool).then(data => {

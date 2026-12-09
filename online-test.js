@@ -44,7 +44,9 @@
     data.questions.forEach((question, i) => {
       const field = create('fieldset');
       field.className = 'b15-q';
-      field.append(create('legend', `${i + 1}. ${question.question}`));
+      const legend = create('legend');
+      window.AGARTUU_MATH.text(legend, `${i + 1}. ${question.question}`);
+      field.append(legend);
       if (question.image) {
         const img = create('img');
         img.className = 'ag16-test-image';
@@ -62,7 +64,9 @@
           answers[i] = j;
           try { localStorage.setItem(key, JSON.stringify(answers)); } catch {}
         };
-        label.append(radio, document.createTextNode(option));
+        const text = create('span');
+        window.AGARTUU_MATH.text(text, option);
+        label.append(radio, text);
         field.append(label);
       });
       form.append(field);

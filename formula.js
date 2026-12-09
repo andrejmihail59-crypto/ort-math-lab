@@ -111,6 +111,21 @@
     });
   };
 
+  const expression = $('formulaExpression');
+  const preview = () => window.AGARTUU_MATH.formula($('formulaPreview'), expression.value, true);
+  expression.oninput = preview;
+  for (const [label, value] of [['Бөлчөк', '\\frac{3}{4}'], ['Квадраттык тамыр', '\\sqrt{a^2+b^2}'],
+    ['Квадраттык теңдеме', 'x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}'], ['Интеграл', '\\int_0^1 2x\\,dx=1']]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ag16-btn ag16-plain';
+    button.textContent = label;
+    button.onclick = () => { expression.value = value; preview(); expression.focus(); };
+    $('formulaExamples').append(button);
+  }
+  expression.value = '\\frac{a}{b}';
+  preview();
+
   const rows = new Map();
   for (const topic of window.ORT_TOPICS) {
     for (const formula of topic.formulas || []) {

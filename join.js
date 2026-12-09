@@ -45,7 +45,7 @@ function startClock(endsAt){
 function showQuestion(d,already){
   paused=!!d.paused;warned=false;
   offset=d.serverNow-Date.now();answered=!!already;const q=d.question;show('s-q');
-  $('#qCount').textContent=`Суроо ${d.index} / ${d.total}`;$('#qText').textContent=q.question;
+  $('#qCount').textContent=`Суроо ${d.index} / ${d.total}`;window.AGARTUU_MATH.text($('#qText'),q.question);
   $('#qPassage').textContent=q.passage?(q.passageTitle?q.passageTitle+'\n':'')+q.passage:'';$('#qPassage').classList.toggle('hide',!q.passage);
   $('#qDiagram').innerHTML=q.diagram||'';
   if(q.image){
@@ -53,6 +53,7 @@ function showQuestion(d,already){
     $('#qDiagram').append(image);
   }
   $('#qOpts').innerHTML=q.options.map((o,i)=>`<button class="opt c${i%5} ${answered?'':'tap'}" data-i="${i}" ${answered||paused?'disabled':''}><span class="sh">${'АБВГД'[i]}</span><span>${q.columns?'':esc(o)}</span></button>`).join('');
+  if(!q.columns)$('#qOpts').querySelectorAll('.opt').forEach((option,i)=>window.AGARTUU_MATH.text(option.querySelector('span:nth-child(2)'),q.options[i]));
   $('#sent').classList.toggle('hide',!answered);
   $('#qOpts').querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.i,b));
   if(paused)pauseClock(d.remaining);else{sound?.scene('question');startClock(d.endsAt)}

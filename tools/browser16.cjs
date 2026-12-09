@@ -27,7 +27,7 @@ const authCode = `
 
 async function run() {
   const data = await fs.mkdtemp(path.join(os.tmpdir(), 'agartuu-browser-'));
-  let server, io, browser;
+  let server, io, browser, drainRoomStorage;
   try {
     delete process.env.RENDER;
     delete process.env.DATABASE_URL;
@@ -41,7 +41,7 @@ async function run() {
       if (!users[token]) throw Error('Fixture token');
       return { sub: token, email: users[token], exp: Math.floor(Date.now() / 1000) + 3600 };
     };
-    ({ server, io } = require('../server'));
+    ({ server, io, drainRoomStorage } = require('../server'));
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const base = 'http://127.0.0.1:' + server.address().port;
     browser = await chromium.launch({
@@ -172,7 +172,51 @@ async function run() {
     await host.evaluate(() => { window.print = () => { window.printFixture = true; }; });
     await host.locator('#printTest').click();
     await host.waitForFunction(() => window.printFixture);
-    assert.equal((await host.pdf()).subarray(0, 4).toString(), '%PDF');
+    const printPDF = await host.pdf({ format: 'A4' });
+    assert.equal(printPDF.subarray(0, 4).toString(), '%PDF');
+    assert.equal(await host.locator('.ag16-omr-sheet').count(), 2);
+    if (process.env.AGARTUU_TEST_PDF) await fs.writeFile(process.env.AGARTUU_TEST_PDF, printPDF);
+    const printed = await host.locator('.ag16-omr-sheet').first().textContent();
+    const paperCode = printed.match(/\b[0-9A-F]{12}\b/)[0];
+    const { variant } = await host.request.get(base + '/api/account/paper-variants/' + paperCode).then(response => response.json());
+    const layout = require('../scan-sheet');
+    const picture = await pageFor({ viewport: { width: 950, height: 1200 } });
+    const ambiguous = [[variant.key[0], (variant.key[0] + 1) % 4]];
+    await picture.setContent('<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#b8b7af"><div style="transform:rotate(5deg) skewY(-2deg);display:flex">' +
+      layout.sheet(paperCode, 1, { title: 'Playwright', answers: ambiguous }) + '</div></body>');
+    const photo = await picture.screenshot();
+    const scan = await host.context().newPage();
+    scan.on('pageerror', error => browserErrors.push(error.message));
+    await scan.goto(base + '/scan.html');
+    await scan.locator('#scanFile').setInputFiles({ name: 'filled-paper-test.png', mimeType: 'image/png', buffer: photo });
+    await scan.getByText('1 белгини кол менен такта.').waitFor();
+    await scan.getByLabel('Суроо 1 жообу').selectOption(String(variant.key[0]));
+    await scan.locator('#scanGroup').selectOption({ label: 'Playwright Classroom' });
+    await scan.locator('#scanMember').selectOption({ label: 'Сыноочу' });
+    await scan.locator('#scanSaveButton').click();
+    await scan.getByText('Журналга сакталды · 1/1 · 100%').waitFor();
+    await phone.goto(base + '/classroom13.html');
+    await phone.getByText('Менин кагаз тесттерим', { exact: true }).click();
+    await phone.getByText('Playwright тест · 1/1 · 100%').waitFor();
+
+    const cup = await host.context().newPage();
+    cup.on('pageerror', error => browserErrors.push(error.message));
+    await cup.goto(new URL(await host.locator('#cupTest').getAttribute('href'), base).href);
+    await cup.locator('#cupForm input[name=name]').fill('Playwright CUP');
+    await cup.locator('#cupForm input[name=duration]').fill('2');
+    await cup.getByRole('button', { name: 'Олимпиаданы түзүү', exact: true }).click();
+    await cup.waitForURL('**/cup.html?cup=*');
+    await cup.getByRole('heading', { name: 'Playwright CUP', exact: true }).waitFor();
+    await phone.goto(cup.url());
+    await phone.getByLabel('Псевдоним', { exact: true }).fill('CUP Сыноочу');
+    await phone.getByRole('button', { name: 'Катышууну баштоо', exact: true }).click();
+    await phone.locator('input[name="cup-question-0"]').first().check();
+    await phone.reload();
+    assert(await phone.locator('input[name="cup-question-0"]').first().isChecked());
+    await phone.getByRole('button', { name: 'Олимпиаданы бүтүрүү', exact: true }).click();
+    await phone.getByText('Сакталган жооптор 1/1.', { exact: false }).waitFor();
+    assert.equal(await phone.getByText('Туура жооп:', { exact: false }).count(), 0);
+
     await host.locator('#shareTest').click();
     await host.locator('#onlineLink').waitFor();
     const share = await host.locator('#onlineLink').getAttribute('href');
@@ -204,6 +248,15 @@ async function run() {
     await host.locator('#pause').click();
     await players[0].getByText('Тыныгуу', { exact: false }).waitFor();
     assert.equal(await players[0].locator('#qOpts button:disabled').count(), 4);
+    const port = server.address().port;
+    await drainRoomStorage();
+    await new Promise(resolve => io.close(resolve));
+    delete require.cache[require.resolve('../server')];
+    ({ server, io, drainRoomStorage } = require('../server'));
+    await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
+    await Promise.all([host, ...players].map(page => page.reload()));
+    await host.getByRole('button', { name: 'Улантуу', exact: true }).waitFor();
+    await players[0].getByText('Тыныгуу', { exact: false }).waitFor();
     await host.locator('#pause').click();
     await players[0].locator('#qOpts button').first().click();
     await players[1].locator('#qOpts button').nth(1).click();
@@ -219,15 +272,34 @@ async function run() {
     assert.match(await host.locator('#finalBoard').textContent(), /Биринчи/);
     await host.waitForFunction(async () => (await (await fetch('/api/account/live-history')).json()).games.length === 1);
 
+    await phone.goto(base + '/university.html');
+    await phone.locator('#universityCity').selectOption('Ош');
+    assert.equal(await phone.locator('#universityCards article').count(), 1);
+    await phone.getByRole('button', { name: 'Салыштырууга сактоо · ОшМУ' }).click();
+    await phone.locator('#universityCompare').waitFor();
+    await phone.locator('#universityField').selectOption('health');
+    await phone.getByRole('link', { name: 'Биология', exact: true }).click();
+    await phone.locator('#subjectTheory').getByText('Митоз жана мейоз', { exact: true }).waitFor();
+    await phone.locator('#subjectTheory').getByText('Митоз жана мейоз', { exact: true }).click();
+    await phone.getByText('Баштапкы 2n=12 клетканы салыштыр.').waitFor();
+    await phone.goto(base + '/study-guide.html#guide-columns');
+    const guide = phone.locator('#guide-columns');
+    await guide.locator('input[type=radio]').first().check();
+    await guide.getByRole('button', { name: 'Жоопторду текшер', exact: true }).click();
+    await guide.getByText('1/3 туура жооп.', { exact: true }).waitFor();
+
     await phone.goto(base + '/formula.html');
     await phone.locator('#graphType').selectOption('vector');
     assert.match(await phone.locator('#graphCaption').textContent(), /Вектор/);
+    await phone.getByRole('button', { name: 'Квадраттык тамыр', exact: true }).click();
+    await phone.locator('#formulaPreview math msqrt').waitFor({ state: 'attached' });
+    assert.equal(await host.request.get(base + '/assets/katex.js').then(response => response.status()), 200);
     await phone.goto(base + '/');
     await phone.locator('#ag16Logout').click();
     await phone.waitForURL('**/index.html');
     assert.equal((await phone.request.get(base + '/api/account/me').then(r => r.json())).email, null);
     assert.deepEqual(browserErrors, []);
-    console.log('PASS Chromium: mobile, dark, registration form, password visibility, email/Google fixture login, exam resume, offline PWA, subject sync, Classroom QR, Test Builder PDF, online grading, two-player LIVE pause and final, formula and logout.');
+    console.log('PASS Chromium: mobile, dark, registration form, password visibility, email/Google fixture login, exam resume, offline PWA, subject sync, Classroom QR, Test Builder PDF, Scan review and journal, CUP resume and submission, University filters and guide practice, online grading, two-player LIVE pause, restart and final, formula and logout.');
   } finally {
     await browser?.close();
     if (io) await new Promise(resolve => io.close(resolve));

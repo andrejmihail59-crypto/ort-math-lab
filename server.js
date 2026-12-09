@@ -37,6 +37,9 @@ app.get(['/teacher14.html','/multiplayer.html','/test-builder.html'], async (req
     res.redirect('/');
   } catch (error) { next(error); }
 });
+app.get('/assets/katex.js', (_req, res) => {
+  res.sendFile(path.join(path.dirname(require.resolve('katex')), 'katex.min.js'));
+});
 const publicFiles = new Set(fs.readdirSync(__dirname).filter(n=>/\.(html|css|js|webmanifest)$/.test(n)&&!/(server\.js$|^server\.js$)/.test(n)).concat(['icons/icon-192.png','icons/icon-512.png','icons/maskable-192.png','icons/maskable-512.png','icons/agartuu-logo.png']));
 app.use((req,res,next)=>{if(req.path==='/'||publicFiles.has(req.path.slice(1))) return express.static(__dirname,{dotfiles:'ignore'})(req,res,next);next();});
 
@@ -75,6 +78,23 @@ app.get('/api/info', (_req, res) => {
 
 /* ---------- Бөлмөлөр ---------- */
 const rooms = new Map();
+const { restore: restoreRoom } = require('./live-rooms-server');
+let roomStore;
+const persistRoom = room => roomStore?.save(room);
+const forgetRoom = code => roomStore?.remove(code);
+const roomsReady = app.locals.ortLiveRoomStorage().then(async store => {
+  roomStore = store;
+  for (const state of await store.load()) {
+    const room = restoreRoom(state, Date.now());
+    rooms.set(room.code, room);
+    if (room.status === 'countdown') {
+      room.timer = setTimeout(() => askQuestion(room), Math.max(0, room.countdownUntil - Date.now()));
+    } else if (room.status === 'question') {
+      room.timer = setTimeout(() => revealQuestion(room), Math.max(0, room.endsAt - Date.now()));
+    } else if (room.status === 'finished') recordFinishedRoom(room);
+  }
+}).catch(error => console.error('LIVE room recovery:', error.code || error.name));
+io.use((_socket, next) => roomsReady.then(() => next()));
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => { let c; do { c = Array.from({ length: 5 }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join(''); } while (rooms.has(c)); return c; };
 const rid = () => crypto.randomBytes(24).toString('hex');
@@ -108,6 +128,7 @@ function askQuestion(room) {
   room.endsAt = room.startedAt + room.seconds * 1000;
   io.to(room.code).emit('question:new', publicQuestion(room));
   room.timer = setTimeout(() => revealQuestion(room), room.seconds * 1000);
+  persistRoom(room);
 }
 
 function revealQuestion(room) {
@@ -137,6 +158,7 @@ function revealQuestion(room) {
   room.review.push({ index: room.current + 1, text: q.question, correct: counts[q.answer] || 0, answered: room.answers.size, total: room.players.size });
   const common = { index: room.current + 1, total: room.questions.length, correctIndex: q.answer, explanation: q.explanation || '', counts, top, last: room.current + 1 >= room.questions.length };
   room.reveal = { ...common, answered: room.answers.size, players: board.length };
+  persistRoom(room);
   io.to(room.hostSocketRoom).emit('question:reveal', room.reveal);
   for (const p of room.players.values()) {
     if (!p.socketId) continue;
@@ -155,6 +177,15 @@ function playerFinish(room, id) {
   };
 }
 
+function recordFinishedRoom(room) {
+  if (room.owner && room.current >= 0 && room.hostResult) {
+    app.locals.ortRecordGame(room.owner, {
+      id: room.gameId, date: new Date(room.finishedAt).toISOString(),
+      total: room.questions.length, players: room.hostResult.leaderboard, review: room.review, teams: room.result.teams
+    }).catch(error => console.error('AGARTUU LIVE record:', error.code || error.name));
+  }
+}
+
 function finishGame(room) {
   if (room.status === 'finished') return;
   clearTimer(room);
@@ -163,12 +194,8 @@ function finishGame(room) {
   const board = ranking(room);
   room.result = { leaderboard: board, teams: teamBoard(room), total: room.questions.length, review: room.review };
   room.hostResult = { ...room.result, leaderboard: board.map(({ id, ...player }) => player) };
-  if (room.owner && room.current >= 0) {
-    app.locals.ortRecordGame(room.owner, {
-      id: room.gameId, date: new Date(room.finishedAt).toISOString(),
-      total: room.questions.length, players: room.hostResult.leaderboard, review: room.review, teams: room.result.teams
-    }).catch(error => console.error('AGARTUU LIVE record:', error.code || error.name));
-  }
+  persistRoom(room);
+  recordFinishedRoom(room);
   io.to(room.hostSocketRoom).emit('game:finished', room.hostResult);
   for (const player of room.players.values()) {
     if (player.socketId) io.to(player.socketId).emit('game:finished', playerFinish(room, player.id));
@@ -185,6 +212,8 @@ io.on('connection', socket => {
       if ((hosted || account) && !['teacher','admin'].includes(await app.locals.ortAccountRole(socket.request))) return cb?.({ok:false,error:'Ырасталган мугалим аккаунту керек.'});
       if (hostRoomOf(socket) && hostRoomOf(socket).status !== 'finished') return cb?.({ ok: false, error: 'Адегенде учурдагы таймашты жап.' });
       const variant = ['ort', 'logic', 'math', 'topic','custom','subject','saved'].includes(opts?.variant) ? opts.variant : 'ort';
+      const topicIds = Array.isArray(opts?.topicIds) ? [...new Set(opts.topicIds.filter(id => typeof id === 'string'))] : [];
+      if (topicIds.length > 30) return cb?.({ ok: false, error: 'Эң көп 30 теманы танда.' });
       let questions;
       if (variant === 'saved') {
         const test = account && app.locals.ortSavedTest(account.email, opts?.testId);
@@ -193,24 +222,26 @@ io.on('connection', socket => {
       } else if (variant === 'subject') {
         const subject = Object.hasOwn(subjects, opts?.subject) && subjects[opts.subject];
         if (!subject) return cb?.({ ok: false, error: 'Предметти танда.' });
-        questions = bank.shuffle(subject.rows.filter(row => !opts.topicId || row[0] === opts.topicId))
+        const wanted = new Set(topicIds.length ? topicIds : typeof opts?.topicId === 'string' ? [opts.topicId] : []);
+        questions = bank.shuffle(subject.rows.filter(row => !wanted.size || wanted.has(row[0])))
           .slice(0, Math.max(1, Math.min(30, Number(opts?.count) || 5)))
           .map(([topic, question, options, answer, explanation]) => ({ category: topic, question, options, answer, explanation }));
       } else if(variant==='custom'){
         const list=opts?.custom;if(!Array.isArray(list)||list.length<1||list.length>30)return cb?.({ok:false,error:'1–30 суроо керек'});
         if(list.some(q=>!q||typeof q.question!=='string'||!q.question.trim()||q.question.length>500||!Array.isArray(q.options)||q.options.length!==4||q.options.some(o=>typeof o!=='string'||!o.trim()||o.length>200)||new Set(q.options).size!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))return cb?.({ok:false,error:'Суроонун форматы туура эмес'});
         questions=list.map((q,i)=>({id:'custom-'+i,sec:'B',category:'Мугалимдин суроосу',question:q.question,options:q.options,answer:q.answer,explanation:String(q.explanation||'').slice(0,500)}));
-      }else questions = bank.pick({ variant, count: opts?.count, topicId: opts?.topicId, difficulty:opts?.difficulty });
+      }else questions = bank.pick({ variant, count: opts?.count, topicId: opts?.topicId, topicIds, difficulty:opts?.difficulty });
       const playMode=['solo','teams'].includes(opts?.playMode)?opts.playMode:'solo';
       if(rooms.size>=150)return cb?.({ok:false,error:'Серверде бөлмөлөр көп. Кийин кайра сына.'});
       if (!questions.length) return cb?.({ ok: false, error: 'Бул тема жана деңгээл боюнча жетиштүү суроо жок. Суроо санын азайт же деңгээлди өзгөрт.' });
       const savedSeconds = variant === 'saved' ? app.locals.ortSavedTest(account.email, opts.testId)?.seconds : null;
       const seconds = savedSeconds || Math.max(5, Math.min(180, Number(opts?.seconds) || 30));
       const code = newCode();
-      const room = { code, gameId: crypto.randomUUID(), owner: account?.email || null, review: [], hostSocketId: socket.id, hostKey: rid(), hostSocketRoom: code + ':host', questions, seconds, players: new Map(), status: 'lobby', current: -1, answers: new Map(), timer: null, createdAt: Date.now(), meta: { variant,playMode, topicId: opts?.topicId || null, title: variant === 'topic' ? bank.byId[opts?.topicId]?.title : undefined } };
+      const room = { code, gameId: crypto.randomUUID(), owner: account?.email || null, review: [], hostSocketId: socket.id, hostKey: rid(), hostSocketRoom: code + ':host', questions, seconds, players: new Map(), status: 'lobby', current: -1, answers: new Map(), timer: null, createdAt: Date.now(), meta: { variant,playMode, topicIds, topicId: opts?.topicId || null, title: variant === 'topic' ? bank.byId[opts?.topicId]?.title : undefined } };
       rooms.set(code, room);
       socket.join(code); socket.join(room.hostSocketRoom);
       socket.data.hostRoom = code;
+      await persistRoom(room);
       cb?.({ ok: true, code, hostKey: room.hostKey, total: questions.length, seconds, state: lobbyState(room) });
     } catch (e) { console.error(e); cb?.({ ok: false, error: 'Бөлмө түзүүдө ката кетти' }); }
   });
@@ -244,6 +275,7 @@ io.on('connection', socket => {
     room.pausedAt = now;
     room.remaining = room.endsAt - now;
     room.status = 'paused';
+    persistRoom(room);
     io.to(room.code).emit('question:pause', { remaining: room.remaining });
     cb?.({ ok: true });
   });
@@ -258,6 +290,7 @@ io.on('connection', socket => {
     room.status = 'question';
     io.to(room.code).emit('question:continue', { endsAt: room.endsAt, serverNow: now });
     room.timer = setTimeout(() => revealQuestion(room), room.endsAt - Date.now());
+    persistRoom(room);
     cb?.({ ok: true });
   });
 
@@ -265,6 +298,7 @@ io.on('connection', socket => {
     const room = hostRoomOf(socket);
     if (!room || room.status !== 'lobby') return cb?.({ ok: false });
     rooms.delete(room.code);
+    forgetRoom(room.code);
     io.to(room.code).emit('host:left');
     socket.leave(room.code);
     socket.leave(room.hostSocketRoom);
@@ -278,8 +312,10 @@ io.on('connection', socket => {
     if(room.meta.playMode==='duel'&&room.players.size!==2)return cb?.({ok:false,error:'Дуэль үчүн эки катышуучу керек'});
     if(room.meta.playMode==='teams'&&[...room.players.values()].filter(player=>player.connected).length<2)return cb?.({ok:false,error:'Командалык таймашка эки же көп катышуучу керек'});
     room.status = 'countdown';
+    room.countdownUntil = Date.now() + 3_000;
     io.to(room.code).emit('game:started', { total: room.questions.length, countdown: 3 });
     room.timer = setTimeout(() => askQuestion(room), 3000);
+    persistRoom(room);
     cb?.({ ok: true });
   });
 
@@ -291,13 +327,21 @@ io.on('connection', socket => {
     cb?.({ ok: true, status: room.status });
   });
 
-  socket.on('host:finish', cb => { const room = hostRoomOf(socket); if (!room) return cb?.({ ok: false }); finishGame(room); cb?.({ ok: true }); });
+  socket.on('host:finish', cb => {
+    const room = hostRoomOf(socket);
+    if (!room) return cb?.({ ok: false });
+    if (room.status === 'paused') room.status = 'question';
+    if (room.status === 'question') revealQuestion(room);
+    finishGame(room);
+    cb?.({ ok: true });
+  });
 
   socket.on('host:kick', ({ id } = {}, cb) => {
     const room = hostRoomOf(socket); if (!room || room.status !== 'lobby') return cb?.({ ok: false });
     const p = room.players.get(id); if (!p) return cb?.({ ok: false });
     if (p.socketId) io.to(p.socketId).emit('player:kicked');
     room.players.delete(id);
+    persistRoom(room);
     io.to(room.hostSocketRoom).emit('lobby:update', lobbyState(room));
     cb?.({ ok: true });
   });
@@ -334,6 +378,7 @@ io.on('connection', socket => {
     const team=room.meta.playMode==='teams'?([...room.players.values()].filter(p=>p.team==='Көк').length<=[...room.players.values()].filter(p=>p.team==='Кызыл').length?'Көк':'Кызыл'):null;
     const p = { id: rid(), name: finalName,team, socketId: socket.id, connected: true, score: 0, correct: 0, streak: 0 };
     room.players.set(p.id, p);
+    persistRoom(room);
     socket.join(room.code); socket.data.playerRoom = room.code; socket.data.playerId = p.id;
     cb?.({ ok: true, playerId: p.id, name: p.name, code: room.code, status: room.status });
     io.to(room.hostSocketRoom).emit('lobby:update', lobbyState(room));
@@ -348,6 +393,7 @@ io.on('connection', socket => {
     const elapsed = Date.now() - room.startedAt;
     if (Date.now() >= room.endsAt) return cb?.({ ok: false, error: 'Убакыт бүттү' });
     room.answers.set(pid, { choice: c, elapsed });
+    persistRoom(room);
     cb?.({ ok: true });
     io.to(room.hostSocketRoom).emit('question:progress', { answered: room.answers.size, players: [...room.players.values()].filter(p => p.connected).length });
     const active = [...room.players.values()].filter(p => p.connected);
@@ -365,6 +411,7 @@ io.on('connection', socket => {
           setTimeout(() => {
             if (room.status !== 'lobby' || p.connected || room.players.get(p.id) !== p) return;
             room.players.delete(p.id);
+            if (rooms.get(room.code) === room && server.listening) persistRoom(room);
             io.to(room.hostSocketRoom).emit('lobby:update', lobbyState(room));
           }, 30000).unref();
         }
@@ -381,17 +428,30 @@ io.on('connection', socket => {
 });
 
 // Эски бөлмөлөрдү тазалоо
-setInterval(() => {
+const cleanup = setInterval(() => {
   const now = Date.now();
   for (const [code, r] of rooms) {
     const abandoned = !r.hostSocketId && r.hostLeftAt && now - r.hostLeftAt > 10 * 60 * 1000;
     const old = now - r.createdAt > 6 * 60 * 60 * 1000 || (r.finishedAt && now - r.finishedAt > 30 * 60 * 1000);
-    if (abandoned || old) { clearTimer(r); io.to(code).emit('host:left'); rooms.delete(code); }
+    if (abandoned || old) { clearTimer(r); io.to(code).emit('host:left'); rooms.delete(code); forgetRoom(code); }
   }
 }, 60 * 1000).unref?.();
 
-module.exports = { app, server, io, rooms }; // тестирлөө үчүн
+server.on('close', () => {
+  clearInterval(cleanup);
+  for (const room of rooms.values()) clearTimer(room);
+});
+
+const drainRoomStorage = () => roomStore?.drain();
+
+module.exports = { app, server, io, rooms, drainRoomStorage }; // тестирлөө үчүн
 if (require.main === module) {
+  process.once('SIGTERM', () => {
+    io.close(async () => {
+      await drainRoomStorage();
+      process.exit(0);
+    });
+  });
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`\nAGARTUU 16.0 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
     const lan = []; for (const l of Object.values(os.networkInterfaces())) for (const i of l || []) if (i.family === 'IPv4' && !i.internal) lan.push(i.address);
