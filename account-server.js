@@ -5,6 +5,7 @@ const {createSessionStore,initializeSessions}=require('./session-server');
 const {initializeLiveRooms,openLiveRoomStore}=require('./live-rooms-server');
 const {createAccountStore,accountWritesEnabled}=require('./account-store-server');
 const {classroomDetails,createActions}=require('./classroom16-server');
+const admin16=require('./admin-server');
 const scrypt=require('util').promisify(crypto.scrypt);
 const keys=['ort_platform_6_state','ort_math_lab_kg_v2','ort_topics_progress_v1','ort_tutor73_progress','ort_smart10_state'];
 const labels={A:['1. Колонкалар',34],B:['2. Математика',33],C:['3. Аналогия жана сүйлөм толуктоо',63],D:['4. Окуп түшүнүү',58],E:['5. Грамматика',57]};
@@ -53,7 +54,11 @@ module.exports=function(app,express){
    json(value){body=value;return this},
    cookie(...args){cookies.push(args);return this}
   };
-  await store(scope,ctx=>work(ctx,reply));
+  await store(scope,ctx=>{
+   const actor=res.req?.account?.email;
+   if(actor&&admin16.blocked(ctx.users[actor]))return reply.status(403).json({error:'Аккаунт убактылуу бөгөттөлгөн.'});
+   return work(ctx,reply);
+  });
   for(const cookie of cookies)res.cookie(...cookie);
   if(body!==undefined)res.status(status).json(body);
  }
@@ -62,7 +67,7 @@ module.exports=function(app,express){
   if(readyError)throw readyError;
   const email=await sessions.get(req);
   const user=email?await read(email):null;
-  return user?{email,user,profileId:profileId(email)}:null;
+  return user&&!admin16.blocked(user)?{email,user,profileId:profileId(email)}:null;
  }
  app.locals.ortLiveRoomStorage=async()=>{
   await ready;
@@ -96,6 +101,7 @@ module.exports=function(app,express){
   await write(res,null,async({users,put,client},res)=>{
    if(claims.exp*1000<=Date.now())return res.status(401).json({error:'Токендин мөөнөтү өттү.'});
    let u=users[email];const linked=Object.entries(users).find(([e,x])=>x.firebaseUid===uid&&e!==email);if(linked)return res.status(409).json({error:'Email өзгөргөн. Администраторго кайрыл.'});
+   if(admin16.blocked(u))return res.status(403).json({error:'Аккаунт убактылуу бөгөттөлгөн.'});
    if(u?.firebaseUid&&u.firebaseUid!==uid)return res.status(409).json({error:'Бул email башка аккаунтка байланган.'});
    if(u&&!u.firebaseUid){
     const password=String(req.body?.legacyPassword||'');if(!password||password.length>128||!u.salt||!u.hash)return res.status(409).json({code:'LEGACY',error:'Мурдагы аккаунт бар. Аны бириктирүү үчүн эски паролду жаз.'});
@@ -104,11 +110,25 @@ module.exports=function(app,express){
     // Keep profile ID, backups, roles, scores, groups and history unchanged. Remove old credential.
     const {salt,hash:oldHash,...rest}=u;u={...rest,firebaseUid:uid,verified:true};await put(email,u);
     await sessions.revokeAccount(email,client);
-   }else if(!u){u={firebaseUid:uid,verified:true,role:'student',requestedRole:req.body?.requestedRole==='teacher'?'teacher':'student',backup:null,updated:null,results:[]};if(!await put(email,u,true))return res.status(409).json({error:'Кайра кир.'})}
+   }else if(!u){u={firebaseUid:uid,verified:true,role:'student',registeredAt:new Date().toISOString(),backup:null,updated:null,results:[]};if(!await put(email,u,true))return res.status(409).json({error:'Кайра кир.'})}
+   u={...u,lastActiveAt:new Date().toISOString()};await put(email,u);
    await sessions.issue(req,res,email,req.body?.remember===true,client);res.json({ok:true,email,profileId:profileId(email),storage,role:role(email,u),verified:true});
   });
  }));
- app.get('/api/account/me',route(async(req,res)=>{const a=await get(req);res.json({email:a?.email||null,profileId:a?profileId(a.email):null,updated:a?.user.updated||null,role:a?role(a.email,a.user):null,verified:!!a?.user.verified,profile:a?.user.profile16||null,storage,firebaseEnabled:true})}));
+ app.get('/api/account/me',route(async(req,res)=>{
+  const a=await get(req);
+  if(a&&admin16.dateMs(a.user.lastActiveAt)<Date.now()-15*60*1000){
+   await store(a.email,async({users,put})=>{
+    const user=users[a.email];
+    if(user&&!admin16.blocked(user)&&admin16.dateMs(user.lastActiveAt)<Date.now()-15*60*1000)
+     await put(a.email,{...user,lastActiveAt:new Date().toISOString()});
+   }).catch(error=>{if(error.code!=='55000')throw error});
+  }
+  res.json({email:a?.email||null,profileId:a?.profileId||null,updated:a?.user.updated||null,role:a?role(a.email,a.user):null,
+   superAdmin:!!a&&role(a.email,a.user)==='admin',canActivateAdmin:!!a&&admin16.eligible(a.email,a.user)&&a.user.adminGranted!==true,
+   verified:!!a?.user.verified,profile:a?.user.profile16||null,storage,firebaseEnabled:true});
+ }));
+
  app.post('/api/account/logout',route(async(req,res)=>{await sessions.revoke(req);sessions.clear(req,res);res.json({ok:true})}));
  app.post('/api/account/logout-all',auth,route(async(req,res)=>{
   await sessions.revokeAccount(req.account.email);
@@ -119,11 +139,10 @@ module.exports=function(app,express){
  app.post('/api/account/backup',auth,route(async(req,res)=>{const {email}=req.account,b=req.body?.backup;if(req.body?.expectedEmail&&req.body.expectedEmail!==email)return res.status(409).json({error:'Аккаунт өзгөргөн.'});if(!b||typeof b!=='object'||Array.isArray(b)||!Object.keys(b).every(k=>keys.includes(k))||!Object.values(b).every(v=>typeof v==='string'))return res.status(400).json({error:'Көчүрмө жараксыз.'});try{Object.values(b).forEach(v=>JSON.parse(v))}catch{return res.status(400).json({error:'JSON жараксыз.'})}await write(res,email,async({users,put},res)=>{const u=users[email];if((req.body.expectedUpdated??null)!==(u.updated??null))return res.status(409).json({error:'Сервердеги резерв өзгөргөн. Адегенде жүктөп текшер.'});const updated=new Date().toISOString();await put(email,{...u,backup:b,updated});res.json({ok:true,updated,storage})})}));
  app.get('/api/account/results',auth,(req,res)=>{const u=req.account.user;let legacy=[];try{legacy=JSON.parse(u.backup?.ort_platform_6_state||'{}').history||[]}catch{}const all=new Map();for(const r of [...legacy,...(u.results||[])]){const c=cleanResult(r);if(c)all.set(c.id,c)}res.json({results:[...all.values()],storage,profileId:profileId(req.account.email)})});
  app.post('/api/account/results',auth,route(async(req,res)=>{const {email}=req.account;if(req.body?.profileId!==profileId(email))return res.status(409).json({error:'Аккаунт өзгөргөн.'});const rows=req.body?.results;if(!Array.isArray(rows)||rows.length>100||rows.some(x=>!cleanResult(x)))return res.status(400).json({error:'Жыйынтыктар жараксыз.'});await write(res,email,async({users,put},res)=>{const u=users[email],m=new Map((u.results||[]).map(x=>[String(x.id),x]));let added=0;for(const r of rows){const c=cleanResult(r);if(!m.has(c.id)){m.set(c.id,c);added++}}if(m.size>10000)return res.status(413).json({error:'Жыйынтыктар чегине жетти. CSV резерв жаса.'});if(added)await put(email,{...u,results:[...m.values()]});res.json({ok:true,added,storage})})})); /* v13: existing account rows and IDs are deliberately retained. */
- const role=(email,u)=>u?.adminGranted===true&&email===emailOf(process.env.ORT_ADMIN_EMAIL)?'admin':u?.role==='teacher'?'teacher':'student';
+ const {role}=admin16;
  app.locals.ortAccountRole=async req=>{const a=await get(req);return a?role(a.email,a.user):null};
  const mailEnabled=()=>false;
 
- const safeEqual=(a,b)=>{const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&crypto.timingSafeEqual(x,y)};
  const bad=(res,error,status=400)=>res.status(status).json({error});
  const tidy=(s,n=80)=>String(s||'').trim().slice(0,n);
  const daily=()=>new Date().toISOString().slice(0,10);
@@ -136,9 +155,6 @@ module.exports=function(app,express){
  app.get('/api/account/classroom',auth,route(async(req,res)=>{const {email}=req.account,users=await readAll(),u=users[email],r=role(email,u);const groups=groupsOf(users,email).map(({owner,g})=>({id:g.id,name:g.name,owned:owner===email,...classroomDetails(g,owner===email&&r!=='student',email),code:owner===email&&r!=='student'?g.code:undefined,members:owner===email&&r!=='student'?(g.members||[]).map(m=>({id:profileId(m.email),alias:m.alias,...summary(users[m.email]||{})})):undefined}));const ranking=Object.values(users).filter(x=>x.ranking13?.enabled&&x.ranking13.alias).map(x=>({alias:x.ranking13.alias,...summary(x)})).filter(x=>x.count).sort((a,b)=>b.best-a.best).slice(0,100).map(({alias,best,count},i)=>({rank:i+1,alias,best,count}));res.json({role:r,verified:!!u.verified,groups,ranking,rankingEnabled:!!u.ranking13?.enabled,alias:u.ranking13?.alias||'',roleRequests:r==='admin'?Object.entries(users).filter(([,account])=>account.requestedRole==='teacher'&&account.role!=='teacher').map(([email,account])=>({email,name:account.profile16?.name||''})):undefined,adminStats:r==='admin'?{accounts:Object.keys(users).length,teachers:Object.entries(users).filter(([e,x])=>role(e,x)==='teacher').length,groups:Object.values(users).reduce((n,x)=>n+(x.groups13||[]).length,0)}:undefined})}));
  app.post('/api/account/classroom',auth,limit,route(async(req,res)=>{const email=req.account.email,b=req.body||{};await write(res,null,async({users,put},res)=>{const u=users[email],r=role(email,u),a=b.action;
  if(await classroomAction(users,put,email,b,res))return;
- if(a==='request-teacher'){await put(email,{...u,requestedRole:'teacher'});return res.json({ok:true})}
- if(a==='claim-admin'){const secret=String(process.env.ORT_ADMIN_SETUP_KEY||'');if(secret.length<32||email!==emailOf(process.env.ORT_ADMIN_EMAIL)||!safeEqual(secret,String(b.key||'')))return bad(res,'Администраторго уруксат жок.',403);await put(email,{...u,adminGranted:true});return res.json({ok:true})}
- if(a==='set-role'){if(r!=='admin')return bad(res,'Уруксат жок.',403);const e=emailOf(b.email);if(!own(users,e)||e===email||!['teacher','student'].includes(b.role))return bad(res,'Аккаунт же роль жараксыз.');await put(e,{...users[e],role:b.role,requestedRole:b.role});return res.json({ok:true})}
  if(a==='create'){if(!['teacher','admin'].includes(r))return bad(res,'Мугалим укугу керек.',403);const name=tidy(b.name);if(!name||(u.groups13||[]).length>=50)return bad(res,'Группа аты же саны жараксыз.');const g={id:crypto.randomUUID(),name,code:crypto.randomBytes(6).toString('hex').toUpperCase(),members:[]};await put(email,{...u,groups13:[...(u.groups13||[]),g]});return res.json({ok:true})}
  if(a==='rename'){
   if(!['teacher','admin'].includes(r))return bad(res,'Мугалим укугу керек.',403);
@@ -147,12 +163,14 @@ module.exports=function(app,express){
   await put(email,{...u,groups13:u.groups13.map(g=>g.id===group.id?{...g,name}:g)});
   return res.json({ok:true});
  }
- if(a==='join'){const code=tidy(b.code,20).toUpperCase(),alias=tidy(b.alias,40);if(!alias||alias.includes('@')||b.consent!==true)return bad(res,'Псевдоним жана баллдарды бөлүшүүгө макулдук керек.');const found=Object.entries(users).flatMap(([owner,x])=>(x.groups13||[]).map(g=>({owner,g}))).find(x=>x.g.code===code);if(!found||found.owner===email||!['teacher','admin'].includes(role(found.owner,users[found.owner])))return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];if(g.members.length>=200&&!g.members.some(m=>m.email===email))return bad(res,'Группа толду.');await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:[...x.members.filter(m=>m.email!==email),{email,alias}]}:x)});return res.json({ok:true})}
+ if(a==='join'){const code=tidy(b.code,20).toUpperCase(),alias=tidy(b.alias,40);if(!alias||alias.includes('@')||b.consent!==true)return bad(res,'Псевдоним жана баллдарды бөлүшүүгө макулдук керек.');const found=Object.entries(users).flatMap(([owner,x])=>(x.groups13||[]).map(g=>({owner,g}))).find(x=>x.g.code===code);if(!found||found.owner===email||(admin16.blocked(users[found.owner])||!['teacher','admin'].includes(role(found.owner,users[found.owner]))))return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];if(g.members.length>=200&&!g.members.some(m=>m.email===email))return bad(res,'Группа толду.');await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:[...x.members.filter(m=>m.email!==email),{email,alias}]}:x)});return res.json({ok:true})}
  if(a==='leave'){const found=groupsOf(users,email).find(x=>x.g.id===b.id&&x.owner!==email);if(!found)return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:x.members.filter(m=>m.email!==email)}:x)});return res.json({ok:true})}
  if(a==='delete-group'){if(!['teacher','admin'].includes(r))return bad(res,'Уруксат жок.',403);await put(email,{...u,groups13:(u.groups13||[]).filter(g=>g.id!==b.id)});return res.json({ok:true})}
  if(a==='ranking'){const alias=tidy(b.alias,40);if(b.enabled===true&&(!alias||alias.includes('@')))return bad(res,'Email эмес псевдоним жаз.');await put(email,{...u,ranking13:{enabled:b.enabled===true,alias}});return res.json({ok:true})}
  return bad(res,'Белгисиз аракет.');})}));
 
+ admin16.install(app,{auth,route,write,read,readAll,limit,bad,profileId,summary,groupsOf,cleanResult,sessions:()=>sessions,
+  health:async()=>({server:'ok',storage,writeReady:!cloud||await accountWritesEnabled(pool)})});
  require('./learning16-server').install(app,{auth,route,write,store,read,readAll,role,bad});
  require('./paper-variants-server').install(app,{auth,route,write,store,read,readAll,role,bad,profileId});
  require('./cup-server').install(app,{auth,route,write,store,read,readAll,role,bad});

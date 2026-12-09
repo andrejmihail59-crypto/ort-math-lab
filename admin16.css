@@ -1,0 +1,21 @@
+.admin16 { max-width: 86rem; margin-inline: auto; padding: clamp(1rem, 4vw, 2.5rem); }
+.admin16-hero { padding: clamp(1.3rem, 4vw, 2.4rem); background: #10254a; color: #fff; border-radius: 1rem; border-bottom: .25rem solid #d4aa57; }
+.admin16-hero h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.75rem); }
+.admin16-hero p { margin: .5rem 0 0; color: #c8d7ef; }
+.admin16-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: 1rem; }
+.admin16-tabs button[aria-current] { background: #234fb2; color: #fff; }
+.admin16-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem; }
+.admin16-grid strong { display: block; margin-top: .3rem; color: var(--ag16-link); font-size: 1.55rem; }
+.admin16 .ag16-panel { margin-bottom: .75rem; min-width: 0; }
+.admin16 .ag16-actions { flex-wrap: wrap; gap: .5rem; }
+.admin16 h2, .admin16 h3 { margin-top: 0; }
+.admin16-list { display: grid; gap: .65rem; padding: 0; list-style: none; }
+.admin16-list li { overflow-wrap: anywhere; }
+.admin16-chart { display: grid; grid-template-columns: repeat(14, minmax(1.8rem, 1fr)); align-items: end; min-width: 27rem; padding: 0; list-style: none; gap: .25rem; }
+.admin16-chart li { text-align: center; }
+.admin16-chart i { display: block; height: var(--bar); min-height: 2px; border-radius: .25rem .25rem 0 0; background: #3266d9; }
+.admin16-chart small { display: block; white-space: nowrap; }
+.admin16-chart-wrap { overflow-x: auto; }
+.admin16-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+#ag16Mode { max-width: 10rem; border: 1px solid var(--ag16-line); border-radius: .5rem; color: var(--ag16-ink); background: var(--ag16-card); }
+@media(max-width: 560px) { #ag16Mode { max-width: 6rem; } }

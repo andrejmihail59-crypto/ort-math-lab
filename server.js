@@ -29,6 +29,14 @@ const hosted = !!(process.env.RENDER || process.env.DATABASE_URL);
 /* ---------- Статикалык файлдар ---------- */
 const fs = require('fs');
 app.get(['/ultra-tools.html','/smart10.html','/tutor72.html','/materials.html','/business15.html'],(req,res)=>res.redirect('/'));
+app.get('/admin16.html', async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const role = await app.locals.ortAccountRole(req);
+    if (role === 'admin') return next();
+    return role ? res.status(403).send('Super Admin укугу керек.') : res.redirect('/login14.html?next=%2Fadmin16.html');
+  } catch (error) { next(error); }
+});
 app.get(['/teacher14.html','/multiplayer.html','/test-builder.html'], async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   if (!(process.env.RENDER || process.env.DATABASE_URL)) return next();
@@ -52,7 +60,7 @@ app.get('/api/qr', async (req, res) => {
   } catch (error) { res.status(500).json({ ok: false, error: 'QR түзүлбөй калды' }); }
 });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 16.0', rooms: rooms.size, questions: bank.all.length }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 16.0', rooms: rooms.size, questions: bank.all.length, version: require('./package.json').version, commit: process.env.RENDER_GIT_COMMIT || null }));
 
 app.get('/api/catalog', (_req, res) => {
   const modules = Object.entries(subjects).map(([id, subject]) => ({
@@ -205,6 +213,17 @@ function finishGame(room) {
 const hostRoomOf = socket => { const r = rooms.get(socket.data.hostRoom); return r && r.hostSocketId === socket.id ? r : null; };
 
 io.on('connection', socket => {
+  socket.use(async ([event], next) => {
+    if (!hosted && !socket.request.headers.cookie) return next();
+    if (!event.startsWith('host:') && !socket.request.headers.cookie?.includes('ort7session=')) return next();
+    try {
+      const current = await app.locals.ortGetAccount(socket.request);
+      if (!current && socket.request.headers.cookie?.includes('ort7session=')) return socket.disconnect(true);
+      if (event.startsWith('host:') && hosted && !['teacher', 'admin'].includes(await app.locals.ortAccountRole(socket.request)))
+        return socket.disconnect(true);
+      next();
+    } catch { socket.disconnect(true); }
+  });
   /* ----- Мугалим ----- */
   socket.on('host:create', async (opts, cb) => {
     try {

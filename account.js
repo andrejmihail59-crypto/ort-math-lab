@@ -25,19 +25,43 @@ async function loadPanels(me){
   }));
   if(!topics.length){const item=document.createElement('li');item.textContent='Сакталган тема жок.';list.append(item);}
  }catch{}
- if(me.role==='admin'){
-  $('adminInbox').hidden=false;
+ if(me.role==='student'){
+  const section=$('teacherApplication'), f=$('teacherApplicationForm'), result=$('teacherApplicationStatus');
+  section.hidden=false;
   try{
-   const [health,{items}]=await Promise.all([api('status'),api('feedback')]);
-   $('adminStatus').textContent='Аккаунт сактагычы: '+health.storage;
-   const list=$('feedbackInbox');
-   for(const entry of items){
-    const item=document.createElement('li');
-    item.textContent=(entry.source?entry.source+' · ':'')+entry.message;
-    list.append(item);
-   }
-   if(!items.length)list.textContent='Кайрылуу жок.';
-  }catch(error){$('adminStatus').textContent=error.message;}
+   const {application}=await api('teacher-application');
+   result.textContent=application?.status==='pending'?'Өтүнмө кароодо.':application?.status==='rejected'?'Мурунку өтүнмө четке кагылган. Кайра тапшырсаңыз болот.':'';
+   f.hidden=application?.status==='pending';
+   f.elements.name.value=me.profile?.name||'';
+   const approval = setInterval(async ()=>{
+    try{
+     const current = await api('teacher-application');
+     if(current.application?.status==='approved'){
+      clearInterval(approval);location.replace('index.html');
+     }else if(current.application?.status==='rejected'){
+      result.textContent='Өтүнмө четке кагылды. Кайра тапшырсаңыз болот.';f.hidden=false;
+     }
+    }catch{}
+   },15000);
+   f.onsubmit=event=>{
+    event.preventDefault();
+    run(async()=>{
+     await api('teacher-application',Object.fromEntries(new FormData(f)));
+     f.hidden=true;result.textContent='Өтүнмө кароого жөнөтүлдү.';
+    });
+   };
+  }catch(error){result.textContent=error.message;}
+ }
+ if(me.canActivateAdmin){
+  $('adminActivation').hidden=false;
+  const f=$('adminActivationForm');
+  f.onsubmit=event=>{
+   event.preventDefault();
+   const key=f.elements.key.value;
+   f.reset();
+   if(!confirm('Бул аккаунтка Super Admin укугун активдештиресизби?'))return;
+   run(async()=>{await api('admin/activate',{key});location.replace('admin16.html');});
+  };
  }
 }
 
@@ -50,7 +74,8 @@ function draw(j){
  if(j.profile?.photo)image.src=j.profile.photo;else image.removeAttribute('src');
  $('accountEmail').textContent=j.email||'';
  $('accountRole').textContent=({student:'Окуучу',teacher:'Мугалим',admin:'Администратор'})[j.role]||'';
- $('targetField').hidden=j.role!=='student';$('teachingField').hidden=!['teacher','admin'].includes(j.role);
+ const view=j.viewMode||j.role;
+ $('targetField').hidden=view!=='student';$('teachingField').hidden=!['teacher','admin'].includes(view);
  form.elements.name.value=j.profile?.name||'';form.elements.target.value=j.profile?.target??'';form.elements.teaching.value=j.profile?.teaching||'';
  $('storage').textContent=j.storage==='postgres'?'Туруктуу PostgreSQL сактагычы туташкан.':j.storage==='ephemeral'?'Render сактагычы убактылуу. Сервер кайра иштегенде маалымат жоголушу мүмкүн.':'Ноутбуктагы жергиликтүү сактагыч.';
  msg(j.email?'':'Аккаунтка кир же каттал.');

@@ -33,6 +33,9 @@ async function run() {
     delete process.env.DATABASE_URL;
     delete process.env.ORT_HTTPS;
     process.env.ORT_DATA_DIR = data;
+    process.env.ORT_ADMIN_EMAIL = admin;
+    process.env.ORT_ADMIN_UID = 'teacher';
+    process.env.ORT_ADMIN_SETUP_KEY = 'browser-fixture-key-not-for-production-012345';
     await fs.writeFile(path.join(data, 'accounts.json'), JSON.stringify({
       [admin]: { role: 'teacher', verified: true, firebaseUid: 'teacher', results: [] }
     }));
@@ -194,6 +197,18 @@ async function run() {
     await phone.getByLabel('Мугалимге машыгуу баллдарымды көрсөтүүгө макулмун').check();
     await phone.getByRole('button', { name: 'Кошулуу', exact: true }).click();
     await phone.getByRole('heading', { name: 'Playwright Classroom', exact: true }).waitFor();
+    await host.reload();
+    await host.getByText('Электрондук журнал', { exact: true }).click();
+    const [excelFile] = await Promise.all([
+      host.waitForEvent('download'),
+      host.getByRole('button', { name: 'Excel отчетун жүктөө' }).click()
+    ]);
+    assert.equal(excelFile.suggestedFilename(), 'AGARTUU-classroom.xml');
+    assert.match(await fs.readFile(await excelFile.path(), 'utf8'), /urn:schemas-microsoft-com:office:spreadsheet/);
+    await host.evaluate(() => { window.print = () => {}; });
+    await host.getByRole('button', { name: 'PDF катары басып чыгаруу' }).click();
+    assert.equal((await host.pdf({ format: 'A4' })).subarray(0, 4).toString(), '%PDF');
+
     await host.goto(base + '/test-builder.html');
     await host.locator('#testForm input[name=name]').fill('Playwright тест');
     await host.locator('#testForm input[name=seconds]').fill('15');
@@ -327,12 +342,33 @@ async function run() {
     await phone.getByRole('button', { name: 'Квадраттык тамыр', exact: true }).click();
     await phone.locator('#formulaPreview math msqrt').waitFor({ state: 'attached' });
     assert.equal(await host.request.get(base + '/assets/katex.js').then(response => response.status()), 200);
+    await host.goto(base + '/index.html');
+    await host.locator('#ag16Mode').selectOption('student');
+    await host.waitForURL('**/index.html');
+    await host.waitForFunction(() => document.getElementById('ag16Mode').value === 'student');
+    assert.equal((await host.request.get(base + '/api/account/me').then(response => response.json())).role, 'teacher');
+    const activation = await host.request.post(base + '/api/account/admin/activate',
+      { data: { key: process.env.ORT_ADMIN_SETUP_KEY } });
+    assert.equal(activation.status(), 200);
+    await host.goto(base + '/admin16.html');
+    await host.getByText('Катталган аккаунттар', { exact: true }).waitFor();
+    await host.locator('#ag16Mode').selectOption('admin');
+    await host.waitForURL('**/admin16.html');
+    await host.getByRole('button', { name: 'Колдонуучулар', exact: true }).click();
+    await host.getByRole('searchbox', { name: 'Аты же email' }).fill('test-student');
+    await host.getByRole('button', { name: 'Издөө', exact: true }).click();
+    await host.getByText(/test-student@example.invalid/).waitFor();
+    await host.locator('#ag16Mode').selectOption('student');
+    await host.waitForURL('**/index.html');
+    assert.equal((await host.request.get(base + '/api/account/me').then(response => response.json())).role, 'admin');
+    assert.equal((await phone.request.get(base + '/api/account/admin')).status(), 403);
+
     await phone.goto(base + '/');
     await phone.locator('#ag16Logout').click();
     await phone.waitForURL('**/index.html');
     assert.equal((await phone.request.get(base + '/api/account/me').then(r => r.json())).email, null);
     assert.deepEqual(browserErrors, []);
-    console.log('PASS Chromium: mobile, dark, registration form, password visibility, email/Google fixture login, exam resume, offline PWA, subject tabs, expiration and sync, Classroom QR, Test Builder PDF, Scan review and journal, CUP resume and submission, University filters and guide practice, online grading, two-player LIVE pause, restart and final, formula and logout.');
+    console.log('PASS Chromium: mobile, dark, registration form, password visibility, email/Google fixture login, exam resume, offline PWA, subject tabs, expiration and sync, Classroom QR, Test Builder PDF, Scan review and journal, CUP resume and submission, University filters and guide practice, online grading, two-player LIVE pause, restart and final, formula, role modes, admin search, Excel/PDF reports and logout.');
   } finally {
     await browser?.close();
     if (io) await new Promise(resolve => io.close(resolve));

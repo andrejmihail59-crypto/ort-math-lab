@@ -14,6 +14,7 @@ const { Pool } = require('pg');
 const binaries = process.env.AGARTUU_TEST_PG_BIN;
 const project = path.resolve(__dirname, '..');
 const teacher = 'teacher@example.invalid';
+const adminKey = 'synthetic-postgres-admin-0123456789';
 const students = ['student-one@example.invalid', 'student-two@example.invalid'];
 const score = (id, points) => ({ id, mode: 'exam', day: '2026-01-12', total: 20, correct: 16, score: points });
 const initial = score('legacy-score', 180);
@@ -33,7 +34,8 @@ async function startApp(children, url) {
   `;
   const child = spawn(process.execPath, ['-e', script], {
     cwd: project,
-    env: { ...process.env, DATABASE_URL: url, RENDER: 'true', ORT15_ENABLE: '' },
+    env: { ...process.env, DATABASE_URL: url, RENDER: 'true', ORT15_ENABLE: '',
+      ORT_ADMIN_EMAIL: teacher, ORT_ADMIN_UID: teacher, ORT_ADMIN_SETUP_KEY: adminKey },
     stdio: ['ignore', 'ignore', 'inherit', 'ipc']
   });
   children.push(child);
@@ -203,5 +205,29 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
     })]);
     const rolledBack = await account();
     assert.deepEqual(rolledBack, { ...updated, results: [...updated.results, rollbackScore] });
+
+    assert.equal(await applyFence('enable'), 'enabled');
+    const activate = await first('admin/activate', teacherSession.cookie, { key: adminKey });
+    assert.equal(activate.status, 200);
+    const studentBefore = await account(students[0]);
+    const action = async action => first('admin/users/' + members[0].profileId, teacherSession.cookie, {
+      action, confirmation: 'ЫРАСТАЙМ'
+    });
+    assert.equal((await action('grant')).status, 200);
+    const restarted = await startApp(children, dbUrl('postgres'));
+    assert.equal((await restarted('me', members[0].cookie)).body.role, 'teacher');
+    const freshSession = await login(restarted, students[0]);
+    assert.equal((await restarted('me', freshSession.cookie)).body.role, 'teacher');
+    assert.equal((await action('revoke')).status, 200);
+    assert.equal((await restarted('me', freshSession.cookie)).body.role, 'student');
+    const studentAfter = await account(students[0]);
+    assert.deepEqual(studentAfter.results, studentBefore.results);
+    assert.deepEqual(studentAfter.profile16, studentBefore.profile16);
+    const ownerAfter = await account();
+    assert.deepEqual(ownerAfter.groups13, rolledBack.groups13);
+    assert.deepEqual(ownerAfter.results, rolledBack.results);
+    assert.deepEqual(ownerAfter.tests16, rolledBack.tests16);
+    assert.deepEqual(ownerAfter.onlineAttempts16, rolledBack.onlineAttempts16);
+    assert.equal((await restarted('admin/audit', teacherSession.cookie)).body.items[0].action, 'account.revoke');
   } finally { legacy.release(); }
 });

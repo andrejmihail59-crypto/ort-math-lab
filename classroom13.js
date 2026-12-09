@@ -77,6 +77,31 @@
     };
     download(title, '\uFEFF' + rows.map(row => row.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   }
+  function excel(rows) {
+    const encode = value => String(value ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+      .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const xml = rows.map(row => '<Row>' + row.map(value =>
+      '<Cell><Data ss:Type="' + (typeof value === 'number' ? 'Number' : 'String') + '">' + encode(value) + '</Data></Cell>'
+    ).join('') + '</Row>').join('');
+    download('AGARTUU-classroom.xml', '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>' +
+      '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+      '<Worksheet ss:Name="AGARTUU"><Table>' + xml + '</Table></Worksheet></Workbook>', 'application/vnd.ms-excel');
+  }
+  function printReport(name, rows) {
+    const report = el('section', undefined, 'ag16-print-report');
+    report.append(el('h1', 'AGARTUU · ' + name));
+    const table = el('table');
+    for (const row of rows) {
+      const line = el('tr');
+      for (const cell of row) line.append(el('td', String(cell ?? '')));
+      table.append(line);
+    }
+    report.append(table);
+    document.body.append(report);
+    const cleanup = () => report.remove();
+    window.addEventListener('afterprint', cleanup, { once: true });
+    window.print();
+  }
   function invite(parent, link, code) {
     const url = new URL(link, location.href).href;
     parent.append(el('p', 'Код: ' + code));
@@ -171,7 +196,7 @@
         paper.append(el('p', `${record.alias} · ${record.title} · ${record.correct}/${record.total} · ${record.percent}%`));
       }
       if (!(group.paperGrades || []).length) paper.append(el('p', 'Сакталган кагаз тест жок.'));
-      button(journal, 'Журналды CSV кылып жүктөө', () => csv('AGARTUU-classroom.csv', [
+      const report = [
         ['Окуучу', 'Тесттер', 'Акыркы балл', 'Мыкты балл', 'Орточо балл'],
         ...members.map(member => [member.alias, member.count, member.last, member.best, member.average]),
         [],
@@ -183,7 +208,10 @@
         [],
         ['Кагаз тести', 'Окуучу', 'Туура', 'Жоопсуз', 'Жалпы', 'Пайыз'],
         ...(group.paperGrades || []).map(row => [row.title, row.alias, row.correct, row.unanswered, row.total, row.percent])
-      ]));
+      ];
+      button(journal, 'Журналды CSV кылып жүктөө', () => csv('AGARTUU-classroom.csv', report));
+      button(journal, 'Excel отчетун жүктөө', () => excel(report));
+      button(journal, 'PDF катары басып чыгаруу', () => printReport(group.name, report));
       const rename = details(node, 'Группанын атын өзгөртүү');
       const fields = form(rename);
       const name = field(fields, 'Жаңы аты', 'text', group.name);
@@ -213,7 +241,7 @@
     const data = await api('classroom');
     status.textContent = '';
     root.replaceChildren();
-    const teacher = ['teacher', 'admin'].includes(data.role);
+    const teacher = ['teacher', 'admin'].includes(account.viewMode || data.role);
     const controls = card(root, 'Менин группаларым');
     const filter = field(form(controls), 'Группа издөө', 'search');
     const grid = el('div', undefined, 'ag16-group-grid');
@@ -240,26 +268,10 @@
     enabled.checked = data.rankingEnabled;
     button(fields, 'Рейтинг жөндөөсүн сактоо', () => update({ action: 'ranking', alias: rankAlias.value, enabled: enabled.checked }));
     data.ranking.forEach(row => rank.append(el('p', `${row.rank}. ${row.alias} · ${row.best}/245`)));
-    if (data.role === 'admin') {
-      const controls = card(root, 'Администратордун кабинети');
-      controls.append(el('p', `Аккаунттар: ${data.adminStats.accounts} · Мугалимдер: ${data.adminStats.teachers} · Группалар: ${data.adminStats.groups}`));
-      for (const request of data.roleRequests || []) {
-        const row = details(controls, request.name ? request.name + ' · ' + request.email : request.email);
-        button(row, 'Сурамды ырастоо', () => update({ action: 'set-role', email: request.email, role: 'teacher' }));
-      }
-      const fields = form(controls);
-      const email = field(fields, 'Колдонуучунун email дареги', 'email');
-      button(fields, 'Мугалим укугун берүү', () => update({ action: 'set-role', email: email.value, role: 'teacher' }));
-      button(fields, 'Окуучу укугун берүү', () => update({ action: 'set-role', email: email.value, role: 'student' }));
-    } else {
-      const fields = form(details(controls, 'Аккаунттун укугу'));
-      if (!teacher) button(fields, 'Мугалим укугун сурап алуу', () => update({ action: 'request-teacher' }));
-      const key = field(fields, 'Администратордун сервердик ачкычы', 'password');
-      button(fields, 'Администратор укугун ырастоо', () => {
-        const value = key.value;
-        key.value = '';
-        return update({ action: 'claim-admin', key: value });
-      });
+    if (data.role === 'admin' || data.role === 'student') {
+      const link = el('a', data.role === 'admin' ? 'Башкаруу панелин ачуу' : 'Мугалим болууга өтүнмө', 'ag16-btn');
+      link.href = data.role === 'admin' ? 'admin16.html' : 'account.html#teacherApplication';
+      controls.append(link);
     }
   }
   load().catch(error => { status.textContent = error.message; });

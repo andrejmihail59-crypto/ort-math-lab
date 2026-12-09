@@ -123,20 +123,29 @@ function createAccountStore({ pool, file, snapshot }) {
     });
 
     const next = queue.then(async () => {
+      const users = Object.assign(Object.create(null), localUsers);
+      const changes = new Map();
       async function put(email, payload, create = false) {
-        if (create && Object.hasOwn(localUsers, email)) return false;
-        const previous = localUsers[email];
-        const updated = Object.assign(Object.create(null), localUsers, { [email]: payload });
-        await fs.writeFile(file + '.tmp', JSON.stringify(updated), { mode: 0o600 });
-        await fs.rename(file + '.tmp', file);
-        localUsers[email] = payload;
-        if (previous && (previous.results !== payload.results || previous.backup !== payload.backup)) {
-          try { await snapshot(email, payload); }
-          catch (error) { console.error('ORT backup failed:', error.code || error.name); }
-        }
+        if (scope !== null && email !== scope) throw Error('Account update is outside the locked scope');
+        if (create && Object.hasOwn(users, email)) return false;
+        users[email] = payload;
+        changes.set(email, payload);
         return true;
       }
-      return work({ users: localUsers, put });
+      const result = await work({ users, put });
+      if (changes.size) {
+        await fs.writeFile(file + '.tmp', JSON.stringify(users), { mode: 0o600 });
+        await fs.rename(file + '.tmp', file);
+        for (const [email, payload] of changes) {
+          const previous = localUsers[email];
+          localUsers[email] = payload;
+          if (previous && (previous.results !== payload.results || previous.backup !== payload.backup)) {
+            try { await snapshot(email, payload); }
+            catch (error) { console.error('ORT backup failed:', error.code || error.name); }
+          }
+        }
+      }
+      return result;
     });
     queue = next.catch(() => {});
     return next;

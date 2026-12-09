@@ -143,9 +143,14 @@
       const expected = me.profileId || '';
       if (profile.id !== expected) { profile.activate(expected); location.reload(); return; }
       if (!me.email) return guest(await catalog);
-      const paths = ['teacher', 'admin'].includes(me.role) ? ['classroom', 'live-history'] : ['results', 'subject-results'];
+      const view = me.viewMode || me.role;
+      if(view==='admin' && me.superAdmin && typeof location !== 'undefined'){
+        location.replace('admin16.html');
+        return;
+      }
+      const paths = ['teacher', 'admin'].includes(view) ? ['classroom', 'live-history'] : ['results', 'subject-results'];
       const [first, second] = await Promise.all(paths.map(action => api('/api/account/' + action).catch(() => null)));
-      if (paths[0] === 'classroom') teacher(me, first, second?.games);
+      if (paths[0] === 'classroom') teacher({ ...me, role: view }, first, second?.games);
       else student(me, first?.results || [], second?.results || []);
     } catch { guest(await catalog, true); }
   })();

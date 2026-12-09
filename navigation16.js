@@ -9,6 +9,7 @@
       ['exam', 'exam', 'Пробный ОРТ', 'ort-platform.html#setup'],
       ['topics', 'book', 'ОРТ темалары', 'topics.html'],
       ['guide', 'book', 'ОРТ колдонмосу', 'study-guide.html'],
+      ['library', 'book', 'Жарыялар жана материалдар', 'catalog16.html'],
       ['subjects', 'subject', 'Кошумча предметтер', 'subject15.html'],
       ['university', 'book', 'Университеттер', 'university.html']
     ]],
@@ -44,12 +45,12 @@
 
   const toolbar = document.createElement('header');
   toolbar.className = 'ag16-toolbar';
-  toolbar.innerHTML = `<button class="ag-square" id="ag16Toggle" type="button" aria-label="Менюну ачуу же жыйноо" aria-controls="ag16Sidebar">${icon('menu')}</button><span id="ag16Crumb"></span><div class="ag16-toolbar-actions"><button class="ag-square" id="ag16Theme" type="button" aria-label="Түс режими"></button><a id="ag16Profile" class="ag16-profile" href="login14.html">${icon('account')}<span>Кирүү</span></a><button class="ag-square" id="ag16Logout" type="button" aria-label="Аккаунттан чыгуу" title="Аккаунттан чыгуу" hidden>${icon('logout')}</button></div>`;
+  toolbar.innerHTML = `<button class="ag-square" id="ag16Toggle" type="button" aria-label="Менюну ачуу же жыйноо" aria-controls="ag16Sidebar">${icon('menu')}</button><span id="ag16Crumb"></span><div class="ag16-toolbar-actions"><select id="ag16Mode" aria-label="Кабинет режими" hidden></select><button class="ag-square" id="ag16Theme" type="button" aria-label="Түс режими"></button><a id="ag16Profile" class="ag16-profile" href="login14.html">${icon('account')}<span>Кирүү</span></a><button class="ag-square" id="ag16Logout" type="button" aria-label="Аккаунттан чыгуу" title="Аккаунттан чыгуу" hidden>${icon('logout')}</button></div>`;
   document.body.classList.add('ag16-shell');
   document.body.prepend(toolbar, sidebar, overlay);
 
   const mobile = matchMedia('(max-width: 850px)');
-  let collapsed = false, role, expanded = false;
+  let collapsed = false, role, trueRole, expanded = false;
   try { collapsed = localStorage.getItem('agartuu16_sidebar') === 'collapsed'; } catch {}
   const theme = () => {
     let preference;
@@ -100,6 +101,7 @@
     const active = selected();
     const groups = menu.map(([name, items]) => [name, items.filter(item =>
       !item[4] || (item[4] === 'account' ? !!role : teacher))]);
+    if (trueRole === 'admin') groups[2][1].push(['control','board','Башкаруу панели','admin16.html']);
     if (teacher) {
       groups[2][1] = groups[2][1].map(item => item[0] === 'live' ? [...item.slice(0, 3), 'multiplayer.html'] : item);
       groups[2][1].push(['join', 'qr', 'Таймашка кошулуу', 'join.html']);
@@ -117,7 +119,24 @@
   const account = fetch('/api/account/me', { cache: 'no-store' }).then(async response => {
     if (!response.ok) throw Error('Сервер жеткиликсиз.');
     const me = await response.json();
-    role = me.role;
+    trueRole = me.role;
+    const modes = trueRole === 'admin' ? ['admin', 'teacher', 'student'] : trueRole === 'teacher' ? ['teacher', 'student'] : [];
+    const labels = { admin: 'Администратор режими', teacher: 'Мугалим режими', student: 'Окуучу режими' };
+    const modeKey = 'agartuu16_mode_' + (me.profileId || '');
+    let savedMode;
+    try { savedMode = localStorage.getItem(modeKey); } catch {}
+    role = modes.includes(savedMode) ? savedMode : trueRole;
+    me.viewMode = role;
+    const select = id('ag16Mode');
+    if (modes.length) {
+      select.hidden = false;
+      select.replaceChildren(...modes.map(value => new Option(labels[value], value)));
+      select.value = role;
+      select.onchange = () => {
+        try { localStorage.setItem(modeKey, select.value); } catch {}
+        location.assign(select.value === 'admin' ? 'admin16.html' : 'index.html');
+      };
+    }
     const local = window.ORT_PROFILE12;
     if (local && ['subjects', 'topics', 'university', 'formula'].includes(page) && local.id !== (me.profileId || '')) {
       local.activate(me.profileId || '');

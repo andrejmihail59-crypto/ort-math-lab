@@ -1,0 +1,135 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const express = require('express');
+const register = require('../account-server');
+const firebase = require('../firebase-server');
+
+const owner = 'owner@example.invalid';
+const staff = 'teacher@example.invalid';
+const pupil = 'pupil@example.invalid';
+const second = 'second@example.invalid';
+const key = 'fixture-key-not-for-deployment-0123456789';
+const confirmation = 'ЫРАСТАЙМ';
+
+async function open(root) {
+  const app = express();
+  register(app, express);
+  const server = await new Promise(resolve => { const server = app.listen(0, '127.0.0.1', () => resolve(server)); });
+  return {
+    close: () => new Promise(resolve => server.close(resolve)),
+    async request(route, cookie, data) {
+      const response = await fetch('http://127.0.0.1:' + server.address().port + route, {
+        method: data ? 'POST' : 'GET',
+        headers: { ...(cookie ? { Cookie: cookie } : {}), ...(data ? { 'Content-Type': 'application/json' } : {}) },
+        body: data ? JSON.stringify(data) : undefined
+      });
+      return { status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0], data: await response.json() };
+    },
+    root
+  };
+}
+
+test('Beta 5 admin permissions, durable role changes, applications, blocking, reports and content', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'agartuu-admin-'));
+  delete process.env.DATABASE_URL;
+  process.env.ORT_DATA_DIR = root;
+  process.env.ORT_ADMIN_EMAIL = owner;
+  process.env.ORT_ADMIN_UID = 'uid:' + owner;
+  process.env.ORT_ADMIN_SETUP_KEY = key;
+  const original = { firebaseUid: 'uid:' + owner, verified: true, role: 'student',
+    profile16: { name: 'Учурдагы аккаунт' },
+    results: [{ id: 'owner-result', mode: 'exam', day: '2026-01-01', score: 190, correct: 15, total: 20 }] };
+  await fs.writeFile(path.join(root, 'accounts.json'), JSON.stringify({
+    [owner]: original,
+    [staff]: { firebaseUid: 'uid:' + staff, verified: true, role: 'teacher',
+      groups13: [{ id: 'existing-group', code: 'TESTCODE', name: 'Учурдагы группа', members: [{ email: pupil, alias: 'Окуучу' }] }] },
+    [pupil]: { firebaseUid: 'uid:' + pupil, verified: true, role: 'student', profile16: { name: 'Айжан' },
+      salt: 'private-salt', hash: 'private-hash',
+      onlineAttempts16: { old: { result: { percent: 95 }, endsAt: Date.now() } },
+      feedback16: [{ id: 'feedback', source: 'Q1', message: 'Текшерүү', date: new Date().toISOString() }] }
+  }));
+  t.mock.method(firebase, 'verify', async token => ({ email: token, sub: 'uid:' + token, exp: Date.now() / 1000 + 3600 }));
+  let app = await open(root);
+  t.after(async () => { await app.close(); await fs.rm(root, { recursive: true, force: true }); });
+  const account = (route, session, data) => app.request('/api/account/' + route, session?.cookie, data);
+  const login = email => account('firebase', null, { idToken: email, requestedRole: 'admin', remember: true });
+  const me = await login(owner), teacher = await login(staff), student = await login(pupil), other = await login(second);
+  const id = crypto.createHash('sha256').update(pupil).digest('hex').slice(0, 32);
+  const otherId = other.data.profileId;
+  for (const denied of [teacher, student]) {
+    for (const route of ['admin', 'admin/users', 'admin/users/' + id, 'admin/applications', 'admin/audit', 'admin/content', 'admin/feedback'])
+      assert.equal((await account(route, denied)).status, 403);
+    assert.equal((await account('admin/users/' + id, denied, { action: 'grant', confirmation })).status, 403);
+    assert.equal((await account('admin/activate', denied, { key })).status, 403);
+  }
+  assert.equal((await account('admin', null)).status, 401);
+  assert.equal((await account('classroom', student, { action: 'set-role', email: pupil, role: 'teacher' })).status, 400);
+  assert.equal((await account('admin/activate', me, { key: 'incorrect' })).status, 403);
+  assert.equal((await account('admin/activate', me, { key })).status, 200);
+  assert.equal((await account('me', me)).data.role, 'admin');
+  assert.equal((await account('results', me)).data.results[0].id, 'owner-result');
+  assert.equal((await account('admin/users/' + me.data.profileId, me, { action: 'block', hours: 5, confirmation })).status, 403);
+  assert.equal((await account('admin/users/' + id, me, { action: 'grant' })).status, 400);
+
+  const apply = { name: 'Айжан Сынак', subject: 'Математика', institution: 'Сыноо мектеби', note: 'Окуу планы' };
+  assert.equal((await account('teacher-application', student, apply)).data.application.status, 'pending');
+  assert.equal((await account('teacher-application', student, apply)).status, 409);
+  assert.equal((await account('teacher-application', teacher, apply)).status, 403);
+  await account('teacher-application', other, apply);
+  assert.equal((await account('admin/notifications', me)).data.count, 2);
+  assert.equal((await account('admin/users/' + id, me, { action: 'approve', confirmation })).status, 200);
+  assert.equal((await account('admin/users/' + otherId, me, { action: 'reject', confirmation })).status, 200);
+  assert.equal((await account('teacher-application', other)).data.application.status, 'rejected');
+  assert.equal((await account('me', student)).data.role, 'teacher');
+  assert.equal((await login(pupil)).data.role, 'teacher');
+  assert.equal((await account('classroom', student)).data.groups[0].members, undefined);
+  const report = await account('admin/users/' + id, me);
+  assert.equal(report.data.scores.items[0].score, 95);
+  assert.equal(report.data.groups[0].id, 'existing-group');
+  assert.doesNotMatch(JSON.stringify(report.data), /private-salt|private-hash|firebaseUid|TESTCODE/);
+  assert.equal((await account('admin/users?q=Айжан', me)).data.items.length, 1);
+  assert.equal((await account('admin/users?q=teacher%40example.invalid', me)).data.items.length, 1);
+
+  const group = report.data.groups[0];
+  assert.equal((await account('admin/groups', me, { action: 'rename', owner: group.owner, group: group.id, name: 'Жаңы ат', confirmation })).status, 200);
+  assert.equal((await account('classroom', teacher)).data.groups[0].name, 'Жаңы ат');
+  assert.equal((await account('admin/feedback/feedback', me, { confirmation })).status, 200);
+  assert.equal((await account('admin/feedback', me)).data.items[0].reviewed, true);
+  assert.equal((await account('admin/users/' + id, me, { action: 'revoke', confirmation })).status, 200);
+  assert.equal((await account('me', student)).data.role, 'student');
+  assert.equal((await account('admin/users/' + otherId, me, { action: 'grant', confirmation })).status, 200);
+  assert.equal((await account('admin/users/' + id, me, { action: 'block', hours: 24, confirmation })).status, 200);
+  assert.equal((await account('classroom', student)).status, 401);
+  assert.equal((await login(pupil)).status, 403);
+  assert.equal((await account('admin/users/' + id, me, { action: 'unblock', confirmation })).status, 200);
+  assert.equal((await account('classroom', student)).status, 401);
+  assert.equal((await login(pupil)).data.role, 'student');
+
+  const publish = async (kind, values) => (await account('admin/content', me, {
+    kind, title: kind, description: 'Окутуу материалы', published: true, confirmation, ...values
+  })).data.item;
+  const subject = await publish('subject');
+  const topic = await publish('topic', { parent: subject.id });
+  const question = await publish('question', { parent: topic.id, options: ['a', 'b', 'c', 'd'], answer: 1 });
+  const hidden = await publish('announcement', { published: false });
+  assert.equal((await app.request('/api/content16')).data.items.some(x => x.id === hidden.id), false);
+  assert.equal((await app.request('/api/content16')).data.items.find(x => x.id === question.id).answer, 1);
+  assert.equal((await account('admin/content', me, { ...topic, confirmation, published: false })).status, 200);
+  assert.equal((await account('admin/content', me, { ...topic, confirmation })).status, 409);
+  assert.equal((await app.request('/api/content16')).data.items.some(x => x.id === question.id), false);
+  assert.equal((await account('admin', me)).data.stats.accounts, 4);
+
+  await app.close();
+  app = await open(root);
+  assert.equal((await account('me', me)).data.role, 'admin');
+  assert.equal((await account('me', other)).data.role, 'teacher');
+  assert.equal((await login(pupil)).data.role, 'student');
+  assert.equal((await account('admin/users/' + id, me)).data.scores.items[0].score, 95);
+  assert.equal((await account('admin/audit', me)).data.items.some(x => x.action === 'account.approve'), true);
+  assert.equal((await account('admin/audit', me)).data.items.some(x => x.action === 'account.revoke'), true);
+});

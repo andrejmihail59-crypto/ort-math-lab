@@ -18,5 +18,22 @@
   <label>Билдирүү <textarea name="message" minlength="5" maxlength="1500" required></textarea></label>
   <button class="ag16-btn" type="submit">Жөнөтүү</button><p id="feedbackStatus" role="status"></p>
 </form></section>
-<section class="ag16-panel ag16-space" id="adminInbox" hidden><h3>Системанын абалы жана кайрылуулар</h3><p id="adminStatus"></p><ul id="feedbackInbox" class="ag16-dashlist"></ul></section>
+<section class="ag16-panel ag16-space" id="teacherApplication" hidden>
+ <h3>Мугалим болууга өтүнмө</h3>
+ <p id="teacherApplicationStatus" role="status"></p>
+ <form id="teacherApplicationForm" class="ag16-form" hidden>
+  <label>Аты-жөнү <input name="name" maxlength="100" required></label>
+  <label>Окуткан предмети <input name="subject" maxlength="120" required></label>
+  <label>Окуу жайы же окуу борбору <input name="institution" maxlength="160" required></label>
+  <label>Кыскача маалымат <textarea name="note" maxlength="1000" required></textarea></label>
+  <button type="submit" class="ag16-btn">Өтүнмө жөнөтүү</button>
+ </form>
+</section>
+<section id="adminActivation" class="ag16-panel ag16-space" hidden>
+ <h3>Super Admin укугун активдештирүү</h3>
+ <form id="adminActivationForm" class="ag16-form">
+  <label>Бир жолку активдештирүү ачкычы <input type="password" name="key" autocomplete="off" required></label>
+  <button type="submit" class="ag16-btn">Активдештирүү</button>
+ </form>
+</section>
 <p id="syncStatus" role="status"></p><p id="storage" class="pt-warning"></p><p class="small muted">Окуу үчүн гана: Firebase аркылуу аккаунт ырасталат. Башкалар менен бир пароль колдонбо. Ортоқ түзмөктө аккаунттан чык. Расмий баа эмес.</p></div><div class="card" style="margin-top:16px"><h2>Резервдик көчүрмө</h2><p>Интернет жок болсо да ушул түзмөктөгү маалыматты файлга сактай аласың.</p><button id="export" class="secondary-btn">JSON резерв жүктөө</button><label for="restore">Өзүңдүн резерв файлыңды тандоо</label><input type="file" id="restore" accept="application/json,.json"></div></main><script src="premium15.js"></script><script src="navigation16.js"></script><script src="sync73.js"></script><script src="account.js"></script></body></html>

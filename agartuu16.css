@@ -253,3 +253,12 @@ body.ag16-shell, body.ag16-login {
 #workshop, #guideWorkshop section { scroll-margin-top: 80px; }
 #guideWorkshopList a { color: var(--ag16-link); }
 #guideWorkshop .ag16-form { margin-top: 12px; }
+
+.ag16-print-report { display: none; }
+@media print {
+  body:has(.ag16-print-report) > :not(.ag16-print-report) { display: none !important; }
+  body:has(.ag16-print-report) { padding: 0; background: #fff; }
+  .ag16-print-report { display: block; color: #000; }
+  .ag16-print-report table { width: 100%; border-collapse: collapse; }
+  .ag16-print-report td { border: 1px solid #777; padding: 5px; }
+}

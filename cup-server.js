@@ -164,4 +164,4 @@ function install(app, { auth, route, write, readAll, role, bad }) {
   }));
 }
 
-module.exports = { install };
+module.exports = { install, score };
