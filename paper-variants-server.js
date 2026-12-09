@@ -27,14 +27,14 @@ function gradePaper(key, answers) {
   return { correct, unanswered, wrong: key.length - correct - unanswered, total: key.length, percent: Math.round(correct * 100 / key.length) };
 }
 
-function install(app, { auth, route, serial, put, users, role, bad, profileId }) {
+function install(app, { auth, route, write, role, bad, profileId }) {
   const staff = (email, user) => ['teacher', 'admin'].includes(role(email, user));
   const variantOf = (user, code) => (user.paperVariants16 || []).find(entry => entry.code === code);
   app.post('/api/account/paper-variants', auth, route(async (req, res) => {
     const { email } = req.account;
     const { id, updated, count } = req.body || {};
     if (!Number.isInteger(count) || count < 1 || count > 10) return bad(res, '1–10 вариант танда.');
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       if (!staff(email, user)) return bad(res, 'Мугалим укугу керек.', 403);
       const test = (user.tests16 || []).find(row => row.id === id && row.updated === updated);
@@ -66,7 +66,7 @@ function install(app, { auth, route, serial, put, users, role, bad, profileId })
   app.post('/api/account/paper-grades', auth, route(async (req, res) => {
     const { email } = req.account;
     const { code, groupId, memberId, answers } = req.body || {};
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       if (!staff(email, user)) return bad(res, 'Мугалим укугу керек.', 403);
       const group = (user.groups13 || []).find(row => row.id === groupId);

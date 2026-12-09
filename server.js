@@ -215,9 +215,11 @@ io.on('connection', socket => {
       const topicIds = Array.isArray(opts?.topicIds) ? [...new Set(opts.topicIds.filter(id => typeof id === 'string'))] : [];
       if (topicIds.length > 30) return cb?.({ ok: false, error: 'Эң көп 30 теманы танда.' });
       let questions;
+      let savedSeconds;
       if (variant === 'saved') {
-        const test = account && app.locals.ortSavedTest(account.email, opts?.testId);
+        const test = account && await app.locals.ortSavedTest(account.email, opts?.testId);
         if (!test) return cb?.({ ok: false, error: 'Сакталган тест табылган жок.' });
+        savedSeconds = test.seconds;
         questions = test.questions.map((question, index) => ({ ...question, id: test.id + '-' + index, category: test.name }));
       } else if (variant === 'subject') {
         const subject = Object.hasOwn(subjects, opts?.subject) && subjects[opts.subject];
@@ -234,7 +236,6 @@ io.on('connection', socket => {
       const playMode=['solo','teams'].includes(opts?.playMode)?opts.playMode:'solo';
       if(rooms.size>=150)return cb?.({ok:false,error:'Серверде бөлмөлөр көп. Кийин кайра сына.'});
       if (!questions.length) return cb?.({ ok: false, error: 'Бул тема жана деңгээл боюнча жетиштүү суроо жок. Суроо санын азайт же деңгээлди өзгөрт.' });
-      const savedSeconds = variant === 'saved' ? app.locals.ortSavedTest(account.email, opts.testId)?.seconds : null;
       const seconds = savedSeconds || Math.max(5, Math.min(180, Number(opts?.seconds) || 30));
       const code = newCode();
       const room = { code, gameId: crypto.randomUUID(), owner: account?.email || null, review: [], hostSocketId: socket.id, hostKey: rid(), hostSocketRoom: code + ':host', questions, seconds, players: new Map(), status: 'lobby', current: -1, answers: new Map(), timer: null, createdAt: Date.now(), meta: { variant,playMode, topicIds, topicId: opts?.topicId || null, title: variant === 'topic' ? bank.byId[opts?.topicId]?.title : undefined } };

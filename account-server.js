@@ -1,7 +1,9 @@
 /* 12.0: private account store, idempotent result history. PostgreSQL when DATABASE_URL is configured.
-   Single application instance. Scores are client-reported practice results, not certified grades. */
+   Scores are client-reported practice results, not certified grades. */
 const fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
-const {createSessionStore}=require('./session-server');
+const {createSessionStore,initializeSessions}=require('./session-server');
+const {initializeLiveRooms,openLiveRoomStore}=require('./live-rooms-server');
+const {createAccountStore,accountWritesEnabled}=require('./account-store-server');
 const {classroomDetails,createActions}=require('./classroom16-server');
 const scrypt=require('util').promisify(crypto.scrypt);
 const keys=['ort_platform_6_state','ort_math_lab_kg_v2','ort_topics_progress_v1','ort_tutor73_progress','ort_smart10_state'];
@@ -23,20 +25,49 @@ function cleanResult(r){
 module.exports=function(app,express){
  const cloud=!!process.env.DATABASE_URL,storage=cloud?'postgres':process.env.RENDER?'ephemeral':'local';
  const dir=path.resolve(process.env.ORT_DATA_DIR||path.join(os.homedir(),'.ort-math-lab-7')),db=path.join(dir,'accounts.json');
- let users=Object.create(null),pool=null,sessions,readyError=null,queue=Promise.resolve();const attempts=new Map();
- const ready=(async()=>{if(cloud){const {Pool}=require('pg');pool=new Pool({connectionString:process.env.DATABASE_URL,max:3,connectionTimeoutMillis:10000,idleTimeoutMillis:30000});pool.on('error',e=>console.error('ORT DB pool:',e.code||e.name));await pool.query('CREATE TABLE IF NOT EXISTS ort_accounts_v12 (email text PRIMARY KEY, payload jsonb NOT NULL)');await pool.query('CREATE TABLE IF NOT EXISTS ort_backups_v13 (email text NOT NULL, day date NOT NULL, payload jsonb NOT NULL, PRIMARY KEY(email,day))');const r=await pool.query('SELECT email,payload FROM ort_accounts_v12');for(const row of r.rows)users[row.email]=row.payload;}else{fs.mkdirSync(dir,{recursive:true,mode:0o700});if(fs.existsSync(db))Object.assign(users,JSON.parse(fs.readFileSync(db,'utf8')));}sessions=createSessionStore(dir,pool);await sessions.ready;})().catch(e=>{readyError=e;console.error('ORT account storage unavailable:',e.code||e.name)});
- function serial(fn){const result=queue.then(fn);queue=result.catch(()=>{});return result}
- async function put(email,u,create=false){if(cloud){if(create){const r=await pool.query('INSERT INTO ort_accounts_v12(email,payload) VALUES($1,$2::jsonb) ON CONFLICT DO NOTHING',[email,JSON.stringify(u)]);if(!r.rowCount)return false}else await pool.query('UPDATE ort_accounts_v12 SET payload=$2::jsonb WHERE email=$1',[email,JSON.stringify(u)]);}else{const tmp=db+'.tmp';fs.writeFileSync(tmp,JSON.stringify({...users,[email]:u}),{mode:0o600});fs.renameSync(tmp,db)}const previous=users[email];users[email]=u;if(previous&&(previous.results!==u.results||previous.backup!==u.backup)){try{await snapshot(email,u)}catch(e){console.error('ORT backup failed:',e.code||e.name)}}return true}
+ let pool=null,readyError=null;
+ const attempts=new Map();
+ if(cloud){
+  const {Pool}=require('pg');
+  pool=new Pool({connectionString:process.env.DATABASE_URL,max:3,connectionTimeoutMillis:10000,idleTimeoutMillis:30000});
+  pool.on('error',e=>console.error('ORT DB pool:',e.code||e.name));
+ }
+ const accountStore=createAccountStore({pool,file:db,snapshot});
+ let sessions;
+ const ready=(async()=>{
+  if(!cloud)fs.mkdirSync(dir,{recursive:true,mode:0o700});
+  await accountStore.ready(async client=>{
+   await initializeSessions(client);
+   await initializeLiveRooms(client);
+  });
+  sessions=createSessionStore(dir,pool);
+  await sessions.ready;
+ })().catch(e=>{readyError=e;console.error('ORT account storage unavailable:',e.code||e.name)});
+ const {read,readAll,store}=accountStore;
+ // Do not acknowledge an HTTP write or set a session cookie until COMMIT succeeds.
+ async function write(res,scope,work){
+  let status=200,body;
+  const cookies=[];
+  const reply={
+   status(code){status=code;return this},
+   json(value){body=value;return this},
+   cookie(...args){cookies.push(args);return this}
+  };
+  await store(scope,ctx=>work(ctx,reply));
+  for(const cookie of cookies)res.cookie(...cookie);
+  if(body!==undefined)res.status(status).json(body);
+ }
  async function get(req){
   await ready;
   if(readyError)throw readyError;
   const email=await sessions.get(req);
-  return email&&own(users,email)?{email,user:users[email],profileId:profileId(email)}:null;
+  const user=email?await read(email):null;
+  return user?{email,user,profileId:profileId(email)}:null;
  }
  app.locals.ortLiveRoomStorage=async()=>{
   await ready;
   if(readyError)throw readyError;
-  return require('./live-rooms-server').openLiveRoomStore(dir,pool);
+  return openLiveRoomStore(dir,pool);
  };
  app.locals.ortGetAccount=get;
  function limit(req,res,next){let k=req.ip+':'+req.path,x=attempts.get(k)||{start:Date.now(),n:0};if(Date.now()-x.start>900000)x={start:Date.now(),n:0};x.n++;attempts.set(k,x);if(x.n>20)return res.status(429).json({error:'Көп аракет. 15 мүнөттөн кийин кайра сына.'});next()}
@@ -55,24 +86,26 @@ module.exports=function(app,express){
   next();
  });
  app.use('/api/account',express.json({limit:'3mb'}),async(req,res,next)=>{res.set('Cache-Control','no-store');await ready;if(readyError)return res.status(503).json({error:'Маалымат базасы жеткиликсиз. Администратор DATABASE_URL жөндөөсүн текшерсин.'});next()});
- app.get('/api/account/status',(req,res)=>res.json({ok:true,storage,durable:storage!=='ephemeral'}));
+ app.get('/api/account/status',route(async(req,res)=>res.json({ok:true,storage,durable:storage!=='ephemeral',writeReady:!cloud||await accountWritesEnabled(pool)})));
  app.post('/api/account/register',(req,res)=>res.status(410).json({error:'Жаңы аккаунтту Firebase аркылуу катта.'}));
  app.post('/api/account/login',(req,res)=>res.status(410).json({error:'Жаңы кирүү барагын колдон. Мурдагы аккаунтту ошол жерден бириктир.'}));
  app.post('/api/account/firebase',limit,route(async(req,res)=>{
   let claims;try{claims=await require('./firebase-server').verify(req.body?.idToken)}catch(e){return res.status(401).json({error:'Firebase токени жараксыз, email ырасталган эмес же кызмат жеткиликсиз. Кайра кир.'})}
   const email=emailOf(claims.email),uid=claims.sub;
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>200)return res.status(400).json({error:'Email жараксыз.'});
-  await serial(async()=>{
+  await write(res,null,async({users,put,client},res)=>{
+   if(claims.exp*1000<=Date.now())return res.status(401).json({error:'Токендин мөөнөтү өттү.'});
    let u=users[email];const linked=Object.entries(users).find(([e,x])=>x.firebaseUid===uid&&e!==email);if(linked)return res.status(409).json({error:'Email өзгөргөн. Администраторго кайрыл.'});
    if(u?.firebaseUid&&u.firebaseUid!==uid)return res.status(409).json({error:'Бул email башка аккаунтка байланган.'});
    if(u&&!u.firebaseUid){
     const password=String(req.body?.legacyPassword||'');if(!password||password.length>128||!u.salt||!u.hash)return res.status(409).json({code:'LEGACY',error:'Мурдагы аккаунт бар. Аны бириктирүү үчүн эски паролду жаз.'});
     const actual=await scrypt(password,u.salt,64),hash=Buffer.from(u.hash,'hex');if(hash.length!==64||!crypto.timingSafeEqual(actual,hash))return res.status(401).json({code:'LEGACY',error:'Мурдагы пароль туура эмес.'});
+    if(claims.exp*1000<=Date.now())return res.status(401).json({error:'Токендин мөөнөтү өттү.'});
     // Keep profile ID, backups, roles, scores, groups and history unchanged. Remove old credential.
     const {salt,hash:oldHash,...rest}=u;u={...rest,firebaseUid:uid,verified:true};await put(email,u);
-    await sessions.revokeAccount(email);
+    await sessions.revokeAccount(email,client);
    }else if(!u){u={firebaseUid:uid,verified:true,role:'student',requestedRole:req.body?.requestedRole==='teacher'?'teacher':'student',backup:null,updated:null,results:[]};if(!await put(email,u,true))return res.status(409).json({error:'Кайра кир.'})}
-   if(claims.exp*1000<=Date.now())return res.status(401).json({error:'Токендин мөөнөтү өттү.'});await sessions.issue(req,res,email,req.body?.remember===true);res.json({ok:true,email,profileId:profileId(email),storage,role:role(email,u),verified:true});
+   await sessions.issue(req,res,email,req.body?.remember===true,client);res.json({ok:true,email,profileId:profileId(email),storage,role:role(email,u),verified:true});
   });
  }));
  app.get('/api/account/me',route(async(req,res)=>{const a=await get(req);res.json({email:a?.email||null,profileId:a?profileId(a.email):null,updated:a?.user.updated||null,role:a?role(a.email,a.user):null,verified:!!a?.user.verified,profile:a?.user.profile16||null,storage,firebaseEnabled:true})}));
@@ -83,9 +116,9 @@ module.exports=function(app,express){
   res.json({ok:true});
  }));
  app.get('/api/account/backup',auth,(req,res)=>res.json({backup:req.account.user.backup||null,updated:req.account.user.updated||null}));
- app.post('/api/account/backup',auth,route(async(req,res)=>{const {email}=req.account,b=req.body?.backup;if(req.body?.expectedEmail&&req.body.expectedEmail!==email)return res.status(409).json({error:'Аккаунт өзгөргөн.'});if(!b||typeof b!=='object'||Array.isArray(b)||!Object.keys(b).every(k=>keys.includes(k))||!Object.values(b).every(v=>typeof v==='string'))return res.status(400).json({error:'Көчүрмө жараксыз.'});try{Object.values(b).forEach(v=>JSON.parse(v))}catch{return res.status(400).json({error:'JSON жараксыз.'})}await serial(async()=>{const u=users[email];if((req.body.expectedUpdated??null)!==(u.updated??null))return res.status(409).json({error:'Сервердеги резерв өзгөргөн. Адегенде жүктөп текшер.'});const updated=new Date().toISOString();await put(email,{...u,backup:b,updated});res.json({ok:true,updated,storage})})}));
+ app.post('/api/account/backup',auth,route(async(req,res)=>{const {email}=req.account,b=req.body?.backup;if(req.body?.expectedEmail&&req.body.expectedEmail!==email)return res.status(409).json({error:'Аккаунт өзгөргөн.'});if(!b||typeof b!=='object'||Array.isArray(b)||!Object.keys(b).every(k=>keys.includes(k))||!Object.values(b).every(v=>typeof v==='string'))return res.status(400).json({error:'Көчүрмө жараксыз.'});try{Object.values(b).forEach(v=>JSON.parse(v))}catch{return res.status(400).json({error:'JSON жараксыз.'})}await write(res,email,async({users,put},res)=>{const u=users[email];if((req.body.expectedUpdated??null)!==(u.updated??null))return res.status(409).json({error:'Сервердеги резерв өзгөргөн. Адегенде жүктөп текшер.'});const updated=new Date().toISOString();await put(email,{...u,backup:b,updated});res.json({ok:true,updated,storage})})}));
  app.get('/api/account/results',auth,(req,res)=>{const u=req.account.user;let legacy=[];try{legacy=JSON.parse(u.backup?.ort_platform_6_state||'{}').history||[]}catch{}const all=new Map();for(const r of [...legacy,...(u.results||[])]){const c=cleanResult(r);if(c)all.set(c.id,c)}res.json({results:[...all.values()],storage,profileId:profileId(req.account.email)})});
- app.post('/api/account/results',auth,route(async(req,res)=>{const {email}=req.account;if(req.body?.profileId!==profileId(email))return res.status(409).json({error:'Аккаунт өзгөргөн.'});const rows=req.body?.results;if(!Array.isArray(rows)||rows.length>100||rows.some(x=>!cleanResult(x)))return res.status(400).json({error:'Жыйынтыктар жараксыз.'});await serial(async()=>{const u=users[email],m=new Map((u.results||[]).map(x=>[String(x.id),x]));let added=0;for(const r of rows){const c=cleanResult(r);if(!m.has(c.id)){m.set(c.id,c);added++}}if(m.size>10000)return res.status(413).json({error:'Жыйынтыктар чегине жетти. CSV резерв жаса.'});if(added)await put(email,{...u,results:[...m.values()]});res.json({ok:true,added,storage})})})); /* v13: existing account rows and IDs are deliberately retained. */
+ app.post('/api/account/results',auth,route(async(req,res)=>{const {email}=req.account;if(req.body?.profileId!==profileId(email))return res.status(409).json({error:'Аккаунт өзгөргөн.'});const rows=req.body?.results;if(!Array.isArray(rows)||rows.length>100||rows.some(x=>!cleanResult(x)))return res.status(400).json({error:'Жыйынтыктар жараксыз.'});await write(res,email,async({users,put},res)=>{const u=users[email],m=new Map((u.results||[]).map(x=>[String(x.id),x]));let added=0;for(const r of rows){const c=cleanResult(r);if(!m.has(c.id)){m.set(c.id,c);added++}}if(m.size>10000)return res.status(413).json({error:'Жыйынтыктар чегине жетти. CSV резерв жаса.'});if(added)await put(email,{...u,results:[...m.values()]});res.json({ok:true,added,storage})})})); /* v13: existing account rows and IDs are deliberately retained. */
  const role=(email,u)=>u?.adminGranted===true&&email===emailOf(process.env.ORT_ADMIN_EMAIL)?'admin':u?.role==='teacher'?'teacher':'student';
  app.locals.ortAccountRole=async req=>{const a=await get(req);return a?role(a.email,a.user):null};
  const mailEnabled=()=>false;
@@ -94,15 +127,15 @@ module.exports=function(app,express){
  const bad=(res,error,status=400)=>res.status(status).json({error});
  const tidy=(s,n=80)=>String(s||'').trim().slice(0,n);
  const daily=()=>new Date().toISOString().slice(0,10);
- async function snapshot(email,u){const day=daily(),payload={results:u.results||[],backup:u.backup||null,updated:new Date().toISOString()};if(cloud){await pool.query('INSERT INTO ort_backups_v13(email,day,payload) VALUES($1,$2,$3::jsonb) ON CONFLICT(email,day) DO UPDATE SET payload=excluded.payload',[email,day,JSON.stringify(payload)]);await pool.query('DELETE FROM ort_backups_v13 WHERE email=$1 AND day < CURRENT_DATE - 6',[email]);}else{const file=path.join(dir,'backup-'+profileId(email)+'.json');fs.writeFileSync(file+'.tmp',JSON.stringify(payload),{mode:0o600});fs.renameSync(file+'.tmp',file)}}
- app.post('/api/account/auto-backup',auth,limit,route(async(req,res)=>{await serial(()=>snapshot(req.account.email,users[req.account.email]));res.json({ok:true})}));
- app.get('/api/account/auto-backup',auth,route(async(req,res)=>{const email=req.account.email;let payload=null;if(cloud){const r=await pool.query('SELECT payload FROM ort_backups_v13 WHERE email=$1 ORDER BY day DESC LIMIT 1',[email]);payload=r.rows[0]?.payload||null}else{const f=path.join(dir,'backup-'+profileId(email)+'.json');if(fs.existsSync(f))payload=JSON.parse(fs.readFileSync(f,'utf8'))}res.json({payload})}));
+ async function snapshot(email,u,client){const day=daily(),payload={results:u.results||[],backup:u.backup||null,updated:new Date().toISOString()};if(cloud){await client.query('INSERT INTO public.ort_backups_v13(email,day,payload) VALUES($1,$2,$3::jsonb) ON CONFLICT(email,day) DO UPDATE SET payload=excluded.payload',[email,day,JSON.stringify(payload)]);await client.query('DELETE FROM public.ort_backups_v13 WHERE email=$1 AND day < CURRENT_DATE - 6',[email]);}else{const file=path.join(dir,'backup-'+profileId(email)+'.json');fs.writeFileSync(file+'.tmp',JSON.stringify(payload),{mode:0o600});fs.renameSync(file+'.tmp',file)}}
+ app.post('/api/account/auto-backup',auth,limit,route(async(req,res)=>{const {email}=req.account;await store(email,({users,client})=>snapshot(email,users[email],client));res.json({ok:true})}));
+ app.get('/api/account/auto-backup',auth,route(async(req,res)=>{const email=req.account.email;let payload=null;if(cloud){const r=await pool.query('SELECT payload FROM public.ort_backups_v13 WHERE email=$1 ORDER BY day DESC LIMIT 1',[email]);payload=r.rows[0]?.payload||null}else{const f=path.join(dir,'backup-'+profileId(email)+'.json');if(fs.existsSync(f))payload=JSON.parse(fs.readFileSync(f,'utf8'))}res.json({payload})}));
  function summary(u){let all=new Map();try{for(const r of JSON.parse(u.backup?.ort_platform_6_state||'{}').history||[]){const c=cleanResult(r);if(c)all.set(c.id,c)}}catch{}for(const r of u.results||[]){const c=cleanResult(r);if(c)all.set(c.id,c)}const h=[...all.values()].filter(r=>r.maxScore===245&&['full','exam','short-exam'].includes(r.mode));return {count:h.length,best:h.length?Math.max(...h.map(r=>r.score)):null,last:h.length?h.slice().sort((a,b)=>a.day.localeCompare(b.day)).at(-1).score:null,average:h.length?Math.round(h.reduce((sum,x)=>sum+x.score,0)/h.length):null,progress:h.slice().sort((a,b)=>a.day.localeCompare(b.day)).slice(-20).map(x=>({id:x.id,day:x.day,score:x.score}))}}
- function groupsOf(email){return Object.entries(users).flatMap(([owner,u])=>(u.groups13||[]).filter(g=>owner===email||(g.members||[]).some(m=>m.email===email)).map(g=>({owner,g})))}
- const classroomAction=createActions({users,role,groupsOf,put,bad});
- app.get('/api/account/classroom',auth,route(async(req,res)=>{const {email,user:u}=req.account,r=role(email,u);const groups=groupsOf(email).map(({owner,g})=>({id:g.id,name:g.name,owned:owner===email,...classroomDetails(g,owner===email&&r!=='student',email),code:owner===email&&r!=='student'?g.code:undefined,members:owner===email&&r!=='student'?(g.members||[]).map(m=>({id:profileId(m.email),alias:m.alias,...summary(users[m.email]||{})})):undefined}));const ranking=Object.values(users).filter(x=>x.ranking13?.enabled&&x.ranking13.alias).map(x=>({alias:x.ranking13.alias,...summary(x)})).filter(x=>x.count).sort((a,b)=>b.best-a.best).slice(0,100).map(({alias,best,count},i)=>({rank:i+1,alias,best,count}));res.json({role:r,verified:!!u.verified,groups,ranking,rankingEnabled:!!u.ranking13?.enabled,alias:u.ranking13?.alias||'',roleRequests:r==='admin'?Object.entries(users).filter(([,account])=>account.requestedRole==='teacher'&&account.role!=='teacher').map(([email,account])=>({email,name:account.profile16?.name||''})):undefined,adminStats:r==='admin'?{accounts:Object.keys(users).length,teachers:Object.entries(users).filter(([e,x])=>role(e,x)==='teacher').length,groups:Object.values(users).reduce((n,x)=>n+(x.groups13||[]).length,0)}:undefined})}));
- app.post('/api/account/classroom',auth,limit,route(async(req,res)=>{const email=req.account.email,b=req.body||{};await serial(async()=>{const u=users[email],r=role(email,u),a=b.action;
- if(await classroomAction(email,b,res))return;
+ function groupsOf(users,email){return Object.entries(users).flatMap(([owner,u])=>(u.groups13||[]).filter(g=>owner===email||(g.members||[]).some(m=>m.email===email)).map(g=>({owner,g})))}
+ const classroomAction=createActions({role,groupsOf,bad});
+ app.get('/api/account/classroom',auth,route(async(req,res)=>{const {email}=req.account,users=await readAll(),u=users[email],r=role(email,u);const groups=groupsOf(users,email).map(({owner,g})=>({id:g.id,name:g.name,owned:owner===email,...classroomDetails(g,owner===email&&r!=='student',email),code:owner===email&&r!=='student'?g.code:undefined,members:owner===email&&r!=='student'?(g.members||[]).map(m=>({id:profileId(m.email),alias:m.alias,...summary(users[m.email]||{})})):undefined}));const ranking=Object.values(users).filter(x=>x.ranking13?.enabled&&x.ranking13.alias).map(x=>({alias:x.ranking13.alias,...summary(x)})).filter(x=>x.count).sort((a,b)=>b.best-a.best).slice(0,100).map(({alias,best,count},i)=>({rank:i+1,alias,best,count}));res.json({role:r,verified:!!u.verified,groups,ranking,rankingEnabled:!!u.ranking13?.enabled,alias:u.ranking13?.alias||'',roleRequests:r==='admin'?Object.entries(users).filter(([,account])=>account.requestedRole==='teacher'&&account.role!=='teacher').map(([email,account])=>({email,name:account.profile16?.name||''})):undefined,adminStats:r==='admin'?{accounts:Object.keys(users).length,teachers:Object.entries(users).filter(([e,x])=>role(e,x)==='teacher').length,groups:Object.values(users).reduce((n,x)=>n+(x.groups13||[]).length,0)}:undefined})}));
+ app.post('/api/account/classroom',auth,limit,route(async(req,res)=>{const email=req.account.email,b=req.body||{};await write(res,null,async({users,put},res)=>{const u=users[email],r=role(email,u),a=b.action;
+ if(await classroomAction(users,put,email,b,res))return;
  if(a==='request-teacher'){await put(email,{...u,requestedRole:'teacher'});return res.json({ok:true})}
  if(a==='claim-admin'){const secret=String(process.env.ORT_ADMIN_SETUP_KEY||'');if(secret.length<32||email!==emailOf(process.env.ORT_ADMIN_EMAIL)||!safeEqual(secret,String(b.key||'')))return bad(res,'Администраторго уруксат жок.',403);await put(email,{...u,adminGranted:true});return res.json({ok:true})}
  if(a==='set-role'){if(r!=='admin')return bad(res,'Уруксат жок.',403);const e=emailOf(b.email);if(!own(users,e)||e===email||!['teacher','student'].includes(b.role))return bad(res,'Аккаунт же роль жараксыз.');await put(e,{...users[e],role:b.role,requestedRole:b.role});return res.json({ok:true})}
@@ -115,13 +148,13 @@ module.exports=function(app,express){
   return res.json({ok:true});
  }
  if(a==='join'){const code=tidy(b.code,20).toUpperCase(),alias=tidy(b.alias,40);if(!alias||alias.includes('@')||b.consent!==true)return bad(res,'Псевдоним жана баллдарды бөлүшүүгө макулдук керек.');const found=Object.entries(users).flatMap(([owner,x])=>(x.groups13||[]).map(g=>({owner,g}))).find(x=>x.g.code===code);if(!found||found.owner===email||!['teacher','admin'].includes(role(found.owner,users[found.owner])))return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];if(g.members.length>=200&&!g.members.some(m=>m.email===email))return bad(res,'Группа толду.');await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:[...x.members.filter(m=>m.email!==email),{email,alias}]}:x)});return res.json({ok:true})}
- if(a==='leave'){const found=groupsOf(email).find(x=>x.g.id===b.id&&x.owner!==email);if(!found)return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:x.members.filter(m=>m.email!==email)}:x)});return res.json({ok:true})}
+ if(a==='leave'){const found=groupsOf(users,email).find(x=>x.g.id===b.id&&x.owner!==email);if(!found)return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:x.members.filter(m=>m.email!==email)}:x)});return res.json({ok:true})}
  if(a==='delete-group'){if(!['teacher','admin'].includes(r))return bad(res,'Уруксат жок.',403);await put(email,{...u,groups13:(u.groups13||[]).filter(g=>g.id!==b.id)});return res.json({ok:true})}
  if(a==='ranking'){const alias=tidy(b.alias,40);if(b.enabled===true&&(!alias||alias.includes('@')))return bad(res,'Email эмес псевдоним жаз.');await put(email,{...u,ranking13:{enabled:b.enabled===true,alias}});return res.json({ok:true})}
  return bad(res,'Белгисиз аракет.');})}));
 
- require('./learning16-server').install(app,{auth,route,serial,put,users,role,bad});
- require('./paper-variants-server').install(app,{auth,route,serial,put,users,role,bad,profileId});
- require('./cup-server').install(app,{auth,route,serial,put,users,role,bad});
+ require('./learning16-server').install(app,{auth,route,write,store,read,readAll,role,bad});
+ require('./paper-variants-server').install(app,{auth,route,write,store,read,readAll,role,bad,profileId});
+ require('./cup-server').install(app,{auth,route,write,store,read,readAll,role,bad});
 };
 module.exports.cleanResult=cleanResult;

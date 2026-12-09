@@ -22,12 +22,16 @@ function cookieOptions(req) {
   };
 }
 
+function initializeSessions(db) {
+  return db.query('CREATE TABLE IF NOT EXISTS ort_sessions_v16 (token_hash text PRIMARY KEY, email text NOT NULL, expires_at bigint NOT NULL)');
+}
+
 function createSessionStore(directory, pool) {
   const file = path.join(directory, 'sessions-v16.json');
   let rows = {};
   let queue = Promise.resolve();
   const ready = pool
-    ? pool.query('CREATE TABLE IF NOT EXISTS ort_sessions_v16 (token_hash text PRIMARY KEY, email text NOT NULL, expires_at bigint NOT NULL)')
+    ? Promise.resolve()
     : fs.readFile(file, 'utf8').then(data => { rows = JSON.parse(data); }, err => {
       if (err.code !== 'ENOENT') throw err;
     });
@@ -60,21 +64,21 @@ function createSessionStore(directory, pool) {
     else await edit(next => { delete next[key]; });
   }
 
-  async function revokeAccount(email) {
-    if (pool) await pool.query('DELETE FROM ort_sessions_v16 WHERE email = $1', [email]);
+  async function revokeAccount(email, db = pool) {
+    if (db) await db.query('DELETE FROM ort_sessions_v16 WHERE email = $1', [email]);
     else await edit(next => {
       for (const [key, session] of Object.entries(next)) if (session.email === email) delete next[key];
     });
   }
 
-  async function issue(req, res, email, remember) {
+  async function issue(req, res, email, remember, db = pool) {
     const token = crypto.randomBytes(32).toString('hex');
     const key = hash(token);
     const prior = sessionHash(req);
     const ttl = remember ? 7 * 24 * hour : hour;
     const until = Date.now() + ttl;
-    if (pool) {
-      await pool.query(`WITH removed AS (
+    if (db) {
+      await db.query(`WITH removed AS (
         DELETE FROM ort_sessions_v16 WHERE token_hash = $4 OR expires_at <= $5
       ) INSERT INTO ort_sessions_v16 (token_hash, email, expires_at) VALUES ($1, $2, $3)`,
       [key, email, until, prior, Date.now()]);
@@ -90,4 +94,4 @@ function createSessionStore(directory, pool) {
   return { ready, get, issue, revoke, revokeAccount, clear(req, res) { res.clearCookie(cookie, cookieOptions(req)); } };
 }
 
-module.exports = { createSessionStore };
+module.exports = { createSessionStore, initializeSessions };

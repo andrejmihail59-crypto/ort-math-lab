@@ -29,14 +29,17 @@ function isCurrent(state, now) {
     state.createdAt + lifetime > now && (!state.finishedAt || state.finishedAt + finishedLifetime > now);
 }
 
-async function openLiveRoomStore(dataDirectory, pool) {
-  const directory = path.join(dataDirectory, 'live-rooms-v16');
-  if (pool) await pool.query(`CREATE TABLE IF NOT EXISTS ort_live_rooms_v16 (
+function initializeLiveRooms(db) {
+  return db.query(`CREATE TABLE IF NOT EXISTS ort_live_rooms_v16 (
     code text PRIMARY KEY,
     expires_at bigint NOT NULL,
     state jsonb NOT NULL
   )`);
-  else await fs.mkdir(directory, { recursive: true, mode: 0o700 });
+}
+
+async function openLiveRoomStore(dataDirectory, pool) {
+  const directory = path.join(dataDirectory, 'live-rooms-v16');
+  if (!pool) await fs.mkdir(directory, { recursive: true, mode: 0o700 });
   const pending = new Map();
   const writers = new Map();
 
@@ -102,4 +105,4 @@ async function openLiveRoomStore(dataDirectory, pool) {
   };
 }
 
-module.exports = { openLiveRoomStore, restore };
+module.exports = { initializeLiveRooms, openLiveRoomStore, restore };

@@ -34,9 +34,9 @@ function results(cup, users, visible) {
   });
 }
 
-function install(app, { auth, route, serial, put, users, role, bad }) {
+function install(app, { auth, route, write, readAll, role, bad }) {
   const teacher = (email, user) => ['teacher', 'admin'].includes(role(email, user));
-  function find(id) {
+  function find(users, id) {
     for (const [owner, user] of Object.entries(users)) {
       const cup = (user.cups16 || []).find(row => row.id === id);
       if (cup) return { cup, owner };
@@ -44,10 +44,10 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
     return null;
   }
 
-  app.get('/api/account/cup', auth, (req, res) => {
+  app.get('/api/account/cup', auth, route(async (req, res) => {
     const { email, user } = req.account;
     const now = Date.now();
-    const rows = Object.entries(users).flatMap(([owner, account]) =>
+    const rows = Object.entries(await readAll()).flatMap(([owner, account]) =>
       (account.cups16 || []).filter(cup => cup.listed || owner === email || user.cupAttempts16?.[cup.id])
         .map(cup => metadata(cup, owner === email, user.cupAttempts16?.[cup.id], now)));
     const owned = rows.filter(cup => cup.owner);
@@ -56,7 +56,7 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
     available.sort((a, b) => a.opensAt - b.opensAt);
     joined.sort((a, b) => b.closesAt - a.closesAt);
     res.json({ cups: [...owned, ...available.slice(0, 100), ...joined] });
-  });
+  }));
 
   app.post('/api/account/cup', auth, route(async (req, res) => {
     const { email } = req.account;
@@ -68,7 +68,7 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
       closesAt <= now || closesAt > now + 90 * 24 * 60 * minute || closesAt - opensAt < duration * minute) {
       return bad(res, 'Аталышты, жарыштын мөөнөтүн жана 1–120 мүнөттүк убакытты текшер.');
     }
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       if (!teacher(email, user)) return bad(res, 'Жарыш түзүүгө мугалим укугу керек.', 403);
       const test = (user.tests16 || []).find(row => row.id === testId);
@@ -81,8 +81,9 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
     });
   }));
 
-  app.get('/api/account/cup/:id', auth, (req, res) => {
-    const found = find(req.params.id);
+  app.get('/api/account/cup/:id', auth, route(async (req, res) => {
+    const users = await readAll();
+    const found = find(users, req.params.id);
     if (!found) return bad(res, 'Жарыш табылган жок.', 404);
     const { email, user } = req.account;
     const { cup, owner } = found;
@@ -107,12 +108,12 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
       };
     }
     res.json(response);
-  });
+  }));
 
   app.post('/api/account/cup/:id/start', auth, route(async (req, res) => {
     const { email } = req.account;
-    await serial(async () => {
-      const user = users[email], found = find(req.params.id);
+    await write(res, null, async ({ users, put }, res) => {
+      const user = users[email], found = find(users, req.params.id);
       if (!found) return bad(res, 'Жарыш табылган жок.', 404);
       if (found.owner === email) return bad(res, 'Уюштуруучу өз жарышына катыша албайт.', 403);
       const { cup } = found;
@@ -133,7 +134,7 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
   app.post('/api/account/cup/:id/answer', auth, route(async (req, res) => {
     const { email } = req.account;
     const { index, choice } = req.body || {};
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email], id = req.params.id;
       const attempt = user.cupAttempts16?.[id];
       if (!attempt || attempt.submittedAt || Date.now() >= attempt.endsAt) return bad(res, 'Бул аракет аяктады же ачыла элек.', 409);
@@ -150,7 +151,7 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
 
   app.post('/api/account/cup/:id/finish', auth, route(async (req, res) => {
     const { email } = req.account;
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email], id = req.params.id;
       const attempt = user.cupAttempts16?.[id];
       if (!attempt) return bad(res, 'Аракет табылган жок.', 404);

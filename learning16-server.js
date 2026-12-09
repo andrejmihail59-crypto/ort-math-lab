@@ -54,7 +54,7 @@ function cleanTest(body) {
   return { name, seconds, questions: rows };
 }
 
-function install(app, { auth, route, serial, put, users, role, bad }) {
+function install(app, { auth, route, write, store, read, readAll, role, bad }) {
   app.post('/api/account/profile', auth, route(async (req, res) => {
     const { email } = req.account;
     const name = tidy(req.body?.name, 80);
@@ -63,7 +63,7 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
     const teaching = tidy(req.body?.teaching, 120);
     const requestedPhoto = req.body?.photo;
     if (requestedPhoto !== undefined && !safeImage(requestedPhoto, 150000)) return bad(res, 'Профиль сүрөтү жараксыз.');
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       const photo = requestedPhoto ?? user.profile16?.photo ?? '';
       const profile = { name, target, teaching, photo };
@@ -82,12 +82,12 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
     const { id, saved } = req.body || {};
     const bank = require('./bank-server');
     if (typeof id !== 'string' || !Object.hasOwn(bank.byId, id) || typeof saved !== 'boolean') return bad(res, 'Тема табылган жок.');
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email], ids = new Set(user.savedTopics16 || []);
       if (saved) ids.add(id); else ids.delete(id);
       await put(email, { ...user, savedTopics16: [...ids] });
+      res.json({ saved });
     });
-    res.json({ saved });
   }));
 
   app.post('/api/account/feedback', auth, route(async (req, res) => {
@@ -95,7 +95,7 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
     const message = tidy(req.body?.message, 1500);
     const source = tidy(req.body?.source, 80);
     if (message.length < 5) return bad(res, 'Сунушту же катаны түшүндүрүп жаз.');
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       const all = user.feedback16 || [];
       if (all.length >= 100) return bad(res, 'Кайрылуулардын чегине жетти.', 413);
@@ -104,23 +104,23 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
       res.json({ ok: true });
     });
   }));
-  app.get('/api/account/feedback', auth, (req, res) => {
+  app.get('/api/account/feedback', auth, route(async (req, res) => {
     if (role(req.account.email, req.account.user) !== 'admin') return bad(res, 'Администратор укугу керек.', 403);
-    const items = Object.values(users).flatMap(user => user.feedback16 || [])
+    const items = Object.values(await readAll()).flatMap(user => user.feedback16 || [])
       .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100);
     res.json({ items });
-  });
+  }));
 
   app.get('/api/account/subject-results', auth, (req, res) => {
     res.json({ results: req.account.user.subjectResults16 || [] });
   });
   app.post('/api/account/subject-results', auth, route(async (req, res) => {
-    const { email, user } = req.account;
+    const { email } = req.account;
     if (req.body?.profileId !== req.account.profileId) return bad(res, 'Аккаунт өзгөргөн.', 409);
     const result = gradeSubject(req.body);
     if (!result) return bad(res, 'Предметтик жооптор жараксыз.');
-    await serial(async () => {
-      const latest = users[email] || user;
+    await write(res, email, async ({ users, put }, res) => {
+      const latest = users[email];
       const rows = latest.subjectResults16 || [];
       const existing = rows.find(row => row.id === result.id);
       if (existing) return res.json({ result: existing });
@@ -131,8 +131,8 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
   }));
 
   const canTeach = (email, user) => ['teacher', 'admin'].includes(role(email, user));
-  app.locals.ortSavedTest = (email, id) => {
-    const user = users[email];
+  app.locals.ortSavedTest = async (email, id) => {
+    const user = await read(email);
     if (!user || !canTeach(email, user)) return null;
     return (user.tests16 || []).find(test => test.id === id) || null;
   };
@@ -180,7 +180,7 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
     const { email } = req.account;
     const payload = cleanTest(req.body);
     if (!payload || Buffer.byteLength(JSON.stringify(payload)) > 500000) return bad(res, 'Аталышты, суроолорду жана жоопторду текшер.');
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       if (!canTeach(email, user)) return bad(res, 'Мугалим укугу керек.', 403);
       const tests = user.tests16 || [];
@@ -193,8 +193,8 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
     });
   }));
 
-  function lookup(testId) {
-    for (const [email, user] of Object.entries(users)) {
+  async function lookup(testId) {
+    for (const [email, user] of Object.entries(await readAll())) {
       if (!canTeach(email, user)) continue;
       const test = (user.publishedTests16 || []).find(row => row.shareId === testId);
       if (test) return test;
@@ -203,7 +203,7 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
   }
   app.post('/api/account/tests/publish', auth, route(async (req, res) => {
     const { email } = req.account;
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       if (!canTeach(email, user)) return bad(res, 'Мугалим укугу керек.', 403);
       const test = (user.tests16 || []).find(row => row.id === req.body?.id);
@@ -220,9 +220,9 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
 
   app.post('/api/account/online-test/start', auth, route(async (req, res) => {
     const { email } = req.account;
-    const test = lookup(req.body?.shareId);
+    const test = await lookup(req.body?.shareId);
     if (!test) return bad(res, 'Тест табылган жок.', 404);
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       const attempts = user.onlineAttempts16 || {};
       let attempt = attempts[test.shareId];
@@ -238,12 +238,12 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
 
   app.post('/api/account/online-test/submit', auth, route(async (req, res) => {
     const { email } = req.account;
-    const test = lookup(req.body?.shareId);
+    const test = await lookup(req.body?.shareId);
     const choices = req.body?.answers;
     if (!test) return bad(res, 'Тест табылган жок.', 404);
     if (!Array.isArray(choices) || choices.length !== test.questions.length ||
       choices.some(answer => answer !== null && (!Number.isInteger(answer) || answer < 0 || answer > 3))) return bad(res, 'Жооптор жараксыз.');
-    await serial(async () => {
+    await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       const attempts = user.onlineAttempts16 || {};
       const attempt = attempts[test.shareId];
@@ -262,7 +262,7 @@ function install(app, { auth, route, serial, put, users, role, bad }) {
     });
   }));
 
-  app.locals.ortRecordGame = (email, record) => serial(async () => {
+  app.locals.ortRecordGame = (email, record) => store(email, async ({ users, put }) => {
     const user = users[email];
     if (!user) return;
     const games = user.liveHistory16 || [];
