@@ -1,0 +1,81 @@
+name: AGARTUU CI and Render
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [agartuu-16, main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - name: Install PostgreSQL test tools
+        run: |
+          if ! command -v pg_config || ! test -x "$(pg_config --bindir)/initdb"; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql postgresql-client
+          fi
+          test -x "$(pg_config --bindir)/initdb"
+          echo "AGARTUU_TEST_PG_BIN=$(pg_config --bindir)" >> "$GITHUB_ENV"
+      - run: npm test
+      - name: Install Chromium for the browser suite
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright-core@1.65.2
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright-core" install --with-deps chromium
+          echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/pw/node_modules/playwright-core" >> "$GITHUB_ENV"
+          echo "CHROMIUM_PATH=$(node -p 'require(process.argv[1]).chromium.executablePath()' "$RUNNER_TEMP/pw/node_modules/playwright-core")" >> "$GITHUB_ENV"
+      - run: npm run test:browser
+
+  staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/agartuu-16'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    environment: staging
+    concurrency:
+      group: render-agartuu-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Deploy and verify staging
+        run: node tools/render-deploy.cjs staging
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+
+  production:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    environment: production
+    concurrency:
+      group: render-agartuu-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Deploy and verify approved production release
+        run: node tools/render-deploy.cjs production
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          RENDER_PRODUCTION_ENABLED: ${{ vars.RENDER_PRODUCTION_ENABLED }}
