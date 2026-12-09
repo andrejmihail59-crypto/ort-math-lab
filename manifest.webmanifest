@@ -1,17 +1,39 @@
 {
   "id": "/",
-  "name": "ORT MATH LAB KG",
-  "short_name": "ORT MATH LAB",
-  "description": "ОРТга даярдануу жана пробный тесттер",
+  "name": "AGARTUU — Билим берүү платформасы",
+  "short_name": "AGARTUU",
+  "description": "Негизги жана кошумча ОРТ, тесттер жана окуу борборлору",
   "lang": "ky",
   "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#101a32",
-  "theme_color": "#101a32",
+  "background_color": "#f6f2ed",
+  "theme_color": "#09284e",
   "icons": [
-    {"src":"/icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
-    {"src":"/icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

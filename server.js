@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const app = express();
 if(process.env.RENDER||process.env.ORT_HTTPS==='1')app.set('trust proxy',1);
 require('./account-server')(app,express);
+require('./center15-server')(app,express);
 require('./tutor-server')(app,express,bank);
 const server = http.createServer(app);
 const io = new Server(server);
@@ -21,7 +22,7 @@ const PORT = process.env.PORT || 3000;
 const fs = require('fs');
 app.get(['/ultra-tools.html','/smart10.html','/tutor72.html','/materials.html'],(req,res)=>res.redirect('/'));
 app.get(['/teacher14.html','/multiplayer.html'],(req,res,next)=>{res.set('Cache-Control','no-store');if(!(process.env.RENDER||process.env.DATABASE_URL)||['teacher','admin'].includes(app.locals.ortAccountRole(req)))return next();res.redirect('/');});
-const publicFiles = new Set(fs.readdirSync(__dirname).filter(n=>/\.(html|css|js|webmanifest)$/.test(n)&&!/(server\.js$|^server\.js$)/.test(n)).concat(['icons/icon-192.png','icons/icon-512.png']));
+const publicFiles = new Set(fs.readdirSync(__dirname).filter(n=>/\.(html|css|js|webmanifest)$/.test(n)&&!/(server\.js$|^server\.js$)/.test(n)).concat(['icons/icon-192.png','icons/icon-512.png','icons/maskable-192.png','icons/maskable-512.png','icons/agartuu-logo.png']));
 app.use((req,res,next)=>{if(req.path==='/'||publicFiles.has(req.path.slice(1))) return express.static(__dirname,{dotfiles:'ignore'})(req,res,next);next();});
 
 app.get('/api/qr', async (req, res) => {

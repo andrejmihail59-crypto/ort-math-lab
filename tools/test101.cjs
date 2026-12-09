@@ -1,0 +1,14 @@
+const assert=require('assert'),fs=require('fs'),path=require('path');
+const catalog=require('../source-catalog'),qr=require('../qr-mode');
+assert.equal(catalog.sources.length,17);
+assert.equal(catalog.match('ЦООМО 2 (1).pdf').id,'ru2');
+assert.equal(catalog.match('ТЕСТ ЖРТ 1 2021-22 (1).pdf').id,'jrt21');
+assert.equal(catalog.match('study_guide_main_k.pdf').pages,77);
+assert.deepStrictEqual([...new Set(catalog.chapters.flatMap(([,a,b])=>Array.from({length:b-a+1},(_,i)=>i+a)))].sort((a,b)=>a-b),Array.from({length:77},(_,i)=>i+1));
+for(const s of catalog.sources)for(const [a,b] of Object.values(s.sections))assert(a>=1&&a<=b&&b<=s.pages);
+assert.equal(qr.publicOrigin('https://ort-school.onrender.com'),'https://ort-school.onrender.com');
+for(const s of ['http://localhost:3000','https://192.168.1.2','https://school.local','https://user:pw@example.com','javascript:alert(1)','https://localhost.localdomain'])assert.equal(qr.publicOrigin(s),null,s);
+assert.equal(qr.roomLink('https://ort-school.onrender.com','ABC12'),'https://ort-school.onrender.com/join.html?room=ABC12');
+assert.equal(qr.hostLink('https://ort-school.onrender.com','cmp1'),'https://ort-school.onrender.com/multiplayer.html?topic=cmp1');
+for(const f of ['materials.html','study-guide.html','online-setup.html','materials.js','source-catalog.js','qr-mode.js'])assert(fs.existsSync(path.join(__dirname,'..',f)));
+console.log('PASS 10.1: source catalogue, all 77 guide pages, aliases and QR URL logic');

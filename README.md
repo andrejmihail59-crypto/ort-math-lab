@@ -1,3 +1,3 @@
-# ORT MATH LAB KG 14.0 Education Pro BETA
+# AGARTUU 15.0 — BUSINESS & EDUCATION BETA
 
-Кыргызча нускама: README_14_KG.md
+Кыргызча нускама: README_AGARTUU_15_KG.md
