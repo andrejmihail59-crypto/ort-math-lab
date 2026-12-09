@@ -1,15 +1,15 @@
 {
   "id": "/",
-  "name": "AGARTUU — Билим берүү платформасы",
+  "name": "AGARTUU 16.0 — Minimal & Smart Education",
   "short_name": "AGARTUU",
-  "description": "Негизги жана кошумча ОРТ, тесттер жана окуу борборлору",
+  "description": "Негизги ОРТ, кошумча предметтер жана AGARTUU LIVE",
   "lang": "ky",
   "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f6f2ed",
-  "theme_color": "#09284e",
+  "background_color": "#F8FAFC",
+  "theme_color": "#2563EB",
   "icons": [
     {
       "src": "/icons/icon-192.png",

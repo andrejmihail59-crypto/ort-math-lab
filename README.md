@@ -1,3 +1,13 @@
-# AGARTUU 15.0 — BUSINESS & EDUCATION BETA
+# AGARTUU 16.0
 
-Кыргызча нускама: README_AGARTUU_15_KG.md
+ОРТга даярдануу, предметтик практика, AGARTUU Classroom жана AGARTUU LIVE.
+
+```sh
+npm ci
+npm start
+npm test
+```
+
+Жергиликтүү дарек — `http://localhost:3000`.
+
+[16.0 жаңыртуусу, текшерүүлөр жана Render нускамасы](AGARTUU_16_KG.md)

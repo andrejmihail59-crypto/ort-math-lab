@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ky">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AGARTUU Test Builder</title>
+  <link rel="stylesheet" href="education14.css">
+  <link rel="stylesheet" href="premium15.css">
+  <link rel="stylesheet" href="business15.css">
+  <link rel="stylesheet" href="agartuu16.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="profile12.js"></script>
+</head>
+<body class="edu14" data-ag-page="builder">
+  <main class="ag16-dashboard no-print">
+    <div class="ag16-topline"><div><h1>AGARTUU Test Builder</h1><p>Автордук тестти түз, сакта жана окуучулар менен бөлүш.</p></div></div>
+    <p id="builderStatus" role="status">Мугалимдин укугу текшерилүүдө…</p>
+    <div class="ag16-layout" id="builder" hidden>
+      <section class="ag16-panel">
+        <form class="ag16-form" id="testForm">
+          <label>Тесттин аталышы <input name="name" maxlength="100" required></label>
+          <label>Бир суроого убакыт (секунд) <input name="seconds" type="number" min="5" max="180" value="30" required></label>
+          <div id="questions" class="ag16-stack"></div>
+          <div class="ag16-actions">
+            <button id="addQuestion" class="ag16-btn ag16-plain" type="button">Суроо кошуу</button>
+            <button class="ag16-btn" type="submit">Тестти сактоо</button>
+          </div>
+        </form>
+      </section>
+      <div>
+        <section class="ag16-panel">
+          <h2>Суроолор банкынан кошуу</h2>
+          <div class="ag16-form">
+            <label>Предмет <select id="poolSubject"></select></label>
+            <label>Темалар <select id="poolTopics" multiple size="4"></select></label>
+            <label>Татаалдык <select id="poolLevel"><option value="all">Бардыгы</option><option value="easy">Жеңил</option><option value="medium">Орточо</option><option value="hard">Кыйын</option></select></label>
+            <label>Суроо саны <input id="poolCount" type="number" value="5" min="1" max="30"></label>
+            <button class="ag16-btn ag16-plain" type="button" id="poolAdd">Тандоодон кошуу</button>
+          </div>
+        </section>
+        <section class="ag16-panel">
+          <h2>Сакталган тесттер</h2>
+          <div id="savedTests" class="ag16-stack"></div>
+          <button id="newTest" class="ag16-btn ag16-plain ag16-space" type="button">Жаңы тест</button>
+        </section>
+        <section class="ag16-panel">
+          <h2>Тестти колдонуу</h2>
+          <div class="ag16-form" id="builderActions" hidden>
+            <label>Басып чыгаруу варианттары <input id="variantsCount" type="number" min="1" max="10" value="2"></label>
+            <button id="printTest" class="ag16-btn" type="button">PDF жана жооп баракчасы</button>
+            <a id="liveTest" class="ag16-btn ag16-plain" href="multiplayer.html">AGARTUU LIVE ачуу</a>
+            <button id="shareTest" class="ag16-btn ag16-plain" type="button">Онлайн тестке шилтеме түзүү</button>
+            <a id="onlineLink" hidden></a>
+          </div>
+          <p id="useHint" class="ag16-muted">Колдонуу үчүн тестти сакта.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+  <section id="print" class="b15-print"></section>
+  <script src="premium15.js"></script>
+  <script src="navigation16.js"></script>
+  <script src="test-builder.js"></script>
+</body>
+</html>

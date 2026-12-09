@@ -1,0 +1,239 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+
+const admin = 'test-teacher@example.invalid';
+const learner = 'test-student@example.invalid';
+const browserErrors = [];
+const appCode = 'export const initializeApp = config => config;';
+const authCode = `
+  const user = { emailVerified: true, reload: async () => {}, getIdToken: async () => 'student' };
+  export const inMemoryPersistence = {};
+  export const browserPopupRedirectResolver = {};
+  export const initializeAuth = () => ({});
+  export const sendPasswordResetEmail = async () => {};
+  export const sendEmailVerification = async () => {};
+  export const createUserWithEmailAndPassword = async () => ({user:{...user,emailVerified:false,getIdToken:async()=> 'registered'}});
+  export const signInWithEmailAndPassword = async () => ({user});
+  export const signInWithPopup = async () => ({user});
+  export const GoogleAuthProvider = class {};
+  export const signOut = async () => {};
+`;
+
+async function run() {
+  const data = await fs.mkdtemp(path.join(os.tmpdir(), 'agartuu-browser-'));
+  let server, io, browser;
+  try {
+    delete process.env.RENDER;
+    delete process.env.DATABASE_URL;
+    delete process.env.ORT_HTTPS;
+    process.env.ORT_DATA_DIR = data;
+    await fs.writeFile(path.join(data, 'accounts.json'), JSON.stringify({
+      [admin]: { role: 'teacher', verified: true, firebaseUid: 'teacher', results: [] }
+    }));
+    require('../firebase-server').verify = async token => {
+      const users = { teacher: admin, student: learner, registered: 'test-registration@example.invalid' };
+      if (!users[token]) throw Error('Fixture token');
+      return { sub: token, email: users[token], exp: Math.floor(Date.now() / 1000) + 3600 };
+    };
+    ({ server, io } = require('../server'));
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const base = 'http://127.0.0.1:' + server.address().port;
+    browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+      args: ['--no-sandbox']
+    });
+    const pageFor = async options => {
+      const context = await browser.newContext(options);
+      const page = await context.newPage();
+      page.setDefaultTimeout(10000);
+      page.on('pageerror', error => browserErrors.push(error.message));
+      page.on('dialog', dialog => dialog.accept());
+      return page;
+    };
+    const sdkMocks = async page => {
+      await page.route('https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js', route =>
+        route.fulfill({ contentType: 'application/javascript', body: appCode, headers: { 'Access-Control-Allow-Origin': '*' } }));
+      await page.route('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js', route =>
+        route.fulfill({ contentType: 'application/javascript', body: authCode, headers: { 'Access-Control-Allow-Origin': '*' } }));
+    };
+
+    const phone = await pageFor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await phone.goto(base);
+    await phone.locator('.ag16-hero').waitFor();
+    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await phone.locator('#ag16Toggle').click();
+    await phone.locator('#ag16Nav a[href="subject15.html"]').waitFor();
+    await phone.keyboard.press('Escape');
+    await phone.locator('#ag16Theme').click();
+    await phone.reload();
+    assert.equal(await phone.locator('body').evaluate(el => el.classList.contains('dark')), true);
+
+    await sdkMocks(phone);
+    await phone.goto(base + '/login14.html');
+    await phone.locator('#password').fill('ExamplePassword-2026');
+    await phone.locator('#togglePassword').click();
+    assert.equal(await phone.locator('#password').getAttribute('type'), 'text');
+    await phone.locator('#togglePassword').click();
+    assert.equal(await phone.locator('#password').getAttribute('type'), 'password');
+    await phone.locator('#email').fill(learner);
+    await phone.locator('#register').click();
+    await phone.locator('#confirmPassword').fill('DifferentPassword-2026');
+    await phone.locator('#submitAuth').click();
+    await phone.getByText('Паролдор дал келген жок.').waitFor();
+    await phone.locator('#confirmPassword').fill('ExamplePassword-2026');
+    await phone.locator('#submitAuth').click();
+    await phone.getByText('Ырастоону текшер', { exact: true }).waitFor();
+    await phone.locator('#cancelAuth').click();
+    await phone.locator('#register').click();
+    await phone.locator('#password').fill('AnotherPassword-2026');
+    await phone.locator('#rememberMe').check();
+    await phone.locator('#submitAuth').click();
+    await phone.waitForURL('**/index.html');
+    await phone.locator('.ag16-hero').waitFor();
+    const session = (await phone.context().cookies()).find(cookie => cookie.name === 'ort7session');
+    assert(session.httpOnly && session.expires > Date.now() / 1000);
+
+    await phone.goto(base + '/ort-platform.html#setup');
+    await phone.locator('[data-action=start]').click();
+    await phone.locator('[data-answer]').first().click();
+    await phone.locator('[data-action=flag]').click();
+    await phone.reload();
+    await phone.locator('[data-action=resume]').click();
+    assert.equal(await phone.locator('.pt-option.selected').count(), 1);
+    assert.equal(await phone.locator('.pt-num.flagged').count(), 1);
+    await phone.locator('[data-action=submit]').click();
+    await phone.locator('.pt-result').waitFor();
+    assert.match(await phone.locator('.pt-result').textContent(), /\/ 245/);
+
+    await phone.goto(base + '/subject15.html');
+    await phone.locator('#agCount').selectOption('2');
+    await phone.getByRole('button', { name: 'Машыгууну баштоо', exact: true }).click();
+    await phone.locator('#quiz input[name=q0]').first().check();
+    await phone.getByRole('button', { name: 'Текшерүү', exact: true }).click();
+    await phone.getByText('Жоопсуз: 1', { exact: false }).waitFor();
+    await phone.waitForFunction(async () => (await (await fetch('/api/account/subject-results')).json()).results.length === 1);
+    await phone.evaluate(() => navigator.serviceWorker.ready);
+    await phone.context().setOffline(true);
+    await phone.goto(base + '/ort-platform.html#setup');
+    await phone.locator('[data-action=start]').waitFor();
+    await phone.goto(base + '/subject15.html');
+    await phone.getByRole('button', { name: 'Машыгууну баштоо', exact: true }).waitFor();
+    await phone.locator('#agCount').selectOption('1');
+    await phone.getByRole('button', { name: 'Машыгууну баштоо', exact: true }).click();
+    await phone.locator('#quiz input[name=q0]').first().check();
+    await phone.getByRole('button', { name: 'Текшерүү', exact: true }).click();
+    await phone.getByText('Жыйынтык ушул түзмөккө сакталды.').waitFor();
+    assert.equal(await phone.evaluate(async () => {
+      try { await fetch('/api/account/me'); return true; } catch { return false; }
+    }), false);
+    await phone.context().setOffline(false);
+    await phone.waitForFunction(async () => (await (await fetch('/api/account/subject-results')).json()).results.length === 2);
+
+    const google = await pageFor();
+    await sdkMocks(google);
+    await google.goto(base + '/login14.html');
+    await google.locator('#google').click();
+    await google.waitForURL('**/index.html');
+    assert.equal((await google.request.get(base + '/api/account/me').then(r => r.json())).email, learner);
+
+    const host = await pageFor({ viewport: { width: 1366, height: 900 } });
+    const signIn = await host.request.post(base + '/api/account/firebase', { data: { idToken: 'teacher', remember: true } });
+    assert.equal(signIn.status(), 200);
+    await host.goto(base + '/');
+    await host.getByRole('link', { name: 'Тест конструктору', exact: true }).waitFor();
+    await host.goto(base + '/classroom13.html');
+    await host.getByText('Жаңы группа түзүү', { exact: true }).click();
+    await host.getByLabel('Группанын аты', { exact: true }).fill('Playwright Classroom');
+    await host.getByRole('button', { name: 'Группа түзүү', exact: true }).click();
+    await host.getByRole('heading', { name: 'Playwright Classroom', exact: true }).waitFor();
+    await host.getByText('Окуучу кошуу', { exact: true }).click();
+    await host.getByRole('button', { name: 'QR кодду ачуу', exact: true }).click();
+    await host.locator('.ag16-invite-qr').waitFor();
+    const invitation = await host.getByRole('link', { name: 'Кошулуу шилтемеси', exact: true }).getAttribute('href');
+    await phone.goto(invitation);
+    await phone.getByLabel('Псевдоним', { exact: true }).fill('Сыноочу');
+    await phone.getByLabel('Мугалимге машыгуу баллдарымды көрсөтүүгө макулмун').check();
+    await phone.getByRole('button', { name: 'Кошулуу', exact: true }).click();
+    await phone.getByRole('heading', { name: 'Playwright Classroom', exact: true }).waitFor();
+    await host.goto(base + '/test-builder.html');
+    await host.locator('#testForm input[name=name]').fill('Playwright тест');
+    await host.locator('#testForm input[name=seconds]').fill('15');
+    await host.locator('[data-field=question]').fill('3 + 5 = ?');
+    for (const [i, option] of ['8', '9', '7', '6'].entries()) await host.locator('[data-option="' + i + '"]').fill(option);
+    await host.locator('[data-field=explanation]').fill('3ке 5ти кошсок, 8 болот.');
+    await host.getByRole('button', { name: 'Тестти сактоо', exact: true }).click();
+    await host.getByText('Тест сакталды.', { exact: true }).waitFor();
+    await host.evaluate(() => { window.print = () => { window.printFixture = true; }; });
+    await host.locator('#printTest').click();
+    await host.waitForFunction(() => window.printFixture);
+    assert.equal((await host.pdf()).subarray(0, 4).toString(), '%PDF');
+    await host.locator('#shareTest').click();
+    await host.locator('#onlineLink').waitFor();
+    const share = await host.locator('#onlineLink').getAttribute('href');
+    await phone.goto(share);
+    await phone.getByRole('button', { name: 'Тестти ачуу / улантуу', exact: true }).click();
+    await phone.locator('input[name=q0]').first().check();
+    await phone.getByRole('button', { name: 'Тестти бүтүрүү', exact: true }).click();
+    await phone.getByText('1/1 туура · 100%').waitFor();
+
+    await host.locator('#liveTest').click();
+    await host.locator('#savedVariant.active').waitFor();
+    await host.getByText('Үн жана кыймыл', { exact: true }).click();
+    await host.getByLabel('Музыканын үнү').fill('30');
+    await host.getByLabel('Эффекттердин үнү').fill('25');
+    assert.deepEqual(await host.evaluate(() => JSON.parse(localStorage.getItem('agartuu_live_sound'))), { music: 30, effects: 25 });
+    await host.locator('#create').click();
+    await host.locator('#qr img').waitFor();
+    const code = await host.locator('#code').textContent();
+    const players = await Promise.all(['Биринчи', 'Экинчи'].map(async name => {
+      const page = await pageFor({ viewport: { width: 400, height: 890 } });
+      await page.goto(base + '/join.html?room=' + code);
+      await page.locator('#name').fill(name);
+      await page.locator('#join').click();
+      await page.locator('#s-wait').waitFor();
+      return page;
+    }));
+    await host.locator('#start').click();
+    await host.locator('#s-q').waitFor();
+    await host.locator('#pause').click();
+    await players[0].getByText('Тыныгуу', { exact: false }).waitFor();
+    assert.equal(await players[0].locator('#qOpts button:disabled').count(), 4);
+    await host.locator('#pause').click();
+    await players[0].locator('#qOpts button').first().click();
+    await players[1].locator('#qOpts button').nth(1).click();
+    await host.locator('#revealBox:not(.hide)').waitFor();
+    await host.locator('#next').click();
+    await host.locator('#s-end').waitFor();
+    await host.locator('.live-confetti span').first().waitFor({ state: 'attached' });
+    assert.equal(await host.locator('#diplomaSelect option').count(), 2);
+    await host.evaluate(() => { window.print = () => { window.diplomaFixture = true; }; });
+    await host.locator('#diplomaButton').click();
+    await host.waitForFunction(() => window.diplomaFixture);
+    await players[0].locator('#s-end').waitFor();
+    assert.match(await host.locator('#finalBoard').textContent(), /Биринчи/);
+    await host.waitForFunction(async () => (await (await fetch('/api/account/live-history')).json()).games.length === 1);
+
+    await phone.goto(base + '/formula.html');
+    await phone.locator('#graphType').selectOption('vector');
+    assert.match(await phone.locator('#graphCaption').textContent(), /Вектор/);
+    await phone.goto(base + '/');
+    await phone.locator('#ag16Logout').click();
+    await phone.waitForURL('**/index.html');
+    assert.equal((await phone.request.get(base + '/api/account/me').then(r => r.json())).email, null);
+    assert.deepEqual(browserErrors, []);
+    console.log('PASS Chromium: mobile, dark, registration form, password visibility, email/Google fixture login, exam resume, offline PWA, subject sync, Classroom QR, Test Builder PDF, online grading, two-player LIVE pause and final, formula and logout.');
+  } finally {
+    await browser?.close();
+    if (io) await new Promise(resolve => io.close(resolve));
+    else if (server?.listening) await new Promise(resolve => server.close(resolve));
+    await fs.rm(data, { recursive: true, force: true });
+  }
+}
+
+run().catch(error => { console.error(error); process.exitCode = 1; });

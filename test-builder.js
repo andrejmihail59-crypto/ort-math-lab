@@ -1,0 +1,227 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const status = $('builderStatus');
+  const form = $('testForm');
+  const rows = $('questions');
+  const letters = 'АБВГ';
+  let tests = [], current = null;
+  const create = (type, text, className) => {
+    const node = document.createElement(type);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  };
+  const button = (text, action) => {
+    const element = create('button', text, 'ag16-btn ag16-plain');
+    element.type = 'button';
+    element.onclick = action;
+    return element;
+  };
+  async function api(path, body, base = '/api/account/tests') {
+    const response = await fetch(base + path, {
+      cache: 'no-store', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
+    });
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error);
+    return result;
+  }
+  function field(parent, text, control) {
+    const label = create('label', text);
+    label.append(control);
+    parent.append(label);
+    return control;
+  }
+  function markNumbers() {
+    [...rows.children].forEach((row, index) => { row.querySelector('legend').textContent = 'Суроо ' + (index + 1); });
+    $('addQuestion').disabled = rows.children.length >= 30;
+  }
+  function addQuestion(question) {
+    const item = create('fieldset', undefined, 'ag16-form');
+    item.append(create('legend'));
+    const prompt = field(item, 'Суроо', create('textarea'));
+    prompt.dataset.field = 'question';
+    prompt.required = true;
+    prompt.maxLength = 500;
+    prompt.value = question?.question || '';
+    const symbols = create('div', undefined, 'ag16-actions');
+    for (const symbol of ['²', '√', 'π', '×', '÷', '≤', '≥', '°', '±']) {
+      symbols.append(button(symbol, () => {
+        prompt.setRangeText(symbol, prompt.selectionStart, prompt.selectionEnd, 'end');
+        prompt.focus();
+      }));
+    }
+    item.append(symbols);
+    for (let i = 0; i < 4; i++) {
+      const option = field(item, letters[i] + ' варианты', create('input'));
+      option.dataset.option = i;
+      option.required = true;
+      option.maxLength = 200;
+      option.value = question?.options[i] || '';
+    }
+    const answer = field(item, 'Туура жооп', create('select'));
+    answer.dataset.field = 'answer';
+    [...letters].forEach((letter, i) => answer.add(new Option(letter, i)));
+    answer.value = question?.answer ?? 0;
+    const explanation = field(item, 'Түшүндүрмө', create('textarea'));
+    explanation.maxLength = 500;
+    explanation.dataset.field = 'explanation';
+    explanation.value = question?.explanation || '';
+    const file = field(item, 'Сүрөт же геометриялык чийме (PNG, JPEG, WebP)', create('input'));
+    file.type = 'file';
+    file.accept = 'image/png,image/jpeg,image/webp';
+    const image = create('img', undefined, 'ag16-test-image');
+    image.alt = 'Суроого тиркелген сүрөт';
+    image.hidden = !question?.image;
+    if (question?.image) image.src = question.image;
+    file.onchange = async () => {
+      const input = file.files[0];
+      if (!input) return;
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(input.type) || input.size > 160000) {
+        status.textContent = 'Сүрөт PNG, JPEG же WebP форматында жана 160 КБга чейин болушу керек.';
+        file.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => { image.src = reader.result; image.hidden = false; };
+      reader.readAsDataURL(input);
+    };
+    item.append(image, button('Сүрөттү алып салуу', () => { file.value = ''; image.removeAttribute('src'); image.hidden = true; }));
+    item.append(button('Суроону алып салуу', () => { item.remove(); markNumbers(); }));
+    rows.append(item);
+    markNumbers();
+  }
+  function list() {
+    const container = $('savedTests');
+    container.replaceChildren();
+    for (const test of tests.slice().reverse()) container.append(button(test.name + ' · ' + test.questions.length + ' суроо', () => open(test)));
+    if (!tests.length) container.append(create('p', 'Тест сактай элексиң.', 'ag16-muted'));
+  }
+  function open(test) {
+    current = test;
+    form.elements.name.value = test?.name || '';
+    form.elements.seconds.value = test?.seconds || 30;
+    rows.replaceChildren();
+    if (test) test.questions.forEach(addQuestion);
+    else addQuestion();
+    $('builderActions').hidden = !test;
+    $('useHint').hidden = !!test;
+    $('onlineLink').hidden = true;
+    if (test) $('liveTest').href = 'multiplayer.html?test=' + encodeURIComponent(test.id);
+  }
+  $('addQuestion').onclick = () => addQuestion();
+  $('newTest').onclick = () => open(null);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const submit = form.querySelector('[type=submit]');
+    submit.disabled = true;
+    try {
+      const questions = [...rows.children].map(row => ({
+        question: row.querySelector('[data-field=question]').value,
+        options: [...row.querySelectorAll('[data-option]')].map(input => input.value),
+        answer: Number(row.querySelector('[data-field=answer]').value),
+        explanation: row.querySelector('[data-field=explanation]').value,
+        image: row.querySelector('img').getAttribute('src') || ''
+      }));
+      if (!questions.length) throw Error('Кеминде бир суроо жаз.');
+      const { test } = await api('', { id: current?.id, name: form.elements.name.value, seconds: Number(form.elements.seconds.value), questions });
+      tests = [...tests.filter(row => row.id !== test.id), test];
+      open(test);
+      list();
+      status.textContent = 'Тест сакталды.';
+    } catch (error) { status.textContent = error.message; }
+    finally { submit.disabled = false; }
+  };
+  $('shareTest').onclick = async () => {
+    if (!current) return;
+    try {
+      const { shareId } = await api('/publish', { id: current.id });
+      const link = $('onlineLink');
+      link.href = new URL('online-test.html?test=' + encodeURIComponent(shareId), location.href);
+      link.textContent = link.href;
+      link.hidden = false;
+      status.textContent = 'Шилтеме даяр.';
+    } catch (error) { status.textContent = error.message; }
+  };
+  function shuffled(rows) {
+    const copy = rows.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+  $('printTest').onclick = () => {
+    if (!current) return;
+    const count = Math.max(1, Math.min(10, Math.round(Number($('variantsCount').value) || 1)));
+    const output = $('print');
+    output.replaceChildren();
+    function page(title) {
+      const section = create('section');
+      if (output.children.length) section.style.breakBefore = 'page';
+      section.append(create('h1', title));
+      output.append(section);
+      return section;
+    }
+    const keys = [];
+    for (let index = 1; index <= count; index++) {
+      const sheet = page(current.name + ' · Вариант ' + index);
+      const variant = shuffled(current.questions).map(question => ({
+        ...question, answers: shuffled(question.options.map((text, i) => ({ text, correct: i === question.answer })))
+      }));
+      variant.forEach((question, i) => {
+        const block = create('div', undefined, 'b15-q');
+        block.append(create('b', `${i + 1}. ${question.question}`));
+        if (question.image) {
+          const image = create('img', undefined, 'ag16-test-image');
+          image.src = question.image;
+          image.alt = 'Суроого тиркелген сүрөт';
+          block.append(image);
+        }
+        question.answers.forEach((answer, j) => block.append(create('div', letters[j] + ') ' + answer.text)));
+        sheet.append(block);
+      });
+      const response = page('Жооп баракчасы · Вариант ' + index);
+      response.append(create('p', 'Аты-жөнү __________________________________'));
+      variant.forEach((_, i) => response.append(create('p', `${i + 1}.  ○ А     ○ Б     ○ В     ○ Г`)));
+      keys.push(variant.map((question, i) => `${i + 1}. ${letters[question.answers.findIndex(answer => answer.correct)]}`).join('   '));
+    }
+    const key = page('Мугалим үчүн жооп ачкычы');
+    keys.forEach((value, i) => key.append(create('p', `Вариант ${i + 1} · ${value}`)));
+    const images = [...output.querySelectorAll('img')];
+    Promise.all(images.map(image => image.decode().catch(() => {}))).then(() => window.print());
+  };
+  const pool = '/api/account/test-pool';
+  api('', undefined, pool).then(data => {
+    const subjects = $('poolSubject'), topics = $('poolTopics');
+    subjects.replaceChildren(...data.subjects.map(subject => new Option(subject.name, subject.id)));
+    const populate = () => {
+      const current = data.subjects.find(subject => subject.id === subjects.value);
+      topics.replaceChildren(...current.topics.map(topic => new Option(topic.name, topic.id)));
+    };
+    subjects.onchange = populate;
+    populate();
+    $('poolAdd').onclick = async () => {
+      const add = $('poolAdd');
+      add.disabled = true;
+      try {
+        const count = Number($('poolCount').value);
+        const empty = rows.children.length === 1 && !rows.querySelector('[data-field=question]').value;
+        if (!Number.isInteger(count) || count < 1 || count + rows.children.length - Number(empty) > 30) throw Error('Тестте эң көп 30 суроо болушу керек.');
+        const { questions } = await api('', { subject: subjects.value, topics: [...topics.selectedOptions].map(item => item.value),
+          level: $('poolLevel').value, count }, pool);
+        if (empty) rows.replaceChildren();
+        questions.forEach(addQuestion);
+        status.textContent = questions.length + ' суроо кошулду.';
+      } catch (error) { status.textContent = error.message; }
+      finally { add.disabled = false; }
+    };
+  }).catch(() => { $('poolAdd').disabled = true; });
+  api('').then(data => {
+    tests = data.tests;
+    open(null);
+    list();
+    $('builder').hidden = false;
+    status.textContent = '';
+  }).catch(error => { status.textContent = error.message || 'Тесттер жүктөлгөн жок.'; });
+})();

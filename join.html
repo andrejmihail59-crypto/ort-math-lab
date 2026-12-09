@@ -4,26 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1e3a8a">
-<title>Таймашка кошулуу — AGARTUU</title>
+<title>AGARTUU LIVE · Таймашка кошулуу</title>
 <link rel="stylesheet" href="mp.css">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="ort7.css">
-<link rel="stylesheet" href="education14.css"><link rel="stylesheet" href="premium15.css"></head>
+<link rel="stylesheet" href="education14.css"><link rel="stylesheet" href="premium15.css"><link rel="stylesheet" href="live16.css"></head>
 <body class="mp">
 <div class="mp-wrap me">
-  <div class="mp-top"><div><h1>🏆 Таймашка кошулуу</h1></div><span class="pill warn" id="conn">Туташууда…</span></div>
+  <div class="mp-top"><div><a href="index.html">← Башкы бет</a><h1>AGARTUU LIVE</h1></div><span class="pill warn" id="conn">Туташууда…</span></div>
 
   <section class="screen on card" id="s-join">
     <label class="lbl">Бөлмө коду</label>
     <input id="code" class="field" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="A7K2P" style="text-transform:uppercase;letter-spacing:.2em;font-size:24px;text-align:center">
-    <label class="lbl">Атың</label>
-    <input id="name" class="field" maxlength="20" autocomplete="off" placeholder="Атыңды жаз">
+    <label class="lbl" for="name">Псевдоним</label>
+    <input id="name" class="field" maxlength="20" autocomplete="off" placeholder="Псевдоним жаз">
     <button class="btn big" id="join">Кошулуу</button>
     <p id="err" style="color:#c0283b;font-weight:700"></p>
-    <p class="muted" style="font-size:13px">Код менен атыңдан башка эч нерсе керек эмес.</p>
+    <p class="muted" style="font-size:13px">Таймашка бөлмө коду жана псевдоним менен кошул.</p>
   </section>
 
   <section class="screen card ctr" id="s-wait">
@@ -31,6 +31,7 @@
     <h2 id="hello">Сен кирдиң!</h2>
     <p>Экранда атыңды көр. Мугалим таймашты баштаганча күт.</p>
     <div class="spinner"></div>
+  <p id="joinCountdown" class="live-countdown" role="status"></p>
   </section>
 
   <section class="screen card" id="s-q">
@@ -54,7 +55,7 @@
   </section>
 </div>
 <script src="/socket.io/socket.io.js"></script>
-<script src="join.js"></script>
+<script src="live-sound.js"></script><script src="join.js"></script>
 <script src="/pwa.js"></script>
 </body>
 </html>

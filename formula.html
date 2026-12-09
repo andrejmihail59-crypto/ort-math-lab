@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ky">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AGARTUU Formula · Формулалар жана такта</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pro13.css">
+  <link rel="stylesheet" href="education14.css">
+  <link rel="stylesheet" href="premium15.css">
+  <link rel="stylesheet" href="agartuu16.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="profile12.js"></script>
+</head>
+<body class="edu14" data-ag-page="formula">
+  <main class="ag16-dashboard">
+    <div class="ag16-topline"><div><h1>AGARTUU Formula</h1><p>Формулалар, графиктер жана интерактивдүү доска</p></div></div>
+    <div class="ag16-stack">
+      <section id="graph" class="ag16-panel">
+        <h2>Функциянын графиги</h2>
+        <div class="ag16-form">
+          <label>График
+            <select id="graphType">
+              <option value="linear">Сызыктуу функция y = ax + b</option>
+              <option value="abs">Модуль y = |x − a| + b</option>
+              <option value="quadratic">Квадраттык функция y = ax² + b</option>
+              <option value="circle">Тригонометриялык айлана</option>
+              <option value="vector">Вектор (a; b)</option>
+            </select>
+          </label>
+          <label><span id="graphALabel">a</span><input id="graphA" type="range" min="-5" max="5" step=".25" value="1"></label>
+          <label id="graphBField"><span id="graphBLabel">b</span><input id="graphB" type="range" min="-5" max="5" step=".25" value="0"></label>
+        </div>
+        <canvas id="graphCanvas" width="700" height="370" role="img" aria-label="Координаталык тегиздик"></canvas>
+        <p id="graphCaption"></p>
+      </section>
+      <section class="ag16-panel">
+        <h2>Интерактивдүү доска</h2>
+        <div class="ag16-actions">
+          <button class="ag16-btn ag16-plain" id="boardFull" type="button">Толук экран</button>
+          <button class="ag16-btn ag16-plain" id="boardExport" type="button">PNG сүрөтүн сактоо</button>
+        </div>
+        <section id="formulaBoard" class="scratch-panel"></section>
+      </section>
+      <section class="ag16-panel" id="reference">
+        <h2>Формулалар жана эрежелер</h2>
+        <div class="ag16-form"><label>Формула же тема боюнча издөө <input id="formulaSearch" type="search"></label></div>
+        <p id="formulaCount" class="ag16-muted" role="status"></p>
+        <div id="formulaList"></div>
+      </section>
+    </div>
+  </main>
+  <script src="topics.js"></script><script src="topics14.js"></script><script src="curriculum16.js"></script>
+  <script src="scratch13.js"></script>
+  <script src="premium15.js"></script>
+  <script src="navigation16.js"></script>
+  <script src="formula.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>

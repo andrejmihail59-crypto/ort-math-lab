@@ -27,12 +27,17 @@ function topic(id){
   <h1>${t.icon} ${esc(t.title)}</h1><p class="lead">${esc(t.summary)}</p>
   <div class="card"><h2>📖 Түшүндүрмө</h2>${t.explain.map(x=>`<p>${x}</p>`).join('')}
    ${t.formulas?.length?`<h3>Формулалар жана эрежелер</h3>${t.formulas.map(f=>`<span class="formula">${esc(f)}</span>`).join('')}`:''}
+   ${['abs14','linineq14','func'].includes(t.id)?'<p><a class="btn alt" href="formula.html#graph">Интерактивдүү графикти ачуу</a></p>':''}
    ${t.tip?`<div class="tip">💡 <b>Кеңеш:</b> ${esc(t.tip)}</div>`:''}</div>
   <div class="card"><h2>ОРТ колдонмосу</h2><p>Бул бөлүмдүн эрежелерин жана чыгаруу ыкмаларын кайтала.</p><a class="btn alt" href="study-guide.html#${encodeURIComponent(t.sec)}">Колдонмонун бөлүмү</a></div>
   <div class="card"><h2>✏️ Автордук иштелген мисалдар</h2>${t.examples.map((e,i)=>`<div class="example"><div class="q">Мисал ${i+1}. ${esc(e.q)}</div><ol>${e.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><span class="ans">Жооп: ${esc(e.a)}</span></div>`).join('')}</div>
   <div class="card"><h2>🎯 Өзүңдү сына</h2><div id="practice"></div></div>
   <div class="nav"><span>${prev?`<a class="btn alt" href="#${prev.id}">← ${esc(prev.title)}</a>`:''}</span><a data-teacher14 hidden class="btn green" href="multiplayer.html?topic=${t.id}">🏆 Бул тема боюнча QR таймаш</a><span>${next?`<a class="btn alt" href="#${next.id}">${esc(next.title)} →</a>`:''}</span></div>`;
   startPractice(t);window.scrollTo(0,0);
+  const heading=$('#app h1');
+  if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',()=>addTopicBookmark(t,heading),{once:true});
+  else addTopicBookmark(t,heading);
+
 }
 function startPractice(t){
   const pool=BANK.forTopic(t.id);
@@ -54,3 +59,30 @@ function startPractice(t){
 }
 function route(){const raw=location.hash.replace('#','');const id=({ineq:'linineq14',cmpabs:'cmpabs14'})[raw]||raw;id?topic(id):home()}
 window.addEventListener('hashchange',route);route();
+
+async function addTopicBookmark(topic,heading){
+ if(heading.dataset.saveTopic)return;
+ heading.dataset.saveTopic='true';
+ try{
+  const account=await window.AGARTUU16.account;
+  if(!account.email||!heading.isConnected)return;
+  const response=await fetch('/api/account/saved-topics',{cache:'no-store'});
+  if(!response.ok)return;
+  const data=await response.json();
+  let saved=data.topics.some(item=>item.id===topic.id);
+  const button=document.createElement('button');
+  button.className='btn alt';
+  const label=()=>{button.textContent=saved?'Сакталган тизмеден алуу':'Теманы сактоо';button.setAttribute('aria-pressed',String(saved));};
+  label();
+  heading.after(button);
+  button.onclick=async()=>{
+   button.disabled=true;
+   try{
+    const response=await fetch('/api/account/saved-topics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:topic.id,saved:!saved})});
+    if(!response.ok)throw Error();
+    saved=(await response.json()).saved;label();
+   }catch{button.textContent='Сактоо ишке ашкан жок. Кайра сына.';}
+   finally{button.disabled=false;}
+  };
+ }catch{}
+}

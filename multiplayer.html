@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1e3a8a">
-<title>AGARTUU — QR таймаш (мугалим)</title>
+<title>AGARTUU LIVE · Мугалим экраны</title>
 <link rel="stylesheet" href="mp.css">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="ort7.css"><link rel="stylesheet" href="ultra.css">
-<script src="profile12.js"></script><link rel="stylesheet" href="education14.css"><link rel="stylesheet" href="premium15.css"></head>
+<script src="profile12.js"></script><link rel="stylesheet" href="education14.css"><link rel="stylesheet" href="premium15.css"><link rel="stylesheet" href="live16.css"></head>
 <body class="mp">
 <div class="mp-wrap">
   <div class="mp-top">
     <div>
       <a href="index.html">← Негизги программа</a> · <a href="topics.html">Темалар</a>
-      <h1>🏆 QR таймаш — мугалим экраны</h1>
+      <h1>AGARTUU LIVE</h1>
     </div>
     <div><span class="pill warn" id="conn">Серверге туташууда…</span> <button class="btn alt" id="fs" style="padding:7px 12px;font-size:13px">⛶ Толук экран</button></div>
   </div>
@@ -38,13 +38,15 @@
     <p id="networkStatus" class="muted" role="status"></p>
     <h2>Таймаштын түрү</h2>
     <div class="variants" id="variants">
-      <div class="variant active" data-v="ort"><b>ОРТ · 5 бөлүм</b><small>колонкалар, математика, аналогия, окуп түшүнүү, грамматика</small></div>
-      <div class="variant" data-v="topic"><b>Тема боюнча</b><small>бир тема тандалат</small></div>
-      <div class="variant" data-v="logic"><b>Логика</b><small>ой жүгүртүү, катарлар, табышмактар</small></div>
-      <div class="variant" data-v="custom"><b>Өз тестим</b><small>Тексттик суроолорду түзүү</small></div>
-      <div class="variant" data-v="math"><b>Математика + геометрия</b><small>колонкалар жана математика</small></div>
+      <button type="button" class="variant" data-v="subject"><b>Кошумча предмет</b><small>Предмет жана тема</small></button>
+      <button type="button" class="variant hide" id="savedVariant" data-v="saved"><b>Сакталган тест</b><small>AGARTUU Test Builder</small></button>
+      <button type="button" class="variant active" data-v="ort"><b>ОРТ · 5 бөлүм</b><small>колонкалар, математика, аналогия, окуп түшүнүү, грамматика</small></button>
+      <button type="button" class="variant" data-v="topic"><b>Тема боюнча</b><small>бир тема тандалат</small></button>
+      <button type="button" class="variant" data-v="logic"><b>Логика</b><small>ой жүгүртүү, катарлар, табышмактар</small></button>
+      <button type="button" class="variant" data-v="custom"><b>Өз тестим</b><small>Тексттик суроолорду түзүү</small></button>
+      <button type="button" class="variant" data-v="math"><b>Математика + геометрия</b><small>колонкалар жана математика</small></button>
     </div>
-    <label class="lbl">Жарыш форматы</label><select id="playMode" class="field"><option value="solo">Жеке таймаш</option><option value="teams">Эки команда (орточо упай)</option></select><label><input type="checkbox" id="sound12"> Үн эффекттери</label><div id="customRow" class="hide"><label class="lbl">Ар бир сап: Суроо | А | Б | В | Г | туура жооптун саны (1–4)</label><textarea id="customQuestions" class="field" rows="5" placeholder="2+3 канча? | 4 | 5 | 6 | 7 | 2"></textarea></div><div id="topicRow" class="hide"><label class="lbl">Тема</label><select id="topic" class="field"></select><label class="lbl" for="difficulty14">Татаалдык</label><select id="difficulty14" class="field"><option value="all">Аралаш</option><option>Жеңил</option><option>Орто</option><option>Кыйын</option></select></div>
+    <label class="lbl">Жарыш форматы</label><select id="playMode" class="field"><option value="solo">Жеке таймаш</option><option value="teams">Эки команда (орточо упай)</option></select><div id="subjectRow" class="hide"><label class="lbl" for="liveSubject">Предмет</label><select id="liveSubject" class="field"></select><label class="lbl" for="liveSubjectTopic">Тема</label><select id="liveSubjectTopic" class="field"></select></div><p id="savedLabel" class="hide" role="status"></p><div id="customRow" class="hide"><label class="lbl">Ар бир сап: Суроо | А | Б | В | Г | туура жооптун саны (1–4)</label><textarea id="customQuestions" class="field" rows="5" placeholder="2+3 канча? | 4 | 5 | 6 | 7 | 2"></textarea></div><div id="topicRow" class="hide"><label class="lbl">Тема</label><select id="topic" class="field"></select><label class="lbl" for="difficulty14">Татаалдык</label><select id="difficulty14" class="field"><option value="all">Аралаш</option><option>Жеңил</option><option>Орто</option><option>Кыйын</option></select></div>
     <div class="grid2">
       <div><label class="lbl" id="countLbl">Суроолор саны</label>
         <select id="count" class="field"><option>3</option><option selected>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option></select>
@@ -71,7 +73,7 @@
         <div>
           <h2>Кошулгандар: <span id="pCount">0</span></h2>
           <div class="chips" id="players"><span class="muted">Окуучулар кошулушун күтүп жатабыз…</span></div>
-          <p class="muted" id="lobbyInfo"></p>
+          <p class="muted" id="lobbyInfo"></p><p class="live-countdown" id="liveCountdown" role="status"></p>
           <button class="btn big" id="start" disabled>▶ Таймашты баштоо</button>
           <button class="btn danger" id="cancel" style="margin-top:10px">Жокко чыгаруу</button>
         </div>
@@ -88,21 +90,22 @@
     <div class="diagram" id="qDiagram"></div>
     <div class="opts" id="qOpts"></div>
     <div id="revealBox" class="hide"><div class="expl" id="expl"></div><h3 style="margin:18px 0 6px">🏅 Алдыңкылар</h3><div id="top5"></div></div>
+    <button class="btn alt" id="pause" type="button">Тыныгуу</button> <button class="btn danger" id="finishLive" type="button">Таймашты аяктоо</button>
     <button class="btn big dark" id="next" style="margin-top:16px">Жоопту көрсөтүү</button>
   </section>
 
   <!-- 4. Жыйынтык -->
-  <section class="screen card" id="s-end">
+  <section class="screen card live-final" id="s-end">
     <h2 class="ctr">🏁 Таймаш аяктады!</h2>
     <div class="podium" id="podium"></div>
-    <div id="finalBoard"></div><div id="teamBoard12"></div><button class="btn alt" id="exportQR12">Жыйынтык CSV</button>
+    <div id="finalBoard"></div><div id="teamBoard12"></div><details><summary>Суроолор боюнча жыйынтык</summary><div id="liveReview"></div></details><label id="diplomaChoice" hidden>Жеңүүчү <select id="diplomaSelect"></select></label> <button class="btn alt" id="diplomaButton" hidden>Диплом · PDF</button><div id="diploma"></div><button class="btn alt" id="exportQR12">Жыйынтык CSV</button>
     <button class="btn big" id="again" style="margin-top:14px">Жаңы таймаш</button>
   </section>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="qr-mode.js"></script>
-<script src="host.js"></script>
+<script src="subject15-bank.js"></script><script src="live-sound.js"></script><script src="host.js"></script>
 <script src="/pwa.js"></script>
 </body>
 </html>

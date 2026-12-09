@@ -1,18 +1,20 @@
 {
   "name": "ort-math-lab-kg",
-  "version": "15.0.0-beta.2",
+  "version": "16.0.0-beta.1",
   "private": true,
   "description": "AGARTUU education platform, PWA and subject practice",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "test": "node --test tests/*.test.cjs",
+    "test:browser": "node tools/browser16.cjs"
   },
   "dependencies": {
     "express": "^4.21.2",
-    "socket.io": "^4.8.1",
+    "pg": "^8.13.0",
     "qrcode": "^1.5.4",
-    "pg": "^8.13.0"
+    "socket.io": "^4.8.1"
   },
   "engines": {
     "node": ">=18"

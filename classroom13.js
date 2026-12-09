@@ -1,5 +1,254 @@
-(()=>{'use strict';const root=document.querySelector('#roomContent'),status=document.querySelector('#roomStatus');const e=(tag,t='',cls='')=>{let x=document.createElement(tag);x.textContent=t;if(cls)x.className=cls;return x};function input(label,type='text'){const l=e('label',label),x=e('input');x.type=type;x.autocomplete='off';x.maxLength=200;l.append(x);return [l,x]}function card(title,parent=root){let c=e('section','','card');c.append(e('h2',title));parent.append(c);return c}function button(parent,label,fn,cls='secondary-btn'){const b=e('button',label,cls);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(err){status.textContent=err.message}finally{b.disabled=false}};parent.append(b);return b}async function api(action,body){const r=await fetch('/api/account/'+action,{credentials:'same-origin',cache:'no-store',method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw Error(j.error||'Сервер катасы');return j}async function update(body){await api('classroom',body);await load();status.textContent='Өзгөртүү сакталды.'}async function load(){root.replaceChildren();try{const me=await api('me');if(!me.email){status.textContent='Адегенде аккаунтка кир.';return}const d=await api('classroom');status.textContent='Онлайн кабинет туташты.';root.append(e('p',({admin:'Администратор',teacher:'Мугалим',student:'Окуучу'})[d.role],'role-badge'));const g=e('div','','pro13-grid');root.append(g);const a=card('Менин группаларым',g);if(!d.groups.length)a.append(e('p','Азырынча группа жок.','muted'));for(const group of d.groups){const row=e('div','','pro13-row');row.append(e('h3',group.name));if(group.owned&&d.role!=='student'){row.append(e('p','Кошулуу коду: '+group.code));row.append(e('p','Окуучулардын өздөрү бөлүшкөн болжолдуу машыгуу жыйынтыктары:'));for(const m of group.members||[])row.append(e('p',`${m.alias} · ${m.count} тест · мыктысы ${m.best??'—'} · акыркысы ${m.last??'—'}`));button(row,'Группаны өчүрүү',async()=>{if(confirm('Группа өчүрүлөт, окуучулардын өз баллдары калат.'))await update({action:'delete-group',id:group.id})})}else if(!group.owned)button(row,'Группадан чыгуу',()=>update({action:'leave',id:group.id}));a.append(row)}if(d.role!=='student'){const [l,x]=input('Жаңы группанын аты');a.append(l);button(a,'Группа түзүү',()=>update({action:'create',name:x.value}),'primary-btn')}
-const j=card('Группага кошулуу',g),[lc,code]=input('Мугалим берген код'),[ln,alias]=input('Псевдоним (чыныгы аты-жөн эмес)');const consent=e('input');consent.type='checkbox';const cl=e('label');cl.append(consent,document.createTextNode(' Мугалимге менин машыгуу баллдарымды жана тест санымды көрсөтүүгө макулмун. Каалаганда группадан чыга алам.'));j.append(lc,ln,cl);button(j,'Кошулуу',()=>update({action:'join',code:code.value,alias:alias.value,consent:consent.checked}),'primary-btn');const rank=card('Жалпы рейтинг · каалоо боюнча');rank.append(e('p','Болжолдуу пробный баллдар гана. Расмий рейтинг эмес. Email же чыныгы аты-жөндү жазба.'));const [lr,ar]=input('Рейтингдеги псевдоним');ar.value=d.alias;rank.append(lr);const check=e('input');check.type='checkbox';check.checked=d.rankingEnabled;const l=e('label');l.append(check,document.createTextNode(' Менин жыйынтыгымды рейтингге кошууга макулмун'));rank.append(l);button(rank,'Рейтинг жөндөөсүн сактоо',()=>update({action:'ranking',enabled:check.checked,alias:ar.value}));for(const r of d.ranking)rank.append(e('p',`${r.rank}. ${r.alias} — ${r.best}/245 · ${r.count} тест`,'pro13-row'));
-const backup=card('Автоматтык резерв');backup.append(e('p','Жыйынтык өзгөргөндө сервер көчүрмө сактайт. PostgreSQL: акыркы 7 күндүк күндүк көчүрмөлөр. Бул өзүнчө тышкы резерв эмес.'));button(backup,'Азыр резерв түзүү',async()=>{await api('auto-backup',{});status.textContent='Резерв сакталды.'});button(backup,'Акыркы резервди JSON жүктөө',async()=>{const j=await api('auto-backup');if(!j.payload)throw Error('Резерв азырынча жок.');const url=URL.createObjectURL(new Blob([JSON.stringify(j.payload,null,2)],{type:'application/json'}));const a=e('a');a.href=url;a.download='ort13-private-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
-if(d.role==='admin'){const c=card('Администратор панели');c.append(e('p',`Аккаунттар: ${d.adminStats.accounts} · Мугалимдер: ${d.adminStats.teachers} · Группалар: ${d.adminStats.groups}`));const [l,x]=input('Уруксат бериле турган аккаунттун email дареги','email');c.append(l);button(c,'Мугалим кылуу',()=>update({action:'set-role',email:x.value,role:'teacher'}));button(c,'Окуучу кылуу',()=>update({action:'set-role',email:x.value,role:'student'}))}else{const c=card('Администраторго уруксат');c.append(e('p','Серверде алдын ала бекитилген администратор гана.'));const [l,x]=input('Бир жолку сервер ачкычы','password');c.append(l);button(c,'Уруксатты ырастоо',async()=>{let k=x.value;x.value='';await update({action:'claim-admin',key:k})})}
-}catch(err){status.textContent=err.message||'Интернет байланышын текшер.'}}load()})();
+(() => {
+  'use strict';
+  const root = document.getElementById('roomContent');
+  const status = document.getElementById('roomStatus');
+  const params = new URLSearchParams(location.search);
+  let account;
+  const el = (tag, text, className) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  };
+  const card = (parent, title) => {
+    const node = el('section', undefined, 'ag16-panel');
+    node.append(el('h2', title));
+    parent.append(node);
+    return node;
+  };
+  const button = (parent, title, fn, primary = false) => {
+    const node = el('button', title, 'ag16-btn' + (primary ? '' : ' ag16-plain'));
+    node.type = 'button';
+    node.onclick = async () => {
+      node.disabled = true;
+      try { await fn(); }
+      catch (error) { status.textContent = error.message; }
+      finally { node.disabled = false; }
+    };
+    parent.append(node);
+    return node;
+  };
+  function field(form, title, type = 'text', initial = '') {
+    const label = el('label', title);
+    const control = el(type === 'textarea' ? 'textarea' : 'input');
+    if (type !== 'textarea') control.type = type;
+    control.value = initial;
+    label.append(control);
+    form.append(label);
+    return control;
+  }
+  function form(parent) {
+    const fields = el('div', undefined, 'ag16-form ag16-space');
+    parent.append(fields);
+    return fields;
+  }
+  function details(parent, title) {
+    const section = el('details', undefined, 'ag16-space');
+    section.append(el('summary', title));
+    parent.append(section);
+    return section;
+  }
+  async function api(path, body) {
+    const response = await fetch('/api/account/' + path, {
+      cache: 'no-store', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
+    });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || 'Сервер жеткиликсиз.');
+    return data;
+  }
+  async function update(body) {
+    await api('classroom', body);
+    await load();
+    status.textContent = 'Өзгөртүү сакталды.';
+  }
+  function download(name, data, type) {
+    const url = URL.createObjectURL(new Blob([data], { type }));
+    const link = el('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function csv(title, rows) {
+    const cell = value => {
+      let string = String(value ?? '');
+      if (/^[\s]*[=+@-]/.test(string) || /^[\r\n\t]/.test(string)) string = "'" + string;
+      return '"' + string.replaceAll('"', '""') + '"';
+    };
+    download(title, '\uFEFF' + rows.map(row => row.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+  }
+  function invite(parent, link, code) {
+    const url = new URL(link, location.href).href;
+    parent.append(el('p', 'Код: ' + code));
+    const anchor = el('a', 'Кошулуу шилтемеси');
+    anchor.href = url;
+    parent.append(anchor);
+    button(parent, 'QR кодду ачуу', async () => {
+      const response = await fetch('/api/qr?text=' + encodeURIComponent(url));
+      if (!response.ok) throw Error('QR код жүктөлгөн жок.');
+      const payload = await response.json();
+      const old = parent.querySelector('img');
+      const image = old || el('img', undefined, 'ag16-invite-qr');
+      image.src = payload.dataUrl;
+      image.alt = 'Төмөнкү код үчүн QR: ' + code;
+      if (!old) parent.append(image);
+    });
+  }
+  function attendance(parent, group, owner) {
+    const pane = details(parent, 'Сабакка катышуу');
+    const enter = form(pane);
+    if (owner) {
+      const title = field(enter, 'Сабактын аталышы');
+      button(enter, '15 мүнөттүк QR катышууну ачуу', () => update({ action: 'attendance-open', id: group.id, title: title.value }));
+    } else {
+      const code = field(enter, 'Катышуу коду', 'text', params.get('group') === group.id ? params.get('attendance') || '' : '');
+      button(enter, 'Катыштым', () => update({ action: 'attendance-mark', id: group.id, code: code.value }), true);
+      if (code.value) pane.open = true;
+    }
+    for (const session of (group.attendance || []).slice().reverse()) {
+      const block = details(pane, session.title + (session.marked ? ' · Катыштың' : ''));
+      if (session.code) invite(block, 'classroom13.html?group=' + encodeURIComponent(group.id) + '&attendance=' + encodeURIComponent(session.code), session.code);
+      if (owner) block.append(el('p', session.attendees.length ? session.attendees.join(', ') : 'Катышуу белгилене элек.'));
+    }
+  }
+  function assignments(parent, group, owner) {
+    const pane = details(parent, 'Үй тапшырмалары');
+    if (owner) {
+      const fields = form(pane);
+      const title = field(fields, 'Тапшырманын аталышы');
+      const instructions = field(fields, 'Шарттары', 'textarea');
+      const due = field(fields, 'Мөөнөтү', 'date');
+      button(fields, 'Тапшырма берүү', () => update({ action: 'assignment-create', id: group.id, title: title.value, instructions: instructions.value, due: due.value }));
+    }
+    for (const task of (group.assignments || []).slice().reverse()) {
+      const block = details(pane, task.title);
+      block.append(el('p', task.instructions));
+      if (task.due) block.append(el('p', 'Мөөнөтү: ' + task.due));
+      if (owner) {
+        if (!task.submissions.length) block.append(el('p', 'Жооп жөнөтүлө элек.', 'ag16-muted'));
+        for (const submission of task.submissions) {
+          const review = details(block, submission.memberId + (submission.reviewedAt ? ' · ' + submission.score + '/100' : ''));
+          review.append(el('p', submission.answer));
+          const fields = form(review);
+          const score = field(fields, 'Балл / 100', 'number', submission.score ?? '');
+          score.min = 0;
+          score.max = 100;
+          const feedback = field(fields, 'Пикир', 'textarea', submission.feedback || '');
+          button(fields, 'Текшерүүнү сактоо', () => {
+            if (!score.value) throw Error('Баллды киргиз.');
+            return update({ action: 'assignment-review', id: group.id, task: task.id, submission: submission.id, score: Number(score.value), feedback: feedback.value });
+          });
+        }
+      } else if (task.mySubmission?.reviewedAt) {
+        block.append(el('p', 'Балл: ' + task.mySubmission.score + '/100'), el('p', task.mySubmission.feedback || ''), el('p', task.mySubmission.answer));
+      } else {
+        const fields = form(block);
+        const answer = field(fields, 'Жооп', 'textarea', task.mySubmission?.answer || '');
+        button(fields, task.mySubmission ? 'Жоопту жаңыртуу' : 'Жооп жөнөтүү', () => update({
+          action: 'assignment-submit', id: group.id, task: task.id, answer: answer.value
+        }));
+      }
+    }
+  }
+  function groupCard(grid, group, teacher) {
+    const node = card(grid, group.name);
+    node.dataset.name = group.name.toLocaleLowerCase();
+    const owner = teacher && group.owned;
+    if (owner) {
+      const members = group.members || [];
+      const grades = members.map(member => member.average).filter(Number.isFinite);
+      node.append(el('p', `${members.length} окуучу · Орточо балл: ${grades.length ? Math.round(grades.reduce((sum, score) => sum + score, 0) / grades.length) : '—'}`));
+      const access = details(node, 'Окуучу кошуу');
+      invite(access, 'classroom13.html?join=' + encodeURIComponent(group.code), group.code);
+      const journal = details(node, 'Электрондук журнал');
+      if (!members.length) journal.append(el('p', 'Группага окуучу кошула элек.', 'ag16-muted'));
+      for (const member of members) {
+        const progress = details(journal, `${member.alias} · ${member.count} тест · Мыктысы ${member.best ?? '—'}`);
+        for (const row of member.progress) progress.append(el('p', `${row.day} · ${row.score} / 245`));
+      }
+      button(journal, 'Журналды CSV кылып жүктөө', () => csv('AGARTUU-classroom.csv', [
+        ['Окуучу', 'Тесттер', 'Акыркы балл', 'Мыкты балл', 'Орточо балл'],
+        ...members.map(member => [member.alias, member.count, member.last, member.best, member.average]),
+        [],
+        ['Сабак', 'Катышкандар'],
+        ...(group.attendance || []).map(session => [session.title, session.attendees.join(', ')]),
+        [],
+        ['Тапшырма', 'Окуучу', 'Балл'],
+        ...(group.assignments || []).flatMap(task => task.submissions.map(row => [task.title, row.memberId, row.score]))
+      ]));
+      const rename = details(node, 'Группанын атын өзгөртүү');
+      const fields = form(rename);
+      const name = field(fields, 'Жаңы аты', 'text', group.name);
+      button(fields, 'Атын сактоо', () => update({ action: 'rename', id: group.id, name: name.value }));
+      button(fields, 'Группаны өчүрүү', () => {
+        if (confirm('Группа жана ага тиешелүү журнал өчүрүлөт. Улантасыңбы?')) return update({ action: 'delete-group', id: group.id });
+      });
+    }
+    attendance(node, group, owner);
+    assignments(node, group, owner);
+    if (!group.owned) button(node, 'Группадан чыгуу', () => update({ action: 'leave', id: group.id }));
+  }
+  async function load() {
+    account = await window.AGARTUU16.account;
+    if (!account.email) {
+      root.replaceChildren();
+      status.textContent = 'Группага кошулуу үчүн аккаунтка кир.';
+      const link = el('a', 'Аккаунтка кирүү', 'ag16-btn');
+      link.href = 'login14.html?next=' + encodeURIComponent(location.pathname + location.search);
+      root.append(link);
+      return;
+    }
+    const data = await api('classroom');
+    status.textContent = '';
+    root.replaceChildren();
+    const teacher = ['teacher', 'admin'].includes(data.role);
+    const controls = card(root, 'Менин группаларым');
+    const filter = field(form(controls), 'Группа издөө', 'search');
+    const grid = el('div', undefined, 'ag16-group-grid');
+    root.append(grid);
+    for (const group of data.groups) groupCard(grid, group, teacher);
+    if (!data.groups.length) grid.append(el('p', 'Группа жок.', 'ag16-empty'));
+    filter.oninput = () => {
+      [...grid.querySelectorAll('[data-name]')].forEach(node => { node.hidden = !node.dataset.name.includes(filter.value.trim().toLocaleLowerCase()); });
+    };
+    if (teacher) {
+      const fields = form(details(controls, 'Жаңы группа түзүү'));
+      const name = field(fields, 'Группанын аты');
+      button(fields, 'Группа түзүү', () => update({ action: 'create', name: name.value }), true);
+    }
+    const join = form(card(root, 'Код менен группага кошулуу'));
+    const code = field(join, 'Мугалим берген код', 'text', params.get('join') || '');
+    const alias = field(join, 'Псевдоним');
+    const consent = field(join, 'Мугалимге машыгуу баллдарымды көрсөтүүгө макулмун', 'checkbox');
+    button(join, 'Кошулуу', () => update({ action: 'join', code: code.value, alias: alias.value, consent: consent.checked }), true);
+    const rank = card(root, 'Жалпы рейтинг');
+    const fields = form(rank);
+    const rankAlias = field(fields, 'Рейтингдеги псевдоним', 'text', data.alias);
+    const enabled = field(fields, 'Рейтингге катышам', 'checkbox');
+    enabled.checked = data.rankingEnabled;
+    button(fields, 'Рейтинг жөндөөсүн сактоо', () => update({ action: 'ranking', alias: rankAlias.value, enabled: enabled.checked }));
+    data.ranking.forEach(row => rank.append(el('p', `${row.rank}. ${row.alias} · ${row.best}/245`)));
+    if (data.role === 'admin') {
+      const controls = card(root, 'Администратордун кабинети');
+      controls.append(el('p', `Аккаунттар: ${data.adminStats.accounts} · Мугалимдер: ${data.adminStats.teachers} · Группалар: ${data.adminStats.groups}`));
+      for (const request of data.roleRequests || []) {
+        const row = details(controls, request.name ? request.name + ' · ' + request.email : request.email);
+        button(row, 'Сурамды ырастоо', () => update({ action: 'set-role', email: request.email, role: 'teacher' }));
+      }
+      const fields = form(controls);
+      const email = field(fields, 'Колдонуучунун email дареги', 'email');
+      button(fields, 'Мугалим укугун берүү', () => update({ action: 'set-role', email: email.value, role: 'teacher' }));
+      button(fields, 'Окуучу укугун берүү', () => update({ action: 'set-role', email: email.value, role: 'student' }));
+    } else {
+      const fields = form(details(controls, 'Аккаунттун укугу'));
+      if (!teacher) button(fields, 'Мугалим укугун сурап алуу', () => update({ action: 'request-teacher' }));
+      const key = field(fields, 'Администратордун сервердик ачкычы', 'password');
+      button(fields, 'Администратор укугун ырастоо', () => {
+        const value = key.value;
+        key.value = '';
+        return update({ action: 'claim-admin', key: value });
+      });
+    }
+  }
+  load().catch(error => { status.textContent = error.message; });
+})();
