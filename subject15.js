@@ -2,7 +2,9 @@
   'use strict';
   const bank = window.ORT15_SUBJECTS;
   const setup = document.getElementById('setup');
-  const quiz = document.getElementById('quiz');
+  const quiz = document.createElement('section');
+  quiz.id = 'quiz';
+  quiz.hidden = true;
   const print = document.getElementById('print');
   const history = document.getElementById('subjectHistory');
   const theory = document.getElementById('subjectTheory');
@@ -10,6 +12,12 @@
   const pendingKey = profile.key('agartuu16_subject_pending');
   const resultKey = profile.key('agartuu16_subject_results');
   const labels = 'АБВГ';
+  const practice = document.getElementById('subjectPractice');
+  const mock = document.getElementById('subjectMock');
+  const tablist = document.getElementById('subjectTabs');
+  const modes = { practice: 'Машыгуу', mock: 'Пробный тест' };
+  let selectedSubject;
+  let attempt;
   let syncing = false;
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } };
   function store(key, rows) { localStorage.setItem(key, JSON.stringify(rows)); }
@@ -55,68 +63,159 @@
 
   const picker = el('div', undefined, 'ag-subject-grid');
   const picks = Object.entries(bank).map(([key, value], index) => {
-    const pick = button('', () => { subjects.value = key; refresh(); });
+    const pick = button('', () => switchSubject(key));
     pick.className = 'ag-subject-choice';
     pick.append(el('span', ['∑', '⚛', '◈', '✳', '⌂', 'EN', 'KG', 'RU'][index], 'ag-tile-icon'),
       el('b', value.name), el('small', value.rows.length + ' суроо'));
     picker.append(pick);
     return [key, pick];
   });
-  function refresh() {
-    choices(topics, [['all', 'Бардык темалар'], ...[...new Set(bank[subjects.value].rows.map(row => row[0]))].map(topic => [topic, topic])]);
-    picks.forEach(([key, pick]) => pick.setAttribute('aria-pressed', String(subjects.value === key)));
-    refreshCount();
-    theory.replaceChildren(el('h2', bank[subjects.value].name + ' · Теория'));
-    const modules = window.AGARTUU_SUBJECT_THEORY[subjects.value];
-    theory.append(el('p', modules.length + ' сабак · кадамдык мисалдар жана темалык тесттер', 'ag16-muted'));
-    for (const lesson of modules) {
-      const section = el('details', undefined, 'ag16-theory-lesson');
-      section.append(el('summary', lesson.topic));
-      lesson.theory.forEach(text => section.append(el('p', text)));
-      const worked = el('div', undefined, 'ag16-worked-example');
-      const [prompt, solution] = lesson.worked;
-      worked.append(el('h3', 'Чыгарылган мисал'), el('p', prompt), el('p', solution));
-      const practice = button('Ушул темадан машыгуу', () => {
-        topics.value = lesson.topic;
-        level.value = 'all';
-        refreshCount();
-        start();
-      });
-      section.append(worked, practice);
-      theory.append(section);
+  const tabs = [
+    ['theory', 'Теория', theory], ['practice', modes.practice, practice],
+    ['mock', modes.mock, mock], ['statistics', 'Статистика', history]
+  ].map(([key, title, panel]) => {
+    const tab = button(title, () => selectTab(key));
+    tab.id = 'subject-tab-' + key;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', panel.id);
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.id);
+    panel.tabIndex = 0;
+    tablist.append(tab);
+    return { key, tab, panel };
+  });
+
+  function selectTab(key, focus = false) {
+    for (const entry of tabs) {
+      const selected = entry.key === key;
+      entry.panel.hidden = !selected;
+      entry.tab.setAttribute('aria-selected', String(selected));
+      entry.tab.tabIndex = selected ? 0 : -1;
+      if (selected && focus) entry.tab.focus();
     }
+  }
+
+  tablist.addEventListener('keydown', event => {
+    const index = tabs.findIndex(({ tab }) => tab === event.target);
+    if (index < 0) return;
+    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectTab(tabs[(next + tabs.length) % tabs.length].key, true);
+  });
+
+  function clearAttempt() {
+    if (attempt && !confirm('Учурдагы тест бүтө элек. Андан чыгасыңбы?')) return false;
+    clearInterval(attempt?.timer);
+    attempt = null;
+    quiz.hidden = true;
+    quiz.replaceChildren();
+    return true;
+  }
+
+  function switchSubject(subject) {
+    if (subject !== selectedSubject && clearAttempt()) {
+      subjects.value = subject;
+      refresh();
+    } else subjects.value = selectedSubject;
+  }
+
+  const mockSummary = el('p');
+  const mockStart = button('Пробный тестти баштоо', () => start(false, 'mock'));
+  mock.append(el('h2', 'Пробный тест'), mockSummary, mockStart);
+
+  function refresh() {
+    selectedSubject = subjects.value;
+    const subject = bank[selectedSubject];
+    choices(topics, [['all', 'Бардык темалар'], ...[...new Set(subject.rows.map(row => row[0]))].map(topic => [topic, topic])]);
+    picks.forEach(([key, pick]) => pick.setAttribute('aria-pressed', String(selectedSubject === key)));
+    const size = Math.min(30, subject.rows.length);
+    mockSummary.textContent = `${size} суроо · ${size} мүнөт. Суроолор ар башка темалардан тандалат. Убакыт бүткөндө жооптор автоматтык текшерилет. Балл AGARTUU шкаласы менен эсептелет.`;
+    mockStart.disabled = !size;
+    refreshCount();
+    showTheory(subject);
     showHistory();
   }
+
+  function showTheory(subject) {
+    const lessons = window.AGARTUU_SUBJECT_THEORY[selectedSubject];
+    const expanded = lessons.filter(lesson => lesson.chapter).length;
+    theory.replaceChildren(el('h2', subject.name + ' · Теория'),
+      el('p', `${lessons.length} сабак · ${expanded} кеңейтилген бөлүм`, 'ag16-muted'));
+    for (const lesson of lessons) {
+      const section = el('details', undefined, 'ag16-theory-lesson');
+      section.append(el('summary', lesson.topic));
+      section.addEventListener('toggle', () => {
+        if (!section.open || section.childElementCount > 1) return;
+        if (lesson.chapter) section.append(window.AGARTUU_LESSON_BOOK.render(lesson.chapter));
+        else {
+          lesson.theory.forEach(text => section.append(el('p', text)));
+          const [prompt, solution] = lesson.worked;
+          section.append(el('h3', 'Чыгарылган мисал'), el('p', prompt), el('p', solution));
+        }
+        section.append(button('Ушул темадан машыгуу', () => {
+          selectTab('practice', true);
+          topics.value = lesson.topic;
+          level.value = 'all';
+          refreshCount();
+        }));
+      });
+      theory.append(section);
+    }
+  }
+
+  subjects.id = 'agSubject';
+  const subjectLabel = el('label', 'Предмет', 'ag16-form');
+  subjectLabel.append(subjects);
+  setup.append(el('h2', 'Предметти танда'), picker, subjectLabel, status);
   const form = el('div', undefined, 'ag-subject-form ag16-form');
-  for (const [id, label, control] of [['agSubject', 'Предмет', subjects], ['agTopic', 'Тема', topics], ['agDifficulty', 'Татаалдык', level], ['agCount', 'Суроолордун саны', count]]) {
+  for (const [id, label, control] of [['agTopic', 'Тема', topics], ['agDifficulty', 'Татаалдык', level], ['agCount', 'Суроолордун саны', count]]) {
     control.id = id;
     const field = el('label', label);
     field.append(control);
     form.append(field);
   }
-  setup.append(el('h2', 'Предметти танда'), picker, form, notice, actions, status);
-  subjects.onchange = refresh;
+  practice.append(el('h2', 'Тема боюнча машыгуу'), form, notice, actions);
+  subjects.onchange = () => switchSubject(subjects.value);
   topics.onchange = level.onchange = refreshCount;
 
   function showHistory() {
-    const rows = read(resultKey).filter(row => row.subject === subjects.value).slice(-12).reverse();
+    const rows = read(resultKey).filter(row => row.subject === selectedSubject);
     history.replaceChildren(el('h2', 'Предметтик жыйынтыктар'));
     if (!rows.length) {
       history.append(el('p', 'Бул предметтен сакталган тест жок.', 'ag16-empty'));
       return;
     }
+    const mocks = rows.filter(row => row.mode === 'mock');
+    const best = mocks.reduce((highest, row) => Math.max(highest, row.score), 0);
+    history.append(el('p', `Аракеттер: ${rows.length} · Пробный тест: ${mocks.length}` +
+      (mocks.length ? ` · Эң жогорку балл: ${best}/150` : '')));
     const list = el('ul', undefined, 'ag16-dashlist');
-    for (const row of rows) {
+    for (const row of rows.slice(-12).reverse()) {
       const item = el('li');
       const graph = el('meter');
       graph.min = 0;
       graph.max = 150;
       graph.value = row.score;
       graph.setAttribute('aria-label', 'Машыгуу баллы ' + row.score + ' / 150');
-      item.append(el('span', new Date(row.date).toLocaleDateString('ky-KG')), graph, el('b', `${row.score} / 150 · ${row.percent}%`));
+      item.append(el('span', `${modes[row.mode] || modes.practice} · ${new Date(row.date).toLocaleDateString('ky-KG')}`), graph, el('b', `${row.score} / 150 · ${row.percent}%`));
       list.append(item);
     }
-    history.append(list);
+    history.append(el('h3', 'Акыркы жыйынтыктар'), list);
+    const totals = new Map();
+    for (const row of rows) for (const [name, result] of Object.entries(row.topics || {})) {
+      const topic = totals.get(name) || { correct: 0, total: 0 };
+      topic.correct += result.correct;
+      topic.total += result.total;
+      totals.set(name, topic);
+    }
+    if (totals.size) {
+      const topicsList = el('ul', undefined, 'ag16-dashlist');
+      for (const [name, result] of [...totals].sort((a, b) => a[1].correct / a[1].total - b[1].correct / b[1].total)) {
+        topicsList.append(el('li', `${name} · ${result.correct}/${result.total} туура`));
+      }
+      history.append(el('h3', 'Темалар боюнча тактык'), topicsList);
+    }
   }
 
   function selectQuestions(adaptive) {
@@ -130,14 +229,44 @@
       .sort((a, b) => b.weight - a.weight || a.order - b.order).slice(0, Number(count.value));
   }
 
-  function start(adaptive = false) {
-    const selected = subjects.value;
-    const entries = selectQuestions(adaptive);
-    if (!entries.length) return;
+  function mockQuestions(rows) {
+    const groups = new Map();
+    rows.forEach((question, index) => {
+      if (!groups.has(question[0])) groups.set(question[0], []);
+      groups.get(question[0]).push({ question, index });
+    });
+    const ordered = [...groups.values()].map(group => ({ group, order: Math.random() })).sort((a, b) => a.order - b.order);
+    const selected = [];
+    const limit = Math.min(30, rows.length);
+    while (selected.length < limit) {
+      for (const { group } of ordered) {
+        if (!group.length) continue;
+        selected.push(group.splice(Math.floor(Math.random() * group.length), 1)[0]);
+        if (selected.length === limit) break;
+      }
+    }
+    return selected;
+  }
+
+  function start(adaptive = false, mode = 'practice') {
+    const selected = selectedSubject;
+    const timed = mode === 'mock';
+    const entries = timed ? mockQuestions(bank[selected].rows) : selectQuestions(adaptive);
+    if (!entries.length || !clearAttempt()) return;
     print.replaceChildren();
     const started = Date.now();
+    const deadline = started + entries.length * 60000;
+    const current = { timer: null };
+    attempt = current;
+    (timed ? mock : practice).append(quiz);
+    selectTab(mode);
     quiz.hidden = false;
-    quiz.replaceChildren(el('h2', bank[selected].name + ' · Машыгуу'));
+    quiz.replaceChildren(el('h3', bank[selected].name + ' · ' + modes[mode]));
+    const timer = el('p', '', 'subject-deadline');
+    if (timed) {
+      timer.setAttribute('role', 'timer');
+      quiz.append(timer);
+    }
     const form = el('form');
     entries.forEach(({ question }, i) => {
       const fieldset = el('fieldset', undefined, 'b15-q');
@@ -154,20 +283,36 @@
       form.append(fieldset);
     });
     form.append(el('button', 'Текшерүү', 'ag16-btn'));
-    form.onsubmit = event => {
-      event.preventDefault();
+    function finish(expired) {
+      if (attempt !== current) return;
       const formData = new FormData(form);
       const answers = entries.map((_, i) => formData.has('q' + i) ? Number(formData.get('q' + i)) : null);
-      if (answers.includes(null) && !confirm('Жоопсуз суроолор бар. Тестти бүтүрөсүңбү?')) return;
-      const item = { id: crypto.randomUUID(), subject: selected, elapsed: Math.min(172800, Math.round((Date.now() - started) / 1000)),
+      if (!expired && answers.includes(null) && !confirm('Жоопсуз суроолор бар. Тестти бүтүрөсүңбү?')) return;
+      clearInterval(current.timer);
+      attempt = null;
+      const elapsed = Math.max(0, Math.round((Math.min(Date.now(), timed ? deadline : Infinity) - started) / 1000));
+      const item = { id: crypto.randomUUID(), subject: selected, mode, elapsed: Math.min(172800, elapsed),
         responses: entries.map(({ index }, i) => [index, answers[i]]) };
-      showResult(item, entries, answers);
+      showResult(item, entries, answers, expired);
+    }
+    function tick() {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      timer.textContent = `Калган убакыт · ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+      if (!remaining) finish(true);
+    }
+    form.onsubmit = event => {
+      event.preventDefault();
+      finish(timed && Date.now() >= deadline);
     };
     quiz.append(form);
+    if (timed) {
+      tick();
+      current.timer = setInterval(tick, 250);
+    }
     quiz.scrollIntoView({ block: 'start' });
   }
 
-  function showResult(item, entries, answers) {
+  function showResult(item, entries, answers, expired) {
     let correct = 0;
     const mistakes = [];
     const byTopic = new Map();
@@ -191,10 +336,12 @@
     const percent = Math.round(100 * correct / total);
     quiz.replaceChildren(el('h2', `${score} / 150 · ${percent}%`), el('p', 'AGARTUU машыгуу баллы'),
       el('p', `Туура: ${correct} · Ката: ${total - correct - unanswered} · Жоопсуз: ${unanswered} · ${item.elapsed} сек`));
+    if (expired) quiz.append(el('p', 'Убакыт бүттү. Тест автоматтык түрдө аяктады.'));
     for (const [topic, result] of byTopic) quiz.append(el('p', `${topic} · ${result.correct}/${result.total}`));
-    quiz.append(review, button('Кайра машыгуу', () => { subjects.value = item.subject; refresh(); start(true); }));
+    quiz.append(review, button('Кайра машыгуу', () => start(true)),
+      button('Статистиканы көрүү', () => selectTab('statistics', true)));
     try {
-      store(resultKey, [...read(resultKey), { id: item.id, subject: item.subject, score, percent, mistakes, date: new Date().toISOString() }]);
+      store(resultKey, [...read(resultKey), { id: item.id, subject: item.subject, mode: item.mode, score, percent, mistakes, topics: Object.fromEntries(byTopic), date: new Date().toISOString() }]);
       if (profile.id) store(pendingKey, [...read(pendingKey), item]);
       status.textContent = 'Жыйынтык ушул түзмөккө сакталды.';
       showHistory();
@@ -251,6 +398,7 @@
   }
 
   refresh();
+  selectTab('theory');
   window.addEventListener('online', sync);
   sync();
 })();

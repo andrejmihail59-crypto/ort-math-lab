@@ -31,8 +31,20 @@ function topic(id){
    ${t.tip?`<div class="tip">💡 <b>Кеңеш:</b> ${esc(t.tip)}</div>`:''}</div>
   <div class="card"><h2>ОРТ колдонмосу</h2><p>Бул бөлүмдүн эрежелерин жана чыгаруу ыкмаларын кайтала.</p><a class="btn alt" href="study-guide.html#${encodeURIComponent(t.sec)}">Колдонмонун бөлүмү</a></div>
   <div class="card"><h2>✏️ Автордук иштелген мисалдар</h2>${t.examples.map((e,i)=>`<div class="example"><div class="q">Мисал ${i+1}. ${esc(e.q)}</div><ol>${e.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><span class="ans">Жооп: ${esc(e.a)}</span></div>`).join('')}</div>
+  <div id="ortDeepTopic" class="card" hidden></div>
   <div class="card"><h2>🎯 Өзүңдү сына</h2><div id="practice"></div></div>
   <div class="nav"><span>${prev?`<a class="btn alt" href="#${prev.id}">← ${esc(prev.title)}</a>`:''}</span><a data-teacher14 hidden class="btn green" href="multiplayer.html?topic=${t.id}">🏆 Бул тема боюнча QR таймаш</a><span>${next?`<a class="btn alt" href="#${next.id}">${esc(next.title)} →</a>`:''}</span></div>`;
+  const chapter = window.AGARTUU_ORT_CHAPTERS[t.id];
+  if (chapter) {
+    const deep = $('#ortDeepTopic');
+    const heading = document.createElement('h2');
+    heading.textContent = chapter.title;
+    const guide = document.createElement('a');
+    guide.href = 'study-guide.html#deep-' + t.id;
+    guide.textContent = 'Колдонмодон окуу';
+    deep.append(heading, window.AGARTUU_LESSON_BOOK.render(chapter), guide);
+    deep.hidden = false;
+  }
   startPractice(t);window.scrollTo(0,0);
   const heading=$('#app h1');
   if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',()=>addTopicBookmark(t,heading),{once:true});

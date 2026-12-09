@@ -81,7 +81,7 @@ test('all eight expanded banks retain legacy indexes and contain unique, valid a
     }
   }
   assert.equal(generated, 528);
-  assert.equal(ids.size, 744);
+  assert.equal([...ids].filter(id => !id.includes('-chapter-')).length, 744);
 });
 
 const oldMath = {
@@ -131,4 +131,41 @@ test('independent rules recalculate the 520 original STEM generator answers', ()
     }
   }
   assert.equal(count, 520);
+});
+
+
+test('Beta 3 chapters add 15 worked cases each and preserve the complete Beta 2 bank prefix', () => {
+  const context = { window: {} };
+  vm.createContext(context);
+  const base = [
+    'subject15-bank.js', 'subject-theory.js', 'subject-lessons-stem.js',
+    'subject-lessons-humanities.js', 'subject-lessons-languages.js', 'subject-number-practice.js'
+  ];
+  const expanded = ['subject-chapters-stem.js', 'subject-chapters-humanities.js', 'subject-chapters-languages.js'];
+  const load = file => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
+  base.forEach(load);
+  const before = Object.fromEntries(Object.entries(context.window.ORT15_SUBJECTS).map(([subject, { rows }]) =>
+    [subject, JSON.stringify(rows)]));
+  expanded.forEach(load);
+  const browserBank = context.window.ORT15_SUBJECTS;
+  const chapters = context.window.AGARTUU_SUBJECT_THEORY;
+  let count = 0;
+  for (const [subject, { rows }] of Object.entries(browserBank)) {
+    const oldRows = JSON.parse(before[subject]);
+    assert.equal(JSON.stringify(rows.slice(0, oldRows.length)), before[subject]);
+    assert.equal(JSON.stringify(rows), JSON.stringify(subjects[subject].rows));
+    const lessons = chapters[subject].filter(lesson => lesson.chapter);
+    assert(lessons.length >= 1, subject);
+    count += lessons.length;
+    for (const { id, topic, chapter } of lessons) {
+      assert(chapter.sections.length >= 3 && chapter.rules.length && chapter.mistakes.length, topic);
+      assert(chapter.visual?.chart?.length || chapter.visual?.flow?.length, topic);
+      assert(chapter.exercises.length >= 2, topic);
+      assert(chapter.examples.length >= 15 && chapter.examples.length <= 30, topic);
+      assert.equal(new Set(chapter.examples.map(([prompt]) => normal(prompt))).size, chapter.examples.length);
+      assert(chapter.examples.every(([prompt, steps]) => prompt && steps.length >= 2 && steps.every(Boolean)), topic);
+      assert(rows.some(row => row[0] === topic && row[6]?.startsWith(subject + '-chapter-' + id + '-')), topic);
+    }
+  }
+  assert.equal(count, 13);
 });

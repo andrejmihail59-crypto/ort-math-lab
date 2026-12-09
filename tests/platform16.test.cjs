@@ -117,6 +117,11 @@ test('legacy migration, durable cookies, role validation, Classroom, subject his
   assert.equal(grade.data.result.unanswered, 1);
   assert.equal((await req('subject-results', student, attempt)).status, 200);
   assert.equal((await req('subject-results', student)).data.results.length, 1);
+  assert.equal(grade.data.result.mode, 'practice');
+  const mock = await req('subject-results', student, { ...attempt, id: crypto.randomUUID(), mode: 'mock' });
+  assert.equal(mock.status, 200);
+  assert.equal(mock.data.result.mode, 'mock');
+  assert.equal((await req('subject-results', student, { ...attempt, id: crypto.randomUUID(), mode: 'other' })).status, 400);
 
   const pool = await req('test-pool', staff, { subject: 'main', topics: ['abs14', 'linineq14'], level: 'all', count: 5 });
   assert.equal(pool.status, 200);

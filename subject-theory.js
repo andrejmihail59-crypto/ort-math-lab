@@ -3,12 +3,13 @@
   const bank = window.ORT15_SUBJECTS;
   const lessons = Object.fromEntries(Object.keys(bank).map(subject => [subject, []]));
   const normalize = value => value.normalize('NFKC').trim().replace(/\s+/g, ' ');
+  const promptKey = value => normalize(value).toLowerCase().replace(/[−–—]/g, '-').replace(/[?!.]+$/, '');
   const used = Object.fromEntries(Object.entries(bank).map(([subject, { rows }]) =>
-    [subject, new Set(rows.map(row => normalize(row[1])))]));
+    [subject, new Set(rows.map(row => promptKey(row[1])))]));
   const codes = new Set();
 
   function addQuestion(subject, topic, id, [question, answer, distractors, explanation, level = 'medium']) {
-    const key = normalize(question);
+    const key = promptKey(question);
     const options = [answer, ...distractors];
     if (!question || !explanation || options.length !== 4 || new Set(options.map(normalize)).size !== 4 ||
       used[subject].has(key) || codes.has(id)) throw Error('Invalid or repeated subject question: ' + id);
@@ -25,6 +26,15 @@
     questions.forEach((question, index) => addQuestion(subject, topic, subject + '-' + id + '-' + (index + 1), question));
   }
 
+  function addChapter(subject, id, topic, chapter, questions) {
+    const existing = lessons[subject].find(lesson => lesson.id === id);
+    if (existing && existing.topic !== topic) throw Error('Chapter topic mismatch: ' + id);
+    if (existing) existing.chapter = chapter;
+    else lessons[subject].push({ id, topic, chapter });
+    questions.forEach((question, index) =>
+      addQuestion(subject, topic, subject + '-chapter-' + id + '-' + (index + 1), question));
+  }
+
   window.AGARTUU_SUBJECT_THEORY = lessons;
-  window.AGARTUU_SUBJECT_CONTENT = { addLesson, addQuestion };
+  window.AGARTUU_SUBJECT_CONTENT = { addLesson, addQuestion, addChapter };
 })();

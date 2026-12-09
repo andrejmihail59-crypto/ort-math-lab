@@ -112,6 +112,13 @@ async function run() {
     assert.match(await phone.locator('.pt-result').textContent(), /\/ 245/);
 
     await phone.goto(base + '/subject15.html');
+    await phone.getByRole('tab', { name: 'Теория' }).waitFor();
+    assert.equal(await phone.getByRole('tab', { name: 'Теория' }).getAttribute('aria-selected'), 'true');
+    const chapter = phone.getByRole('tabpanel', { name: 'Теория' }).getByText('Парабола жана квадраттык моделдер', { exact: true });
+    await chapter.click();
+    await phone.getByText('Кадамдык мисалдар · 15', { exact: true }).waitFor();
+    await phone.getByRole('button', { name: 'Ушул темадан машыгуу' }).click();
+    assert.equal(await phone.locator('#agTopic').inputValue(), 'Парабола жана квадраттык моделдер');
     await phone.locator('#agCount').selectOption('2');
     await phone.getByRole('button', { name: 'Машыгууну баштоо', exact: true }).click();
     await phone.locator('#quiz input[name=q0]').first().check();
@@ -122,7 +129,9 @@ async function run() {
     await phone.context().setOffline(true);
     await phone.goto(base + '/ort-platform.html#setup');
     await phone.locator('[data-action=start]').waitFor();
-    await phone.goto(base + '/subject15.html');
+    await phone.goto(base + '/subject15.html?subject=biology');
+    await phone.getByRole('tab', { name: 'Теория' }).focus();
+    await phone.keyboard.press('ArrowRight');
     await phone.getByRole('button', { name: 'Машыгууну баштоо', exact: true }).waitFor();
     await phone.locator('#agCount').selectOption('1');
     await phone.getByRole('button', { name: 'Машыгууну баштоо', exact: true }).click();
@@ -134,6 +143,30 @@ async function run() {
     }), false);
     await phone.context().setOffline(false);
     await phone.waitForFunction(async () => (await (await fetch('/api/account/subject-results')).json()).results.length === 2);
+
+    await phone.getByRole('tab', { name: 'Пробный тест' }).click();
+    await phone.getByRole('button', { name: 'Пробный тестти баштоо' }).click();
+    await phone.getByRole('timer').waitFor();
+    assert.equal(await phone.locator('#quiz fieldset').count(), 30);
+    assert.equal(await phone.locator('#quiz details').count(), 0);
+    await phone.locator('#quiz input[name=q0]').first().check();
+    await phone.getByRole('tab', { name: 'Статистика' }).click();
+    await phone.getByRole('tab', { name: 'Пробный тест' }).click();
+    assert.equal(await phone.locator('#quiz input[name=q0]').first().isChecked(), true);
+    await phone.evaluate(() => { window.realDateNow = Date.now; Date.now = () => window.realDateNow() + 31 * 60000; });
+    await phone.getByText('Убакыт бүттү. Тест автоматтык түрдө аяктады.').waitFor();
+    await phone.evaluate(() => { Date.now = window.realDateNow; delete window.realDateNow; });
+    await phone.getByRole('button', { name: 'Статистиканы көрүү' }).click();
+    await phone.getByText(/Пробный тест: 1/).waitFor();
+    await phone.waitForFunction(async () => (await (await fetch('/api/account/subject-results')).json()).results.some(row => row.mode === 'mock' && row.subject === 'biology'));
+    await phone.reload();
+    await phone.getByRole('tab', { name: 'Статистика' }).click();
+    await phone.getByText(/Пробный тест: 1/).waitFor();
+    await phone.goto(base + '/study-guide.html#deep-percent');
+    await phone.getByRole('heading', { name: 'Математика: пайыздын базасы жана тескери эсеп' }).waitFor();
+    await phone.goto(base + '/topics.html#percent');
+    await phone.getByRole('heading', { name: 'Математика: пайыздын базасы жана тескери эсеп' }).waitFor();
+
 
     const google = await pageFor();
     await sdkMocks(google);
@@ -299,7 +332,7 @@ async function run() {
     await phone.waitForURL('**/index.html');
     assert.equal((await phone.request.get(base + '/api/account/me').then(r => r.json())).email, null);
     assert.deepEqual(browserErrors, []);
-    console.log('PASS Chromium: mobile, dark, registration form, password visibility, email/Google fixture login, exam resume, offline PWA, subject sync, Classroom QR, Test Builder PDF, Scan review and journal, CUP resume and submission, University filters and guide practice, online grading, two-player LIVE pause, restart and final, formula and logout.');
+    console.log('PASS Chromium: mobile, dark, registration form, password visibility, email/Google fixture login, exam resume, offline PWA, subject tabs, expiration and sync, Classroom QR, Test Builder PDF, Scan review and journal, CUP resume and submission, University filters and guide practice, online grading, two-player LIVE pause, restart and final, formula and logout.');
   } finally {
     await browser?.close();
     if (io) await new Promise(resolve => io.close(resolve));

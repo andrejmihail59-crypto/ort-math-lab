@@ -9,8 +9,9 @@ const safeImage = (value, limit) => typeof value === 'string' && value.length <=
   (!value || /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value));
 const score = (correct, total, maximum) => Math.round(correct * maximum / total);
 
-function gradeSubject({ id, subject, responses, elapsed } = {}) {
+function gradeSubject({ id, subject, responses, elapsed, mode = 'practice' } = {}) {
   if (typeof id !== 'string' || !idPattern.test(id) || typeof subject !== 'string' || !own(subjects, subject)
+    || !['practice', 'mock'].includes(mode)
     || !Array.isArray(responses) || !responses.length || responses.length > 100
     || !Number.isInteger(elapsed) || elapsed < 0 || elapsed > 172800) return null;
   const bank = subjects[subject].rows;
@@ -31,7 +32,7 @@ function gradeSubject({ id, subject, responses, elapsed } = {}) {
     else { mistakes.push(index); if (answer === null) unanswered++; }
   }
   const total = responses.length;
-  return { id, subject, subjectName: subjects[subject].name, total, correct, unanswered, elapsed, score: score(correct, total, 150), percent: score(correct, total, 100), maxScore: 150, topics, mistakes, date: new Date().toISOString() };
+  return { id, subject, mode, subjectName: subjects[subject].name, total, correct, unanswered, elapsed, score: score(correct, total, 150), percent: score(correct, total, 100), maxScore: 150, topics, mistakes, date: new Date().toISOString() };
 }
 
 function cleanTest(body) {

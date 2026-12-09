@@ -1,10 +1,11 @@
 'use strict';
 
-const CACHE = 'ort-math-lab-agartuu-16-beta-2';
+const CACHE = 'ort-math-lab-agartuu-16-beta-3';
 const PUBLIC = new Set([
   '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/ort-info.html', '/university.html', '/logic14.html', '/formula.html',
   '/agartuu16.css', '/education14.css', '/premium15.css', '/business15.css', '/styles.css', '/ort7.css', '/pro13.css', '/topics.css',
   '/premium15.js', '/navigation16.js', '/dashboard14.js', '/profile12.js', '/sync73.js', '/pwa.js', '/role14.js', '/formula.js', '/math-render.js', '/assets/katex.js',
+  '/lesson-book.css', '/lesson-book.js', '/subject-chapters-stem.js', '/subject-chapters-humanities.js', '/subject-chapters-languages.js', '/ort-deep-lessons.js',
   '/subject15.js', '/subject-theory.js', '/subject-lessons-stem.js', '/subject-lessons-humanities.js', '/subject-lessons-languages.js', '/subject-number-practice.js', '/subject15-bank.js', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
   '/topics.js', '/topics14.js', '/curriculum16.js', '/bank7.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js', '/platform-upgrade.js',
   '/topics-app.js', '/guide12.js', '/guide-workshop.js', '/university.js', '/logic-page14.js', '/logic13.js', '/logic-game13.js',
@@ -26,7 +27,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   const subjectLink = url.pathname === '/subject15.html' && /^\?subject=(math|physics|chemistry|biology|history|english|kyrgyz|russian)$/.test(url.search);
-  const versionedAsset = url.pathname.endsWith('.js') && url.search === '?v=16.0.0-beta.2';
+  const versionedAsset = url.pathname.endsWith('.js') && url.search === '?v=16.0.0-beta.3';
   if (request.method !== 'GET' || url.origin !== self.location.origin ||
     (url.search && !subjectLink && !versionedAsset) || !PUBLIC.has(url.pathname)) return;
   const cached = () => caches.open(CACHE).then(cache => cache.match(url.pathname));

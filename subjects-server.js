@@ -6,7 +6,8 @@ const path = require('node:path');
 
 const context = { window: {} };
 vm.createContext(context);
-for (const file of ['subject15-bank.js', 'subject-theory.js', 'subject-lessons-stem.js', 'subject-lessons-humanities.js', 'subject-lessons-languages.js', 'subject-number-practice.js']) {
+for (const file of ['subject15-bank.js', 'subject-theory.js', 'subject-lessons-stem.js', 'subject-lessons-humanities.js', 'subject-lessons-languages.js', 'subject-number-practice.js',
+  'subject-chapters-stem.js', 'subject-chapters-humanities.js', 'subject-chapters-languages.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, file), 'utf8'), context, { filename: file });
 }
 module.exports = context.window.ORT15_SUBJECTS;
