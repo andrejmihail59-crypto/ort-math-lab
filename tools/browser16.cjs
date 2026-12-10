@@ -59,6 +59,10 @@ async function run() {
       page.on('dialog', dialog => dialog.accept());
       return page;
     };
+    async function submitOnMobile(button) {
+      await button.evaluate(control => control.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await button.press('Enter');
+    }
     const sdkMocks = async page => {
       await page.route('https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js', route =>
         route.fulfill({ contentType: 'application/javascript', body: appCode, headers: { 'Access-Control-Allow-Origin': '*' } }));
@@ -168,7 +172,7 @@ async function run() {
     await phone.locator('#agCount').selectOption('2');
     await phone.getByRole('button', { name: 'Машыгууну баштоо', exact: true }).click();
     await phone.locator('#quiz input[name=q0]').first().check();
-    await phone.getByRole('button', { name: 'Текшерүү', exact: true }).click();
+    await submitOnMobile(phone.getByRole('button', { name: 'Текшерүү', exact: true }));
     await phone.getByText('Жоопсуз: 1', { exact: false }).waitFor();
     await phone.waitForFunction(async () => (await (await fetch('/api/account/subject-results')).json()).results.length === 1);
     await phone.evaluate(() => navigator.serviceWorker.ready);
@@ -182,7 +186,7 @@ async function run() {
     await phone.locator('#agCount').selectOption('1');
     await phone.getByRole('button', { name: 'Машыгууну баштоо', exact: true }).click();
     await phone.locator('#quiz input[name=q0]').first().check();
-    await phone.getByRole('button', { name: 'Текшерүү', exact: true }).click();
+    await submitOnMobile(phone.getByRole('button', { name: 'Текшерүү', exact: true }));
     await phone.getByText('Жыйынтык ушул түзмөккө сакталды.').waitFor();
     assert.equal(await phone.evaluate(async () => {
       try { await fetch('/api/account/me'); return true; } catch { return false; }
@@ -534,7 +538,7 @@ async function run() {
     await smart.locator('#diagnosticSetup').waitFor();
     await smart.locator('#calculatorRows fieldset').first().locator('[name=correct]').fill('8');
     assert.equal(await smart.locator('#calculatorRows [name=incorrect]').count(), 0);
-    await smart.locator('#calculatorForm button').click();
+    await submitOnMobile(smart.locator('#calculatorForm button'));
     await smart.getByText('9 / 245 · 5%').waitFor();
     await nexusScreenshot(smart, '11-smart-mobile.png');
     await smart.locator('#smartLanguage').selectOption('ru');

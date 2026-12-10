@@ -275,3 +275,5 @@ body.ag16-shell, body.ag16-login {
 }
 .ag16-shell .ag16-sidebar nav a[aria-current="page"] { box-shadow: inset 3px 0 #e3bb72; }
 .auth-role-back { display: inline-block; margin: 0 auto .75rem; color: var(--ag16-link); }
+#quiz .b15-q { min-inline-size: 0; overflow-wrap: anywhere; }
+#quiz form > button { scroll-margin-block: 76px 32px; }

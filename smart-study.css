@@ -36,3 +36,8 @@
 .smart-study [role=status]:empty { display: none; }
 .smart-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 970px) { .smart-modules { grid-template-columns: 1fr; } }
+#calculatorRows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+#calculatorRows fieldset { display: block; min-inline-size: 0; margin: 0; overflow-wrap: anywhere; }
+#calculatorRows input { width: 100%; }
+#calculatorForm button { scroll-margin-block: 76px 32px; }
+@media (max-width: 520px) { #calculatorRows { grid-template-columns: 1fr; } }
