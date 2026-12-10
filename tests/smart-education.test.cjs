@@ -12,7 +12,7 @@ test('the versioned calculator separates excluded answers and the two AGARTUU pr
   const main = calculate('main', rows);
   assert.deepEqual([main.correct, main.incorrect, main.unanswered, main.percent, main.score, main.maximum], [35, 10, 5, 70, 172, 245]);
   assert.match(main.version, /practice/);
-  assert.equal(main.source, '/ort-info.html#scoring');
+  assert.equal(main.source, '/study-guide.html#official');
   const subject = calculate('subject', { subject: { total: 40, correct: 34, incorrect: 4 } });
   assert.deepEqual([subject.score, subject.maximum, subject.unanswered], [128, 150, 2]);
   assert.notEqual(subject.version, main.version);
@@ -58,4 +58,15 @@ test('question auditing detects structural mistakes without claiming specialist 
   assert.equal(result.findings[0].duplicateOf, '1');
   assert.deepEqual(resolveFlags({ diagnostic: false }), { certificates: true, diagnostic: false, calculator: true, cup: false, paperScan: false, legacyBuilder: false });
   assert.equal(resolveFlags({ cup: true }).cup, true);
+});
+
+
+test('the calculator matches full AGARTUU practice and accepts correct answers only', () => {
+  const { calculatePractice, calculate } = require('../smart-study-core');
+  const correct = { A: 8, B: 15, C: 20, D: 12, E: 9 };
+  const legacy = Object.fromEntries(Object.entries(correct).map(([key, value]) => [key, { total: 30, correct: value, incorrect: 0 }]));
+  assert.equal(calculatePractice('main', correct).score, calculate('main', legacy).score);
+  assert.equal(calculatePractice('subject', { subject: 30 }).score, 150);
+  assert.equal(calculatePractice('subject', { subject: 0 }).score, 0);
+  for (const invalid of [-1, 2.25, 31, NaN, '8']) assert.equal(calculatePractice('main', { ...correct, A: invalid }), null);
 });

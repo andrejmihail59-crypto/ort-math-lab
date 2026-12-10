@@ -178,18 +178,20 @@
   }
 
   async function renderDialog(id, key) {
-    const response = await fetch('/api/certificates/document/' + encodeURIComponent(id), {
-      cache: 'no-store', headers: key ? { Authorization: 'Bearer ' + key } : {}
-    });
+    const documentUrl = '/api/certificates/document/' + encodeURIComponent(id);
+    const options = { cache: 'no-store', headers: key ? { Authorization: 'Bearer ' + key } : {} };
+    const response = await fetch(documentUrl, options);
     if (!response.ok) throw Error(strings[language].missing);
     const { certificate } = await response.json();
     const verification = new URL('/certificate.html', location.origin);
     verification.searchParams.set('id', certificate.id);
-    const qrResponse = await fetch('/api/qr?text=' + encodeURIComponent(verification.href));
-    if (!qrResponse.ok) throw Error(strings[language].unavailable);
     const qr = new Image();
-    qr.src = (await qrResponse.json()).dataUrl;
-    await qr.decode();
+    if (certificate.design !== 17) {
+      const qrResponse = await fetch('/api/qr?text=' + encodeURIComponent(verification.href));
+      if (!qrResponse.ok) throw Error(strings[language].unavailable);
+      qr.src = (await qrResponse.json()).dataUrl;
+      await qr.decode();
+    }
     const dialog = element('dialog');
     dialog.className = 'certificate-dialog';
     const header = element('header');
@@ -223,8 +225,11 @@
       catch { heading.textContent = strings[select.value].unavailable; }
       finally { pngButton.disabled = false; }
     };
-    function refresh() {
-      const t = strings[select.value];
+    let revision = 0;
+    async function refresh() {
+      const current = ++revision;
+      const lang = select.value;
+      const t = strings[lang];
       heading.textContent = t.view;
       close.textContent = t.close;
       label.textContent = t.download;
@@ -234,10 +239,27 @@
       verificationLink.textContent = t.verify;
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', t.title + ' · ' + certificate.recipient + ' · ' + certificate.contest);
-      draw(canvas, certificate, qr, select.value);
+      if (certificate.design !== 17) {
+        draw(canvas, certificate, qr, lang);
+        return;
+      }
+      pdfButton.disabled = pngButton.disabled = true;
+      const result = await fetch(documentUrl + '?format=svg&lang=' + lang, options);
+      if (!result.ok) throw Error(t.unavailable);
+      const url = URL.createObjectURL(await result.blob());
+      try {
+        const artwork = new Image();
+        artwork.src = url;
+        await artwork.decode();
+        if (current !== revision) return;
+        canvas.width = 3508;
+        canvas.height = 2480;
+        canvas.getContext('2d').drawImage(artwork, 0, 0, canvas.width, canvas.height);
+        pdfButton.disabled = pngButton.disabled = false;
+      } finally { URL.revokeObjectURL(url); }
     }
-    select.onchange = refresh;
-    refresh();
+    select.onchange = () => refresh().catch(() => { heading.textContent = strings[select.value].unavailable; });
+    await refresh();
     dialog.append(header, canvas, footer);
     dialog.addEventListener('close', () => dialog.remove(), { once: true });
     document.body.append(dialog);

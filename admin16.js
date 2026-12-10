@@ -14,7 +14,7 @@
   const date = value => value ? new Intl.DateTimeFormat('ky-KG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
   const roles = { admin: 'Super Admin', teacher: 'Мугалим', student: 'Окуучу' };
   const kinds = { subject: 'Предмет', topic: 'Тема жана теория', question: 'Суроо', video: 'Видеосабак', announcement: 'Жарыя' };
-  const routes = { overview: 'Жалпы маалымат', users: 'Колдонуучулар', applications: 'Өтүнмөлөр', content: 'Контент', smart: 'SMART Education', feedback: 'Кайрылуулар', audit: 'Audit Log' };
+  const routes = { overview: 'Жалпы маалымат', users: 'Колдонуучулар', applications: 'Өтүнмөлөр', content: 'Контент', smart: 'SMART Education', signatures: 'Сертификаттарды башкаруу', feedback: 'Кайрылуулар', audit: 'Audit Log' };
   const run = async fn => {
     status.textContent = '';
     try { await fn(); }
@@ -205,9 +205,13 @@
     empty(panel, data.items);
     for (const row of data.items) {
       const node = card(panel, row.application.name || row.email);
-      node.append(el('p', [row.email, row.application.subject, row.application.institution, date(row.application.submittedAt)].filter(Boolean).join(' · ')),
+      const student = row.application.requestedRole === 'student';
+      node.append(el('p', [row.email, student ? 'Окуучу ролуна өтүү' : 'Мугалим ролуна өтүү', row.application.subject,
+        row.application.institution, date(row.application.submittedAt)].filter(Boolean).join(' · ')),
         el('p', row.application.note, 'admin16-copy'));
-      for (const [action, label] of [['approve', 'Кабыл алуу'], ['reject', 'Четке кагуу']]) {
+      const decisions = student ? [['approve-student', 'Кабыл алуу'], ['reject-student', 'Четке кагуу']]
+        : [['approve', 'Кабыл алуу'], ['reject', 'Четке кагуу']];
+      for (const [action, label] of decisions) {
         button(node, label, async () => {
           if (await change('/users/' + row.id, { action }, label + '?')) await applications(offset);
         });
@@ -335,7 +339,12 @@
     paging(review, bank, next => smart(next, source, query));
   }
 
-  const render = { overview, users, applications, content, smart, feedback, audit };
+  async function signatures() {
+    const me = await window.AGARTUU16.account;
+    if (section !== 'signatures') return;
+    await window.AGARTUU_SIGNATURE17.mount(card(panel), me);
+  }
+  const render = { overview, users, applications, content, smart, signatures, feedback, audit };
   const buttons = new Map(Object.entries(routes).map(([name, label]) => [name, button(tabs, label, () => select(name))]));
   const applicationTab = buttons.get('applications');
   function select(name) {

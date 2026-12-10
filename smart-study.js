@@ -2,7 +2,7 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const { calculate, sections, makePlan } = window.AGARTUU_SMART_CORE;
+  const { calculatePractice, practiceCounts, sections, makePlan } = window.AGARTUU_SMART_CORE;
   const dictionary = window.AGARTUU_SMART_I18N;
   const diagnostic = $('diagnostic');
   const calculator = $('calculator');
@@ -200,23 +200,20 @@
 
   function readCalculator() {
     return Object.fromEntries([...$('calculatorRows').querySelectorAll('fieldset')].map(row =>
-      [row.dataset.section, Object.fromEntries([...row.querySelectorAll('input')].map(input => [input.name, input.value]))]));
+      [row.dataset.section, row.querySelector('input').valueAsNumber]));
   }
   function drawCalculator(previous = {}) {
-    const kind = $('calculatorKind').value;
-    $('calculatorTarget').max = kind === 'main' ? 245 : 150;
-    $('calculatorRows').replaceChildren(...(kind === 'main' ? Object.keys(sections) : ['subject']).map(key => {
+    const keys = $('calculatorKind').value === 'main' ? Object.keys(sections) : ['subject'];
+    $('calculatorRows').replaceChildren(...keys.map(key => {
       const group = element('fieldset');
       group.dataset.section = key;
       group.append(element('legend', nameFor(key)));
-      for (const field of ['total', 'correct', 'incorrect']) {
-        const label = element('label', t(field));
-        const input = element('input');
-        Object.assign(input, { type: 'number', name: field, min: field === 'total' ? '1' : '0', max: '200', required: true });
-        input.value = previous[key]?.[field] ?? (field === 'total' ? '10' : '0');
-        label.append(input);
-        group.append(label);
-      }
+      const label = element('label', t('correct') + ' / ' + practiceCounts[key]);
+      const input = element('input');
+      Object.assign(input, { type: 'number', name: 'correct', min: '0', max: String(practiceCounts[key]), step: '1', required: true });
+      input.value = previous[key] ?? '0';
+      label.append(input);
+      group.append(label);
       return group;
     }));
   }
@@ -224,27 +221,17 @@
     const box = $('calculatorResult');
     const title = element('p', result.score + ' / ' + result.maximum + ' · ' + result.percent + '%');
     title.className = 'smart-score';
-    const columns = [t('format'), t('correct'), t('incorrect'), t('unanswered'), '%'];
-    const rows = result.rows.map(row => [nameFor(row.key), row.correct, row.incorrect, row.unanswered, row.percent + '%']);
+    const columns = [t('format'), t('correct'), t('total'), '%'];
+    const rows = result.rows.map(row => [nameFor(row.key), row.correct, row.total, row.percent + '%']);
     const source = element('a', t('source'));
     source.href = result.source;
-    box.replaceChildren(title, table(columns, rows), element('p', result.version), source);
+    box.replaceChildren(title, table(columns, rows), source);
     if (result.previous !== null) box.append(element('p', t('comparison') + ' · ' + result.previous + ' / ' + result.maximum));
-    const target = +$('calculatorTarget').value;
-    if (target && target <= result.maximum) {
-      const increments = result.rows.flatMap(row => Array(row.total - row.correct).fill(row.maximum / row.total)).sort((a, b) => b - a);
-      let predicted = result.rows.reduce((sum, row) => sum + row.raw, 0);
-      let more = 0;
-      while (Math.round(predicted) < target && more < increments.length) predicted += increments[more++];
-      box.append(element('p', more ? t('goalMore') + ' · ' + more : t('goalMet')));
-    }
   }
   $('calculatorKind').onchange = () => { calculatorResult = null; $('calculatorResult').replaceChildren(); drawCalculator(); };
   $('calculatorForm').onsubmit = event => {
     event.preventDefault();
-    const data = Object.fromEntries(Object.entries(readCalculator()).map(([key, row]) =>
-      [key, Object.fromEntries(Object.entries(row).map(([field, value]) => [field, Number(value)]))]));
-    const result = calculate($('calculatorKind').value, data);
+    const result = calculatePractice($('calculatorKind').value, readCalculator());
     if (!result) { notice($('calculatorStatus'), t('invalid')); return; }
     notice($('calculatorStatus'), '');
     result.previous = null;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AGARTUU · Диагностика</title>
+<title>AGARTUU · ЖРТ калькулятору</title>
 <link rel="stylesheet" href="/education14.css">
 <link rel="stylesheet" href="/premium15.css">
 <link rel="stylesheet" href="/agartuu16.css">
@@ -14,7 +14,7 @@
 <body class="edu14" data-ag-page="smart-study">
 <main class="ag16-dashboard smart-study">
   <header class="smart-study-header">
-    <div><p class="smart-kicker">AGARTUU · SMART EDUCATION</p><h1 data-msg="title">Жеке даярдык</h1></div>
+    <h1 data-msg="title">ЖРТ калькулятору</h1>
     <label><span class="smart-visually-hidden" data-msg="language">Тил</span><select id="smartLanguage"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></label>
   </header>
   <div id="smartModules" class="smart-modules" hidden>
@@ -39,13 +39,11 @@
       <div id="diagnosticResult" hidden></div>
     </section>
     <section id="calculator" class="ag16-panel smart-module" hidden>
-      <h2 data-msg="calculator">ЖРТ балл калькулятору</h2>
       <p data-msg="practice">AGARTUU машыгуу баллы. ЦООМОнун расмий шкалаланган баллы өзүнчө эсептелет.</p>
       <form id="calculatorForm">
         <label><span data-msg="format">Тесттин түрү</span><select id="calculatorKind"><option value="main" data-msg="main">Негизги</option><option value="subject" data-msg="subject">Предметтик</option></select></label>
         <div id="calculatorRows"></div>
         <div class="smart-inline">
-          <label><span data-msg="target">Максаттуу машыгуу баллы</span><input type="number" id="calculatorTarget" min="1" max="245"></label>
           <button class="ag16-btn" type="submit" data-msg="calculate">Эсептөө</button>
         </div>
         <p id="calculatorStatus" role="status"></p>

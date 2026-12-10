@@ -8,6 +8,7 @@ const table = 'public.ort_live_certificates_v16';
 const verificationId = /^[0-9a-f]{32}$/;
 const roomKey = /^[0-9a-f]{48}$/;
 const fields = 'id, game_id, place, recipient, contest, score, awarded_at, organizer, winner_email, owner_email, winner_key, owner_key';
+const documentFields = fields + ', signature_snapshot';
 
 function cleanLabel(value, max = 80) {
   return typeof value === 'string'
@@ -40,6 +41,7 @@ async function initializeCertificates(client) {
     owner_key text,
     UNIQUE (game_id, place)
   )`);
+  await client.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS signature_snapshot jsonb`);
   await client.query(`CREATE INDEX IF NOT EXISTS ort_live_certificates_winner_v16
     ON ${table}(winner_email, awarded_at DESC, id) WHERE winner_email IS NOT NULL`);
   await client.query(`CREATE INDEX IF NOT EXISTS ort_live_certificates_owner_v16
@@ -55,7 +57,7 @@ function privateCertificate(row) {
   return { ...publicCertificate(row), recipient: row.recipient, organizer: row.organizer };
 }
 
-function awardsFor(room, board) {
+function awardsFor(room, board, signatures = null) {
   if (room.current < 0 || !room.finishedAt || !room.gameId) return [];
   return board.slice(0, 3).map(player => {
     const seat = room.players.get(player.id);
@@ -71,7 +73,8 @@ function awardsFor(room, board) {
       winner_email: seat?.email || null,
       owner_email: room.owner || null,
       winner_key: seat?.email ? null : digest(player.id),
-      owner_key: room.owner ? null : digest(room.hostKey)
+      owner_key: room.owner ? null : digest(room.hostKey),
+      signature_snapshot: signatures
     };
   });
 }
@@ -81,17 +84,17 @@ async function openCertificates(directory, pool) {
     return {
       async issue(rows) {
         if (!rows.length) return [];
-        await pool.query(`INSERT INTO ${table} (${fields})
-          SELECT ${fields} FROM jsonb_to_recordset($1::jsonb) AS awards(
+        await pool.query(`INSERT INTO ${table} (${documentFields})
+          SELECT ${documentFields} FROM jsonb_to_recordset($1::jsonb) AS awards(
             id text, game_id uuid, place smallint, recipient text, contest text,
             score integer, awarded_at timestamptz, organizer text, winner_email text,
-            owner_email text, winner_key text, owner_key text)
+            owner_email text, winner_key text, owner_key text, signature_snapshot jsonb)
           ON CONFLICT (game_id, place) DO NOTHING`, [JSON.stringify(rows)]);
         const result = await pool.query(`SELECT ${fields} FROM ${table} WHERE game_id=$1 ORDER BY place`, [rows[0].game_id]);
         return result.rows;
       },
       async find(id) {
-        return (await pool.query(`SELECT ${fields} FROM ${table} WHERE id=$1`, [id])).rows[0];
+        return (await pool.query(`SELECT ${documentFields} FROM ${table} WHERE id=$1`, [id])).rows[0];
       },
       async forWinner(email, offset, size) {
         return (await pool.query(`SELECT ${fields} FROM ${table} WHERE winner_email=$1
@@ -198,7 +201,16 @@ function restoreCertificateRoutes(app, express, getStore) {
     const isOrganizer = account && row.owner_email === account.email &&
       ['teacher', 'admin'].includes(await app.locals.ortAccountRole(req));
     if (!isWinner && !isOrganizer && !matchesKey(key, row.winner_key) && !matchesKey(key, row.owner_key)) return missing(res);
-    res.json({ certificate: privateCertificate(row) });
+    if (req.query.format === 'svg') {
+      if (row.signature_snapshot?.version !== 17) return missing(res);
+      const origin = process.env.ORT_CERTIFICATE_ORIGIN || process.env.RENDER_EXTERNAL_URL || `${req.protocol}://${req.get('host')}`;
+      const verification = new URL('/certificate.html', origin);
+      verification.searchParams.set('id', row.id);
+      const { renderAward } = require('./certificate17-template-server');
+      res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; font-src data:; sandbox");
+      return res.type('image/svg+xml').send(renderAward(row, req.query.lang, verification.href));
+    }
+    res.json({ certificate: { ...privateCertificate(row), design: row.signature_snapshot?.version || 16 } });
   }));
 }
 

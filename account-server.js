@@ -8,6 +8,7 @@ const {createAccountStore,accountWritesEnabled}=require('./account-store-server'
 const {classroomDetails,createActions}=require('./classroom16-server');
 const admin16=require('./admin-server');
 const {resolveFlags}=require('./smart-flags-server');
+const signature17=require('./signature17-server');
 const scrypt=require('util').promisify(crypto.scrypt);
 const keys=['ort_platform_6_state','ort_math_lab_kg_v2','ort_topics_progress_v1','ort_tutor73_progress','ort_smart10_state'];
 const labels={A:['1. Колонкалар',34],B:['2. Математика',33],C:['3. Аналогия жана сүйлөм толуктоо',63],D:['4. Окуп түшүнүү',58],E:['5. Грамматика',57]};
@@ -159,6 +160,20 @@ module.exports=function(app,express){
  app.get('/api/account/results',auth,(req,res)=>{const u=req.account.user;let legacy=[];try{legacy=JSON.parse(u.backup?.ort_platform_6_state||'{}').history||[]}catch{}const all=new Map();for(const r of [...legacy,...(u.results||[])]){const c=cleanResult(r);if(c)all.set(c.id,c)}res.json({results:[...all.values()],storage,profileId:profileId(req.account.email)})});
  app.post('/api/account/results',auth,route(async(req,res)=>{const {email}=req.account;if(req.body?.profileId!==profileId(email))return res.status(409).json({error:'Аккаунт өзгөргөн.'});const rows=req.body?.results;if(!Array.isArray(rows)||rows.length>100||rows.some(x=>!cleanResult(x)))return res.status(400).json({error:'Жыйынтыктар жараксыз.'});await write(res,email,async({users,put},res)=>{const u=users[email],m=new Map((u.results||[]).map(x=>[String(x.id),x]));let added=0;for(const r of rows){const c=cleanResult(r);if(!m.has(c.id)){m.set(c.id,c);added++}}if(m.size>10000)return res.status(413).json({error:'Жыйынтыктар чегине жетти. CSV резерв жаса.'});if(added)await put(email,{...u,results:[...m.values()]});res.json({ok:true,added,storage})})})); /* v13: existing account rows and IDs are deliberately retained. */
  const {role}=admin16;
+ app.locals.ortCertificateSignatures=async organizer=>{
+  const director=emailOf(process.env.ORT_ADMIN_EMAIL);
+  const accounts=[...new Set([director,organizer].filter(Boolean))];
+  if(!accounts.length)return {version:17};
+  const rows=pool
+   ?Object.fromEntries((await pool.query('SELECT email, payload FROM public.ort_accounts_v12 WHERE email=ANY($1::text[])',[accounts])).rows.map(row=>[row.email,row.payload]))
+   :Object.fromEntries(await Promise.all(accounts.map(async email=>[email,await read(email)])));
+  const consent=(email,roles)=>{
+   const user=rows[email];
+   return user&&!admin16.blocked(user)&&roles.includes(role(email,user))?signature17.activeSignature(user):null;
+  };
+  return {version:17,director:consent(director,['admin']),organizer:consent(organizer,['teacher','admin'])};
+ };
+
  app.locals.ortAccountRole=async req=>{const a=await get(req);return a?role(a.email,a.user):null};
  const mailEnabled=()=>false;
 
@@ -201,6 +216,7 @@ module.exports=function(app,express){
   });
  }));
  require('./smart-study-server').installSmartStudy(app,{auth,route,write,bad});
+ signature17.install(app,{auth,route,write,role,bad,limit,profileId});
  require('./learning16-server').install(app,{auth,route,write,store,read,readAll,role,bad});
  require('./paper-variants-server').install(app,{auth,route,write,store,read,readAll,role,bad,profileId});
  require('./cup-server').install(app,{auth,route,write,store,read,readAll,role,bad});

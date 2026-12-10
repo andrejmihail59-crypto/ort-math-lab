@@ -8,24 +8,7 @@
     society: { name: 'Коомдук илимдер жана экономика', practice: ['history', 'math'] },
     arts: { name: 'Маданият жана искусство', practice: ['kyrgyz', 'history'] }
   };
-  const universities = [
-    { id: 'knu', short: 'КУУ', name: 'Жусуп Баласагын атындагы Кыргыз улуттук университети', city: 'Бишкек',
-      fields: ['society', 'teaching', 'engineering'], site: 'https://www.knu.kg/' },
-    { id: 'kstu', short: 'КМТУ', name: 'Исхак Раззаков атындагы Кыргыз мамлекеттик техникалык университети', city: 'Бишкек',
-      fields: ['engineering'], site: 'https://kstu.kg/' },
-    { id: 'oshsu', short: 'ОшМУ', name: 'Ош мамлекеттик университети', city: 'Ош',
-      fields: ['health', 'teaching', 'society', 'engineering'], site: 'https://www.oshsu.kg/' },
-    { id: 'ksma', short: 'КММА', name: 'Иса Ахунбаев атындагы Кыргыз мамлекеттик медициналык академиясы', city: 'Бишкек',
-      fields: ['health'], site: 'https://www.ksma.kg/' },
-    { id: 'krsu', short: 'КРСУ', name: 'Борис Ельцин атындагы Кыргыз-Орус Славян университети', city: 'Бишкек',
-      fields: ['health', 'society', 'engineering'], site: 'https://www.krsu.kg/' },
-    { id: 'manas', short: 'Манас', name: 'Кыргыз-Түрк «Манас» университети', city: 'Бишкек',
-      fields: ['engineering', 'teaching', 'society', 'arts'], site: 'https://manas.edu.kg/' },
-    { id: 'auca', short: 'АУЦА', name: 'Борбордук Азиядагы Америка университети', city: 'Бишкек',
-      fields: ['society', 'engineering', 'teaching'], site: 'https://auca.kg/' },
-    { id: 'uca', short: 'УЦА', name: 'Борбордук Азия университети · Нарын кампусу', city: 'Нарын',
-      fields: ['engineering', 'society'], site: 'https://ucentralasia.org/' }
-  ];
+  const universities = window.AGARTUU_UNIVERSITIES;
   const subjectNames = {
     math: 'Математика', physics: 'Физика', chemistry: 'Химия', biology: 'Биология',
     history: 'Тарых', english: 'Англис тили', kyrgyz: 'Кыргыз тили', russian: 'Орус тили'
@@ -58,6 +41,7 @@
   }
   function card(row) {
     const panel = element('article', undefined, 'ag16-panel');
+    panel.id = row.id;
     panel.append(element('h2', row.name), element('p', row.city + ' · ' + row.short, 'ag16-muted'),
       element('p', row.fields.map(id => fields[id].name).join(' · '), 'ag16-space'));
     const bookmark = element('button', saved.has(row.id) ? 'Тизмеден алуу' : 'Салыштырууга сактоо', 'ag16-btn ag16-plain');
@@ -106,5 +90,8 @@
   }
   filter.oninput = render;
   city.onchange = field.onchange = $('universitySaved').onchange = render;
+  const selected = universities.find(row => '#' + row.id === location.hash);
+  if (selected) filter.value = selected.short;
   render();
+  if (selected) $(selected.id)?.scrollIntoView();
 })();

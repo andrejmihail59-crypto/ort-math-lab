@@ -1,9 +1,9 @@
 'use strict';
 
-const CACHE = 'ort-math-lab-agartuu-17-premium';
+const CACHE = 'ort-math-lab-agartuu-17-premium-nexus';
 const PUBLIC = new Set([
   '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/university.html', '/logic14.html',
-  '/join.html', '/certificates.js', '/certificate.css',
+  '/join.html', '/scan-invite17.js', '/certificates.js', '/certificate.css',
   '/classic-home.css', '/tutor72.html', '/tutor16.css', '/tutor72.js', '/tutor73-core.js', '/smart-study.html', '/smart-study.css', '/smart-study.js', '/smart-study-i18n.js', '/smart-study-core.js', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',
   '/fonts/manrope-latin-wght-normal.woff2', '/fonts/manrope-cyrillic-wght-normal.woff2', '/fonts/manrope-cyrillic-ext-wght-normal.woff2',
   '/icons/nexus-agartuu.svg', '/icons/nexus-core.svg', '/icons/nexus-trophy.svg',
@@ -12,7 +12,7 @@ const PUBLIC = new Set([
   '/lesson-book.css', '/lesson-book.js', '/subject-chapters-stem.js', '/subject-chapters-humanities.js', '/subject-chapters-languages.js', '/ort-deep-lessons.js',
   '/subject15.js', '/subject-theory.js', '/subject-lessons-stem.js', '/subject-lessons-humanities.js', '/subject-lessons-languages.js', '/subject-number-practice.js', '/subject15-bank.js', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
   '/topics.js', '/topics14.js', '/curriculum16.js', '/bank7.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js', '/platform-upgrade.js',
-  '/topics-app.js', '/guide12.js', '/guide-workshop.js', '/university.js', '/logic-page14.js', '/logic13.js', '/logic-game13.js',
+  '/topics-app.js', '/guide12.js', '/guide-workshop.js', '/university-data17.js', '/university.js', '/logic-page14.js', '/logic13.js', '/logic-game13.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-192.png', '/icons/maskable-512.png', '/icons/agartuu-logo.png'
 ]);
 

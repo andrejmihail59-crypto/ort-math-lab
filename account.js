@@ -17,10 +17,39 @@ function loadCertificates(me){
  window.AGARTUU_CERTIFICATES.cabinet($('myCertificates'),me.profile?.language);
  if(['teacher','admin'].includes(me.role))window.AGARTUU_CERTIFICATES.cabinet($('organizedCertificates'),me.profile?.language,true);
 }
+async function studentRoleRequest(me) {
+ if(me.role!=='teacher')return;
+ const t=window.AGARTUU16.t, section=$('studentApplication17'), form=$('studentApplicationForm');
+ const status=$('studentApplicationStatus'), submit=$('studentApplicationSubmit');
+ $('studentApplicationTitle').textContent=t('Окуучу ролуна өтүү','Перейти на роль ученика');
+ $('studentApplicationReason').textContent=t('Себеби','Причина');
+ submit.textContent=t('Өтүнмө жөнөтүү','Отправить заявку');
+ section.hidden=false;
+ function show(application){
+  form.hidden=application?.status==='pending';
+  status.textContent=application?.status==='pending'?t('Өтүнмө кароодо.','Заявка на рассмотрении.'):
+   application?.status==='rejected'?t('Өтүнмө четке кагылды.','Заявка отклонена.'):'';
+ }
+ try{show((await api('student-application')).application);}catch(error){status.textContent=error.message;}
+ form.onsubmit=async event=>{
+  event.preventDefault();submit.disabled=true;
+  try{show((await api('student-application',{note:form.elements.note.value})).application);}
+  catch(error){status.textContent=error.message;}
+  finally{submit.disabled=false;}
+ };
+ const check=setInterval(async()=>{
+  try{
+   const current=await api('me');
+   if(current.role==='student'){clearInterval(check);location.replace('index.html');return;}
+   if(form.hidden)show((await api('student-application')).application);
+  }catch{}
+ },15000);
+}
 async function loadPanels(me){
  if(!me.email)return;
  $('feedback').hidden=$('savedTopicsPanel').hidden=false;
  loadCertificates(me);
+ studentRoleRequest(me);
  try{
   const {topics}=await api('saved-topics');
   const list=$('savedTopics');
@@ -41,7 +70,7 @@ async function loadPanels(me){
    const approval = setInterval(async ()=>{
     try{
      const current = await api('teacher-application');
-     if(current.application?.status==='approved'){
+     if(current.application?.status==='approved'&&(await api('me')).role==='teacher'){
       clearInterval(approval);location.replace('index.html');
      }else if(current.application?.status==='rejected'){
       result.textContent='Өтүнмө четке кагылды. Кайра тапшырсаңыз болот.';f.hidden=false;
@@ -109,6 +138,7 @@ form.onsubmit=e=>{
   photo=undefined;
   draw({...me,profile:data.profile});
   loadCertificates(me);
+ studentRoleRequest(me);
   msg('Профиль сакталды.');
  });
 };

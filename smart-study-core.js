@@ -10,7 +10,8 @@
   });
   const subjectVersion = 'agartuu-subject-practice-150-v1';
   const mainVersion = 'agartuu-main-practice-245-v1';
-  const source = '/ort-info.html#scoring';
+  const source = '/study-guide.html#official';
+  const practiceCounts = Object.freeze({ A: 30, B: 30, C: 30, D: 30, E: 30, subject: 30 });
 
   function calculate(kind, answers) {
     if (!['main', 'subject'].includes(kind) || !answers || typeof answers !== 'object') return null;
@@ -32,6 +33,13 @@
       score: Math.round(sum('raw')), maximum: sum('maximum'), source,
       version: kind === 'main' ? mainVersion : subjectVersion
     };
+  }
+
+  function calculatePractice(kind, correct) {
+    if (!correct || !['main', 'subject'].includes(kind)) return null;
+    const keys = kind === 'main' ? Object.keys(sections) : ['subject'];
+    const answers = Object.fromEntries(keys.map(key => [key, { total: practiceCounts[key], correct: correct[key], incorrect: 0 }]));
+    return calculate(kind, answers);
   }
 
   function reportGroups(items, select) {
@@ -63,7 +71,7 @@
       activity: (index + 1) % 7 === 0 ? 'review' : 'practice'
     }));
   }
-  const api = { sections, calculate, reportGroups, makePlan };
+  const api = { sections, practiceCounts, calculate, calculatePractice, reportGroups, makePlan };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else window.AGARTUU_SMART_CORE = api;
 })();

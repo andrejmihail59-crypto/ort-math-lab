@@ -194,10 +194,17 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
       players: new Map(board.map((player, index) => [player.id, { email: participants[index], certificateName: index === 0 ? 'Өмүр Үсөн уулу' : player.name }]))
     };
     const certificateStore = await openCertificates(root, pool);
+    const signature = { name: 'Fixture Teacher', strokes: [[[50, 80], [100, 130], [170, 50]]], authorized: true };
+    const snapshot = { version: 17, organizer: signature };
     const concurrent = await Promise.all([
-      certificateStore.issue(awardsFor(certificateRoom, board)),
-      certificateStore.issue(awardsFor(certificateRoom, board))
+      certificateStore.issue(awardsFor(certificateRoom, board, snapshot)),
+      certificateStore.issue(awardsFor(certificateRoom, board, snapshot))
     ]);
+    await certificateStore.issue(awardsFor(certificateRoom, board, { version: 17 }));
+    const savedCertificate = await certificateStore.find(concurrent[0][0].id);
+    assert.deepEqual(savedCertificate.signature_snapshot, snapshot);
+    const original = await pool.query('SELECT count(*)::int AS total FROM ort_live_certificates_v16 WHERE game_id=$1', [certificateRoom.gameId]);
+    assert.equal(original.rows[0].total, 3);
     assert.deepEqual(concurrent[0].map(row => row.id), concurrent[1].map(row => row.id));
     assert.deepEqual(concurrent[0].map(row => row.place), [1, 2, 3]);
     const listed = await next('certificates', members[0].cookie);

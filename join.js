@@ -25,6 +25,30 @@ try {
   if (saved && (!codeFromUrl || saved.code === codeFromUrl)) $('#name').value = saved.name || '';
 } catch {}
 
+let signedIn = false;
+fetch('/api/account/me', { cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(account => {
+  if (!account?.email) return;
+  signedIn = true;
+  $('#name').required = false;
+  $('#name').placeholder = 'Окуучу';
+  if (account.profile?.name) {
+    $('#certificateNameLabel').hidden = true;
+    $('#certificateName').hidden = true;
+    $('#certificatePrivacy').textContent = 'Сертификатта профилдеги атың колдонулат. Ал рейтингде көрүнбөйт.';
+  }
+}).catch(() => {});
+if (codeFromUrl) $('#manualRoom').open = true;
+const roomCamera = window.AGARTUU_SCAN_INVITE.mount($('#qrJoinCamera'), {
+  path: '/join.html', key: 'room', pattern: /^[A-HJ-NP-Z2-9]{5}$/i, buttonClass: 'btn',
+  onCode(code) {
+    $('#code').value = code;
+    $('#manualRoom').open = true;
+    if (signedIn || $('#name').value.trim()) join(false);
+    else $('#name').focus();
+  },
+  onFailure() { $('#manualRoom').open = true; }
+});
+
 function setConnection(online) {
   $('#conn').textContent = online ? 'Туташты' : 'Кайра туташууда…';
   $('#conn').className = 'pill ' + (online ? 'ok' : 'warn');
@@ -55,7 +79,8 @@ function join(resuming) {
   const code = $('#code').value.trim().toUpperCase() || me.code;
   const name = $('#name').value.trim();
   if (joining || !socket?.connected) return;
-  if (!code || !name) {
+  if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code) || (!name && !signedIn)) {
+    $('#manualRoom').open = true;
     $('#err').textContent = 'Кодду жана псевдонимди жазыңыз.';
     return;
   }
@@ -75,6 +100,7 @@ function join(resuming) {
       reset(response?.error || 'Бөлмөгө кошулуу мүмкүн болгон жок.');
       return;
     }
+    roomCamera.close();
     me = { code: response.code, name: response.name, playerId: response.playerId };
     const url = new URL(location.href);
     url.searchParams.set('room', me.code);

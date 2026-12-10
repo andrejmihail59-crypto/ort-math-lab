@@ -168,9 +168,83 @@
       id('ag16Bottom').innerHTML = keys.map(key => navLink(key, true)).join('');
     }
   }
+  const searchButton = document.createElement('button');
+  searchButton.className = 'ag-square';
+  searchButton.id = 'ag17SearchButton';
+  searchButton.type = 'button';
+  searchButton.innerHTML = icon('search');
+  id('ag16Theme').before(searchButton);
+  let indexed;
+  searchButton.onclick = () => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'ag17-search';
+    const heading = document.createElement('h2');
+    heading.id = 'ag17SearchHeading';
+    heading.textContent = t('Платформа боюнча издөө', 'Поиск по платформе');
+    dialog.setAttribute('aria-labelledby', heading.id);
+    const input = document.createElement('input');
+    input.type = 'search';
+    input.placeholder = t('Тема, предмет же университет', 'Тема, предмет или университет');
+    label(input, heading.textContent);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'ag-square';
+    close.textContent = '×';
+    label(close, t('Жабуу', 'Закрыть'));
+    close.onclick = () => dialog.close();
+    const top = document.createElement('header');
+    top.append(heading, close);
+    const list = document.createElement('ul');
+    const feedback = document.createElement('p');
+    feedback.setAttribute('role', 'status');
+    const links = blocks().flatMap(([, keys]) => keys);
+    const allowed = new Set(links);
+    const menu = links.map(key => entry(key));
+    let content = [];
+    function render() {
+      const query = input.value.trim().toLocaleLowerCase();
+      const terms = query ? query.split(/\s+/) : [];
+      const matches = (query ? [...menu, ...content] : menu).filter(item =>
+        terms.every(word => (item.title + ' ' + (item.summary || '')).toLocaleLowerCase().includes(word))).slice(0, 12);
+      list.replaceChildren(...matches.map(({ title, url, summary }) => {
+        const row = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = url;
+        link.textContent = title;
+        if (summary && !url.startsWith('topics.html#')) {
+          const detail = document.createElement('small');
+          detail.textContent = summary;
+          link.append(detail);
+        }
+        link.onclick = () => dialog.close();
+        row.append(link);
+        return row;
+      }));
+      feedback.textContent = matches.length ? '' : t('Эч нерсе табылган жок.', 'По запросу ничего не найдено.');
+    }
+    dialog.append(top, input, list, feedback);
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    input.oninput = render;
+    document.body.append(dialog);
+    dialog.showModal();
+    input.focus();
+    render();
+    if (['topics', 'subjects', 'university'].some(key => allowed.has(key))) {
+      if (!indexed) indexed = fetch('/api/search-index').then(response => {
+        if (!response.ok) throw Error();
+        return response.json();
+      }).catch(() => { indexed = null; return null; });
+      indexed.then(result => {
+        if (!dialog.open || !result) return;
+        content = result.items.filter(item => allowed.has(item.area));
+        render();
+      });
+    }
+  };
   function chrome() {
     if (classic) document.documentElement.lang = language;
     else { sidebar.lang = language; id('ag16Crumb').closest('header').lang = language; }
+    label(searchButton, t('Издөө', 'Поиск'));
     label(toggle, t('Менюну ачуу же жыйноо', 'Открыть или свернуть меню'));
     label(overlay, t('Менюну жабуу', 'Закрыть меню'));
     label(mode, t('Кабинет режими', 'Режим кабинета'));

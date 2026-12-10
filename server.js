@@ -63,6 +63,7 @@ app.get(['/teacher14.html', '/multiplayer.html', '/test-builder.html', '/formula
 app.get('/assets/katex.js', (_req, res) => {
   res.sendFile(path.join(path.dirname(require.resolve('katex')), 'katex.min.js'));
 });
+app.get('/assets/jsqr.js', (_req, res) => res.sendFile(require.resolve('jsqr')));
 const nexusFonts = [
   'fonts/manrope-latin-wght-normal.woff2',
   'fonts/manrope-cyrillic-wght-normal.woff2',
@@ -81,6 +82,13 @@ app.get('/api/qr', async (req, res) => {
 });
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 17.0', rooms: rooms.size, questions: bank.all.length, version: require('./package.json').version, commit: process.env.RENDER_GIT_COMMIT || null }));
+
+const searchIndex = [
+  ...bank.topics.map(({ id, title, summary }) => ({ area: 'topics', title, summary, url: 'topics.html#' + encodeURIComponent(id) })),
+  ...Object.entries(subjects).map(([id, { name }]) => ({ area: 'subjects', title: name, url: 'subject15.html?subject=' + encodeURIComponent(id) })),
+  ...require('./university-data17').map(({ id, name, short, city }) => ({ area: 'university', title: name, summary: short + ' · ' + city, url: 'university.html#' + id }))
+];
+app.get('/api/search-index', (_req, res) => res.set('Cache-Control', 'public, max-age=300').json({ items: searchIndex }));
 
 app.get('/api/catalog', (_req, res) => {
   const modules = Object.entries(subjects).map(([id, subject]) => ({
@@ -254,7 +262,8 @@ function certificatesForRoom(room) {
     const task = app.locals.ortSmartFlags().then(async flags => {
       if (!flags.certificates) return [];
       const store = await app.locals.ortCertificateStore();
-      return store.issue(awardsFor(room, room.result.leaderboard));
+      const signatures = await app.locals.ortCertificateSignatures(room.owner);
+      return store.issue(awardsFor(room, room.result.leaderboard, signatures));
     })
       .catch(error => {
         certificateJobs.delete(room);
@@ -510,7 +519,7 @@ io.on('connection', socket => {
     }
     if (room.status !== 'lobby') return cb?.({ ok: false, error: 'Таймаш башталып кеткен. Кийинки жолу эртерээк кошул.' });
     if(room.players.size>=(room.meta.playMode==='duel'?2:100))return cb?.({ok:false,error:'Бөлмө толду'});
-    let clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    const clean = cleanLabel(name, 20) || (account ? 'Окуучу' : '');
     if (!clean) return cb?.({ ok: false, error: 'Атыңды жаз' });
     const taken = new Set([...room.players.values()].map(p => p.name.toLowerCase()));
     let finalName = clean, n = 2; while (taken.has(finalName.toLowerCase())) finalName = `${clean} ${n++}`;

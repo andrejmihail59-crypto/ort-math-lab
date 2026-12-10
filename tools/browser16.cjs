@@ -210,6 +210,25 @@ async function run() {
     const host = await pageFor({ viewport: { width: 1366, height: 900 } });
     const signIn = await host.request.post(base + '/api/account/firebase', { data: { idToken: 'teacher', remember: true } });
     assert.equal(signIn.status(), 200);
+    async function drawSignature(page, scope) {
+      const pad = scope.locator('canvas');
+      await pad.waitFor();
+      await pad.scrollIntoViewIfNeeded();
+      const rect = await pad.boundingBox();
+      await page.mouse.move(rect.x + 30, rect.y + 70);
+      await page.mouse.down();
+      await page.mouse.move(rect.x + 160, rect.y + 25, { steps: 10 });
+      await page.mouse.move(rect.x + 100, rect.y + 95, { steps: 8 });
+      await page.mouse.move(rect.x + 212, rect.y + 76, { steps: 6 });
+      await page.mouse.up();
+    }
+    await host.goto(base + '/account.html#teacherSignature17');
+    const teacherSignature = host.locator('#teacherSignature17');
+    await drawSignature(host, teacherSignature);
+    await teacherSignature.getByLabel('Аты-жөнү', { exact: true }).fill('Айжан Мугалим');
+    await teacherSignature.getByRole('checkbox').check();
+    await teacherSignature.getByRole('button', { name: 'Кол тамганы сактоо', exact: true }).click();
+    await teacherSignature.getByText('Жөндөө сакталды.', { exact: true }).waitFor();
     await host.goto(base + '/');
     await host.locator('#ag16Nav').getByRole('link', { name: 'Суроолор банкы', exact: true }).click();
     await host.locator('#bankForm input[name=name]').fill('Playwright подборка');
@@ -412,6 +431,13 @@ async function run() {
     await players[0].locator('#diplomaButton').click();
     const dialog = players[0].locator('dialog[open]');
     await dialog.waitFor();
+    const firstFrameText = await dialog.locator('canvas').evaluate(canvas => {
+      const { data } = canvas.getContext('2d').getImageData(980, 465, 1550, 140);
+      let dark = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] < 35 && data[i + 1] < 100 && data[i + 2] > 45) dark++;
+      return dark;
+    });
+    assert(firstFrameText > 2000, 'The first certificate frame must contain its heading');
     assert.match(await dialog.locator('canvas').getAttribute('aria-label'), /Өмүр Үсөн уулу.*Жазгы таймаш/);
     const organizerProof = await host.request.get(base + '/api/account/certificates/organized').then(response => response.json());
     assert.equal(organizerProof.certificates[0].organizer, 'Айжан Мугалим');
@@ -432,6 +458,15 @@ async function run() {
     assert.equal(bytes.readUInt32BE(41), 11811);
     if (nexusScreens) await png.saveAs(path.join(nexusScreens, 'certificate-ru.png'));
     const verification = new URL(await dialog.locator('a').getAttribute('href'));
+    await players[0].addScriptTag({ url: base + '/assets/jsqr.js' });
+    const scannedCertificate = await dialog.locator('canvas').evaluate(canvas => {
+      const x = Math.floor(canvas.width * 1365 / 1491) - 3;
+      const y = Math.floor(canvas.height * 727 / 1055) - 3;
+      const size = 208;
+      const qr = canvas.getContext('2d').getImageData(x, y, size, size);
+      return window.jsQR(qr.data, size, size)?.data;
+    });
+    assert.equal(scannedCertificate, verification.href);
     const certificateId = verification.searchParams.get('id');
     const verify = await pageFor();
     await verify.goto(verification.href);
@@ -441,6 +476,18 @@ async function run() {
     await verify.locator('form button').click();
     await verify.getByText('Аты-жөнү дал келет.').waitFor();
     assert.equal((await verify.request.get(base + '/api/certificates/document/' + certificateId)).status(), 404);
+    const documentUrl = base + '/api/certificates/document/' + certificateId + '?format=svg&lang=ky';
+    assert.equal((await verify.request.get(documentUrl)).status(), 404);
+    const originalSvg = await host.request.get(documentUrl).then(r => r.text());
+    assert.match(originalSvg, /class="certificate-signature"/);
+    assert.match(originalSvg, /Өмүр Үсөн уулу/);
+    assert.match(originalSvg, /Упай · [0-9]+/);
+    assert.equal((await verify.request.get(base + '/api/certificates/verify/' + certificateId).then(r => r.text())).includes('signature'), false);
+    const savedSignature = await host.request.get(base + '/api/account/certificate-signature').then(r => r.json());
+    assert.equal((await host.request.post(base + '/api/account/certificate-signature', {
+      data: { action: 'revoke', revision: savedSignature.signature.revision }
+    })).status(), 200);
+    assert.equal(await host.request.get(documentUrl).then(r => r.text()), originalSvg);
     await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
     assert.equal(await host.locator('#diplomaSelect option').count(), 3);
     await host.locator('#diplomaSelect').selectOption({ index: 1 });
@@ -448,6 +495,11 @@ async function run() {
     await host.locator('dialog[open]').waitFor();
     assert.match(await host.locator('dialog canvas').getAttribute('aria-label'), /Ала-Тоо/);
     await nexusScreenshot(host, '10-certificate-teacher.png');
+    await host.locator('dialog button').first().click();
+    await host.locator('#diplomaSelect').selectOption({ index: 2 });
+    await host.locator('#diplomaButton').click();
+    await host.locator('dialog[open]').waitFor();
+    await nexusScreenshot(host, '14-certificate-third-place.png');
     await host.locator('dialog button').first().click();
     const [csv] = await Promise.all([host.waitForEvent('download'), host.locator('#exportQR12').click()]);
     assert(!(await fs.readFile(await csv.path(), 'utf8')).includes('Ала-Тоо'));
@@ -464,9 +516,9 @@ async function run() {
     await smart.goto(base + '/smart-study.html');
     await smart.locator('#diagnosticSetup').waitFor();
     await smart.locator('#calculatorRows fieldset').first().locator('[name=correct]').fill('8');
-    await smart.locator('#calculatorRows fieldset').first().locator('[name=incorrect]').fill('1');
+    assert.equal(await smart.locator('#calculatorRows [name=incorrect]').count(), 0);
     await smart.locator('#calculatorForm button').click();
-    await smart.getByText('27 / 245 · 16%').waitFor();
+    await smart.getByText('9 / 245 · 5%').waitFor();
     await nexusScreenshot(smart, '11-smart-mobile.png');
     await smart.locator('#smartLanguage').selectOption('ru');
     await smart.getByText('Диагностический тест', { exact: true }).waitFor();
@@ -504,12 +556,40 @@ async function run() {
 Квадраттын канча жагы бар? | 4 | 3 | 5 | 6 | 1`);
     await host.locator('#create').click();
     await host.locator('#qr img').waitFor();
+    await host.waitForFunction(previous => {
+      const value = document.getElementById('code').textContent;
+      return /^[A-HJ-NP-Z2-9]{5}$/.test(value) && value !== previous;
+    }, code);
     const auroraCode = await host.locator('#code').textContent();
     const aurora = await pageFor({ viewport: { width: 320, height: 730 }, isMobile: true, hasTouch: true });
-    await aurora.goto(base + '/join.html?room=' + auroraCode);
+    const roomLink = base + '/join.html?room=' + auroraCode;
+    const feedQR = await host.request.get(base + '/api/qr?text=' + encodeURIComponent(roomLink)).then(r => r.json());
+    await aurora.addInitScript(url => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const frame = document.createElement('canvas');
+        frame.width = frame.height = 320;
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const stream = frame.captureStream(10);
+        const context = frame.getContext('2d');
+        const draw = () => {
+          if (!stream.active) return;
+          context.fillStyle = 'white';
+          context.fillRect(0, 0, 320, 320);
+          context.drawImage(image, 30, 30, 260, 260);
+          requestAnimationFrame(draw);
+        };
+        draw();
+        window.testCamera = stream;
+        return stream;
+      };
+    }, feedQR.dataUrl);
+    await aurora.goto(base + '/join.html');
     await aurora.locator('#name').fill('Аалам');
-    await aurora.locator('#join').click();
+    await aurora.getByRole('button', { name: 'QR камераны ачуу', exact: true }).click();
     await aurora.locator('#s-wait').waitFor();
+    assert.equal(await aurora.evaluate(() => window.testCamera.getVideoTracks()[0].readyState), 'ended');
     await aurora.reload();
     await aurora.locator('#s-wait').waitFor();
     assert.equal(await aurora.locator('body').getAttribute('data-theme'), 'aurora');
@@ -569,6 +649,16 @@ async function run() {
     await host.getByText('Катталган аккаунттар', { exact: true }).waitFor();
     await host.locator('#ag16Mode').selectOption('admin');
     await host.waitForURL('**/admin16.html');
+    await host.getByRole('button', { name: 'Сертификаттарды башкаруу', exact: true }).click();
+    const directorSignature = host.locator('#adminPanel');
+    await drawSignature(host, directorSignature);
+    await directorSignature.getByLabel('Аты-жөнү', { exact: true }).fill('Директор Өмүрбек');
+    await directorSignature.getByRole('checkbox').check();
+    await directorSignature.getByRole('button', { name: 'Алдын ала көрүү', exact: true }).click();
+    await directorSignature.getByRole('img', { name: 'Сертификаттын алдын ала көрүнүшү' }).waitFor();
+    await nexusScreenshot(host, '16-admin-signature.png');
+    await directorSignature.getByRole('button', { name: 'Кол тамганы сактоо', exact: true }).click();
+    await directorSignature.getByText('Жөндөө сакталды.', { exact: true }).waitFor();
     await host.getByRole('button', { name: 'Колдонуучулар', exact: true }).click();
     await host.getByRole('searchbox', { name: 'Аты же email' }).fill('test-student');
     await host.getByRole('button', { name: 'Издөө', exact: true }).click();

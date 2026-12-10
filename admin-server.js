@@ -84,13 +84,38 @@ function install(app, { auth, route, write, read, readAll, limit, bad, profileId
     });
   }));
 
+  app.get('/api/account/student-application', auth, (req, res) => {
+    res.json({ application: req.account.user.studentApplication17 || null });
+  });
+  app.post('/api/account/student-application', auth, limit, route(async (req, res) => {
+    const { email } = req.account;
+    const note = text(req.body?.note, 1000);
+    if (!note) return invalid(res, 'Өтүнмөнүн себебин жазыңыз.');
+    await write(res, email, async ({ users, put }, response) => {
+      const user = users[email];
+      if (email === ownerEmail() || role(email, user) !== 'teacher') return forbid(response);
+      if (user.studentApplication17?.status === 'pending') return bad(response, 'Өтүнмө кароодо.', 409);
+      const application = { status: 'pending', note, submittedAt: new Date().toISOString() };
+      await put(email, { ...user, studentApplication17: application });
+      response.json({ application });
+    });
+  }));
+
+  function pendingApplication(email, user) {
+    const current = role(email, user);
+    if (current === 'teacher' && email !== ownerEmail() && user.studentApplication17?.status === 'pending')
+      return { ...user.studentApplication17, requestedRole: 'student', name: user.profile16?.name || '' };
+    const teacher = current === 'student' ? applicationOf(user) : null;
+    return teacher?.status === 'pending' ? { ...teacher, requestedRole: 'teacher' } : null;
+  }
+
   const safeAccount = ([email, user]) => ({
     id: profileId(email), email, name: user.profile16?.name || '', role: role(email, user),
     registeredAt: user.registeredAt || null, lastActiveAt: user.lastActiveAt || null,
     blockedUntil: blocked(user) ? user.blockedUntil16 : null
   });
   const entryFor = (users, id) => Object.entries(users).find(([email]) => profileId(email) === id);
-  const pending = entries => entries.filter(([email, user]) => role(email, user) === 'student' && applicationOf(user)?.status === 'pending');
+  const pending = entries => entries.filter(([email, user]) => pendingApplication(email, user));
   function scores(user, cups, paperGrades = []) {
     let legacy = [];
     try { legacy = JSON.parse(user.backup?.ort_platform_6_state || '{}').history || []; } catch {}
@@ -158,9 +183,13 @@ function install(app, { auth, route, write, read, readAll, limit, bad, profileId
   });
   get('/notifications', async (_req,res)=>res.json({count:pending(Object.entries(await readAll())).length}));
   get('/applications', async (req, res) => res.json(boundedPage(req, pending(Object.entries(await readAll())).map(found => ({
-    ...safeAccount(found), application: applicationOf(found[1])
+    ...safeAccount(found), application: pendingApplication(...found)
   })))));
-  get('/audit', async (req, res) => res.json(boundedPage(req, (req.account.user.adminAudit16 || []).slice().reverse())));
+  get('/audit', async (req, res) => {
+    const signatures = Object.values(await readAll()).flatMap(account => account.certificateAudit17 || []);
+    const events = [...(req.account.user.adminAudit16 || []), ...signatures].sort((a, b) => b.date.localeCompare(a.date));
+    res.json(boundedPage(req, events));
+  });
   get('/smart-flags', async (req, res) => res.json({ flags: resolveFlags(req.account.user.smartFlags16),
     locked: Object.keys(flagNames).filter(key => process.env[flagNames[key]] === 'off') }));
   change('/smart-flags', async (req, res, { users, actor, put }) => {
@@ -195,11 +224,19 @@ function install(app, { auth, route, write, read, readAll, limit, bad, profileId
       const application = applicationOf(user);
       if (application?.status === 'pending' && action === 'grant')
         next.teacherApplication16 = { ...application, status: 'approved', decidedAt: new Date().toISOString() };
+      if (user.studentApplication17?.status === 'pending' && action === 'revoke')
+        next.studentApplication17 = { ...user.studentApplication17, status: 'approved', decidedAt: new Date().toISOString() };
     } else if (action === 'approve' || action === 'reject') {
       const application = applicationOf(user);
       if (before !== 'student' || application?.status !== 'pending') return bad(res, 'Кароодогу өтүнмө табылган жок.', 409);
       next = { ...user, role: action === 'approve' ? 'teacher' : 'student', requestedRole: undefined,
         teacherApplication16: { ...application, status: action === 'approve' ? 'approved' : 'rejected', decidedAt: new Date().toISOString() } };
+    } else if (action === 'approve-student' || action === 'reject-student') {
+      const application = user.studentApplication17;
+      if (before !== 'teacher' || application?.status !== 'pending') return bad(res, 'Кароодогу өтүнмө табылган жок.', 409);
+      const approved = action === 'approve-student';
+      next = { ...user, role: approved ? 'student' : 'teacher',
+        studentApplication17: { ...application, status: approved ? 'approved' : 'rejected', decidedAt: new Date().toISOString() } };
     } else if (action === 'block' || action === 'unblock') {
       const hours = req.body.hours;
       if (action === 'block' && (!Number.isInteger(hours) || hours < 1 || hours > 720)) return invalid(res, 'Мөөнөт 1–720 саат болушу керек.');

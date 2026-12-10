@@ -260,8 +260,10 @@
     }
     const join = form(card(root, 'Код менен группага кошулуу'));
     const code = field(join, 'Мугалим берген код', 'text', params.get('join') || '');
-    const alias = field(join, 'Псевдоним');
+    const alias = field(join, 'Псевдоним', 'text', account.profile?.name?.split(/\s+/)[0] || '');
     const consent = field(join, 'Мугалимге машыгуу баллдарымды көрсөтүүгө макулмун', 'checkbox');
+    window.AGARTUU_SCAN_INVITE?.mount(join, { path: '/classroom13.html', key: 'join', pattern: /^[A-Z0-9]{5,20}$/i,
+      onCode(value) { code.value = value; consent.focus(); } });
     button(join, 'Кошулуу', () => update({ action: 'join', code: code.value, alias: alias.value, consent: consent.checked }), true);
     if (data.role === 'admin' || data.role === 'student') {
       const link = el('a', data.role === 'admin' ? 'Башкаруу панелин ачуу' : 'Мугалим болууга өтүнмө', 'ag16-btn');
