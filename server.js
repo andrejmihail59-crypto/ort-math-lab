@@ -31,7 +31,7 @@ const hosted = !!(process.env.RENDER || process.env.DATABASE_URL);
 
 /* ---------- Статикалык файлдар ---------- */
 const fs = require('fs');
-app.get(['/ultra-tools.html','/smart10.html','/tutor72.html','/materials.html','/business15.html'],(req,res)=>res.redirect('/'));
+app.get(['/ultra-tools.html','/smart10.html','/materials.html','/business15.html'],(req,res)=>res.redirect('/'));
 app.get('/admin16.html', async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   try {
@@ -42,10 +42,11 @@ app.get('/admin16.html', async (req, res, next) => {
 });
 app.get(['/teacher14.html','/multiplayer.html','/test-builder.html'], async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
-  if (!(process.env.RENDER || process.env.DATABASE_URL)) return next();
   try {
-    if (['teacher', 'admin'].includes(await app.locals.ortAccountRole(req))) return next();
-    res.redirect('/');
+    const role = await app.locals.ortAccountRole(req);
+    if (['teacher', 'admin'].includes(role) || (!hosted && !role && !req.get('Cookie')?.includes('ort7session='))) return next();
+    if (role) return res.status(403).send('Мугалим укугу керек.');
+    res.redirect('/login14.html?role=teacher&next=' + encodeURIComponent(req.path));
   } catch (error) { next(error); }
 });
 app.get('/assets/katex.js', (_req, res) => {

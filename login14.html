@@ -17,12 +17,12 @@
     <a class="ed-brand" href="index.html"><img class="ed-logo" src="icons/icon-192.png" alt=""><b>AGARTUU</b></a>
     <button type="button" class="ag-square" data-ag-theme aria-label="Түс режими"></button>
   </header>
-  <main class="ed-wrap">
+  <main class="ed-wrap"><a class="auth-role-back" id="authBack" href="index.html#roleSelection">← Кирүү жолун тандоо</a>
     <div class="ag-auth-layout">
       <aside class="ag-auth-art">
         <img src="icons/agartuu-logo.png" alt="">
-        <h2>Даярданууңду улант</h2>
-        <p>Пробный ОРТнын баллдары, группалар жана даярдануу планы бир аккаунтта.</p>
+        <h2 id="authArtTitle">Даярданууңду улант</h2>
+        <p id="authArtText">Пробный ОРТнын баллдары, группалар жана даярдануу планы бир аккаунтта.</p>
       </aside>
       <section class="ed-card ed-auth">
         <h1 id="roleTitle">Аккаунтка кирүү</h1>
@@ -30,7 +30,7 @@
           <label for="email">Email</label>
           <input id="email" type="email" autocomplete="email" maxlength="200" required>
           <div id="passwordFields">
-            <label for="password">Пароль</label>
+            <label for="password" id="passwordLabel">Пароль</label>
             <div class="ag16-password">
               <input id="password" type="password" autocomplete="current-password" maxlength="128" required>
               <button class="ag-square" type="button" id="togglePassword" aria-label="Паролду көрсөтүү" aria-pressed="false"></button>
@@ -38,10 +38,10 @@
             <div id="confirmFields" hidden>
               <label for="strength">Паролдун күчү <span id="strengthText"></span></label>
               <meter id="strength" min="0" max="4" value="0"></meter>
-              <label for="confirmPassword">Паролду кайтала</label>
+              <label for="confirmPassword" id="confirmLabel">Паролду кайтала</label>
               <input id="confirmPassword" type="password" autocomplete="new-password" maxlength="128">
             </div>
-            <label class="ag16-check"><input id="rememberMe" type="checkbox"> Мени эстеп кал</label>
+            <label class="ag16-check"><input id="rememberMe" type="checkbox"> <span id="rememberLabel">Мени эстеп кал</span></label>
           </div>
           <button class="ed-btn ed-primary" id="submitAuth" type="submit" disabled>Кирүү</button>
           <button class="ed-btn" type="button" id="register">Жаңы аккаунт каттоо</button>

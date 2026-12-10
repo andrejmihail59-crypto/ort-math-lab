@@ -66,9 +66,27 @@ async function run() {
         route.fulfill({ contentType: 'application/javascript', body: authCode, headers: { 'Access-Control-Allow-Origin': '*' } }));
     };
 
+    async function homeScreenshot(page, filename) {
+      const destination = process.env.AGARTUU_HOME_SCREENSHOTS;
+      if (!destination) return;
+      await fs.mkdir(destination, { recursive: true });
+      await page.evaluate(async () => { window.scrollTo(0, 0); await document.fonts.ready; });
+      await page.screenshot({ path: path.join(destination, filename), fullPage: filename !== '03-home-dark-phone.png', animations: 'disabled' });
+    }
+    const homeDesktop = await pageFor({ viewport: { width: 1440, height: 950 }, colorScheme: 'dark' });
+    await homeDesktop.goto(base);
+    await homeDesktop.getByRole('heading', { name: 'Ким катары киресиз?' }).waitFor();
+    await homeScreenshot(homeDesktop, '01-home-dark-desktop.png');
+    await homeDesktop.locator('#ag16Theme').click();
+    await homeScreenshot(homeDesktop, '02-home-light-desktop.png');
+    await homeDesktop.locator('#ag16Language').selectOption('ru');
+    await homeDesktop.getByRole('heading', { name: 'Как вы хотите войти?' }).waitFor();
+    await homeDesktop.locator('[data-role="teacher"]').click();
+    await homeDesktop.getByRole('heading', { name: 'Войти как учитель' }).waitFor();
+
     const phone = await pageFor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await phone.goto(base);
-    await phone.locator('.ag16-hero').waitFor();
+    await phone.locator('.ag-welcome').waitFor();
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await phone.locator('#ag16Toggle').click();
     await phone.locator('#ag16Nav a[href="subject15.html"]').waitFor();
@@ -78,7 +96,13 @@ async function run() {
     assert.equal(await phone.locator('body').evaluate(el => el.classList.contains('dark')), true);
 
     await sdkMocks(phone);
-    await phone.goto(base + '/login14.html');
+    await homeScreenshot(phone, '03-home-dark-phone.png');
+    await phone.getByRole('link', { name: 'Аккаунтсуз машыгуу', exact: true }).click();
+    await phone.locator('#agModules').waitFor();
+    assert.equal((await phone.request.get(base + '/api/account/me').then(response => response.json())).email, null);
+    await phone.locator('#agChooseRole').click();
+    await phone.locator('[data-role="student"]').click();
+    await phone.getByRole('heading', { name: 'Окуучунун аккаунтуна кирүү' }).waitFor();
     await phone.locator('#password').fill('ExamplePassword-2026');
     await phone.locator('#togglePassword').click();
     assert.equal(await phone.locator('#password').getAttribute('type'), 'text');
@@ -98,7 +122,11 @@ async function run() {
     await phone.locator('#rememberMe').check();
     await phone.locator('#submitAuth').click();
     await phone.waitForURL('**/index.html');
-    await phone.locator('.ag16-hero').waitFor();
+    await phone.locator('.ag-hero').waitFor();
+    assert.equal(await phone.locator('#ag16Nav a[href="admin16.html"]').count(), 0);
+    assert.equal(await phone.locator('#ag16Nav a[href="multiplayer.html"]').count(), 0);
+    assert.equal((await phone.request.get(base + '/teacher14.html')).status(), 403);
+    await homeScreenshot(phone, '04-student-phone.png');
     const session = (await phone.context().cookies()).find(cookie => cookie.name === 'ort7session');
     assert(session.httpOnly && session.expires > Date.now() / 1000);
 
@@ -182,7 +210,7 @@ async function run() {
     const signIn = await host.request.post(base + '/api/account/firebase', { data: { idToken: 'teacher', remember: true } });
     assert.equal(signIn.status(), 200);
     await host.goto(base + '/');
-    await host.getByRole('link', { name: 'Тест конструктору', exact: true }).waitFor();
+    await host.locator('#ag16Nav').getByRole('link', { name: 'Тест конструктору', exact: true }).waitFor();
     await host.goto(base + '/classroom13.html');
     await host.getByText('Жаңы группа түзүү', { exact: true }).click();
     await host.getByLabel('Группанын аты', { exact: true }).fill('Playwright Classroom');
@@ -517,6 +545,10 @@ async function run() {
     await phone.locator('#formulaPreview math msqrt').waitFor({ state: 'attached' });
     assert.equal(await host.request.get(base + '/assets/katex.js').then(response => response.status()), 200);
     await host.goto(base + '/index.html');
+    await host.locator('.ag-hero').waitFor();
+    assert.equal(await host.locator('#ag16Nav a[href="admin16.html"]').count(), 0);
+    assert.equal(await host.locator('#ag16Nav a[href="multiplayer.html"]').count(), 1);
+    await homeScreenshot(host, '05-teacher-desktop.png');
     await host.locator('#ag16Mode').selectOption('student');
     await host.waitForURL('**/index.html');
     await host.waitForFunction(() => document.getElementById('ag16Mode').value === 'student');
@@ -539,6 +571,13 @@ async function run() {
     await host.waitForURL('**/index.html');
     assert.equal((await host.request.get(base + '/api/account/me').then(response => response.json())).role, 'admin');
     assert.equal((await phone.request.get(base + '/api/account/admin')).status(), 403);
+
+    await phone.goto(base + '/tutor72.html');
+    await phone.locator('#choices button').first().waitFor();
+    assert.equal(await phone.locator('#language').inputValue(), 'ky');
+    await phone.locator('#hint').click();
+    assert((await phone.locator('#aiText').textContent()).trim());
+    assert.equal(await phone.locator('#local').isVisible(), false);
 
     await phone.goto(base + '/');
     await phone.locator('#ag16Logout').click();

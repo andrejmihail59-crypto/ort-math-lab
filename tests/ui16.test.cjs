@@ -17,7 +17,7 @@ async function render(me, resources = {}) {
     window: {
       ORT_PROFILE12: { id: me.profileId || '', activate() {}, key: x => x },
       AG_UI: { icon: name => '<svg>' + name + '</svg>' },
-      AGARTUU16: { account: Promise.resolve(me) }
+      AGARTUU16: { account: Promise.resolve(me), t: (ky, ru) => me.profile?.language === 'ru' ? ru : ky }
     },
     localStorage: { getItem() { return null; } },
     fetch: async url => ({ ok: true, json: async () => resources[url.split('/').at(-1)] || {} })
@@ -29,7 +29,11 @@ async function render(me, resources = {}) {
 
 test('guest uses counts from the public catalog and can choose either sign-in flow', async () => {
   const html = await render({}, { catalog: { mainQuestions: 341, mainTopics: 15, subjects: 8, subjectQuestions: 93 } });
+  assert.match(html, /Ким катары киресиз\?/);
+  assert.match(html, /Билимден башталган <em>келечек/);
   assert.match(html, /Мугалиммин/);
+  assert.match(html, /login14.html\?role=teacher/);
+  assert.match(html, /href="#practice">Аккаунтсуз машыгуу/);
   assert.match(html, /Окуучумун/);
   assert.match(html, /<strong>341<\/strong>/);
   assert.doesNotMatch(html, /business15.html|multiplayer.html/);

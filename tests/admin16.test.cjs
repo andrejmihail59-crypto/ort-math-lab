@@ -123,6 +123,14 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   const topic = await publish('topic', { parent: subject.id });
   const question = await publish('question', { parent: topic.id, options: ['a', 'b', 'c', 'd'], answer: 1 });
   const hidden = await publish('announcement', { published: false });
+  const video = await publish('video', { url: 'https://youtu.be/ABCDEFGHIJK?t=30' });
+  assert.equal(video.url, 'https://www.youtube.com/watch?v=ABCDEFGHIJK');
+  assert.equal((await app.request('/api/content16')).data.items.find(x => x.id === video.id).url, video.url);
+  assert.equal((await account('admin/content', me, {
+    kind: 'video', url: 'https://www.youtube.com.example.invalid/watch?v=ABCDEFGHIJK',
+    title: 'Видео', description: 'Материал', published: true, confirmation
+  })).status, 400);
+
   assert.equal((await app.request('/api/content16')).data.items.some(x => x.id === hidden.id), false);
   assert.equal((await app.request('/api/content16')).data.items.find(x => x.id === question.id).answer, 1);
   assert.equal((await account('admin/content', me, { ...topic, confirmation, published: false })).status, 200);

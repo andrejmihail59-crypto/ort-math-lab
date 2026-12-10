@@ -13,7 +13,7 @@
   };
   const date = value => value ? new Intl.DateTimeFormat('ky-KG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
   const roles = { admin: 'Super Admin', teacher: 'Мугалим', student: 'Окуучу' };
-  const kinds = { subject: 'Предмет', topic: 'Тема жана теория', question: 'Суроо', announcement: 'Жарыя' };
+  const kinds = { subject: 'Предмет', topic: 'Тема жана теория', question: 'Суроо', video: 'Видеосабак', announcement: 'Жарыя' };
   const routes = { overview: 'Жалпы маалымат', users: 'Колдонуучулар', applications: 'Өтүнмөлөр', content: 'Контент', smart: 'SMART Education', feedback: 'Кайрылуулар', audit: 'Audit Log' };
   const run = async fn => {
     status.textContent = '';
@@ -232,6 +232,8 @@
       const body = field(fields, 'Теория, түшүндүрмө же жарыянын тексти', 'textarea', item?.description);
       body.required = true;
       const parent = dropdown(fields, 'Тиешелүү предмет же тема', [], '');
+      const video = field(fields, 'YouTube же Vimeo шилтемеси', 'input', item?.url);
+      video.type = 'url';
       const published = field(fields, 'Жарыялоо');
       published.type = 'checkbox'; published.checked = item?.published || false;
       const options = el('section');
@@ -241,6 +243,9 @@
       function update() {
         const type = kind.value;
         options.hidden = type !== 'question';
+        video.parentElement.hidden = type !== 'video';
+        video.required = type === 'video';
+        video.disabled = type !== 'video';
         parent.parentElement.hidden = !['topic', 'question'].includes(type);
         parent.replaceChildren(new Option('Тандаңыз', ''), ...items
           .filter(row => row.kind === (type === 'topic' ? 'subject' : 'topic'))
@@ -251,7 +256,7 @@
       update();
       submit(fields, 'Сактоо', async () => {
         if (await change('/content', { id: item?.id, revision: item?.revision, kind: kind.value, title: title.value,
-          description: body.value, published: published.checked, parent: parent.value,
+          description: body.value, published: published.checked, parent: parent.value, url: video.value,
           options: values.map(input => input.value), answer: Number(answer.value) }, 'Материалды сактоо?')) {
           await content();
           status.textContent = 'Материал сакталды.';

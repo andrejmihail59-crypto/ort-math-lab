@@ -262,3 +262,16 @@ body.ag16-shell, body.ag16-login {
   .ag16-print-report table { width: 100%; border-collapse: collapse; }
   .ag16-print-report td { border: 1px solid #777; padding: 5px; }
 }
+
+/* Keep the original AGARTUU navigation colours across the 16.0 modules. */
+.ag16-shell .ag16-sidebar { background: #0b2342; border-color: #193957; color: #e3edfb; }
+.ag16-shell .ag16-sidebar a { color: #d7e3f4; }
+.ag16-shell .ag16-sidebar h2, .ag16-shell .ag16-sidebar .ag16-sidebar-foot a { color: #b1c7e4; }
+.ag16-shell .ag16-sidebar .ag16-brand { color: #fff; }
+.ag16-shell .ag16-sidebar .ag16-brand small { color: #eed09a; }
+.ag16-shell .ag16-sidebar nav a:hover, .ag16-shell .ag16-sidebar nav a[aria-current="page"] {
+  background: #25476c;
+  color: #fff;
+}
+.ag16-shell .ag16-sidebar nav a[aria-current="page"] { box-shadow: inset 3px 0 #e3bb72; }
+.auth-role-back { display: inline-block; margin: 0 auto .75rem; color: var(--ag16-link); }
