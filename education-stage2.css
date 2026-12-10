@@ -66,3 +66,8 @@ body.ag16-shell .guide-section details { background: var(--ag17-soft); color: va
 .ag-mistake-stats > div { display: grid; padding: 10px; border: 1px solid var(--ag17-border); border-radius: 9px; color: var(--ag17-muted); overflow-wrap: anywhere; }
 .ag-mistake-stats strong { font-size: 1.4rem; color: var(--ag17-link); }
 .ag-mistake-item summary { cursor: pointer; font-weight: 700; }
+body.ag16-shell .guide-nav a, body.ag16-shell #app input.search {
+  background: var(--ag17-surface); border: 1px solid var(--ag17-border); color: var(--ag17-link);
+}
+body.ag16-shell #app input.search { color: var(--ag17-ink); }
+.ag-study-panel .pt-sections { margin-top: .75rem; }

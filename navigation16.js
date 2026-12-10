@@ -380,7 +380,7 @@
       };
     }
     const local = window.ORT_PROFILE12;
-    if (local && ['subjects', 'topics', 'university', 'formula', 'tutor'].includes(page) && local.id !== (me.profileId || '')) {
+    if (local && ['subjects', 'topics', 'guide', 'logic', 'university', 'formula', 'tutor'].includes(page) && local.id !== (me.profileId || '')) {
       local.activate(me.profileId || '');
       location.reload();
     }
