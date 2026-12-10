@@ -40,11 +40,22 @@ app.get('/admin16.html', async (req, res, next) => {
     return role ? res.status(403).send('Super Admin укугу керек.') : res.redirect('/login14.html?next=%2Fadmin16.html');
   } catch (error) { next(error); }
 });
-app.get(['/teacher14.html','/multiplayer.html','/test-builder.html'], async (req, res, next) => {
+const archivedPages = { '/cup.html': 'cup', '/scan.html': 'paperScan', '/test-builder.html': 'legacyBuilder' };
+app.get(Object.keys(archivedPages), async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const flags = await app.locals.ortSmartFlags();
+    if (flags[archivedPages[req.path]]) return next();
+    res.redirect(req.path === '/test-builder.html' ? '/question-bank17.html' : '/');
+  } catch (error) { next(error); }
+});
+app.get('/ort-info.html', (_req, res) => res.redirect('/study-guide.html#official'));
+app.get(['/teacher14.html', '/multiplayer.html', '/test-builder.html', '/formula.html', '/question-bank17.html'], async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   try {
     const role = await app.locals.ortAccountRole(req);
-    if (['teacher', 'admin'].includes(role) || (!hosted && !role && !req.get('Cookie')?.includes('ort7session='))) return next();
+    const lan = req.path === '/multiplayer.html' && !hosted && !role && !req.get('Cookie')?.includes('ort7session=');
+    if (['teacher', 'admin'].includes(role) || lan) return next();
     if (role) return res.status(403).send('Мугалим укугу керек.');
     res.redirect('/login14.html?role=teacher&next=' + encodeURIComponent(req.path));
   } catch (error) { next(error); }
@@ -69,7 +80,7 @@ app.get('/api/qr', async (req, res) => {
   } catch (error) { res.status(500).json({ ok: false, error: 'QR түзүлбөй калды' }); }
 });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 16.0', rooms: rooms.size, questions: bank.all.length, version: require('./package.json').version, commit: process.env.RENDER_GIT_COMMIT || null }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 17.0', rooms: rooms.size, questions: bank.all.length, version: require('./package.json').version, commit: process.env.RENDER_GIT_COMMIT || null }));
 
 app.get('/api/catalog', (_req, res) => {
   const modules = Object.entries(subjects).map(([id, subject]) => ({

@@ -309,7 +309,7 @@
     if (section !== 'smart') return;
     panel.replaceChildren();
     const modules = card(panel, 'Модулдарды башкаруу');
-    const labels = { certificates: 'Сертификаттар', diagnostic: 'Диагностикалык тест', calculator: 'Балл калькулятору' };
+    const labels = { certificates: 'Сертификаттар', diagnostic: 'Диагностикалык тест', calculator: 'Балл калькулятору', cup: 'AGARTUU CUP (архив)', paperScan: 'Кагаз Scan (архив)', legacyBuilder: 'Test Builder (архив)' };
     for (const [key, enabled] of Object.entries(settings.flags)) {
       const row = el('div', undefined, 'ag16-actions');
       row.append(el('strong', labels[key]), el('span', enabled ? 'Иштеп жатат' : 'Өчүрүлгөн'));

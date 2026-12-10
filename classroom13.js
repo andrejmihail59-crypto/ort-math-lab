@@ -247,6 +247,8 @@
     const grid = el('div', undefined, 'ag16-group-grid');
     root.append(grid);
     for (const group of data.groups) groupCard(grid, group, teacher);
+    grid.id = 'groupResults';
+    if (location.hash === '#groupResults') grid.scrollIntoView();
     if (!data.groups.length) grid.append(el('p', 'Группа жок.', 'ag16-empty'));
     filter.oninput = () => {
       [...grid.querySelectorAll('[data-name]')].forEach(node => { node.hidden = !node.dataset.name.includes(filter.value.trim().toLocaleLowerCase()); });
@@ -261,13 +263,6 @@
     const alias = field(join, 'Псевдоним');
     const consent = field(join, 'Мугалимге машыгуу баллдарымды көрсөтүүгө макулмун', 'checkbox');
     button(join, 'Кошулуу', () => update({ action: 'join', code: code.value, alias: alias.value, consent: consent.checked }), true);
-    const rank = card(root, 'Жалпы рейтинг');
-    const fields = form(rank);
-    const rankAlias = field(fields, 'Рейтингдеги псевдоним', 'text', data.alias);
-    const enabled = field(fields, 'Рейтингге катышам', 'checkbox');
-    enabled.checked = data.rankingEnabled;
-    button(fields, 'Рейтинг жөндөөсүн сактоо', () => update({ action: 'ranking', alias: rankAlias.value, enabled: enabled.checked }));
-    data.ranking.forEach(row => rank.append(el('p', `${row.rank}. ${row.alias} · ${row.best}/245`)));
     if (data.role === 'admin' || data.role === 'student') {
       const link = el('a', data.role === 'admin' ? 'Башкаруу панелин ачуу' : 'Мугалим болууга өтүнмө', 'ag16-btn');
       link.href = data.role === 'admin' ? 'admin16.html' : 'account.html#teacherApplication';

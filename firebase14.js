@@ -31,13 +31,13 @@ let auth, sdk, pendingUser, busy = false, mode = 'login';
 let destination = 'index.html';
 try {
   const next = new URL(parameters.get('next') || '/', location.origin);
-  if (next.origin === location.origin && ['/classroom13.html', '/online-test.html', '/cup.html', '/scan.html', '/smart-study.html', '/account.html', '/teacher14.html', '/test-builder.html', '/multiplayer.html', '/admin16.html'].includes(next.pathname)) destination = next.pathname + next.search + next.hash;
+  if (next.origin === location.origin && ['/classroom13.html', '/online-test.html', '/cup.html', '/scan.html', '/smart-study.html', '/account.html', '/teacher14.html', '/formula.html', '/question-bank17.html', '/test-builder.html', '/multiplayer.html', '/admin16.html'].includes(next.pathname)) destination = next.pathname + next.search + next.hash;
 } catch {}
 const resetMode = parameters.get('mode') === 'reset';
 const permittedDestination = account => {
   const selected = new URL(destination, location.origin).pathname;
   if (selected === '/admin16.html' && account.role !== 'admin') return 'index.html';
-  if (['/teacher14.html', '/test-builder.html', '/multiplayer.html', '/scan.html'].includes(selected) &&
+  if (['/teacher14.html', '/formula.html', '/question-bank17.html', '/test-builder.html', '/multiplayer.html', '/scan.html'].includes(selected) &&
       !['admin', 'teacher'].includes(account.role)) return 'index.html';
   return destination;
 };

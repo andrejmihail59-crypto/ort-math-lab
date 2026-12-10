@@ -154,11 +154,10 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
       }))
     ] });
   });
-  app.post('/api/account/test-pool', auth, route(async (req, res) => {
-    if (!canTeach(req.account.email, req.account.user)) return bad(res, 'Мугалим укугу керек.', 403);
-    const { subject, topics, level, count } = req.body || {};
+  function sampleQuestions(filters, res) {
+    const { subject, topics, level, count } = filters || {};
     if (!Array.isArray(topics) || topics.length > 200 || topics.some(topic => typeof topic !== 'string')
-      || !['all', 'easy', 'medium', 'hard'].includes(level) || !Number.isInteger(count) || count < 1 || count > 30) return bad(res, 'Тандоону текшер.');
+      || !['all', 'easy', 'medium', 'hard'].includes(level) || !Number.isInteger(count) || count < 1 || count > 30) return void bad(res, 'Тандоону текшер.');
     const bank = require('./bank-server');
     const wanted = new Set(topics);
     let pool;
@@ -175,9 +174,31 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
     } else if (typeof subject === 'string' && own(subjects, subject)) {
       pool = subjects[subject].rows.filter(row => (!wanted.size || wanted.has(row[0])) && (level === 'all' || (row[5] || 'medium') === level))
         .map(([, question, options, answer, explanation]) => ({ question, options, answer, explanation }));
-    } else return bad(res, 'Предмет табылган жок.');
-    if (pool.length < count) return bad(res, 'Бул тандоого ' + pool.length + ' суроо туура келет. Санды азайт.');
-    res.json({ questions: bank.shuffle(pool).slice(0, count) });
+    } else return void bad(res, 'Предмет табылган жок.');
+    if (pool.length < count) return void bad(res, 'Бул тандоого ' + pool.length + ' суроо туура келет. Санды азайт.');
+    return bank.shuffle(pool).slice(0, count);
+  }
+  app.post('/api/account/test-pool', auth, route(async (req, res) => {
+    if (!canTeach(req.account.email, req.account.user)) return bad(res, 'Мугалим укугу керек.', 403);
+    const questions = sampleQuestions(req.body, res);
+    if (questions) res.json({ questions });
+  }));
+  app.post('/api/account/test-pool/save', auth, route(async (req, res) => {
+    const { email } = req.account;
+    if (!canTeach(email, req.account.user)) return bad(res, 'Мугалим укугу керек.', 403);
+    const questions = sampleQuestions(req.body, res);
+    if (!questions) return;
+    const test = cleanTest({ name: req.body.name, seconds: req.body.seconds, questions });
+    if (!test) return bad(res, 'Аталышты же убакытты текшер.');
+    await write(res, email, async ({ users, put }, response) => {
+      const user = users[email];
+      if (!canTeach(email, user)) return bad(response, 'Мугалим укугу керек.', 403);
+      const tests = user.tests16 || [];
+      if (tests.length >= 100) return bad(response, 'Сакталган тесттердин чегине жетти.', 413);
+      const saved = { ...test, id: crypto.randomUUID(), updated: new Date().toISOString() };
+      await put(email, { ...user, tests16: [...tests, saved] });
+      response.json({ test: saved });
+    });
   }));
   app.post('/api/account/tests', auth, route(async (req, res) => {
     const { email } = req.account;

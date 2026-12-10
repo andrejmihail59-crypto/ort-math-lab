@@ -56,5 +56,6 @@ test('question auditing detects structural mistakes without claiming specialist 
     ['duplicate'], ['prompt', 'answer', 'sameOption'], ['markup']
   ]);
   assert.equal(result.findings[0].duplicateOf, '1');
-  assert.deepEqual(resolveFlags({ diagnostic: false }), { certificates: true, diagnostic: false, calculator: true });
+  assert.deepEqual(resolveFlags({ diagnostic: false }), { certificates: true, diagnostic: false, calculator: true, cup: false, paperScan: false, legacyBuilder: false });
+  assert.equal(resolveFlags({ cup: true }).cup, true);
 });

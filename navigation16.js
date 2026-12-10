@@ -18,81 +18,63 @@
   const t = (ky, ru) => language === 'ru' ? ru : ky;
   const entries = {
     home: ['home', 'index.html', 'Башкы бет', 'Главная'],
-    exam: ['exam', 'ort-platform.html#setup', 'Сынамык ЖРТ', 'Пробный ОРТ'],
+    exam: ['exam', 'ort-platform.html#setup', 'Пробный ОРТ', 'Пробный ОРТ'],
     topics: ['book', 'topics.html', 'ОРТ темалары', 'Темы ОРТ'],
-    subjects: ['subject', 'subject15.html', 'Кошумча предметтер', 'Предметные тесты'],
     guide: ['book', 'study-guide.html', 'ОРТ колдонмосу', 'Руководство по ОРТ'],
-    library: ['book', 'catalog16.html', 'Жарыялар жана материалдар', 'Новости и материалы'],
-    videos: ['board', 'catalog16.html#videos', 'Видеосабактар', 'Видеоуроки'],
-    university: ['school', 'university.html', 'Университеттер', 'Университеты'],
-    'smart-study': ['chart', 'smart-study.html', 'SMART Education', 'SMART Education'],
-    diagnostic: ['exam', 'smart-study.html#diagnostic', 'Диагностика', 'Диагностика'],
-    calculator: ['chart', 'smart-study.html#calculator', 'ЖРТ калькулятору', 'Калькулятор ОРТ'],
-    tutor: ['logic', 'tutor72.html', 'ИИ репетитор', 'ИИ-репетитор'],
-    plan: ['exam', 'ort-platform.html#plan', 'Даярдануу планы', 'План подготовки'],
-    coach: ['chart', 'ort-platform.html#coach', 'Машыктыруучу', 'Тренер'],
-    mistakes: ['logic', 'ort-platform.html#mistakes', 'Каталар дептери', 'Тетрадь ошибок'],
-    bank: ['book', 'ort-platform.html#bank', 'Суроолор банкы', 'Банк вопросов'],
+    subjects: ['subject', 'subject15.html', 'Кошумча предметтер', 'Предметные тесты'],
     logic: ['logic', 'logic14.html', 'Логикалык табышмактар', 'Логические задачи'],
-    formula: ['board', 'formula.html', 'Такта жана формулалар', 'Доска и формулы'],
-    offline: ['download', 'index.html#offline', 'Оффлайн машыгуу', 'Офлайн-практика'],
+    calculator: ['chart', 'smart-study.html#calculator', 'ЖРТ калькулятору', 'Калькулятор ОРТ'],
+    mistakes: ['logic', 'ort-platform.html#mistakes', 'Каталарым', 'Мои ошибки'],
+    university: ['school', 'university.html', 'Университеттер', 'Университеты'],
     join: ['qr', 'join.html', 'QR таймашка кошулуу', 'Войти в QR-турнир'],
-    live: ['qr', 'multiplayer.html', 'QR NEXUS уюштуруу', 'Провести QR NEXUS'],
-    cup: ['chart', 'cup.html', 'AGARTUU CUP', 'AGARTUU CUP'],
-    scan: ['qr', 'scan.html', 'AGARTUU Scan', 'AGARTUU Scan'],
-    classroom: ['users', 'classroom13.html', 'Группалар', 'Группы'],
-    teacher: ['board', 'teacher14.html', 'Мугалимдин кабинети', 'Кабинет учителя'],
-    builder: ['exam', 'test-builder.html', 'Тест конструктору', 'Конструктор тестов'],
-    analytics: ['chart', 'ort-platform.html#home', 'Аналитика', 'Аналитика'],
-    certificates: ['exam', 'account.html#myCertificates', 'Сертификаттар', 'Сертификаты'],
+    groups: ['users', 'classroom13.html', 'Менин группам', 'Моя группа'],
+    results: ['chart', 'ort-platform.html#home', 'Менин жыйынтыктарым', 'Мои результаты'],
+    bank: ['book', 'question-bank17.html', 'Суроолор банкы', 'Банк вопросов'],
+    teacher: ['board', 'teacher14.html', 'Сабак режими', 'Режим урока'],
+    formula: ['board', 'formula.html', 'Такта жана формулалар', 'Доска и формулы'],
+    live: ['qr', 'multiplayer.html', 'AGARTUU NEXUS', 'AGARTUU NEXUS'],
+    classroom: ['users', 'classroom13.html', 'Менин группаларым', 'Мои группы'],
+    groupResults: ['chart', 'classroom13.html#groupResults', 'Группалардын жыйынтыктары', 'Результаты групп'],
     account: ['account', 'account.html', 'Жеке кабинет', 'Личный кабинет'],
     settings: ['account', 'account.html#settings', 'Орнотуулар', 'Настройки'],
-    control: ['board', 'admin16.html', 'Администратордук панель', 'Панель администратора'],
-    editor: ['exam', 'ort-platform.html#admin', 'Жергиликтүү суроо редактору', 'Локальный редактор вопросов'],
-    assignments: ['exam', 'ort-platform.html#teacher', 'Жергиликтүү тапшырмалар', 'Локальные задания']
+    control: ['board', 'admin16.html', 'Администратордук панель', 'Панель администратора']
   };
   const groups = {
-    study: ['Даярдануу', 'Подготовка'],
-    smart: ['Акылдуу даярдануу', 'Умная подготовка'],
-    tools: ['Башкаруу', 'Управление'],
+    study: ['Билим алуу', 'Обучение'],
+    smart: ['Даярдануу', 'Подготовка'],
+    tools: ['Мугалимдин куралдары', 'Инструменты учителя'],
     platform: ['Платформа', 'Платформа'],
-    account: ['Аккаунт', 'Аккаунт']
+    account: ['Аккаунт', 'Аккаунт'],
+    admin: ['Башкаруу', 'Управление']
   };
+  const study = ['home', 'exam', 'topics', 'guide', 'subjects', 'logic'];
+  const accountLinks = ['account', 'settings'];
 
   let role, expanded = false, collapsed = false, currentAccount;
   collapsed = read(localStorage, 'agartuu16_sidebar') === 'collapsed';
 
   function blocks() {
-    if (role === 'admin') return [
-      ['tools', ['control', 'library', 'videos']],
-      ['account', ['account', 'certificates', 'settings']]
-    ];
+    if (role === 'admin') return [['admin', ['control']], ['account', accountLinks]];
     if (role === 'teacher') return [
-      ['tools', ['home', 'teacher', 'classroom', 'builder', 'scan']],
-      ['study', ['exam', 'topics', 'subjects', 'bank', 'formula', 'editor', 'assignments']],
-      ['platform', ['live', 'join', 'cup', 'library', 'videos', 'calculator']],
-      ['account', ['account', 'certificates', 'settings']]
+      ['study', study], ['smart', ['calculator', 'university']],
+      ['tools', ['bank', 'teacher', 'formula', 'live', 'classroom', 'groupResults']],
+      ['account', accountLinks]
     ];
-    if (role === 'student' || isPractice()) {
-      const result = [
-        ['study', ['home', 'exam', 'topics', 'subjects', 'guide', 'bank', 'university']],
-        ['smart', ['smart-study', 'tutor', 'mistakes', 'plan', 'coach', 'logic', 'formula', 'offline']],
-        ['platform', ['join', 'cup', 'library', 'videos']]
-      ];
-      if (role === 'student') {
-        result[2][1].push('classroom', 'analytics');
-        result.push(['account', ['account', 'certificates', 'settings']]);
-      }
-      return result;
-    }
-    return [['study', ['home', 'topics', 'subjects', 'join']], ['platform', ['library', 'videos']]];
+    if (role === 'student') return [
+      ['study', study], ['smart', ['calculator', 'mistakes', 'university']],
+      ['platform', ['join', 'groups', 'results']], ['account', accountLinks]
+    ];
+    if (isPractice()) return [
+      ['study', study], ['smart', ['calculator', 'mistakes', 'university']], ['platform', ['join']]
+    ];
+    return [['study', ['home', 'topics', 'subjects', 'join']]];
   }
 
   if (!classic) {
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>16.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot"><a id="ag16About" href="ort-info.html"></a></div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>17.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot"><a id="ag16About" href="study-guide.html"></a></div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';
@@ -154,18 +136,15 @@
 
   function selected() {
     const hash = location.hash.slice(1);
-    if (page === 'home' && hash === 'offline') return 'offline';
-    if (page === 'smart-study' && ['diagnostic', 'calculator'].includes(hash)) return hash;
-    if (page === 'library' && hash === 'videos') return 'videos';
-    if (page === 'account' && hash === 'myCertificates') return 'certificates';
+    if (page === 'smart-study') return 'calculator';
     if (page === 'account' && hash === 'settings') return 'settings';
-    if (page === 'exam' && ['plan', 'coach', 'mistakes', 'bank'].includes(hash)) return hash;
-    if (page === 'exam' && hash === 'admin') return 'editor';
-    if (page === 'exam' && hash === 'teacher') return 'assignments';
-    if (page === 'exam' && hash === 'home') return 'analytics';
-    return page === 'live' ? 'join' : page;
+    if (page === 'exam' && hash === 'mistakes') return 'mistakes';
+    if (page === 'exam' && hash === 'home') return 'results';
+    if (page === 'classroom') return role === 'teacher' ? (hash === 'groupResults' ? 'groupResults' : 'classroom') : 'groups';
+    return page;
   }
   function entry(key) {
+    if (!entries[key]) return null;
     const [symbol, url, ky, ru] = entries[key];
     return { key, symbol, url, title: t(ky, ru) };
   }
@@ -176,6 +155,7 @@
     return `<a href="${url}" title="${title}"${key === selected() ? ' aria-current="page"' : ''}${classic && !footer ? ' class="ag-navlink"' : ''}>${icon(symbol)}<span>${footer && short[key] ? short[key] : title}</span></a>`;
   }
   function links() {
+    if (classic) document.body.classList.toggle('ag-welcome-only', !role && !isPractice());
     const visible = blocks();
     const active = selected();
     id('ag16Crumb').textContent = entries[active] ? entry(active).title : document.title;
@@ -227,7 +207,7 @@
     if (!response.ok) throw Error('Account unavailable');
     const me = await response.json();
     const actual = ['admin', 'teacher', 'student'].includes(me.role) ? me.role : null;
-    const modes = actual === 'admin' ? ['admin', 'teacher', 'student'] : actual === 'teacher' ? ['teacher', 'student'] : [];
+    const modes = me.superAdmin && actual === 'admin' ? ['admin', 'teacher', 'student'] : [];
     const modeKey = 'agartuu16_mode_' + (me.profileId || '');
     const saved = read(localStorage, modeKey);
     role = modes.includes(saved) ? saved : actual;

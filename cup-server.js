@@ -59,6 +59,7 @@ function install(app, { auth, route, write, readAll, role, bad }) {
   }));
 
   app.post('/api/account/cup', auth, route(async (req, res) => {
+    if (!(await app.locals.ortSmartFlags()).cup) return bad(res, 'AGARTUU CUP архивде.', 503);
     const { email } = req.account;
     const { testId, opensAt, closesAt, duration, listed } = req.body || {};
     const name = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 100) : '';

@@ -75,3 +75,16 @@
 @media (max-width: 345px) {
   .ag-home .ag-top { flex-wrap: wrap; }
 }
+
+.ag-home { --ed-blue: #17488e; --ag-chart: #2563eb; }
+.ag-home:not(.dark) { --ed-bg: #f5f7fb; --ed-card: #fff; --ed-ink: #142e4c; --ed-sub: #64748b; }
+.ag-home .ag-sidebar, .ag-home .ag-welcome, .ag-home .ag-hero { background: #0d2645; }
+.ag-home .ag-role { border-top-color: #d4af67; }
+.ag-home .ag-orbit, .ag-home .ag-visual-tag { display: none; }
+.ag-entry-brand { display: none; align-items: center; gap: 9px; color: var(--ed-ink); text-decoration: none; }
+.ag-entry-brand img { width: 36px; height: 36px; border-radius: 9px; }
+.ag-welcome-only .ag-entry-brand { display: inline-flex; }
+.ag-home.ag-welcome-only :is(.ag-sidebar, .ag-crumb, .ag-bottom, .ag-menu, .ag-shade) { display: none; }
+.ag-home.ag-welcome-only .ag-page { margin: 0; padding-bottom: 0; }
+.ag-home.ag-welcome-only .ag-main { max-width: 1080px; }
+.ag-home.ag-welcome-only .ag-top { justify-content: space-between; }

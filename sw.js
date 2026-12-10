@@ -1,14 +1,14 @@
 'use strict';
 
-const CACHE = 'ort-math-lab-agartuu-16-original';
+const CACHE = 'ort-math-lab-agartuu-17-premium';
 const PUBLIC = new Set([
-  '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/ort-info.html', '/university.html', '/logic14.html', '/formula.html',
+  '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/university.html', '/logic14.html',
   '/join.html', '/certificates.js', '/certificate.css',
   '/classic-home.css', '/tutor72.html', '/tutor16.css', '/tutor72.js', '/tutor73-core.js', '/smart-study.html', '/smart-study.css', '/smart-study.js', '/smart-study-i18n.js', '/smart-study-core.js', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',
   '/fonts/manrope-latin-wght-normal.woff2', '/fonts/manrope-cyrillic-wght-normal.woff2', '/fonts/manrope-cyrillic-ext-wght-normal.woff2',
   '/icons/nexus-agartuu.svg', '/icons/nexus-core.svg', '/icons/nexus-trophy.svg',
   '/agartuu16.css', '/education14.css', '/premium15.css', '/business15.css', '/styles.css', '/ort7.css', '/pro13.css', '/topics.css',
-  '/premium15.js', '/navigation16.js', '/dashboard14.js', '/profile12.js', '/sync73.js', '/pwa.js', '/role14.js', '/formula.js', '/math-render.js', '/assets/katex.js',
+  '/premium15.js', '/navigation16.js', '/dashboard14.js', '/profile12.js', '/sync73.js', '/pwa.js', '/role14.js', '/math-render.js', '/assets/katex.js',
   '/lesson-book.css', '/lesson-book.js', '/subject-chapters-stem.js', '/subject-chapters-humanities.js', '/subject-chapters-languages.js', '/ort-deep-lessons.js',
   '/subject15.js', '/subject-theory.js', '/subject-lessons-stem.js', '/subject-lessons-humanities.js', '/subject-lessons-languages.js', '/subject-number-practice.js', '/subject15-bank.js', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
   '/topics.js', '/topics14.js', '/curriculum16.js', '/bank7.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js', '/platform-upgrade.js',

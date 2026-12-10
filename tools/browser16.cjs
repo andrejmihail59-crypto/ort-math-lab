@@ -88,9 +88,7 @@ async function run() {
     await phone.goto(base);
     await phone.locator('.ag-welcome').waitFor();
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    await phone.locator('#ag16Toggle').click();
-    await phone.locator('#ag16Nav a[href="subject15.html"]').waitFor();
-    await phone.keyboard.press('Escape');
+    assert.equal(await phone.locator('#ag16Toggle').isVisible(), false);
     await phone.locator('#ag16Theme').click();
     await phone.reload();
     assert.equal(await phone.locator('body').evaluate(el => el.classList.contains('dark')), true);
@@ -99,6 +97,9 @@ async function run() {
     await homeScreenshot(phone, '03-home-dark-phone.png');
     await phone.getByRole('link', { name: 'Аккаунтсуз машыгуу', exact: true }).click();
     await phone.locator('#agModules').waitFor();
+    await phone.locator('#ag16Toggle').click();
+    await phone.locator('#ag16Nav a[href="subject15.html"]').waitFor();
+    await phone.keyboard.press('Escape');
     assert.equal((await phone.request.get(base + '/api/account/me').then(response => response.json())).email, null);
     await phone.locator('#agChooseRole').click();
     await phone.locator('[data-role="student"]').click();
@@ -210,7 +211,17 @@ async function run() {
     const signIn = await host.request.post(base + '/api/account/firebase', { data: { idToken: 'teacher', remember: true } });
     assert.equal(signIn.status(), 200);
     await host.goto(base + '/');
-    await host.locator('#ag16Nav').getByRole('link', { name: 'Тест конструктору', exact: true }).waitFor();
+    await host.locator('#ag16Nav').getByRole('link', { name: 'Суроолор банкы', exact: true }).click();
+    await host.locator('#bankForm input[name=name]').fill('Playwright подборка');
+    await host.locator('#saveBank').click();
+    await host.getByRole('heading', { name: 'Playwright подборка · 5', exact: true }).waitFor();
+    assert.equal((await phone.request.get(base + '/question-bank17.html')).status(), 403);
+    assert.equal((await phone.request.get(base + '/formula.html')).status(), 403);
+    assert.equal(await host.request.get(base + '/test-builder.html', { maxRedirects: 0 }).then(r => r.headers().location), '/question-bank17.html');
+    process.env.ORT_FEATURE_LEGACY_BUILDER = 'on';
+    process.env.ORT_FEATURE_CUP = 'on';
+    process.env.ORT_FEATURE_PAPER_SCAN = 'on';
+    process.env.ORT_FEATURE_DIAGNOSTIC = 'on';
     await host.goto(base + '/classroom13.html');
     await host.getByText('Жаңы группа түзүү', { exact: true }).click();
     await host.getByLabel('Группанын аты', { exact: true }).fill('Playwright Classroom');
@@ -538,20 +549,18 @@ async function run() {
     await guide.getByRole('button', { name: 'Жоопторду текшер', exact: true }).click();
     await guide.getByText('1/3 туура жооп.', { exact: true }).waitFor();
 
-    await phone.goto(base + '/formula.html');
-    await phone.locator('#graphType').selectOption('vector');
-    assert.match(await phone.locator('#graphCaption').textContent(), /Вектор/);
-    await phone.getByRole('button', { name: 'Квадраттык тамыр', exact: true }).click();
-    await phone.locator('#formulaPreview math msqrt').waitFor({ state: 'attached' });
+    await host.goto(base + '/formula.html');
+    await host.locator('#graphType').selectOption('vector');
+    assert.match(await host.locator('#graphCaption').textContent(), /Вектор/);
+    await host.getByRole('button', { name: 'Квадраттык тамыр', exact: true }).click();
+    await host.locator('#formulaPreview math msqrt').waitFor({ state: 'attached' });
     assert.equal(await host.request.get(base + '/assets/katex.js').then(response => response.status()), 200);
     await host.goto(base + '/index.html');
     await host.locator('.ag-hero').waitFor();
     assert.equal(await host.locator('#ag16Nav a[href="admin16.html"]').count(), 0);
     assert.equal(await host.locator('#ag16Nav a[href="multiplayer.html"]').count(), 1);
     await homeScreenshot(host, '05-teacher-desktop.png');
-    await host.locator('#ag16Mode').selectOption('student');
-    await host.waitForURL('**/index.html');
-    await host.waitForFunction(() => document.getElementById('ag16Mode').value === 'student');
+    assert.equal(await host.locator('#ag16Mode').isVisible(), false);
     assert.equal((await host.request.get(base + '/api/account/me').then(response => response.json())).role, 'teacher');
     const activation = await host.request.post(base + '/api/account/admin/activate',
       { data: { key: process.env.ORT_ADMIN_SETUP_KEY } });

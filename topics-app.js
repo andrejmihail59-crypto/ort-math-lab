@@ -27,7 +27,7 @@ function topic(id){
   <h1>${t.icon} ${esc(t.title)}</h1><p class="lead">${esc(t.summary)}</p>
   <div class="card"><h2>📖 Түшүндүрмө</h2>${t.explain.map(x=>`<p>${x}</p>`).join('')}
    ${t.formulas?.length?`<h3>Формулалар жана эрежелер</h3>${t.formulas.map(f=>`<span class="formula">${esc(f)}</span>`).join('')}`:''}
-   ${['abs14','linineq14','func'].includes(t.id)?'<p><a class="btn alt" href="formula.html#graph">Интерактивдүү графикти ачуу</a></p>':''}
+   ${['abs14','linineq14','func'].includes(t.id)?'<p data-teacher14 hidden><a class="btn alt" href="formula.html#graph">Интерактивдүү графикти ачуу</a></p>':''}
    ${t.tip?`<div class="tip">💡 <b>Кеңеш:</b> ${esc(t.tip)}</div>`:''}</div>
   <div class="card"><h2>ОРТ колдонмосу</h2><p>Бул бөлүмдүн эрежелерин жана чыгаруу ыкмаларын кайтала.</p><a class="btn alt" href="study-guide.html#${encodeURIComponent(t.sec)}">Колдонмонун бөлүмү</a></div>
   <div class="card"><h2>✏️ Автордук иштелген мисалдар</h2>${t.examples.map((e,i)=>`<div class="example"><div class="q">Мисал ${i+1}. ${esc(e.q)}</div><ol>${e.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><span class="ans">Жооп: ${esc(e.a)}</span></div>`).join('')}</div>

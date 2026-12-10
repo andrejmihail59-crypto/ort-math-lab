@@ -79,6 +79,17 @@ test('legacy migration, durable cookies, role validation, Classroom, subject his
   assert.equal((await req('me', student)).data.role, 'student');
   assert.equal((await req('classroom', student, { action: 'create', name: 'Группа' })).status, 403);
   assert.equal((await req('tests', student)).status, 403);
+  assert.equal((await req('test-pool', student)).status, 403);
+  const bankSelection = { name: 'Банктан', subject: 'main', level: 'all', count: 3, topics: [], seconds: 20 };
+  assert.equal((await req('test-pool/save', student, bankSelection)).status, 403);
+  assert.equal((await req('test-pool/save', staff, bankSelection)).data.test.questions.length, 3);
+  assert.equal((await req('cup', staff, {})).status, 503);
+  assert.equal((await req('paper-variants', staff, {})).status, 503);
+  assert.equal((await req('paper-grades', staff, {})).status, 503);
+  assert.equal((await req('diagnostic', student, {})).status, 503);
+  process.env.ORT_FEATURE_CUP = 'on';
+  process.env.ORT_FEATURE_PAPER_SCAN = 'on';
+  t.after(() => { delete process.env.ORT_FEATURE_CUP; delete process.env.ORT_FEATURE_PAPER_SCAN; });
   assert.equal((await req('profile', student, { name: 'Айжан', target: 220 })).status, 200);
   assert.equal((await req('me', student)).data.profile.target, 220);
   assert.equal((await req('saved-topics', student, { id: 'abs14', saved: true })).status, 200);

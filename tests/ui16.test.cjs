@@ -57,7 +57,7 @@ test('teacher dashboard uses saved classroom and live data', async () => {
       'live-history': { games: [] }
     });
     assert.match(html, /multiplayer.html/);
-    assert.match(html, /test-builder.html/);
+    assert.doesNotMatch(html, /test-builder.html/);
     assert.match(html, /<strong>191<\/strong>/);
     assert.match(html, /Алгебра/);
     assert.doesNotMatch(html, /business15.html/);

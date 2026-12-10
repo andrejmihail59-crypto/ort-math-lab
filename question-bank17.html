@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ky">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Суроолор банкы · AGARTUU</title>
+  <link rel="stylesheet" href="education14.css">
+  <link rel="stylesheet" href="premium15.css">
+  <link rel="stylesheet" href="agartuu16.css">
+  <link rel="icon" href="icons/icon-192.png">
+</head>
+<body class="edu14" data-ag-page="bank">
+  <main class="ag16-dashboard">
+    <section class="ag16-panel">
+      <h1 id="bankTitle">Суроолор банкы</h1>
+      <form class="ag16-form" id="bankForm" hidden>
+        <label><span id="nameLabel">Аталышы</span> <input name="name" maxlength="100" required></label>
+        <label><span id="subjectLabel">Предмет</span> <select name="subject"></select></label>
+        <label><span id="topicLabel">Тема</span> <select name="topic"></select></label>
+        <label><span id="levelLabel">Татаалдык</span> <select name="level"></select></label>
+        <label><span id="countLabel">Суроолордун саны</span> <input name="count" type="number" min="1" max="30" value="5" required></label>
+        <label><span id="secondsLabel">Бир суроого секунд</span> <input name="seconds" type="number" min="5" max="180" value="30" required></label>
+        <button class="ag16-btn" id="saveBank" type="submit">Тандоону сактоо</button>
+      </form>
+      <p id="bankStatus" role="status"></p>
+    </section>
+    <section class="ag16-panel">
+      <h2 id="savedTitle">Сакталган тесттер</h2>
+      <div id="bankSaved" class="ag16-stack"></div>
+    </section>
+  </main>
+  <script src="premium15.js"></script>
+  <script src="navigation16.js"></script>
+  <script src="question-bank17.js"></script>
+</body>
+</html>

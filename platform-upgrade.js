@@ -21,20 +21,17 @@ const bank=()=>[...ORT_QUESTIONS.filter(q=>!(data.deletedQuestionIds||[]).some(i
 function sectionOf(q){return q.sec||q.sectionId||'B'}
 function fmt(s){s=Math.max(0,s|0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function goto(v){if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);window.dispatchEvent(new Event('hashchange'));}
-const publicViews=['home','setup','mistakes','bank','plan','coach'];
-let staff=false;
+const publicViews=['home','setup','mistakes'];
 function openView(v){
  clearInterval(tick);tick=null;
  if(v==='resume'&&data.draft){view='resume';beginClock();renderTest();return}
- view=publicViews.includes(v)||(staff&&['admin','teacher'].includes(v))?v:'setup';
+ view=publicViews.includes(v)?v:'setup';
  render();
 }
 window.addEventListener('hashchange',()=>openView(location.hash.slice(1)||'setup'));
 window.addEventListener('DOMContentLoaded',()=>{
  window.AGARTUU16?.account.then(me=>{
-  staff=['teacher','admin'].includes(me.role);
   if((me.profileId||'')!==window.ORT_PROFILE12.id){window.ORT_PROFILE12.activate(me.profileId||'');location.reload();return}
-  if(staff&&['admin','teacher'].includes(location.hash.slice(1)))openView(location.hash.slice(1));
  }).catch(()=>{});
 });
 function render(){if(view==='plan')plan();else if(view==='home')home();else if(view==='setup')setup();else if(view==='mistakes')mistakes();else if(view==='bank')renderBank();else if(view==='admin')admin();else if(view==='teacher')teacher();else if(view==='coach')coach()}

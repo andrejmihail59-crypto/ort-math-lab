@@ -73,7 +73,7 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   assert.equal((await account('admin/activate', me, { key })).status, 200);
   assert.equal((await account('me', me)).data.role, 'admin');
   assert.equal((await account('results', me)).data.results[0].id, 'owner-result');
-  assert.equal((await account('admin/smart-flags', me)).data.flags.diagnostic, true);
+  assert.equal((await account('admin/smart-flags', me)).data.flags.diagnostic, false);
   assert.equal((await account('admin/smart-flags', me, { key: 'diagnostic', enabled: false, confirmation })).status, 200);
   assert.equal((await account('diagnostic', student, { action: 'start', total: 15, language: 'ky' })).status, 503);
   assert.equal((await account('admin/smart-flags', me, { key: 'diagnostic', enabled: true, confirmation })).status, 200);
