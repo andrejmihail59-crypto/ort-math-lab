@@ -269,6 +269,9 @@ async function run() {
     await phone.getByLabel('Мугалимге машыгуу баллдарымды көрсөтүүгө макулмун').check();
     await phone.getByRole('button', { name: 'Кошулуу', exact: true }).click();
     await phone.getByRole('heading', { name: 'Playwright Classroom', exact: true }).waitFor();
+    await phone.locator('#ag17Notifications').click();
+    await phone.locator('dialog').getByText('Группага кошулдуң', { exact: true }).waitFor();
+    await phone.keyboard.press('Escape');
     await host.reload();
     await host.getByText('Электрондук журнал', { exact: true }).click();
     const [excelFile] = await Promise.all([
@@ -644,6 +647,13 @@ async function run() {
     await guide.getByText('1/3 туура жооп.', { exact: true }).waitFor();
 
     await host.goto(base + '/formula.html');
+    await host.locator('#lessonLoad').click();
+    await host.locator('#lessonQuestion').waitFor();
+    assert.equal(await host.locator('#lessonAnswer').isVisible(), false);
+    await host.locator('#lessonAnswerButton').click();
+    await host.locator('#lessonAnswer').waitFor();
+    await host.locator('#lessonNext').click();
+    assert.equal(await host.locator('#lessonAnswer').isVisible(), false);
     await host.locator('#graphType').selectOption('vector');
     assert.match(await host.locator('#graphCaption').textContent(), /Вектор/);
     await host.getByRole('button', { name: 'Квадраттык тамыр', exact: true }).click();

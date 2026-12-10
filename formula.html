@@ -35,6 +35,23 @@
         <p id="graphCaption"></p>
       </section>
       <section class="ag16-panel">
+        <section id="lessonMode" class="ag16-panel ag16-space">
+          <h2 id="lessonModeTitle">Сабак режими</h2>
+          <form class="ag16-form" id="lessonForm" hidden>
+            <label><span id="lessonTopicLabel">Тема</span> <select name="topic"></select></label>
+            <button class="ag16-btn" id="lessonLoad" type="submit">Мисалдарды ачуу</button>
+          </form>
+          <p id="lessonStatus" role="status"></p>
+          <article id="lessonExample" hidden>
+            <h3 id="lessonQuestion"></h3>
+            <ol id="lessonOptions"></ol>
+            <p id="lessonAnswer" hidden></p>
+            <div class="ag16-actions">
+              <button class="ag16-btn ag16-plain" id="lessonAnswerButton" type="button" aria-controls="lessonAnswer"></button>
+              <button class="ag16-btn ag16-plain" id="lessonNext" type="button">Кийинки мисал</button>
+            </div>
+          </article>
+        </section>
         <h2>Интерактивдүү доска</h2>
         <div class="ag16-actions">
           <button class="ag16-btn ag16-plain" id="boardFull" type="button">Толук экран</button>
@@ -63,6 +80,6 @@
   <script src="premium15.js"></script>
   <script src="navigation16.js"></script>
   <script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="formula.js"></script>
-  <script src="pwa.js"></script>
+  <script src="lesson-mode17.js"></script><script src="pwa.js"></script>
 </body>
 </html>

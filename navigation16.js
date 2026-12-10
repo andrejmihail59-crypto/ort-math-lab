@@ -30,7 +30,7 @@
     groups: ['users', 'classroom13.html', 'Менин группам', 'Моя группа'],
     results: ['chart', 'ort-platform.html#home', 'Менин жыйынтыктарым', 'Мои результаты'],
     bank: ['book', 'question-bank17.html', 'Суроолор банкы', 'Банк вопросов'],
-    teacher: ['board', 'teacher14.html', 'Сабак режими', 'Режим урока'],
+    teacher: ['board', 'formula.html#lessonMode', 'Сабак режими', 'Режим урока'],
     formula: ['board', 'formula.html', 'Такта жана формулалар', 'Доска и формулы'],
     live: ['qr', 'multiplayer.html', 'AGARTUU NEXUS', 'AGARTUU NEXUS'],
     classroom: ['users', 'classroom13.html', 'Менин группаларым', 'Мои группы'],
@@ -136,6 +136,7 @@
 
   function selected() {
     const hash = location.hash.slice(1);
+    if (page === 'formula' && hash === 'lessonMode') return 'teacher';
     if (page === 'smart-study') return 'calculator';
     if (page === 'account' && hash === 'settings') return 'settings';
     if (page === 'exam' && hash === 'mistakes') return 'mistakes';
@@ -241,10 +242,70 @@
       });
     }
   };
+  const bell = document.createElement('button');
+  bell.type = 'button';
+  bell.className = 'ag-square';
+  bell.id = 'ag17Notifications';
+  bell.innerHTML = icon('bell');
+  bell.hidden = true;
+  searchButton.before(bell);
+  bell.onclick = async () => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'ag17-search';
+    const title = document.createElement('h2');
+    title.id = 'ag17NotificationsHeading';
+    title.textContent = t('Билдирүүлөр', 'Уведомления');
+    dialog.setAttribute('aria-labelledby', title.id);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'ag-square';
+    close.textContent = '×';
+    label(close, t('Жабуу', 'Закрыть'));
+    close.onclick = () => dialog.close();
+    const header = document.createElement('header');
+    header.append(title, close);
+    const notice = document.createElement('p');
+    notice.setAttribute('role', 'status');
+    notice.textContent = t('Жүктөлүүдө…', 'Загрузка…');
+    const list = document.createElement('ul');
+    dialog.append(header, notice, list);
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+    const labels = { newApplication: ['Жаңы роль өтүнмөсү', 'Новая заявка на роль'], roleApproved: ['Өтүнмө кабыл алынды', 'Заявка одобрена'],
+      roleRejected: ['Өтүнмө четке кагылды', 'Заявка отклонена'], rolePending: ['Өтүнмө кароодо', 'Заявка на рассмотрении'],
+      groupJoined: ['Группага кошулдуң', 'Вы вступили в группу'], assignment: ['Жаңы тапшырма', 'Новое задание'], certificate: ['Сертификат берилди', 'Сертификат выдан'] };
+    try {
+      const response = await fetch('/api/account/notifications', { cache: 'no-store' });
+      if (!response.ok) throw Error();
+      const { items } = await response.json();
+      if (!dialog.open) return;
+      notice.textContent = items.length ? '' : t('Билдирүү жок.', 'Уведомлений пока нет.');
+      const unread = items.filter(item => !item.read).map(item => item.id);
+      const formatter = new Intl.DateTimeFormat(language === 'ru' ? 'ru-RU' : 'ky-KG', { dateStyle: 'medium', timeZone: 'Asia/Bishkek' });
+      for (const item of items) {
+        const row = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = item.url;
+        const heading = document.createElement(item.read ? 'span' : 'strong');
+        heading.textContent = t(...labels[item.type]);
+        const description = document.createElement('small');
+        description.textContent = [item.title, formatter.format(new Date(item.date))].filter(Boolean).join(' · ');
+        link.append(heading, description);
+        link.onclick = () => dialog.close();
+        row.append(link);
+        list.append(row);
+      }
+      if (unread.length) await fetch('/api/account/notifications', { method: 'POST', keepalive: true,
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: unread }) });
+    } catch { notice.textContent = t('Билдирүүлөр жүктөлгөн жок.', 'Не удалось загрузить уведомления.'); }
+  };
   function chrome() {
     if (classic) document.documentElement.lang = language;
     else { sidebar.lang = language; id('ag16Crumb').closest('header').lang = language; }
-    label(searchButton, t('Издөө', 'Поиск'));
+    label(searchButton, t('Платформа боюнча издөө', 'Поиск по платформе'));
+    label(bell, t('Билдирүүлөр', 'Уведомления'));
+    bell.hidden = !currentAccount?.email;
     label(toggle, t('Менюну ачуу же жыйноо', 'Открыть или свернуть меню'));
     label(overlay, t('Менюну жабуу', 'Закрыть меню'));
     label(mode, t('Кабинет режими', 'Режим кабинета'));

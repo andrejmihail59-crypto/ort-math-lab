@@ -29,6 +29,21 @@ function boundedPage(req, all) {
   return { offset, total: all.length, items: all.slice(offset, offset + 25) };
 }
 
+function applicationOf(user) {
+  if (user.teacherApplication16) return user.teacherApplication16;
+  if (user.requestedRole === 'teacher' && user.role !== 'teacher')
+    return { status: 'pending', name: user.profile16?.name || '', subject: '', institution: '', note: '', submittedAt: null };
+  return null;
+}
+
+function pendingApplication(email, user) {
+  const current = role(email, user);
+  if (current === 'teacher' && email !== ownerEmail() && user.studentApplication17?.status === 'pending')
+    return { ...user.studentApplication17, requestedRole: 'student', name: user.profile16?.name || '' };
+  const teacher = current === 'student' ? applicationOf(user) : null;
+  return teacher?.status === 'pending' ? { ...teacher, requestedRole: 'teacher' } : null;
+}
+
 function install(app, { auth, route, write, read, readAll, limit, bad, profileId, summary, groupsOf, cleanResult, sessions, health }) {
   const invalid = (res, message = 'Маалымат жараксыз.') => bad(res, message);
   const forbid = res => bad(res, 'Super Admin укугу керек.', 403);
@@ -62,12 +77,6 @@ function install(app, { auth, route, write, read, readAll, limit, bad, profileId
     });
   }));
 
-  function applicationOf(user) {
-    if (user.teacherApplication16) return user.teacherApplication16;
-    if (user.requestedRole === 'teacher' && user.role !== 'teacher')
-      return { status: 'pending', name: user.profile16?.name || '', subject: '', institution: '', note: '', submittedAt: null };
-    return null;
-  }
   app.get('/api/account/teacher-application', auth, (req, res) => res.json({ application: applicationOf(req.account.user) }));
   app.post('/api/account/teacher-application', auth, limit, route(async (req, res) => {
     const email = req.account.email;
@@ -100,14 +109,6 @@ function install(app, { auth, route, write, read, readAll, limit, bad, profileId
       response.json({ application });
     });
   }));
-
-  function pendingApplication(email, user) {
-    const current = role(email, user);
-    if (current === 'teacher' && email !== ownerEmail() && user.studentApplication17?.status === 'pending')
-      return { ...user.studentApplication17, requestedRole: 'student', name: user.profile16?.name || '' };
-    const teacher = current === 'student' ? applicationOf(user) : null;
-    return teacher?.status === 'pending' ? { ...teacher, requestedRole: 'teacher' } : null;
-  }
 
   const safeAccount = ([email, user]) => ({
     id: profileId(email), email, name: user.profile16?.name || '', role: role(email, user),
@@ -309,4 +310,4 @@ function install(app, { auth, route, write, read, readAll, limit, bad, profileId
   }));
 }
 
-module.exports = { install, eligible, role, blocked, dateMs };
+module.exports = { install, eligible, role, blocked, dateMs, pendingApplication };

@@ -360,7 +360,7 @@
     const me = await window.AGARTUU16.account;
     if (!me.superAdmin) throw Error('Бул панелге Super Admin гана кире алат.');
     tabs.hidden = false;
-    await select('overview');
+    await select(location.hash === '#applications' ? 'applications' : 'overview');
     setInterval(async () => {
       try {
         const { count } = await api('/notifications');

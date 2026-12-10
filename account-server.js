@@ -197,7 +197,7 @@ module.exports=function(app,express){
   await put(email,{...u,groups13:u.groups13.map(g=>g.id===group.id?{...g,name}:g)});
   return res.json({ok:true});
  }
- if(a==='join'){const code=tidy(b.code,20).toUpperCase(),alias=tidy(b.alias,40);if(!alias||alias.includes('@')||b.consent!==true)return bad(res,'Псевдоним жана баллдарды бөлүшүүгө макулдук керек.');const found=Object.entries(users).flatMap(([owner,x])=>(x.groups13||[]).map(g=>({owner,g}))).find(x=>x.g.code===code);if(!found||found.owner===email||(admin16.blocked(users[found.owner])||!['teacher','admin'].includes(role(found.owner,users[found.owner]))))return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];if(g.members.length>=200&&!g.members.some(m=>m.email===email))return bad(res,'Группа толду.');await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:[...x.members.filter(m=>m.email!==email),{email,alias}]}:x)});return res.json({ok:true})}
+ if(a==='join'){const code=tidy(b.code,20).toUpperCase(),alias=tidy(b.alias,40);if(!alias||alias.includes('@')||b.consent!==true)return bad(res,'Псевдоним жана баллдарды бөлүшүүгө макулдук керек.');const found=Object.entries(users).flatMap(([owner,x])=>(x.groups13||[]).map(g=>({owner,g}))).find(x=>x.g.code===code);if(!found||found.owner===email||(admin16.blocked(users[found.owner])||!['teacher','admin'].includes(role(found.owner,users[found.owner]))))return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];if(g.members.length>=200&&!g.members.some(m=>m.email===email))return bad(res,'Группа толду.');await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:[...x.members.filter(m=>m.email!==email),{email,alias,joinedAt:g.members.find(member=>member.email===email)?.joinedAt||new Date().toISOString()}]}:x)});return res.json({ok:true})}
  if(a==='leave'){const found=groupsOf(users,email).find(x=>x.g.id===b.id&&x.owner!==email);if(!found)return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:x.members.filter(m=>m.email!==email)}:x)});return res.json({ok:true})}
  if(a==='delete-group'){if(!['teacher','admin'].includes(r))return bad(res,'Уруксат жок.',403);await put(email,{...u,groups13:(u.groups13||[]).filter(g=>g.id!==b.id)});return res.json({ok:true})}
  if(a==='ranking'){const alias=tidy(b.alias,40);if(b.enabled===true&&(!alias||alias.includes('@')))return bad(res,'Email эмес псевдоним жаз.');await put(email,{...u,ranking13:{enabled:b.enabled===true,alias}});return res.json({ok:true})}
@@ -218,6 +218,7 @@ module.exports=function(app,express){
  require('./smart-study-server').installSmartStudy(app,{auth,route,write,bad});
  signature17.install(app,{auth,route,write,role,bad,limit,profileId});
  require('./mistakes17-server').install(app,{auth,route,write,bad});
+ require('./notifications17-server').install(app,{auth,route,write,readAll,groupsOf,role,bad,pendingApplication:admin16.pendingApplication});
  require('./learning16-server').install(app,{auth,route,write,store,read,readAll,role,bad});
  require('./paper-variants-server').install(app,{auth,route,write,store,read,readAll,role,bad,profileId});
  require('./cup-server').install(app,{auth,route,write,store,read,readAll,role,bad});

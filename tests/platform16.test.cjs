@@ -109,6 +109,12 @@ test('legacy migration, durable cookies, role validation, Classroom, subject his
 
   assert.equal((await req('classroom', staff, { action: 'rename', id: 'legacy-group', name: 'Алгебра' })).status, 200);
   assert.equal((await req('classroom', student, { action: 'join', code: 'KEEPOLD', alias: 'Ай', consent: true })).status, 200);
+  const { items: notices } = (await req('notifications', student)).data;
+  const joined = notices.find(row => row.type === 'groupJoined');
+  assert.equal(joined?.read, false);
+  assert.equal((await req('notifications', student, { ids: [joined.id] })).status, 200);
+  assert.equal((await req('notifications', student)).data.items.find(row => row.id === joined.id).read, true);
+  assert.equal((await req('notifications', other)).data.items.some(row => row.type === 'groupJoined'), false);
   assert.equal((await req('classroom', staff, { action: 'attendance-open', id: 'legacy-group', title: 'Дүйшөмбү' })).status, 200);
   const attendance = (await req('classroom', staff)).data.groups[0].attendance[0];
   const mark = { action: 'attendance-mark', id: 'legacy-group', code: attendance.code };

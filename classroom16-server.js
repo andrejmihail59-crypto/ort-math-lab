@@ -50,7 +50,7 @@ function createActions({ role, groupsOf, bad }) {
       const instructions = text(body.instructions, 2000);
       const due = text(body.due, 10);
       if (!title || !instructions || (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) || (group.assignments16 || []).length >= 250) return bad(res, 'Тапшырманын талааларын жана журналдагы орунду текшер.');
-      const task = { id: crypto.randomUUID(), title, instructions, due, submissions: [] };
+      const task = { id: crypto.randomUUID(), title, instructions, due, createdAt: new Date().toISOString(), submissions: [] };
       await update(users, put, email, { ...group, assignments16: [...(group.assignments16 || []), task] });
       res.json({ ok: true });
     },
