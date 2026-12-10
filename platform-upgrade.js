@@ -69,18 +69,22 @@ function home(){
 }
 function plan(){const past=data.history.flatMap(r=>r.breakdown||[]);const priorities=sections.map(s=>{let rows=past.filter(r=>r.id===s.id&&r.total>0);return {...s,avg:rows.length?Math.round(rows.reduce((n,r)=>n+r.percent,0)/rows.length):null}}).sort((a,b)=>(a.avg??-1)-(b.avg??-1));$('#ptMain').innerHTML=`<div class="card"><h2>Жеке даярдануу планы</h2><p>Мурунку тесттерге негизделген сунуш (AI эмес).</p>${priorities.map((s,i)=>`<div class="list-row"><span>${i+1}. ${s.name}<br><small>${s.avg===null?'Диагностикалык тест керек':s.avg+'% орточо'}</small></span><b>${i<2?'15 мин':'5 мин'}</b></div>`).join('')}<div class="toolbar"><button class="primary-btn" data-action="adaptive">Алсыз бөлүмдөн 10 суроо</button><button class="secondary-btn" data-action="exportCSV">Excel үчүн CSV</button><button class="secondary-btn" data-action="printReport">PDF / Басып чыгаруу</button></div><p class="small muted">Бул сунуш гана; убакытты өз ыңгайыңа жараша бөл.</p></div>`;}
 function exportCSV(){const cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';const rows=[['Дата','Окуучу','Туура','Жалпы','Пайыз','Болжолдуу балл'],...data.history.map(r=>[r.date,r.student,r.correct,r.total,r.percent,r.score])];let url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='ORT-results.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+const translate = (ky, ru) => window.AGARTUU16?.t(ky, ru) || ky;
 function setup(){
  const active=data.draft;
- $('#ptMain').innerHTML=`<section class="card"><div class="section-head"><h1>Пробный ОРТ</h1></div>
- <div class="form-grid"><div><label for="ptLanguage">Тесттин тили / Язык теста</label><select id="ptLanguage"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></div>
- <div><label for="ptMode">Режим</label><select id="ptMode"><option value="short">Кыска пробный тест</option><option value="full">Толук пробный тест</option><option value="practice">Машыгуу</option></select></div>
- <div><label for="ptStudent">Окуучунун аты</label><input class="field" id="ptStudent" value="${esc(accountName||data.student)}"${accountName?' readonly':''}></div>
- <div id="ptCountBlock"><label for="ptCount">Ар бир бөлүмдөгү суроо саны</label><select id="ptCount">${[5,10,15,20,25].map(n=>`<option>${n}</option>`).join('')}</select></div>
- <div id="ptLevelBlock"><label for="ptLevel">Татаалдык</label><select id="ptLevel"><option value="all">Бардык деңгээл</option><option>Жеңил</option><option>Орто</option><option>Кыйын</option><option>Өтө кыйын</option></select></div></div>
+ $('#ptMain').innerHTML=`<section class="card ag-study-panel"><header class="ag-study-header"><h1>Пробный ОРТ</h1>
+ <p>${translate('Беш бөлүм боюнча машыгуу', 'Подготовка по пяти разделам')}</p></header>
+ <div class="form-grid"><div><label for="ptLanguage">${translate('Тесттин тили', 'Язык теста')}</label><select id="ptLanguage"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></div>
+ <div><label for="ptMode">Режим</label><select id="ptMode"><option value="short">${translate('Кыска пробный тест', 'Короткий пробный тест')}</option><option value="full">${translate('Толук пробный тест', 'Полный пробный тест')}</option><option value="practice">${translate('Машыгуу', 'Практика')}</option></select></div>
+ <div><label for="ptStudent">${translate('Окуучунун аты', 'Имя учащегося')}</label><input class="field" id="ptStudent" value="${esc(accountName||data.student)}"${accountName?' readonly':''}></div>
+ <div id="ptCountBlock"><label for="ptCount">${translate('Ар бир бөлүмдөгү суроо саны', 'Заданий в каждом разделе')}</label><select id="ptCount">${[5,10,15,20,25].map(n=>`<option>${n}</option>`).join('')}</select></div>
+ <div id="ptLevelBlock"><label for="ptLevel">${translate('Татаалдык', 'Сложность')}</label><select id="ptLevel"><option value="all">Бардык деңгээл</option><option>Жеңил</option><option>Орто</option><option>Кыйын</option><option>Өтө кыйын</option></select></div></div>
  <p id="ptMinutes" role="status"></p>
  <div class="pt-sections">${sections.map(part=>`<div class="pt-section"><strong>${part.name}</strong><span class="small muted">Салмагы · ${part.max}</span></div>`).join('')}</div>
- <p class="small muted">AGARTUU машыгуу форматы. <a href="study-guide.html#official">ЖРТнын расмий маалыматы</a></p>
- <div class="toolbar"><button class="primary-btn" data-action="start">Тестти баштоо</button>${active?'<button class="secondary-btn" data-action="resume">Тестти улантуу</button><button class="danger-btn" data-action="discard">Сакталган тестти өчүрүү</button>':''}</div></section>`;
+ <p class="small muted">${translate('245 баллдык AGARTUU машыгуу шкаласы.', 'Тренировочная шкала AGARTUU на 245 баллов.')}
+ <a href="study-guide.html#official">${translate('ЖРТнын расмий маалыматы', 'Официальные сведения об ОРТ')}</a></p>
+ <div class="toolbar"><button class="primary-btn" data-action="start">${translate('Тестти баштоо', 'Начать тест')}</button>
+ <a class="secondary-btn" href="assessment17.html">${translate('Сервердик сынак', 'Серверный экзамен')}</a>${active?'<button class="secondary-btn" data-action="resume">Тестти улантуу</button><button class="danger-btn" data-action="discard">Сакталган тестти өчүрүү</button>':''}</div></section>`;
  updateExamSetup();
 }
 function updateExamSetup(){
@@ -113,13 +117,18 @@ function renderTest(){
  let d=data.draft;if(!d)return;document.body.classList.add('ag17-testing');let i=d.index,q=d.items[i],sec=sections.find(s=>s.id===sectionOf(q));
  $('#ptMain').innerHTML=`<div class="pt-layout"><div class="pt-workspace"><div class="card"><div class="pt-meta"><span class="pill">${sec?.name||'Бөлүм'}</span><span class="pill">СУРОО ${i+1} / ${d.items.length}</span><span class="pt-clock" id="ptClock">${d.deadline===null?'Машыгуу':fmt(Math.max(0,Math.ceil((d.deadline-Date.now())/1000)))}</span></div><div class="progress" style="margin:14px 0"><span style="width:${(i+1)/d.items.length*100}%"></span></div>${q.passage?`<div class="card" style="margin:12px 0"><b>${esc(q.passageTitle||'Текст')}</b><p class="ort-passage">${esc(q.passage)}</p></div>`:''}<div class="pt-question">${esc(q.question)}</div>${q.diagram||''}<div class="pt-options ${q.columns?'ort-letters':''}">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" data-answer="${j}">${q.columns?'АБВГ'[j]:'АБВГД'[j]+'. '+esc(o)}</button>`).join('')}</div><div class="toolbar" style="margin-top:18px"><button class="secondary-btn" data-action="prev" ${(isExam(d)?i===partStarts[d.part]:i===0)?'disabled':''}>← Мурунку</button><button class="secondary-btn" data-action="flag">${d.flags.includes(i)?'★ Белгини алуу':'☆ Белгилөө'}</button><button class="primary-btn" data-action="next">${isExam(d)&&i===partStarts[d.part+1]-1?'Бөлүмдү аяктоо':i===d.items.length-1?'Аяктоо':'Кийинки →'}</button></div></div><section id="scratch13" class="scratch-panel"></section></div>
  <aside class="card"><div class="section-head"><h2>Суроолор картасы</h2><span class="pill">${d.answers.filter(x=>x!==null).length} жооп</span></div><div class="pt-numbers">${d.items.map((x,j)=>isExam(d)&&(j<partStarts[d.part]||j>=partStarts[d.part+1])?'':`<button class="pt-num ${j===i?'current':''} ${d.answers[j]!==null?'answered':''} ${d.flags.includes(j)?'flagged':''}" data-jump="${j}">${j+1}</button>`).join('')}</div><div class="list small" style="margin-top:15px"><div class="list-row">🟢 Жооп берилген <b>${d.answers.filter(x=>x!==null).length}</b></div><div class="list-row">⚪ Жооп жок <b>${d.answers.filter(x=>x===null).length}</b></div><div class="list-row">★ Белгиленген <b>${d.flags.length}</b></div></div><button class="danger-btn" style="width:100%;margin-top:14px" data-action="submit">Тестти бүтүрүү</button><button class="secondary-btn" data-go="setup">Сактап чыгуу</button></aside></div>`;
+ window.AGARTUU_MATH.text($('.pt-question'), q.question);
+ if (!q.columns) document.querySelectorAll('.pt-option').forEach((button, option) =>
+   window.AGARTUU_MATH.text(button, 'АБВГД'[option]+'. '+q.options[option]));
  window.ORTScratch13?.mount($('#scratch13'),d,save);
 }
 function chooseAnswer(n){let d=data.draft;if(!d)return;d.answers[d.index]=n;save();renderTest()}
 function finish(timeout=false){
  const d=data.draft;if(!d)return;clearInterval(tick);tick=null;
  const by=sections.map(s=>{let indexes=d.items.map((q,i)=>({q,i})).filter(x=>sectionOf(x.q)===s.id),correct=indexes.filter(x=>d.answers[x.i]===x.q.answer).length,percent=indexes.length?correct/indexes.length*100:0,score=indexes.length?percent/100*s.max:0;return {...s,total:indexes.length,correct,percent:Math.round(percent),score}});
- const correct=d.items.filter((q,i)=>d.answers[i]===q.answer).length,percent=Math.round(correct/d.items.length*100),score=Math.round(by.reduce((a,x)=>a+x.score,0));
+ const correct=d.items.filter((q,i)=>d.answers[i]===q.answer).length,percent=Math.round(correct/d.items.length*100);
+ const scale=window.AGARTUU_SMART_CORE.calculate('main',Object.fromEntries(by.map(row=>[row.id,{total:row.total,correct:row.correct,incorrect:0}])));
+ const score=scale?.score ?? Math.round(by.reduce((a,x)=>a+x.score,0));
  const isMistakeTest=['mistakes','assignment','coach','practice'].includes(d.mode);
  const finalScore=isMistakeTest?correct:score;
  const record={id:(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2)),mode:d.mode,assignment:d.assignment||null,student:data.student,date:new Date().toLocaleString('ky-KG'),completedAt:new Date().toISOString(),elapsed:Math.max(0,Math.round((Date.now()-d.started)/1000))||0,unanswered:d.answers.filter(x=>x===null).length,day:new Date().toISOString().slice(0,10),correct,total:d.items.length,percent,score:finalScore,maxScore:isMistakeTest?d.items.length:245,breakdown:by,items:d.items.map((q,i)=>({...q,chosen:d.answers[i]})),timeout};
@@ -230,9 +239,12 @@ function mistakes(){
    if(!groups.has(label))groups.set(label,[]);
    groups.get(label).push(row);
   }
-  return groups.size?`<details><summary>${section.name} · ${Array.from(groups.values()).reduce((n,items)=>n+items.length,0)}</summary>${[...groups].map(([label,items])=>`<h3>${esc(label)}</h3>${items.map(row=>`<article class="pt-review"><strong>${esc(row.question)}</strong><p>Жообуң: ${esc(row.options[row.chosen]||'—')}<br>Туура жооп: ${esc(row.options[row.answer])}</p>${row.explanation?`<p>${esc(row.explanation)}</p>`:''}${archived?'':`<button class="secondary-btn" data-retry-mistake="${esc(row.id)}">Кайра аракет кылуу</button>`}</article>`).join('')}`).join('')}</details>`:'';
+  return groups.size?`<details><summary>${section.name} · ${Array.from(groups.values()).reduce((n,items)=>n+items.length,0)}</summary>${[...groups].map(([label,items])=>`<h3>${esc(label)}</h3>${items.map(row=>`<details class="pt-review ag-mistake-item"><summary>${esc(row.question)}</summary><p>Жообуң: ${esc(row.options[row.chosen]||'—')}<br>Туура жооп: ${esc(row.options[row.answer])}</p>${row.explanation?`<p>${esc(row.explanation)}</p>`:''}${archived?'':`<button class="secondary-btn" data-retry-mistake="${esc(row.id)}">Кайра аракет кылуу</button>`}</details>`).join('')}`).join('')}</details>`:'';
  }).join('');
- $('#ptMain').innerHTML=`<div class="card"><h1>Каталарым</h1><p>Жалпы ${active.length+archive.length} · Кайталоо ${active.length} · Өздөштүрүлгөн ${archive.length}</p>${active.length?'<button class="primary-btn" data-action="retryMistakes">Каталар боюнча машыгуу</button>':''}${block(active,false)}${archive.length?`<h2>Өздөштүрүлгөн</h2>${block(archive,true)}`:''}</div>`;
+ $('#ptMain').innerHTML=`<div class="card ag-study-panel"><h1>${translate('Каталарым','Мои ошибки')}</h1>
+ <div class="ag-mistake-stats"><div><strong>${active.length+archive.length}</strong>${translate('Жалпы','Всего')}</div>
+ <div><strong>${active.length}</strong>${translate('Кайталоо','К повторению')}</div>
+ <div><strong>${archive.length}</strong>${translate('Өздөштүрүлгөн','Освоено')}</div></div>${active.length?'<button class="primary-btn" data-action="retryMistakes">Каталар боюнча машыгуу</button>':''}${block(active,false)}${archive.length?`<h2>Өздөштүрүлгөн</h2>${block(archive,true)}`:''}</div>`;
 }
 
 function renderBank(){

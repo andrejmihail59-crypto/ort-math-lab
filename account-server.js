@@ -216,6 +216,7 @@ module.exports=function(app,express){
   });
  }));
  require('./smart-study-server').installSmartStudy(app,{auth,route,write,bad});
+ require('./assessment17-server').install(app,{auth,route,write,bad});
  signature17.install(app,{auth,route,write,role,bad,limit,profileId});
  require('./mistakes17-server').install(app,{auth,route,write,bad});
  require('./notifications17-server').install(app,{auth,route,write,readAll,groupsOf,role,bad,pendingApplication:admin16.pendingApplication});

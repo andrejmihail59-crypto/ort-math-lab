@@ -49,6 +49,12 @@ app.get(Object.keys(archivedPages), async (req, res, next) => {
 });
 app.get('/ort-info.html', (_req, res) => res.redirect('/study-guide.html#official'));
 app.get('/catalog16.html', (_req, res) => res.redirect('/study-guide.html#videos'));
+app.get('/tutor72.html', async (req, res, next) => {
+  try {
+    if (await app.locals.ortAssessmentInProgress(req)) return res.set('Cache-Control', 'no-store').status(403).send('Сынак учурунда жардамчы жабык.');
+    next();
+  } catch (error) { next(error); }
+});
 app.get(['/teacher14.html', '/multiplayer.html', '/test-builder.html', '/formula.html', '/question-bank17.html'], async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   try {

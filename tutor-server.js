@@ -7,6 +7,9 @@ module.exports=function(app,express,bank){
  const model=process.env.ORT_OLLAMA_MODEL||''; let running=false;
  app.get('/api/tutor/status',(_req,res)=>res.json({enabled:!!model,provider:'local',free:true}));
  app.post('/api/tutor/explain',express.json({limit:'2kb'}),async(req,res)=>{
+  try {
+   if (await app.locals.ortAssessmentInProgress(req)) return res.status(403).json({error:'Сынак учурунда жардамчы жабык.'});
+  } catch { return res.status(503).json({error:'Кызмат азыр жеткиликсиз.'}); }
   const q=all.get(String(req.body?.id)); if(!q)return res.status(404).json({error:'Суроо табылган жок'});
   const fallback={text:q.explanation,provider:'offline'};
   if(!model||running||(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket?.remoteAddress)&&!await app.locals.ortGetAccount(req).catch(()=>null)))return res.json(fallback);

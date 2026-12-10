@@ -1,0 +1,111 @@
+'use strict';
+
+const { official, openBank, availableModes, createAttempt, advance, project, result } = require('./assessment17-model');
+const statusRoute = '/api/assessment17/status';
+const accountRoute = '/api/account/assessment17';
+
+function install(app, { auth, route, write, bad }) {
+  let bank;
+  let ready = true;
+  try {
+    bank = openBank(process.env.AGARTUU_ASSESSMENT_BANK_FILE);
+    if (process.env.AGARTUU_ASSESSMENT_BANK_FILE) {
+      const legacy = require('./bank-server');
+      const shape = (section, prompt, columns) =>
+        JSON.stringify([section, prompt.normalize('NFC').trim(), columns || null]);
+      for (const [language, rows] of Object.entries({ ky: legacy.all, ru: legacy.russian })) {
+        const exposed = new Set(rows.map(q => shape(q.sec, q.question, q.columns)));
+        if (bank.questions.some(row => row.assessment === true && exposed.has(
+          shape(row.section, row.languages[language].prompt, row.languages[language].columns))))
+          throw Error('Private assessment includes public questions');
+      }
+    }
+  } catch {
+    ready = false;
+    bank = openBank();
+    console.error('AGARTUU assessment bank is unavailable.');
+  }
+  const modes = availableModes(bank);
+  app.get(statusRoute, (_req, res) => res.set('Cache-Control', 'no-store').json({ ...official, ready, modes }));
+  app.locals.ortAssessmentInProgress = async req => {
+    if (!req.get('Cookie')) return false;
+    const account = await app.locals.ortGetAccount(req);
+    const attempt = account?.user.assessment17?.active;
+    return Boolean(attempt && !advance(attempt, Date.now()).completed);
+  };
+
+  const state = user => user.assessment17 || {};
+  const response = (record, now) => ({
+    attempt: record.active ? project(record.active, now) : null,
+    last: record.active ? null : record.last || null,
+    history: record.history || []
+  });
+  const settled = (record, next) => {
+    if (!next.completed) return { ...record, active: next };
+    const last = result(next);
+    const { review: _review, ...summary } = last;
+    return { active: null, last, history: [...(record.history || []), summary].slice(-20) };
+  };
+  app.get(accountRoute, auth, route(async (req, res) => {
+    const now = Date.now();
+    const previous = state(req.account.user);
+    if (!previous.active || now < previous.active.deadline) return res.json(response(previous, now));
+    const { email } = req.account;
+    await write(res, email, async ({ users, put }, reply) => {
+      const user = users[email], current = state(user);
+      if (!current.active || now < current.active.deadline) return reply.json(response(current, now));
+      const next = settled(current, advance(current.active, now));
+      await put(email, { ...user, assessment17: next });
+      reply.json(response(next, now));
+    });
+  }));
+  app.post(accountRoute, auth, route(async (req, res) => {
+    const { action, mode, language, id, key, choice, flagged, part } = req.body || {};
+    if (!['start', 'choose', 'flag', 'advance'].includes(action)) return bad(res, 'Аракет жараксыз.');
+    const { email } = req.account;
+    await write(res, email, async ({ users, put }, reply) => {
+      const now = Date.now();
+      const user = users[email], current = state(user);
+      let active = current.active;
+      if (action === 'start') {
+        if (active) {
+          const next = settled(current, advance(active, now));
+          if (next.active !== active) await put(email, { ...user, assessment17: next });
+          return reply.json(response(next, now));
+        }
+        active = createAttempt(bank, mode, language, now);
+        if (!active) return bad(reply, 'Текшерилген купуя суроолор банкы жеткиликсиз.', 409);
+      } else {
+        if (!active || id !== active.id) {
+          if (current.last?.id === id) return reply.json(response(current, now));
+          return bad(reply, 'Активдүү тест табылган жок.', 409);
+        }
+        const caughtUp = advance(active, now);
+        if (caughtUp !== active) {
+          const next = settled(current, caughtUp);
+          await put(email, { ...user, assessment17: next });
+          return reply.json(response(next, now));
+        }
+        if (part !== active.part) return reply.json(response(current, now));
+        if (action === 'advance') active = advance(active, now, true);
+        else {
+          const question = active.parts[active.part].questions.find(item => item.key === key);
+          if (!question) return bad(reply, 'Суроо жараксыз.', 400);
+          if (action === 'choose') {
+            if (choice !== null && (!Number.isInteger(choice) || choice < 0 || choice >= question.options.length))
+              return bad(reply, 'Жооп жараксыз.');
+            active = { ...active, answers: { ...active.answers, [key]: choice } };
+          } else {
+            if (typeof flagged !== 'boolean') return bad(reply, 'Белги жараксыз.');
+            active = { ...active, flags: { ...active.flags, [key]: flagged } };
+          }
+        }
+      }
+      const next = settled(current, active);
+      await put(email, { ...user, assessment17: next });
+      reply.json(response(next, now));
+    });
+  }));
+}
+
+module.exports = { install };
