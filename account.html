@@ -1,4 +1,17 @@
-<!doctype html><html lang="ky"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Жеке кабинет · AGARTUU 16.0</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="ort7.css"><script src="profile12.js"></script><link rel="stylesheet" href="education14.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="premium15.css"><link rel="stylesheet" href="agartuu16.css"><link rel="stylesheet" href="certificate.css"></head><body class="edu14" data-ag-page="account"><main class="ort-account ag16-dashboard"><h1>Жеке кабинет</h1><div class="card"><p id="status" role="status">Сервер текшерилүүдө…</p><div id="auth"><p><a class="primary-btn" href="login14.html">Firebase аркылуу кирүү / катталуу</a></p></div><div id="profile" hidden><img id="accountPhoto" class="ag16-avatar" alt="Профиль сүрөтү" hidden><h2 id="who"></h2><p id="accountRole"></p><p id="accountEmail"></p>
+<!doctype html><html lang="ky"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Жеке кабинет · AGARTUU 17.0</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="ort7.css"><script src="profile12.js"></script><link rel="stylesheet" href="education14.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="premium15.css"><link rel="stylesheet" href="agartuu16.css"><link rel="stylesheet" href="certificate.css"></head><body class="edu14" data-ag-page="account"><main class="ort-account ag16-dashboard"><h1>Жеке кабинет</h1><div class="card"><p id="status" role="status">Сервер текшерилүүдө…</p><div id="auth"><p><a class="primary-btn" href="login14.html">Firebase аркылуу кирүү / катталуу</a></p></div><div id="profile" hidden><img id="accountPhoto" class="ag16-avatar" alt="Профиль сүрөтү" hidden><h2 id="who"></h2><p id="accountRole"></p><p id="accountEmail"></p>
+<div class="grid stats" id="profileStats17" hidden>
+  <div><span id="profileTop17Label">Эң жогорку ОРТ машыгуу баллы</span> <strong id="profileTop17">—</strong></div>
+  <div><span id="profileTests17Label">ОРТ тесттери</span> <strong id="profileTests17">—</strong></div>
+  <div><span id="profileCertificates17Label">Сертификаттар</span> <strong id="profileCertificates17">—</strong></div>
+</div>
+<nav class="toolbar" id="accountLinks17" aria-label="Кабинет">
+  <a class="secondary-btn" href="ort-platform.html#home" id="profileResultsLink17">Менин жыйынтыктарым</a>
+  <a class="secondary-btn" href="#myCertificates" id="profileAwardsLink17">Менин сертификаттарым</a>
+  <a class="secondary-btn" href="#savedTopicsPanel" id="profileSavedLink17">Сакталган темалар</a>
+  <a class="secondary-btn" href="classroom13.html" id="profileGroupsLink17">Менин группам</a>
+  <a class="secondary-btn" href="#settings" id="profileSettingsLink17">Орнотуулар</a>
+  <a class="secondary-btn" href="#feedback" id="profileSupportLink17">Жардам жана байланыш</a>
+</nav>
 <section id="settings" class="ag16-panel ag16-space">
   <h3>Аккаунт жөндөөлөрү</h3>
   <form id="profileSettings" class="ag16-form ag16-space">
@@ -12,7 +25,12 @@
     <a href="login14.html?mode=reset">Паролду жаңыртуу</a>
     <button class="ag16-btn ag16-plain" id="logoutAll" type="button">Бардык түзмөктөрдөн чыгуу</button>
   </form>
-</section><p>Пробный тесттердин баллдары автоматтык түрдө сакталат. Башка түзмөктөн ушул аккаунт менен кирсең, жыйынтыктар кошулат.</p><div class="toolbar"><a class="primary-btn" href="ort-platform.html">Тест жана статистика</a><a class="secondary-btn" href="classroom13.html">AGARTUU Classroom</a><a class="secondary-btn" href="subject15.html">Предметтик жыйынтыктар</a><button class="secondary-btn" id="syncNow">Баллдарды синхрондоштуруу</button><button class="secondary-btn" id="upload">Толук резерв сактоо</button><button class="secondary-btn" id="download">Толук резервди калыбына келтирүү</button><button class="danger-btn" id="logout">Чыгуу</button></div></div><section class="ag16-panel ag16-space" id="savedTopicsPanel" hidden><h3>Сакталган темалар</h3><ul id="savedTopics" class="ag16-dashlist"></ul></section>
+</section>
+<details class="ag16-panel ag16-space"><summary>Синхрондоштуруу жана резервдик көчүрмө</summary><div class="toolbar">
+ <button class="secondary-btn" id="syncNow">Баллдарды синхрондоштуруу</button>
+ <button class="secondary-btn" id="upload">Толук резерв сактоо</button>
+ <button class="secondary-btn" id="download">Толук резервди калыбына келтирүү</button>
+</div></details><button class="danger-btn" id="logout">Чыгуу</button></div><section class="ag16-panel ag16-space" id="savedTopicsPanel" hidden><h3>Сакталган темалар</h3><ul id="savedTopics" class="ag16-dashlist"></ul></section>
 <section class="ag16-panel ag16-space" id="myCertificates" hidden>
   <h3>Менин сертификаттарым</h3><ul class="ag16-dashlist"></ul><p role="status"></p><button data-more type="button" hidden>Дагы көрсөтүү</button>
 </section>
@@ -52,4 +70,4 @@
   <button type="submit" class="ag16-btn">Активдештирүү</button>
  </form>
 </section>
-<p id="syncStatus" role="status"></p><p id="storage" class="pt-warning"></p><p class="small muted">Окуу үчүн гана: Firebase аркылуу аккаунт ырасталат. Башкалар менен бир пароль колдонбо. Ортоқ түзмөктө аккаунттан чык. Расмий баа эмес.</p></div><div class="card" style="margin-top:16px"><h2>Резервдик көчүрмө</h2><p>Интернет жок болсо да ушул түзмөктөгү маалыматты файлга сактай аласың.</p><button id="export" class="secondary-btn">JSON резерв жүктөө</button><label for="restore">Өзүңдүн резерв файлыңды тандоо</label><input type="file" id="restore" accept="application/json,.json"></div></main><script src="premium15.js"></script><script src="navigation16.js"></script><script src="sync73.js"></script><script src="certificates.js"></script><script src="signature17.js"></script><script src="account.js"></script></body></html>
+<p id="syncStatus" role="status"></p><p id="storage" class="pt-warning"></p><p class="small muted">Окуу үчүн гана: Firebase аркылуу аккаунт ырасталат. Башкалар менен бир пароль колдонбо. Ортоқ түзмөктө аккаунттан чык. Расмий баа эмес.</p></div><details class="card" style="margin-top:16px"><summary>Жергиликтүү резервдик көчүрмө</summary><p>Интернет жок болсо да ушул түзмөктөгү маалыматты файлга сактай аласың.</p><button id="export" class="secondary-btn">JSON резерв жүктөө</button><label for="restore">Өзүңдүн резерв файлыңды тандоо</label><input type="file" id="restore" accept="application/json,.json"></details></main><script src="premium15.js"></script><script src="navigation16.js"></script><script src="sync73.js"></script><script src="certificates.js"></script><script src="signature17.js"></script><script src="account.js"></script></body></html>

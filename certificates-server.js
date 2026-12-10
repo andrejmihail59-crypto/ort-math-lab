@@ -96,6 +96,10 @@ async function openCertificates(directory, pool) {
       async find(id) {
         return (await pool.query(`SELECT ${documentFields} FROM ${table} WHERE id=$1`, [id])).rows[0];
       },
+      async winnerCount(email) {
+        const result = await pool.query(`SELECT count(*)::int AS count FROM ${table} WHERE winner_email=$1`, [email]);
+        return result.rows[0].count;
+      },
       async forWinner(email, offset, size) {
         return (await pool.query(`SELECT ${fields} FROM ${table} WHERE winner_email=$1
           ORDER BY awarded_at DESC, id LIMIT $2 OFFSET $3`, [email, size, offset])).rows;
@@ -143,6 +147,7 @@ async function openCertificates(directory, pool) {
       return pending.get(game);
     },
     async find(id) { return byId.get(id); },
+    async winnerCount(email) { return [...byId.values()].filter(row => row.winner_email === email).length; },
     async forWinner(email, offset, size) {
       return [...byId.values()].filter(row => row.winner_email === email)
         .sort((a, b) => b.awarded_at.localeCompare(a.awarded_at) || a.id.localeCompare(b.id))
@@ -187,7 +192,8 @@ function restoreCertificateRoutes(app, express, getStore) {
         return res.status(403).json({ error: 'Мугалим укугу керек.' });
       const page = Math.max(0, Math.min(100000, parseInt(req.query.page, 10) || 0));
       const items = await (organized ? store.forOrganizer : store.forWinner)(account.email, page * 20, 21);
-      res.json({ certificates: items.slice(0, 20).map(privateCertificate), more: items.length > 20 });
+      const count = !organized && page === 0 ? await store.winnerCount(account.email) : undefined;
+      res.json({ certificates: items.slice(0, 20).map(privateCertificate), more: items.length > 20, count });
     });
   }
   app.get('/api/account/certificates', list(false));

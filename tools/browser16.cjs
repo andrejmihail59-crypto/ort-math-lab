@@ -128,11 +128,25 @@ async function run() {
     assert.equal(await phone.locator('#ag16Nav a[href="multiplayer.html"]').count(), 0);
     assert.equal((await phone.request.get(base + '/teacher14.html')).status(), 403);
     await homeScreenshot(phone, '04-student-phone.png');
+    await phone.locator('#ag17SearchButton').click();
+    await phone.locator('.ag17-search input').fill('Митоз');
+    await phone.locator('.ag17-search').getByRole('link', { name: /Митоз жана мейоз/ }).waitFor();
+    await phone.locator('.ag17-search input').fill('Биология');
+    await phone.locator('.ag17-search').getByRole('link', { name: 'Биология', exact: true }).waitFor();
+    await phone.locator('.ag17-search input').fill('администратор');
+    await phone.locator('.ag17-search').getByText('Эч нерсе табылган жок.').waitFor();
+    await phone.keyboard.press('Escape');
     const session = (await phone.context().cookies()).find(cookie => cookie.name === 'ort7session');
     assert(session.httpOnly && session.expires > Date.now() / 1000);
 
     await phone.goto(base + '/ort-platform.html#setup');
+    await phone.locator('#ptMode').selectOption('full');
+    await phone.getByText('150 суроо · 215 мүнөт · 5 бөлүм · 245 балл', { exact: true }).waitFor();
+    await phone.locator('#ptMode').selectOption('practice');
+    await phone.getByText(/убакыт чектелбейт/).waitFor();
+    await phone.locator('#ptMode').selectOption('short');
     await phone.locator('[data-action=start]').click();
+    assert.equal(await phone.locator('.ag16-toolbar').isVisible(), false);
     await phone.locator('[data-answer]').first().click();
     await phone.locator('[data-action=flag]').click();
     await phone.reload();
@@ -692,4 +706,11 @@ async function run() {
   }
 }
 
-run().catch(error => { console.error(error); process.exitCode = 1; });
+run().catch(error => {
+  console.error(error);
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    const details = String(error.stack || error).slice(0, 3500).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+    console.error('::error title=Chromium suite failed::' + details);
+  }
+  process.exitCode = 1;
+});

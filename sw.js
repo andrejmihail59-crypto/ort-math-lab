@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE = 'ort-math-lab-agartuu-17-premium-nexus';
+const CACHE = 'ort-math-lab-agartuu-17-premium-practice';
 const PUBLIC = new Set([
   '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/university.html', '/logic14.html',
   '/join.html', '/scan-invite17.js', '/certificates.js', '/certificate.css',

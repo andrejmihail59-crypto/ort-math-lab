@@ -287,7 +287,9 @@
       try {
         const response = await fetch('/api/account/certificates' + (organized ? '/organized' : '') + '?page=' + page, { cache: 'no-store' });
         if (!response.ok) throw Error(t.unavailable);
-        const { certificates, more } = await response.json();
+        const { certificates, more, count } = await response.json();
+        const metric = !organized && document.getElementById('profileCertificates17');
+        if (metric && Number.isSafeInteger(count)) metric.textContent = count;
         for (const certificate of certificates) {
           const item = element('li');
           item.append(element('strong', organized ? certificate.contest + ' · ' + certificate.recipient : certificate.contest),

@@ -77,6 +77,16 @@ test('legacy migration, durable cookies, role validation, Classroom, subject his
   app = await open();
   assert.equal((await req('me', staff)).data.role, 'teacher');
   assert.equal((await req('me', student)).data.role, 'student');
+  const [{ id: questionId }] = require('../bank-server').all;
+  const wrong = { id: String(questionId), status: 'review', chosen: 0, at: Date.now() - 250 };
+  const mistakeBatch = { profileId: newStudent.data.profileId, items: [wrong] };
+  assert.equal((await req('mistakes', staff, mistakeBatch)).status, 409);
+  assert.equal((await req('mistakes', student, mistakeBatch)).status, 200);
+  assert.deepEqual((await req('mistakes', other)).data.items, {});
+  const mastered = { ...wrong, status: 'mastered', at: wrong.at + 100 };
+  assert.equal((await req('mistakes', student, { ...mistakeBatch, items: [mastered] })).status, 200);
+  assert.equal((await req('mistakes', student, mistakeBatch)).data.items[wrong.id].status, 'mastered');
+  assert.equal((await req('mistakes', student, { ...mistakeBatch, items: [{ ...wrong, id: '__proto__' }] })).status, 400);
   assert.equal((await req('classroom', student, { action: 'create', name: 'Группа' })).status, 403);
   assert.equal((await req('tests', student)).status, 403);
   assert.equal((await req('test-pool', student)).status, 403);

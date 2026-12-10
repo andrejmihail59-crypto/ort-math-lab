@@ -63,7 +63,9 @@
 
   const picker = el('div', undefined, 'ag-subject-grid');
   const picks = Object.entries(bank).map(([key, value], index) => {
-    const pick = button('', () => switchSubject(key));
+    const pick = el('a');
+    pick.href = 'subject15.html?subject=' + encodeURIComponent(key);
+    pick.onclick = event => { if (!clearAttempt()) event.preventDefault(); };
     pick.className = 'ag-subject-choice';
     pick.append(el('span', ['∑', '⚛', '◈', '✳', '⌂', 'EN', 'KG', 'RU'][index], 'ag-tile-icon'),
       el('b', value.name), el('small', value.rows.length + ' суроо'));
@@ -113,13 +115,6 @@
     return true;
   }
 
-  function switchSubject(subject) {
-    if (subject !== selectedSubject && clearAttempt()) {
-      subjects.value = subject;
-      refresh();
-    } else subjects.value = selectedSubject;
-  }
-
   const mockSummary = el('p');
   const mockStart = button('Пробный тестти баштоо', () => start(false, 'mock'));
   mock.append(el('h2', 'Пробный тест'), mockSummary, mockStart);
@@ -144,6 +139,7 @@
       el('p', `${lessons.length} сабак · ${expanded} кеңейтилген бөлүм`, 'ag16-muted'));
     for (const lesson of lessons) {
       const section = el('details', undefined, 'ag16-theory-lesson');
+      section.dataset.topic = lesson.topic;
       section.append(el('summary', lesson.topic));
       section.addEventListener('toggle', () => {
         if (!section.open || section.childElementCount > 1) return;
@@ -164,10 +160,12 @@
     }
   }
 
-  subjects.id = 'agSubject';
-  const subjectLabel = el('label', 'Предмет', 'ag16-form');
-  subjectLabel.append(subjects);
-  setup.append(el('h2', 'Предметти танда'), picker, subjectLabel, status);
+  if (Object.hasOwn(bank, initial)) {
+    const catalogLink = el('a', 'Бардык предметтер', 'ag16-btn ag16-plain');
+    catalogLink.href = 'subject15.html';
+    catalogLink.onclick = event => { if (!clearAttempt()) event.preventDefault(); };
+    setup.append(catalogLink, status);
+  } else setup.append(el('h2', 'Предметти танда'), picker, status);
   const form = el('div', undefined, 'ag-subject-form ag16-form');
   for (const [id, label, control] of [['agTopic', 'Тема', topics], ['agDifficulty', 'Татаалдык', level], ['agCount', 'Суроолордун саны', count]]) {
     control.id = id;
@@ -176,7 +174,6 @@
     form.append(field);
   }
   practice.append(el('h2', 'Тема боюнча машыгуу'), form, notice, actions);
-  subjects.onchange = () => switchSubject(subjects.value);
   topics.onchange = level.onchange = refreshCount;
 
   function showHistory() {
@@ -399,6 +396,11 @@
 
   refresh();
   selectTab('theory');
+  try {
+    const topic = decodeURIComponent(location.hash.slice(1));
+    const current = [...theory.querySelectorAll('details')].find(lesson => lesson.dataset.topic === topic);
+    if (current) { current.open = true; current.scrollIntoView(); }
+  } catch { /* Ignore an invalid URL fragment. */ }
   window.addEventListener('online', sync);
   sync();
 })();

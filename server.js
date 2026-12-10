@@ -85,7 +85,11 @@ app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 17.0', 
 
 const searchIndex = [
   ...bank.topics.map(({ id, title, summary }) => ({ area: 'topics', title, summary, url: 'topics.html#' + encodeURIComponent(id) })),
-  ...Object.entries(subjects).map(([id, { name }]) => ({ area: 'subjects', title: name, url: 'subject15.html?subject=' + encodeURIComponent(id) })),
+  ...Object.entries(subjects).flatMap(([id, { name, rows }]) => {
+    const url = 'subject15.html?subject=' + encodeURIComponent(id);
+    return [{ area: 'subjects', title: name, url }, ...[...new Set(rows.map(row => row[0]))].map(title =>
+      ({ area: 'subjects', title, summary: name, url: url + '#' + encodeURIComponent(title) }))];
+  }),
   ...require('./university-data17').map(({ id, name, short, city }) => ({ area: 'university', title: name, summary: short + ' · ' + city, url: 'university.html#' + id }))
 ];
 app.get('/api/search-index', (_req, res) => res.set('Cache-Control', 'public, max-age=300').json({ items: searchIndex }));
@@ -606,7 +610,7 @@ if (require.main === module) {
     });
   });
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`\nAGARTUU 16.0 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
+    console.log(`\nAGARTUU 17.0 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
     const lan = []; for (const l of Object.values(os.networkInterfaces())) for (const i of l || []) if (i.family === 'IPv4' && !i.internal) lan.push(i.address);
     lan.forEach(a => console.log(`Окуучулар (бир Wi-Fi): http://${a}:${PORT}/join.html`));
   });

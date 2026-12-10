@@ -45,10 +45,27 @@ async function studentRoleRequest(me) {
   }catch{}
  },15000);
 }
+async function profileSummary(me) {
+ const t=window.AGARTUU16.t;
+ const labels={profileTop17Label:['Эң жогорку ОРТ машыгуу баллы','Лучший тренировочный балл ОРТ'],profileTests17Label:['ОРТ тесттери','Тесты ОРТ'],
+  profileCertificates17Label:['Сертификаттар','Сертификаты'],profileResultsLink17:['Менин жыйынтыктарым','Мои результаты'],
+  profileAwardsLink17:['Менин сертификаттарым','Мои сертификаты'],profileSavedLink17:['Сакталган темалар','Сохранённые темы'],
+  profileGroupsLink17:me.role==='teacher'?['Менин группаларым','Мои группы']:['Менин группам','Моя группа'],
+  profileSettingsLink17:['Орнотуулар','Настройки'],profileSupportLink17:['Жардам жана байланыш','Помощь и обратная связь']};
+ for(const [id,label] of Object.entries(labels))$(id).textContent=t(...label);
+ $('profileStats17').hidden=false;
+ try{
+  const {results}=await api('results');
+  const exams=results.filter(row=>row.maxScore===245&&['full','exam','short-exam'].includes(row.mode));
+  $('profileTop17').textContent=exams.length?Math.max(...exams.map(row=>row.score))+' / 245':'—';
+  $('profileTests17').textContent=exams.length;
+ }catch{}
+}
 async function loadPanels(me){
  if(!me.email)return;
  $('feedback').hidden=$('savedTopicsPanel').hidden=false;
  loadCertificates(me);
+ profileSummary(me);
  studentRoleRequest(me);
  try{
   const {topics}=await api('saved-topics');
@@ -137,8 +154,6 @@ form.onsubmit=e=>{
   const data=await api('profile',{photo,name:form.elements.name.value,target:form.elements.target.value?Number(form.elements.target.value):null,teaching:form.elements.teaching.value,language:form.elements.language.value});
   photo=undefined;
   draw({...me,profile:data.profile});
-  loadCertificates(me);
- studentRoleRequest(me);
   msg('Профиль сакталды.');
  });
 };
