@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { calculate, reportGroups, makePlan } = require('../smart-study-core');
 const { pickQuestion, view } = require('../smart-study-server');
-const { inspect } = require('../question-audit-server');
+const { audit, inspect, verifiedAnswer } = require('../question-audit-server');
 const { resolveFlags } = require('../smart-flags-server');
 
 test('the versioned calculator separates excluded answers and the two AGARTUU practice scales', () => {
@@ -69,4 +69,16 @@ test('the calculator matches full AGARTUU practice and accepts correct answers o
   assert.equal(calculatePractice('subject', { subject: 30 }).score, 150);
   assert.equal(calculatePractice('subject', { subject: 0 }).score, 0);
   for (const invalid of [-1, 2.25, 31, NaN, '8']) assert.equal(calculatePractice('main', { ...correct, A: invalid }), null);
+});
+
+test('legacy archive follows the audit and literal checks preserve case and exact fractions', () => {
+  const archive = require('../legacy-archive17');
+  const report = audit();
+  for (const { source } of report.sources) {
+    assert.deepEqual(archive[source] || [], report.findings.filter(row => row.source === source).map(row => row.id));
+  }
+  assert.equal(verifiedAnswer({ sec: 'A', question: 'Бөлчөктөрдү салыштыргыла.',
+    options: ['А', 'Б', 'В', 'Г'], columns: ['-2/-8', '25%'] }), 2);
+  assert.equal(verifiedAnswer({ sec: 'B', question: '1/3 + 1/6 канча?', options: ['1/5', '1/2', '1/3'] }), 1);
+  assert.equal(inspect([{ id: 1, question: 'Генотип?', options: ['AA', 'Aa', 'aa'], answer: 2 }], 'example').findings.length, 0);
 });

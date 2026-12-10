@@ -52,7 +52,7 @@ function topic(id){
 
 }
 function startPractice(t){
-  const pool=BANK.forTopic(t.id);
+  const pool=BANK.forTopic(t.id).filter(q=>!window.AGARTUU_LEGACY_ARCHIVE('ky',q.id));
   if(!pool.length){$('#practice').innerHTML='<div class="empty">Бул тема үчүн суроо азырынча жок.</div>';return}
   const n=Math.min(10,pool.length);
   session={t,items:BANK.shuffle(pool).slice(0,n),done:0,ok:0,saved:false};

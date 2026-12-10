@@ -6,4 +6,4 @@ for(const f of FILES){const p=path.join(__dirname,f);if(fs.existsSync(p))vm.runI
 const build = require('./bank_core.js');
 const primary = build(sandbox.window);
 const russian = build({ ORT_BANK_V7: sandbox.window.ORT_RU72, ORT_TOPICS: primary.topics }).all;
-module.exports = { ...primary, russian };
+module.exports = { ...primary, russian, rawCounts: { ky: sandbox.window.ORT_BANK_V7.length, ru: sandbox.window.ORT_RU72.length } };

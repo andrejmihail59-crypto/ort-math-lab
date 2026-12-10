@@ -203,12 +203,12 @@ function install(app, { auth, route, write, read, readAll, limit, bad, profileId
     res.json({ flags: resolveFlags(flags) });
   });
   get('/question-audit', async (req, res) => {
-    const { sources, findings } = questionAudit.audit();
+    const { sources, findings, recurringTemplates } = questionAudit.audit();
     const source = text(req.query.source, 30);
     const query = text(req.query.q, 100).toLowerCase();
     const rows = findings.filter(row => (!source || row.source === source) &&
       (!query || row.id === query || row.question.toLowerCase().includes(query) || row.topic.toLowerCase().includes(query)));
-    res.json({ ...boundedPage(req, rows), sources, issueLabels: questionAudit.issues });
+    res.json({ ...boundedPage(req, rows), sources, issueLabels: questionAudit.issues, recurringTemplates });
   });
 
 
