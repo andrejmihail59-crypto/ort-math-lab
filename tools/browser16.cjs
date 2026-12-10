@@ -669,9 +669,11 @@ async function run() {
     await phone.goto(base + '/university.html');
     await phone.locator('#universityCity').selectOption('Ош');
     assert.equal(await phone.locator('#universityCards article').count(), 1);
+    await phone.locator('#oshsu summary').click();
     await phone.getByRole('button', { name: 'Салыштырууга сактоо · ОшМУ' }).click();
     await phone.locator('#universityCompare').waitFor();
     await phone.locator('#universityField').selectOption('health');
+    await phone.locator('#oshsu summary').click();
     await phone.getByRole('link', { name: 'Биология', exact: true }).click();
     await phone.locator('#subjectTheory').getByText('Митоз жана мейоз', { exact: true }).waitFor();
     await phone.locator('#subjectTheory').getByText('Митоз жана мейоз', { exact: true }).click();

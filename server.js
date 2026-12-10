@@ -89,13 +89,18 @@ const searchIndex = [
 ];
 app.get('/api/search-index', (_req, res) => res.set('Cache-Control', 'public, max-age=300').json({ items: searchIndex }));
 
+const legacyArchive = require('./legacy-archive17');
+const activeMainQuestions = {
+  ky: bank.all.length - (legacyArchive.ky?.length || 0),
+  ru: bank.russian.length - (legacyArchive.ru?.length || 0)
+};
 app.get('/api/catalog', (_req, res) => {
   const modules = Object.entries(subjects).map(([id, subject]) => ({
     id, name: subject.name, questions: subject.rows.length, topics: new Set(subject.rows.map(row => row[0])).size
   }));
   res.json({
-    mainQuestions: bank.all.length + bank.russian.length,
-    mainLanguages: { ky: bank.all.length, ru: bank.russian.length },
+    mainQuestions: activeMainQuestions.ky + activeMainQuestions.ru,
+    mainLanguages: activeMainQuestions,
     mainTopics: bank.topics.length,
     subjects: modules.length,
     subjectQuestions: modules.reduce((sum, subject) => sum + subject.questions, 0),

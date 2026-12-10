@@ -15,7 +15,14 @@
   const practice = document.getElementById('subjectPractice');
   const mock = document.getElementById('subjectMock');
   const tablist = document.getElementById('subjectTabs');
-  const modes = { practice: 'Машыгуу', mock: 'Пробный тест' };
+  const t = (ky, ru) => window.AGARTUU16.t(ky, ru);
+  const officialSpecs = { math: [40,80], physics: [40,80], chemistry: [40,80], biology: [40,60],
+    history: [40,60], english: [50,60], kyrgyz: [40,60], russian: [40,60] };
+  const subjectTitle = {
+    math: 'Математика', physics: 'Физика', chemistry: 'Химия', biology: 'Биология',
+    history: 'История', english: 'Английский язык', kyrgyz: 'Кыргызский язык и литература', russian: 'Русский язык и литература'
+  };
+  const modes = { practice: t('Машыгуу','Практика'), mock: 'Пробный тест' };
   let selectedSubject;
   let attempt;
   let syncing = false;
@@ -67,14 +74,15 @@
     pick.href = 'subject15.html?subject=' + encodeURIComponent(key);
     pick.onclick = event => { if (!clearAttempt()) event.preventDefault(); };
     pick.className = 'ag-subject-choice';
-    pick.append(el('span', ['∑', '⚛', '◈', '✳', '⌂', 'EN', 'KG', 'RU'][index], 'ag-tile-icon'),
-      el('b', value.name), el('small', value.rows.length + ' суроо'));
+    const mark = el('span', undefined, 'ag-tile-icon');
+    mark.innerHTML = window.AG_UI.icon(['chart','subject','subject','subject','school','book','book','book'][index]);
+    pick.append(mark, el('b', t(value.name, subjectTitle[key])), el('small', value.rows.length + t(' суроо', ' заданий')));
     picker.append(pick);
     return [key, pick];
   });
   const tabs = [
-    ['theory', 'Теория', theory], ['practice', modes.practice, practice],
-    ['mock', modes.mock, mock], ['statistics', 'Статистика', history]
+    ['theory', t('Теория','Теория'), theory], ['practice', modes.practice, practice],
+    ['mock', modes.mock, mock], ['statistics', t('Статистика','Статистика'), history]
   ].map(([key, title, panel]) => {
     const tab = button(title, () => selectTab(key));
     tab.id = 'subject-tab-' + key;
@@ -117,7 +125,10 @@
 
   const mockSummary = el('p');
   const mockStart = button('Пробный тестти баштоо', () => start(false, 'mock'));
-  mock.append(el('h2', 'Пробный тест'), mockSummary, mockStart);
+  const officialNote = el('p', '', 'ag16-muted');
+  const officialLink = el('a', t('ЦООМОнун 2026-жылкы брошюрасы','Брошюра ЦООМО за 2026 год'));
+  officialLink.href = 'study-guide.html#official';
+  mock.append(el('h2', 'Пробный тест'), mockSummary, mockStart, officialNote, officialLink);
 
   function refresh() {
     selectedSubject = subjects.value;
@@ -126,6 +137,9 @@
     picks.forEach(([key, pick]) => pick.setAttribute('aria-pressed', String(selectedSubject === key)));
     const size = Math.min(30, subject.rows.length);
     mockSummary.textContent = `${size} суроо · ${size} мүнөт. Суроолор ар башка темалардан тандалат. Убакыт бүткөндө жооптор автоматтык текшерилет. Балл AGARTUU шкаласы менен эсептелет.`;
+    const [officialCount, minutes] = officialSpecs[selectedSubject];
+    officialNote.textContent = t(`Расмий предметтик тест: ${officialCount} суроо, ${minutes} мүнөт.`,
+      `Официальный предметный тест: ${officialCount} заданий, ${minutes} минут.`);
     mockStart.disabled = !size;
     refreshCount();
     showTheory(subject);
@@ -160,7 +174,9 @@
     }
   }
 
+  const subjectHeading = document.getElementById('subjectHeading');
   if (Object.hasOwn(bank, initial)) {
+    subjectHeading.querySelector('h1').textContent = t(bank[initial].name, subjectTitle[initial]);
     const catalogLink = el('a', 'Бардык предметтер', 'ag16-btn ag16-plain');
     catalogLink.href = 'subject15.html';
     catalogLink.onclick = event => { if (!clearAttempt()) event.preventDefault(); };

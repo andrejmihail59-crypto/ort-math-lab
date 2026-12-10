@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "node server.js",
     "test": "node --test tests/*.test.cjs",
-    "test:browser": "node tools/browser16.cjs"
+    "test:browser": "node tools/browser16.cjs && node tools/browser-education17.cjs"
   },
   "dependencies": {
     "express": "^4.21.2",

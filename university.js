@@ -13,6 +13,7 @@
     math: 'Математика', physics: 'Физика', chemistry: 'Химия', biology: 'Биология',
     history: 'Тарых', english: 'Англис тили', kyrgyz: 'Кыргыз тили', russian: 'Орус тили'
   };
+  const t = window.AGARTUU16.t;
   const $ = id => document.getElementById(id);
   const key = window.ORT_PROFILE12.key('agartuu16_university_shortlist');
   let saved = new Set();
@@ -42,8 +43,28 @@
   function card(row) {
     const panel = element('article', undefined, 'ag16-panel');
     panel.id = row.id;
-    panel.append(element('h2', row.name), element('p', row.city + ' · ' + row.short, 'ag16-muted'),
-      element('p', row.fields.map(id => fields[id].name).join(' · '), 'ag16-space'));
+    const content = element('details', undefined, 'ag-university-details');
+    const header = element('summary');
+    header.append(element('strong', row.name), element('span', row.city + ' · ' + row.short, 'ag16-muted'));
+    content.append(header, element('p', row.fields.map(id => fields[id].name).join(' · '), 'ag16-space'));
+    const details = element('dl', undefined, 'ag-admission-list');
+    const verified = row.admissions;
+    const labels = [
+      ['programs',t('Факультеттер жана кесиптер','Факультеты и специальности')],
+      ['tests',t('Предметтик тесттер','Предметные тесты')], ['threshold',t('Босого балл','Пороговый балл')],
+      ['tuition',t('Контракт','Стоимость контракта')], ['grants',t('Гранттар','Гранты')],
+      ['contacts',t('Кабыл алуу комиссиясы','Приёмная комиссия')]
+    ];
+    for (const [key, title] of labels) {
+      details.append(element('dt', title), element('dd', verified?.[key] ||
+        t('Расмий маалымат тактала элек.', 'Данные из официального источника ещё не подтверждены.')));
+    }
+    if (verified?.source && verified.year) {
+      const source = element('p', String(verified.year) + ' · ');
+      source.append(link(t('Кабыл алуу булагы','Источник по приёму'), verified.source));
+      content.append(source);
+    }
+    content.append(details);
     const bookmark = element('button', saved.has(row.id) ? 'Тизмеден алуу' : 'Салыштырууга сактоо', 'ag16-btn ag16-plain');
     bookmark.type = 'button';
     bookmark.setAttribute('aria-pressed', String(saved.has(row.id)));
@@ -52,11 +73,14 @@
       if (saved.has(row.id)) saved.delete(row.id); else saved.add(row.id);
       try { localStorage.setItem(key, JSON.stringify([...saved])); } catch {}
       render();
+      $(row.id).querySelector('details').open = true;
       [...cards.querySelectorAll('button')].find(button => button.getAttribute('aria-label').endsWith(' · ' + row.short))?.focus();
     };
     const actions = element('div', undefined, 'ag16-actions ag16-space');
     actions.append(link('Расмий сайт', row.site, 'ag16-btn'), bookmark);
-    panel.append(actions, element('p', 'Даярданууга', 'ag16-space ag16-muted'), practices(field.value ? [field.value] : row.fields));
+    content.append(actions, element('p', t('Даярдануу үчүн машыгуу','Тренировки для подготовки'), 'ag16-space ag16-muted'),
+      practices(field.value ? [field.value] : row.fields));
+    panel.append(content);
     return panel;
   }
   function compare() {
@@ -83,7 +107,7 @@
     const query = filter.value.trim().toLocaleLowerCase();
     const list = universities.filter(row => (!city.value || row.city === city.value) &&
       (!field.value || row.fields.includes(field.value)) && (!$('universitySaved').checked || saved.has(row.id)) &&
-      (row.name + ' ' + row.short + ' ' + row.city).toLocaleLowerCase().includes(query));
+      (row.name + ' ' + row.short + ' ' + row.city + ' ' + row.fields.map(id => fields[id].name).join(' ')).toLocaleLowerCase().includes(query));
     cards.replaceChildren(...list.map(card));
     $('universityCount').textContent = list.length ? list.length + ' окуу жай · ' + saved.size + ' сакталды' : 'Тандоого туура келген окуу жай жок.';
     compare();
@@ -93,5 +117,9 @@
   const selected = universities.find(row => '#' + row.id === location.hash);
   if (selected) filter.value = selected.short;
   render();
-  if (selected) $(selected.id)?.scrollIntoView();
+  if (selected) {
+    const panel = $(selected.id);
+    panel.querySelector('details').open = true;
+    panel.scrollIntoView();
+  }
 })();

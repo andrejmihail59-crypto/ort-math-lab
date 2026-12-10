@@ -1,0 +1,146 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const root = path.resolve(__dirname, '..');
+const review = process.env.AGARTUU_TEACHER_REVIEW_FILE;
+const destination = process.env.AGARTUU_EDUCATION_SCREENSHOTS;
+const data = fs.mkdtempSync(path.join(os.tmpdir(), 'agartuu-visual-stage2-'));
+const checked = require('../tests/fixtures/assessment17.cjs')();
+const localBank = review
+  ? { version: 'local-review-fixture', questions: JSON.parse(fs.readFileSync(review, 'utf8')).questions
+      .filter(row => row.scope === 'main').map(row => ({ ...row, assessment: true })) }
+  : checked;
+const newFile = path.join(data, 'local-fixture.json');
+fs.writeFileSync(newFile, JSON.stringify(localBank));
+delete process.env.DATABASE_URL;
+delete process.env.RENDER;
+delete process.env.ORT_HTTPS;
+process.env.ORT_DATA_DIR = data;
+process.env.AGARTUU_ASSESSMENT_BANK_FILE = newFile;
+require(root + '/firebase-server').verify = async token => ({
+  email: token + '@example.invalid', sub: token, exp: Math.floor(Date.now() / 1000) + 3600
+});
+const { server, io } = require(root + '/server');
+async function run() {
+  let browser;
+  const errors=[];
+  try{
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    const base='http://127.0.0.1:'+server.address().port;
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium',args:['--no-sandbox']});
+    const status=await fetch(base+'/api/assessment17/status').then(r=>r.json());
+    assert.equal(status.modes.mathematics,true);
+    for(const screen of ['desktop','phone']){
+      const mobile=screen==='phone';
+      const viewport=mobile?{width:390,height:844}:{width:1440,height:950};
+      const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile,colorScheme:mobile?'dark':'light'});
+      page.on('pageerror',e=>errors.push(screen+': '+e.message));
+      page.on('dialog',d=>d.accept());
+      const signIn=await page.request.post(base+'/api/account/firebase',{data:{idToken:screen+'-stage2'}});
+      assert.equal(signIn.status(),200);
+      const go=url=>page.goto(base+'/'+url);
+      async function shot(name, viewportOnly = false){
+       await page.evaluate(()=>document.fonts.ready);
+       if (destination) {
+         fs.mkdirSync(destination, { recursive: true });
+         await page.screenshot({path:path.join(destination,name+'-'+screen+'.png'),fullPage:!mobile&&!viewportOnly,animations:'disabled'});
+       }
+       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,name+' '+screen);
+      }
+      await go('ort-platform.html#setup');
+      await page.getByRole('heading',{name:'Пробный ОРТ'}).waitFor();
+      await shot('01-ort-setup',true);
+      await page.locator('[data-action=start]').click();
+      await page.locator('[data-answer]').first().click();
+      await page.locator('[data-action=submit]').click();
+      await page.locator('.pt-result').waitFor();
+      await shot('02-ort-result',true);
+      await go('ort-platform.html#mistakes');
+      await page.locator('.ag-mistake-stats').waitFor();
+      await shot('03-mistakes',true);
+      await go('topics.html');
+      await page.locator('#list nav > a').first().waitFor();
+      assert.equal(await page.locator('#list nav > a').count(),5);
+      await shot('04-topics');
+      await page.locator('#list a[href="#section-B"]').click();
+      await page.locator('#list a[href="#percent"]').click();
+      await shot('13-topic-lesson', true);
+      await page.locator('#topicTest').click();
+      await page.locator('#practice .op').first().click();
+      assert.equal(await page.locator('#practice .ok').count(),0);
+      await page.getByRole('button',{name:'Тестти текшерүү'}).click();
+      assert(await page.locator('#practice .ok').count()>0);
+      await go('study-guide.html');
+      await page.locator('.guide-nav a[href="#A"]').click();
+      await page.locator('#A math mfrac').first().waitFor({state:'attached'});
+      await page.reload();
+      await page.locator('#guideResume').waitFor();
+      assert.equal(await page.locator('#guideResume').getAttribute('href'),'#A');
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await shot('05-guide',true);
+      await go('subject15.html');
+      await page.locator('.ag-subject-choice').first().waitFor();
+      assert.equal(await page.locator('.ag-subject-choice').count(),8);
+      await shot('06-subjects',true);
+      await page.locator('.ag-subject-choice[href*="biology"]').click();
+      await page.getByRole('tab',{name:'Пробный тест'}).click();
+      await page.getByText('Расмий предметтик тест: 40 суроо, 60 мүнөт.').waitFor();
+      await shot('07-subject-workspace',true);
+      await go('logic14.html');
+      await shot('14-logic-setup', true);
+      await page.locator('#logicCategory').selectOption('sudoku');
+      await page.locator('#logicSize').selectOption(mobile?'6':'9');
+      await page.locator('#logicStart').click();
+      assert.equal(await page.locator('.ag-sudoku input').count(),mobile?36:81);
+      await shot('08-logic-sudoku',true);
+      await go('university.html');
+      await page.locator('#universityCity').selectOption('Ош');
+      await page.locator('#oshsu summary').click();
+      await page.getByText('Босого балл',{exact:true}).waitFor();
+      await shot('09-universities',true);
+      await go('smart-study.html#calculator');
+      await page.locator('#calculatorForm').waitFor();
+      await shot('10-calculator',true);
+      await go('assessment17.html');
+      await page.locator('[data-action=mathematics]').click();
+      await page.locator('.ag-compare').waitFor();
+      const response=await page.request.get(base+'/api/account/assessment17').then(r=>r.json());
+      assert.equal(response.attempt.questions.some(q=>Object.hasOwn(q,'answer')),false);
+      let index=response.attempt.questions.findIndex(q=>q.diagram);
+      if(index<0)index=response.attempt.questions.findIndex(q=>q.columns.some(x=>x.includes('\\frac')));
+      if(index>=0) await page.locator('[data-index="'+index+'"]').click();
+      await page.locator('.ag-compare').waitFor();
+      await shot('11-comparisons',true);
+      await page.locator('[data-choice="0"]').click();
+      await page.locator('[data-choice="0"][aria-pressed="true"]').waitFor();
+      await page.getByRole('button',{name:'Белгилөө',exact:true}).click();
+      await page.locator('.ag-exam-numbers .flagged').waitFor();
+      await page.reload();
+      await page.locator('.ag-exam-numbers').waitFor();
+      assert.equal(await page.locator('.ag-exam-numbers .flagged').count(),1);
+      await page.locator('[data-action=advance]').click();
+      await page.getByText('Математика',{exact:true}).first().waitFor();
+      assert.equal(await page.locator('[data-choice]').count(),5);
+      await shot('12-mathematics',true);
+      await page.locator('[data-action=advance]').click();
+      await page.locator('#assessmentResult').waitFor();
+      assert.equal(await page.locator('.ag-exam-review').count(),60);
+      await shot('15-assessment-result', true);
+      await page.close();
+    }
+    assert.deepEqual(errors,[]);
+    console.log('PASS Chromium education: setup, results, mistakes, topics, guide, subject tabs, Sudoku, universities, calculator and closed-bank grading in both viewport sizes.');
+  } finally {
+    await browser?.close();
+    await new Promise(resolve => io.close(resolve));
+    fs.rmSync(data, { recursive: true, force: true });
+  }
+}
+
+run().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
