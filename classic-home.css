@@ -113,4 +113,5 @@
   .ag-home .ag-entry-heading { margin-top: 4px; margin-bottom: 15px; }
   .ag-home .ag-role { padding: 13px; }
   .ag-home .ag-role h2 { font-size: 16px; }
+  .ag-home #ag16Profile span { display: none; }
 }

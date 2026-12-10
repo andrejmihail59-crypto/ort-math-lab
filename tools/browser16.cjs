@@ -161,6 +161,8 @@ async function run() {
     assert.equal(await phone.locator('#ag16Nav a[href="admin16.html"]').count(), 0);
     assert.equal(await phone.locator('#ag16Nav a[href="multiplayer.html"]').count(), 0);
     assert.equal((await phone.request.get(base + '/teacher14.html')).status(), 403);
+    assert.equal(await phone.locator('#ag16Profile').getAttribute('aria-label'), 'Жеке кабинет');
+    assert.equal(await phone.locator('#ag16Profile span').isVisible(), false);
     await homeScreenshot(phone, '04-student-phone.png');
     await phone.locator('#ag17SearchButton').click();
     await phone.locator('.ag17-search input').fill('Митоз');
