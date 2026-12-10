@@ -71,3 +71,5 @@ body.ag16-shell .guide-nav a, body.ag16-shell #app input.search {
 }
 body.ag16-shell #app input.search { color: var(--ag17-ink); }
 .ag-study-panel .pt-sections { margin-top: .75rem; }
+.ag-study-panel .toolbar a.secondary-btn { color: var(--ag17-link); }
+.ag-study-panel :is(select, input) { font-family: inherit; }
