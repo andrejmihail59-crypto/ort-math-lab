@@ -38,6 +38,8 @@ function validateBank(input) {
     if (!question || !cleanText(question.id, 80) || ids.has(question.id) || !Object.hasOwn(official.sections, question.section) ||
         !tiers.includes(question.difficulty) || !cleanText(question.topic, 100) || !verifyLocales(question) ||
         !Number.isInteger(question.answer) || question.answer < 0 || question.answer >= (question.section === 'B' ? 5 : 4) ||
+        (question.section === 'C' && !['analogy', 'completion'].includes(question.kind)) ||
+        (question.section === 'D' && !languages.every(language => question.languages[language].passage)) ||
         (question.diagram && !diagrams.has(question.diagram)))
       throw Error('Invalid assessment question');
     for (const language of languages) {
@@ -70,9 +72,21 @@ function buildPools(bank, sections) {
     question.assessment === true && question.scope !== 'supplemental'));
 }
 
+function readingGroups(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    const key = JSON.stringify(languages.map(language => row.languages[language].passage));
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  return [...groups.values()].filter(group => group.length >= 10);
+}
+
 function availableModes(bank) {
-  const has = codes => buildPools(bank, codes).every(rows => rows.length >= 30);
-  return { full: has(Object.keys(official.sections)), mathematics: has(['A', 'B']) };
+  const [a, b, c, d, e] = buildPools(bank, Object.keys(official.sections));
+  const mathematics = a.length >= 30 && b.length >= 30;
+  return { mathematics, full: mathematics && e.length >= 30 && readingGroups(d).length >= 3 &&
+    c.filter(row => row.kind === 'analogy').length >= 20 && c.filter(row => row.kind === 'completion').length >= 10 };
 }
 
 function select(rows, count) {
@@ -89,7 +103,10 @@ function createAttempt(bank, mode, language, now) {
   const parts = buildPools(bank, sections).map((rows, index) => {
     const section = sections[index];
     const [count, minutes] = official.sections[section];
-    const questions = select(rows, count).map(question => {
+    const selected = section === 'D' ? shuffle(readingGroups(rows)).slice(0, 3).flatMap(group => select(group, 10)) :
+      section === 'C' ? [...select(rows.filter(q => q.kind === 'analogy'), 20),
+        ...select(rows.filter(q => q.kind === 'completion'), 10)] : select(rows, count);
+    const questions = selected.map(question => {
       const value = question.languages[language];
       const options = section === 'A' ? comparisonLabels[language] : value.options;
       const order = section === 'A' ? [0, 1, 2, 3] : shuffle(options.map((_, i) => i));

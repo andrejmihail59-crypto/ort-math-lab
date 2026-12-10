@@ -1,6 +1,6 @@
 'use strict';
 
-const { official, openBank, availableModes, createAttempt, advance, project, result } = require('./assessment17-model');
+const { official, openBank, availableModes, createAttempt, advance, project, result } = require('./assessment17-model.cjs');
 const statusRoute = '/api/assessment17/status';
 const accountRoute = '/api/account/assessment17';
 

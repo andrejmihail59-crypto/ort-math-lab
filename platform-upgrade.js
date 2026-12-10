@@ -80,11 +80,12 @@ function setup(){
  <div id="ptCountBlock"><label for="ptCount">${translate('Ар бир бөлүмдөгү суроо саны', 'Заданий в каждом разделе')}</label><select id="ptCount">${[5,10,15,20,25].map(n=>`<option>${n}</option>`).join('')}</select></div>
  <div id="ptLevelBlock"><label for="ptLevel">${translate('Татаалдык', 'Сложность')}</label><select id="ptLevel"><option value="all">Бардык деңгээл</option><option>Жеңил</option><option>Орто</option><option>Кыйын</option><option>Өтө кыйын</option></select></div></div>
  <p id="ptMinutes" role="status"></p>
- <div class="pt-sections">${sections.map(part=>`<div class="pt-section"><strong>${part.name}</strong><span class="small muted">Салмагы · ${part.max}</span></div>`).join('')}</div>
- <p class="small muted">${translate('245 баллдык AGARTUU машыгуу шкаласы.', 'Тренировочная шкала AGARTUU на 245 баллов.')}
- <a href="study-guide.html#official">${translate('ЖРТнын расмий маалыматы', 'Официальные сведения об ОРТ')}</a></p>
  <div class="toolbar"><button class="primary-btn" data-action="start">${translate('Тестти баштоо', 'Начать тест')}</button>
- <a class="secondary-btn" href="assessment17.html">${translate('Сервердик сынак', 'Серверный экзамен')}</a>${active?'<button class="secondary-btn" data-action="resume">Тестти улантуу</button><button class="danger-btn" data-action="discard">Сакталган тестти өчүрүү</button>':''}</div></section>`;
+ <a class="secondary-btn" href="assessment17.html">${translate('Сервердик сынак', 'Серверный экзамен')}</a>${active?'<button class="secondary-btn" data-action="resume">Тестти улантуу</button><button class="danger-btn" data-action="discard">Сакталган тестти өчүрүү</button>':''}</div>
+ <details class="ag-exam-review"><summary>${translate('Тесттин беш бөлүмү','Пять разделов теста')}</summary>
+ <div class="pt-sections">${sections.map(part=>`<div class="pt-section"><strong>${part.name}</strong><span class="small muted">Салмагы · ${part.max}</span></div>`).join('')}</div></details>
+ <p class="small muted">${translate('245 баллдык AGARTUU машыгуу шкаласы.', 'Тренировочная шкала AGARTUU на 245 баллов.')}
+ <a href="study-guide.html#official">${translate('ЖРТнын расмий маалыматы', 'Официальные сведения об ОРТ')}</a></p></section>`;
  updateExamSetup();
 }
 function updateExamSetup(){

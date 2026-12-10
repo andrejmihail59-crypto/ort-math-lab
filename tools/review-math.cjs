@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { validateBank } = require('../assessment17-model');
+const { validateBank } = require('../assessment17-model.cjs');
 
 const directory = process.argv[2];
 if (!directory) throw Error('Usage: node tools/review-math.cjs <private review directory>');

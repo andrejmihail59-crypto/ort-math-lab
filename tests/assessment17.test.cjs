@@ -5,16 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { official, validateBank, availableModes, createAttempt, advance, project, result } = require('../assessment17-model');
+const { availableModes, createAttempt, advance, project, result } = require('../assessment17-model.cjs');
 
-function fixture() {
-  const questions = Object.keys(official.sections).flatMap(section => Array.from({ length: 30 }, (_, i) => {
-    const row = { prompt: section + ' synthetic fixture ' + i, explanation: 'Independent of public question banks',
-      ...(section === 'A' ? { columns: ['9', '8'] } : { options: section === 'B' ? ['9', '1', '2', '3', '4'] : ['9', '1', '2', '3'] }) };
-    return { id: section + i, section, topic: 'fixture', difficulty: 'medium', assessment: true, answer: 0, languages: { ky: row, ru: row } };
-  }));
-  return validateBank({ version: 'fixture', questions });
-}
+const fixture = require('./fixtures/assessment17.cjs');
 
 test('private examination timing, eligibility, answers and five-section scale', () => {
   const bank = fixture();
