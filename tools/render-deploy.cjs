@@ -25,12 +25,16 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
   if (missing.length) throw Error('Missing or invalid release configuration: ' + missing.join(', ') + '.');
   if (head(destination.branch) !== sha) throw Error('The tested commit is no longer the branch head.');
 
-  async function request(url, options = {}) {
+  async function resource(url, options = {}) {
     const controller = AbortSignal.timeout(20000);
     let response;
     try { response = await fetcher(url, { ...options, redirect: 'error', signal: controller }); }
     catch { throw Error('Service connection failed.'); }
     if (!response.ok) throw Error('Service request failed with HTTP ' + response.status + '.');
+    return response;
+  }
+  async function request(url, options) {
+    const response = await resource(url, options);
     try { return await response.json(); } catch { throw Error('Service returned an invalid JSON response.'); }
   }
   const base = 'https://api.render.com/v1/services/' + serviceId;
@@ -54,16 +58,36 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
     if (!autoDeployOff(service)) throw Error('Render Auto-Deploy is still enabled.');
   }
 
+  async function verifyAssets(release) {
+    if (!/^[a-f0-9]{16}$/.test(release || '')) throw Error('Asset version is missing from /health.');
+    const cssPath = '/classic-home.css?v=' + release;
+    const jsPath = '/navigation16.js?v=' + release;
+    const [home, worker, css, js] = await Promise.all([
+      resource(destination.url + '/'), resource(destination.url + '/sw.js'),
+      resource(destination.url + cssPath, { method: 'HEAD' }), resource(destination.url + jsPath, { method: 'HEAD' })
+    ]);
+    const [html, script] = await Promise.all([home.text(), worker.text()]);
+    if (![home, worker, css, js].every(response => response.headers.get('X-AGARTUU-Release') === release) ||
+      !html.includes(cssPath) || !html.includes(jsPath) || !script.includes(`const RELEASE = '${release}';`) ||
+      !css.headers.get('Content-Type')?.startsWith('text/css') ||
+      !/^(text|application)\/(javascript|ecmascript)/i.test(js.headers.get('Content-Type') || ''))
+      throw Error('HTML, CSS, JavaScript or the PWA worker belongs to a different release.');
+  }
+
   async function verify(commit, strict) {
+    let reason = 'Health, commit or PostgreSQL write-fence verification failed.';
     for (let i = 0; i < 6; i++) {
       try {
         const [health, db] = await Promise.all(['/health', '/api/account/status'].map(path => request(destination.url + path)));
         if (health.ok === true && (!strict || health.commit === commit) && (!health.commit || health.commit === commit) &&
-            db.ok === true && db.storage === 'postgres' && db.durable === true && db.writeReady === true) return;
-      } catch { /* Allow the service time to start and verify again. */ }
+            db.ok === true && db.storage === 'postgres' && db.durable === true && db.writeReady === true) {
+          if (strict) await verifyAssets(health.assetRelease);
+          return;
+        }
+      } catch (error) { reason = error.message; }
       await wait(10000);
     }
-    throw Error('Health, commit or PostgreSQL write-fence verification failed.');
+    throw Error(reason);
   }
   const live = async () => (await api('/deploys?limit=20')).map(item => item.deploy).find(deployment => deployment?.status === 'live');
   const previous = await live();
@@ -112,13 +136,13 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
     const rollback = await api('/rollback', 'POST', { deployId: previous.id });
     await awaitDeploy(rollback.id, previous.commit.id);
     await verify(previous.commit.id, false);
-    throw Error('Release failed. Render rolled back to the previous verified deployment.');
+    throw Error('Release failed. Render rolled back to the previous verified deployment. ' + error.message);
   }
 }
 
 if (require.main === module) {
   deploy(process.argv[2], process.env).then(() => {
-    console.log('Render deployed the tested commit. Health and PostgreSQL write readiness passed.');
+    console.log('Render deployed the tested commit. Health, PostgreSQL write readiness and web assets passed.');
   }).catch(error => {
     const message = String(error.message).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
     console.error(process.env.GITHUB_ACTIONS ? '::error title=Render deployment::' + message : error.message);

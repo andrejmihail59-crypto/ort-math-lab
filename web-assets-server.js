@@ -1,0 +1,69 @@
+'use strict';
+
+const { createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const fonts = [
+  'fonts/manrope-latin-wght-normal.woff2',
+  'fonts/manrope-cyrillic-wght-normal.woff2',
+  'fonts/manrope-cyrillic-ext-wght-normal.woff2'
+];
+const icons = ['nexus-agartuu.svg', 'nexus-core.svg', 'nexus-trophy.svg', 'icon-192.png', 'icon-512.png',
+  'maskable-192.png', 'maskable-512.png', 'agartuu-logo.png'].map(name => 'icons/' + name);
+const scriptFiles = {
+  'assets/katex.js': path.join(path.dirname(require.resolve('katex')), 'katex.min.js'),
+  'assets/jsqr.js': require.resolve('jsqr')
+};
+
+function installWebAssets(app, express, directory = __dirname) {
+  const files = fs.readdirSync(directory).filter(name => /\.(html|css|js|webmanifest)$/.test(name) && !/server\.js$/.test(name));
+  const publicFiles = new Set([...files, ...fonts, ...icons]);
+  const assetFiles = new Set([...publicFiles].filter(name => /\.(css|js)$/.test(name)).concat(Object.keys(scriptFiles)));
+  function releaseId() {
+    const hash = createHash('sha256');
+    for (const name of [...publicFiles, ...Object.keys(scriptFiles)].sort()) {
+      hash.update(name + '\0');
+      hash.update(fs.readFileSync(scriptFiles[name] || path.join(directory, name)));
+    }
+    return hash.digest('hex').slice(0, 16);
+  }
+  const release = releaseId();
+  const documents = new Map();
+  const staticFiles = express.static(directory, { dotfiles: 'ignore', cacheControl: false });
+  const worker = fs.readFileSync(path.join(directory, 'sw.js'), 'utf8').replace('__AGARTUU_RELEASE__', release);
+
+  function document(filename) {
+    if (!documents.has(filename)) {
+      const html = fs.readFileSync(path.join(directory, filename), 'utf8');
+      const stamped = html.replace(/(<(?:link|script)\b[^>]*?\b(?:href|src)\s*=\s*)(["'])([^"']+)\2/gi,
+        (tag, prefix, quote, reference) => {
+          if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(reference)) return tag;
+          const url = new URL(reference, 'https://assets.invalid/');
+          if (!assetFiles.has(url.pathname.slice(1))) return tag;
+          url.searchParams.set('v', release);
+          return prefix + quote + url.pathname + url.search + url.hash + quote;
+        });
+      documents.set(filename, stamped);
+    }
+    return documents.get(filename);
+  }
+
+  // Install after the application page guards so the HTML follows the same permissions as its routes.
+  app.use((req, res, next) => {
+    if (!['GET', 'HEAD'].includes(req.method)) return next();
+    const name = req.path === '/' ? 'index.html' : req.path.slice(1);
+    const dependency = Object.hasOwn(scriptFiles, name) ? scriptFiles[name] : null;
+    if (!dependency && !publicFiles.has(name)) return next();
+    res.set('X-AGARTUU-Release', release);
+    if (name === 'sw.js') return res.set('Cache-Control', 'no-store').type('application/javascript').send(worker);
+    if (name.endsWith('.html')) return res.set('Cache-Control', 'no-store').type('html').send(document(name));
+    const currentAsset = assetFiles.has(name) && req.query.v === release;
+    res.set('Cache-Control', currentAsset ? 'public, max-age=31536000, immutable' : 'no-cache');
+    if (dependency) return res.sendFile(dependency, { cacheControl: false });
+    return staticFiles(req, res, next);
+  });
+  return release;
+}
+
+module.exports = { installWebAssets };

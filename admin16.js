@@ -1,7 +1,6 @@
 (() => {
   'use strict';
 
-  const tabs = document.getElementById('adminTabs');
   const panel = document.getElementById('adminPanel');
   const status = document.getElementById('adminMessage');
   let section = 'overview';
@@ -14,7 +13,6 @@
   const date = value => value ? new Intl.DateTimeFormat('ky-KG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
   const roles = { admin: 'Super Admin', teacher: 'Мугалим', student: 'Окуучу' };
   const kinds = { subject: 'Предмет', topic: 'Тема жана теория', question: 'Суроо', video: 'Видеосабак', announcement: 'Жарыя' };
-  const routes = { overview: 'Жалпы маалымат', users: 'Колдонуучулар', applications: 'Өтүнмөлөр', content: 'Контент', smart: 'SMART Education', signatures: 'Сертификаттарды башкаруу', feedback: 'Кайрылуулар', audit: 'Audit Log' };
   const run = async fn => {
     status.textContent = '';
     try { await fn(); }
@@ -91,7 +89,7 @@
     if (!items.length) parent.append(el('p', 'Маалымат жок.', 'ag16-muted'));
   }
   function showPending(count) {
-    applicationTab.textContent = count ? `Өтүнмөлөр (${count})` : 'Өтүнмөлөр';
+    window.AGARTUU16.setAdminPending(count);
   }
 
   async function overview() {
@@ -345,27 +343,23 @@
     await window.AGARTUU_SIGNATURE17.mount(card(panel), me);
   }
   const render = { overview, users, applications, content, smart, signatures, feedback, audit };
-  const buttons = new Map(Object.entries(routes).map(([name, label]) => [name, button(tabs, label, () => select(name))]));
-  const applicationTab = buttons.get('applications');
-  function select(name) {
-    section = name;
-    for (const [id, nav] of buttons) {
-      if (id === name) nav.setAttribute('aria-current', 'page');
-      else nav.removeAttribute('aria-current');
-    }
+  function select() {
+    const hash = location.hash.slice(1);
+    section = Object.hasOwn(render, hash) ? hash : 'overview';
     panel.replaceChildren();
-    return render[name]();
+    return render[section]();
   }
   run(async () => {
     const me = await window.AGARTUU16.account;
     if (!me.superAdmin) throw Error('Бул панелге Super Admin гана кире алат.');
-    tabs.hidden = false;
-    await select(location.hash === '#applications' ? 'applications' : 'overview');
+    window.addEventListener('hashchange', () => run(select));
+    await select();
+    let lastPending;
     setInterval(async () => {
       try {
         const { count } = await api('/notifications');
-        if (count > Number(applicationTab.dataset.count || 0)) status.textContent = 'Жаңы мугалимдик өтүнмө бар.';
-        applicationTab.dataset.count = count;
+        if (lastPending !== undefined && count > lastPending) status.textContent = 'Жаңы роль өтүнмөсү бар.';
+        lastPending = count;
         showPending(count);
       } catch { /* The next protected action reports session errors. */ }
     }, 20000);

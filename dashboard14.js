@@ -79,18 +79,22 @@
         ${button(t('Предметтик машыгуу', 'Предметная практика'), 'subject15.html', 'subject', true)}</div>
         <p>${t('QR NEXUS жана аккаунтту синхрондоштуруу үчүн интернет керек.', 'Для QR NEXUS и синхронизации аккаунта требуется интернет.')}</p></div>`, 'offline');
   }
-  function banner(values) {
+  function bannerCounts(values) {
     const counts = [
       [values.mainTopics, t('негизги тема', 'основные темы')],
       [values.mainQuestions, t('негизги суроо', 'основные вопросы')],
       [values.subjects, t('кошумча предмет', 'предметы')]
     ];
+    return counts.map(([value, name]) => `<div><strong>${numeral(value)}</strong><small>${name}</small></div>`).join('');
+  }
+
+  function banner(values) {
     return `<section class="ag-welcome"><div class="ag-welcome-copy">
       <span class="ag-kicker"><span></span>${t('САНАРИПТИК БИЛИМ БЕРҮҮ', 'ЦИФРОВОЕ ОБРАЗОВАНИЕ')}</span>
       <h1>${t('Билимден башталган', 'Будущее начинается')} <em>${t('келечек.', 'со знаний.')}</em></h1>
       <p>${t('Негизги жана кошумча ОРТга даярдануу, интерактивдүү тесттер жана темалар бир платформада.',
         'Подготовка к основному и предметным тестам ОРТ, интерактивные задания и темы в одной платформе.')}</p>
-      <div class="ag-welcome-stats">${counts.map(([value, name]) => `<div><strong>${numeral(value)}</strong><small>${name}</small></div>`).join('')}</div></div>
+      <div class="ag-welcome-stats">${bannerCounts(values)}</div></div>
       <div class="ag-welcome-visual" aria-hidden="true"><img src="icons/agartuu-logo.png" alt=""></div></section>`;
   }
 
@@ -99,10 +103,10 @@
       ['teacher', 'board', t('Мугалиммин', 'Я учитель'), t('Сабактарды, группаларды жана QR таймаштарды уюштуруңуз.', 'Организуйте занятия, группы и QR-турниры.')],
       ['student', 'book', t('Окуучумун', 'Я ученик'), t('Тест тапшыр, темаларды өздөштүр жана баллдарыңды көзөмөлдө.', 'Решайте тесты, изучайте темы и следите за баллами.')]
     ];
-    return `<section id="roleSelection"><div class="ag-section-title"><div><span class="ag-eyebrow">${t('Баштоо', 'Начало работы')}</span>
-      <h2>${t('Ким катары киресиз?', 'Как вы хотите войти?')}</h2><p>${t('Өзүңүзгө ылайык кабинетти тандаңыз.', 'Выберите подходящий кабинет.')}</p></div></div>
+    return `<section id="roleSelection"><header class="ag-entry-heading">
+      <h1>${t('Ким катары киресиз?', 'Как вы хотите войти?')}</h1><p>${t('Өзүңүзгө ылайык кабинетти тандаңыз.', 'Выберите подходящий кабинет.')}</p></header>
       <div class="ag-roles-grid">${choices.map(([role, glyph, title, detail]) => `<article class="ag-role">
-        <span class="ag-tile-icon">${icon(glyph)}</span><h3>${title}</h3><p>${detail}</p>
+        <span class="ag-tile-icon">${icon(glyph)}</span><h2>${title}</h2><p>${detail}</p>
         <a class="ed-btn ed-primary" data-role="${role}" href="login14.html?role=${role}">${t('Кабинетке кирүү', 'Войти в кабинет')} ${icon('arrow')}</a></article>`).join('')}</div>
       <div class="ag-guest-choice">${button(t('Аккаунтсуз машыгуу', 'Практика без аккаунта'), '#practice', 'arrow', true)}</div></section>`;
   }
@@ -125,10 +129,10 @@
     guestView = { catalog, offline };
     const note = offline ? `<p class="ed-note" role="status">${t('Сервер жеткиликсиз. Мурда ачылган материалдар менен машыгууга болот.',
       'Сервер недоступен. Вы можете заниматься по ранее открытым материалам.')}</p>` : '';
-    root.innerHTML = banner(values) + note + (practice
-      ? `<div class="ag-home-actions"><button id="agChooseRole" class="ed-btn" type="button">${t('Кирүү жолун тандоо', 'Выбрать способ входа')}</button></div>
+    root.innerHTML = practice
+      ? banner(values) + note + `<div class="ag-home-actions"><button id="agChooseRole" class="ed-btn" type="button">${t('Кирүү жолун тандоо', 'Выбрать способ входа')}</button></div>
         ${modules(['exam', 'topics', 'subjects', 'guide', 'logic', 'calculator', 'join'])}${offlineModule(offline)}`
-      : roles());
+      : roles() + note + banner(values);
     root.setAttribute('aria-busy', 'false');
     bindSearch();
     const chooser = document.getElementById('agChooseRole');
@@ -239,7 +243,16 @@
       const me = await home.account;
       const expected = me.profileId || '';
       if (profile.id !== expected) { profile.activate(expected); location.reload(); return; }
-      if (!me.email) return guest(await catalog);
+      if (!me.email) {
+        guest(null);
+        const record = await catalog;
+        if (record && guestView) {
+          guestView.catalog = record;
+          const counters = root.querySelector('.ag-welcome-stats');
+          if (counters) counters.innerHTML = bannerCounts(record);
+        }
+        return;
+      }
       const view = me.viewMode || me.role;
       if (view === 'admin' && me.superAdmin && typeof location !== 'undefined') {
         location.replace('admin16.html');

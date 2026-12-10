@@ -12,16 +12,23 @@ const base = {
 const head = () => sha, wait = async () => {};
 const reply = data => new Response(JSON.stringify(data), { status: 200 });
 
-function render(ready = true, branch = 'agartuu-16') {
+function render(ready = true, branch = 'agartuu-16', assetsReady = true) {
   const api = 'https://api.render.com/v1/services/srv-testfixture';
   const site = 'https://agartuu-staging.onrender.com';
   let current = 'dep-old', auto = 'commit';
   const calls = [];
+  const release = '1'.repeat(16);
   const fetcher = async (url, options) => {
     if (url.startsWith(site)) {
       assert.equal(options.headers, undefined);
-      if (url.endsWith('/health')) return reply({ ok: true, commit: current === 'dep-new' ? sha : old });
-      return reply({ ok: true, storage: 'postgres', durable: true, writeReady: current !== 'dep-new' || ready });
+      if (url.endsWith('/health')) return reply({ ok: true, commit: current === 'dep-new' ? sha : old, assetRelease: release });
+      if (url.endsWith('/api/account/status')) return reply({ ok: true, storage: 'postgres', durable: true, writeReady: current !== 'dep-new' || ready });
+      const headers = { 'X-AGARTUU-Release': release };
+      if (url === site + '/') return new Response(`<link href="/classic-home.css?v=${release}"><script src="/navigation16.js?v=${release}"></script>`, { headers });
+      if (url.endsWith('/sw.js')) return new Response(`const RELEASE = '${release}';`, { headers });
+      if (url === site + '/classic-home.css?v=' + release) return new Response(null, { headers: { ...headers, 'Content-Type': assetsReady ? 'text/css' : 'text/html' } });
+      if (url === site + '/navigation16.js?v=' + release) return new Response(null, { headers: { ...headers, 'Content-Type': 'application/javascript' } });
+      assert.fail('An unexpected staging asset was requested');
     }
     assert.equal(options.headers.Authorization, 'Bearer ' + base.RENDER_API_KEY);
     const path = url.slice(api.length);
@@ -55,6 +62,12 @@ test('unready release rolls back to the previous verified deployment and fails C
   const { fetcher, calls } = render(false);
   await assert.rejects(deploy('staging', base, fetcher, wait, head), /rolled back/);
   assert(calls.some(([method, path, value]) => method === 'POST' && path === '/rollback' && value.deployId === 'dep-old'));
+});
+
+test('an HTML response served for a stylesheet rolls back the staging candidate', async () => {
+  const { fetcher, calls } = render(true, 'agartuu-16', false);
+  await assert.rejects(deploy('staging', base, fetcher, wait, head), /rolled back.*HTML, CSS, JavaScript/);
+  assert(calls.some(([, path]) => path === '/rollback'));
 });
 
 test('production requires an approved main workflow and cannot deploy from staging', async () => {

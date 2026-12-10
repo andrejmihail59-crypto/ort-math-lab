@@ -75,11 +75,39 @@ async function run() {
       if (!destination) return;
       await fs.mkdir(destination, { recursive: true });
       await page.evaluate(async () => { window.scrollTo(0, 0); await document.fonts.ready; });
-      await page.screenshot({ path: path.join(destination, filename), fullPage: filename !== '03-home-dark-phone.png', animations: 'disabled' });
+      await page.screenshot({ path: path.join(destination, filename), fullPage: !filename.endsWith('-phone.png'), animations: 'disabled' });
     }
     const homeDesktop = await pageFor({ viewport: { width: 1440, height: 950 }, colorScheme: 'dark' });
     await homeDesktop.goto(base);
     await homeDesktop.getByRole('heading', { name: 'Ким катары киресиз?' }).waitFor();
+    await homeDesktop.waitForFunction(() => !!navigator.serviceWorker.controller);
+    const release = await homeDesktop.evaluate(async () => {
+      const cacheNames = await caches.keys();
+      const currentCache = await caches.open(cacheNames.find(name => name.startsWith('ort-math-lab-')));
+      const assets = ['/classic-home.css', '/navigation16.js'];
+      const oldAsset = '/* old asset from an earlier deployment */';
+      for (const pathname of assets) {
+        await currentCache.put(pathname, new Response(oldAsset, { headers: {
+          'Content-Type': pathname.endsWith('css') ? 'text/css' : 'text/javascript'
+        } }));
+      }
+      const health = await (await fetch('/health')).json();
+      const current = await Promise.all(assets.map(async pathname => {
+        const el = document.querySelector(`[href^="${pathname}"]`) || document.querySelector(`[src^="${pathname}"]`);
+        const url = new URL(el.href || el.src);
+        const res = await fetch(url);
+        return { version: url.searchParams.get('v'), release: res.headers.get('X-AGARTUU-Release'), stale: (await res.text()).includes(oldAsset) };
+      }));
+      return { expected: health.assetRelease, current };
+    });
+    assert.match(release.expected, /^[a-f0-9]{16}$/);
+    for (const asset of release.current) assert.deepEqual(asset, { version: release.expected, release: release.expected, stale: false });
+    await homeDesktop.context().setOffline(true);
+    await homeDesktop.reload();
+    await homeDesktop.getByRole('heading', { name: 'Ким катары киресиз?' }).waitFor();
+    await homeDesktop.context().setOffline(false);
+    await homeDesktop.reload();
+    await homeDesktop.locator('.ag-welcome-stats strong').first().filter({ hasText: /\d/ }).waitFor();
     await homeScreenshot(homeDesktop, '01-home-dark-desktop.png');
     await homeDesktop.locator('#ag16Theme').click();
     await homeScreenshot(homeDesktop, '02-home-light-desktop.png');
@@ -93,6 +121,8 @@ async function run() {
     await phone.locator('.ag-welcome').waitFor();
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.equal(await phone.locator('#ag16Toggle').isVisible(), false);
+    await phone.locator('.ag-welcome-stats strong').first().filter({ hasText: /\d/ }).waitFor();
+    await homeScreenshot(phone, '06-home-light-phone.png');
     await phone.locator('#ag16Theme').click();
     await phone.reload();
     assert.equal(await phone.locator('body').evaluate(el => el.classList.contains('dark')), true);
@@ -667,7 +697,12 @@ async function run() {
     await host.locator('.ag-hero').waitFor();
     assert.equal(await host.locator('#ag16Nav a[href="admin16.html"]').count(), 0);
     assert.equal(await host.locator('#ag16Nav a[href="multiplayer.html"]').count(), 1);
+    assert.equal(await host.locator('.ag-hero .ed-btn:not(.ed-primary)').evaluate(button =>
+      getComputedStyle(button).backgroundColor), 'rgba(0, 0, 0, 0)');
     await homeScreenshot(host, '05-teacher-desktop.png');
+    await host.locator('#ag16Toggle').click();
+    assert.equal(await host.locator('#ag16Toggle').getAttribute('aria-expanded'), 'false');
+    await host.locator('#ag16Toggle').click();
     assert.equal(await host.locator('#ag16Mode').isVisible(), false);
     assert.equal((await host.request.get(base + '/api/account/me').then(response => response.json())).role, 'teacher');
     const activation = await host.request.post(base + '/api/account/admin/activate',
@@ -677,7 +712,18 @@ async function run() {
     await host.getByText('Катталган аккаунттар', { exact: true }).waitFor();
     await host.locator('#ag16Mode').selectOption('admin');
     await host.waitForURL('**/admin16.html');
-    await host.getByRole('button', { name: 'Сертификаттарды башкаруу', exact: true }).click();
+    await host.locator('#ag16Nav [data-menu-key=adminSignatures]').waitFor();
+    assert.equal(await host.locator('#ag16Nav a[href="multiplayer.html"]').count(), 0);
+    await homeScreenshot(host, '07-admin-desktop.png');
+    const adminPhone = await pageFor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      colorScheme: 'dark', storageState: await host.context().storageState() });
+    await adminPhone.goto(base + '/admin16.html');
+    await adminPhone.getByText('Катталган аккаунттар', { exact: true }).waitFor();
+    assert.equal(await adminPhone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await adminPhone.locator('#ag16Toggle').click();
+    await adminPhone.locator('#ag16Nav [data-menu-key=adminSignatures]').waitFor();
+    await homeScreenshot(adminPhone, '08-admin-menu-phone.png');
+    await host.locator('#ag16Nav [data-menu-key=adminSignatures]').click();
     const directorSignature = host.locator('#adminPanel');
     await drawSignature(host, directorSignature);
     await directorSignature.getByLabel('Аты-жөнү', { exact: true }).fill('Директор Өмүрбек');
@@ -687,11 +733,11 @@ async function run() {
     await nexusScreenshot(host, '16-admin-signature.png');
     await directorSignature.getByRole('button', { name: 'Кол тамганы сактоо', exact: true }).click();
     await directorSignature.getByText('Жөндөө сакталды.', { exact: true }).waitFor();
-    await host.getByRole('button', { name: 'Колдонуучулар', exact: true }).click();
+    await host.locator('#ag16Nav [data-menu-key=adminUsers]').click();
     await host.getByRole('searchbox', { name: 'Аты же email' }).fill('test-student');
     await host.getByRole('button', { name: 'Издөө', exact: true }).click();
     await host.getByText(/test-student@example.invalid/).waitFor();
-    await host.getByRole('button', { name: 'SMART Education', exact: true }).click();
+    await host.locator('#ag16Nav [data-menu-key=adminFeatures]').click();
     await host.getByText('Суроолордун сапатын текшерүү', { exact: true }).waitFor();
     await nexusScreenshot(host, '13-question-audit.png');
     await host.locator('#ag16Mode').selectOption('student');

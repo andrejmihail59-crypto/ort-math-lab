@@ -3,7 +3,6 @@
 const express = require('express');
 const http = require('http');
 const os = require('os');
-const path = require('path');
 const { Server } = require('socket.io');
 const bank = require('./bank-server.js');
 const subjects = require('./subjects-server');
@@ -30,7 +29,6 @@ const PORT = process.env.PORT || 3000;
 const hosted = !!(process.env.RENDER || process.env.DATABASE_URL);
 
 /* ---------- Статикалык файлдар ---------- */
-const fs = require('fs');
 app.get(['/ultra-tools.html','/smart10.html','/materials.html','/business15.html'],(req,res)=>res.redirect('/'));
 app.get('/admin16.html', async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
@@ -50,6 +48,7 @@ app.get(Object.keys(archivedPages), async (req, res, next) => {
   } catch (error) { next(error); }
 });
 app.get('/ort-info.html', (_req, res) => res.redirect('/study-guide.html#official'));
+app.get('/catalog16.html', (_req, res) => res.redirect('/study-guide.html#videos'));
 app.get(['/teacher14.html', '/multiplayer.html', '/test-builder.html', '/formula.html', '/question-bank17.html'], async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   try {
@@ -60,17 +59,7 @@ app.get(['/teacher14.html', '/multiplayer.html', '/test-builder.html', '/formula
     res.redirect('/login14.html?role=teacher&next=' + encodeURIComponent(req.path));
   } catch (error) { next(error); }
 });
-app.get('/assets/katex.js', (_req, res) => {
-  res.sendFile(path.join(path.dirname(require.resolve('katex')), 'katex.min.js'));
-});
-app.get('/assets/jsqr.js', (_req, res) => res.sendFile(require.resolve('jsqr')));
-const nexusFonts = [
-  'fonts/manrope-latin-wght-normal.woff2',
-  'fonts/manrope-cyrillic-wght-normal.woff2',
-  'fonts/manrope-cyrillic-ext-wght-normal.woff2'
-];
-const publicFiles = new Set(fs.readdirSync(__dirname).filter(n=>/\.(html|css|js|webmanifest)$/.test(n)&&!/(server\.js$|^server\.js$)/.test(n)).concat(['icons/nexus-agartuu.svg','icons/nexus-core.svg','icons/nexus-trophy.svg','icons/icon-192.png','icons/icon-512.png','icons/maskable-192.png','icons/maskable-512.png','icons/agartuu-logo.png'], nexusFonts));
-app.use((req,res,next)=>{if(req.path==='/'||publicFiles.has(req.path.slice(1))) return express.static(__dirname,{dotfiles:'ignore'})(req,res,next);next();});
+const assetRelease = require('./web-assets-server').installWebAssets(app, express);
 
 app.get('/api/qr', async (req, res) => {
   try {
@@ -81,7 +70,7 @@ app.get('/api/qr', async (req, res) => {
   } catch (error) { res.status(500).json({ ok: false, error: 'QR түзүлбөй калды' }); }
 });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 17.0', rooms: rooms.size, questions: bank.all.length, version: require('./package.json').version, commit: process.env.RENDER_GIT_COMMIT || null }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 17.0', rooms: rooms.size, questions: bank.all.length, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
 
 const searchIndex = [
   ...bank.topics.map(({ id, title, summary }) => ({ area: 'topics', title, summary, url: 'topics.html#' + encodeURIComponent(id) })),

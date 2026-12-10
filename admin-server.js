@@ -306,7 +306,7 @@ function install(app, { auth, route, write, read, readAll, limit, bad, profileId
   app.get('/api/content16', route(async (_req, res) => {
     res.set('Cache-Control', 'no-store');
     const items = ownerEmail() ? (await read(ownerEmail()))?.adminContent16 || [] : [];
-    res.json({ items: publicContent(items) });
+    res.json({ items: publicContent(items).filter(item => item.kind === 'video') });
   }));
 }
 

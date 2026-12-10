@@ -37,7 +37,14 @@
     groupResults: ['chart', 'classroom13.html#groupResults', 'Группалардын жыйынтыктары', 'Результаты групп'],
     account: ['account', 'account.html', 'Жеке кабинет', 'Личный кабинет'],
     settings: ['account', 'account.html#settings', 'Орнотуулар', 'Настройки'],
-    control: ['board', 'admin16.html', 'Администратордук панель', 'Панель администратора']
+    control: ['chart', 'admin16.html', 'Жалпы маалымат', 'Обзор'],
+    adminUsers: ['users', 'admin16.html#users', 'Колдонуучулар', 'Пользователи'],
+    adminApplications: ['account', 'admin16.html#applications', 'Роль өтүнмөлөрү', 'Заявки на роли'],
+    adminContent: ['book', 'admin16.html#content', 'Суроолор жана контент', 'Вопросы и контент'],
+    adminSignatures: ['exam', 'admin16.html#signatures', 'Сертификаттар жана кол тамга', 'Сертификаты и подпись'],
+    adminFeatures: ['settings', 'admin16.html#smart', 'Модулдар жана банк аудити', 'Модули и аудит банка'],
+    adminFeedback: ['bell', 'admin16.html#feedback', 'Кайрылуулар', 'Обращения'],
+    adminAudit: ['shield', 'admin16.html#audit', 'Audit Log', 'Журнал аудита']
   };
   const groups = {
     study: ['Билим алуу', 'Обучение'],
@@ -45,16 +52,23 @@
     tools: ['Мугалимдин куралдары', 'Инструменты учителя'],
     platform: ['Платформа', 'Платформа'],
     account: ['Аккаунт', 'Аккаунт'],
-    admin: ['Башкаруу', 'Управление']
+    admin: ['Башкаруу', 'Управление'],
+    content: ['Контент', 'Контент'],
+    service: ['Система', 'Система']
   };
   const study = ['home', 'exam', 'topics', 'guide', 'subjects', 'logic'];
   const accountLinks = ['account', 'settings'];
 
-  let role, expanded = false, collapsed = false, currentAccount;
+  let role, expanded = false, collapsed = false, currentAccount, adminPending = 0;
   collapsed = read(localStorage, 'agartuu16_sidebar') === 'collapsed';
 
   function blocks() {
-    if (role === 'admin') return [['admin', ['control']], ['account', accountLinks]];
+    if (role === 'admin') return [
+      ['admin', ['control', 'adminUsers', 'adminApplications']],
+      ['content', ['adminContent', 'adminSignatures']],
+      ['service', ['adminFeatures', 'adminFeedback', 'adminAudit']],
+      ['account', accountLinks]
+    ];
     if (role === 'teacher') return [
       ['study', study], ['smart', ['calculator', 'university']],
       ['tools', ['bank', 'teacher', 'formula', 'live', 'classroom', 'groupResults']],
@@ -74,7 +88,7 @@
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>17.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot"><a id="ag16About" href="study-guide.html"></a></div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>17.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 17.0</div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';
@@ -92,7 +106,7 @@
   const toggle = id('ag16Toggle');
   const mode = id('ag16Mode');
   const lang = id('ag16Language');
-  const mobile = matchMedia(classic ? '(max-width: 900px)' : '(max-width: 850px)');
+  const mobile = matchMedia('(max-width: 900px)');
 
   function label(element, text) {
     element.setAttribute('aria-label', text);
@@ -106,7 +120,7 @@
     label(id('ag16Theme'), dark ? t('Жарык режим', 'Светлая тема') : t('Караңгы режим', 'Тёмная тема'));
   }
   function updateSidebar() {
-    document.body.classList.toggle('ag16-collapsed', !classic && collapsed && !mobile.matches);
+    document.body.classList.toggle('ag16-collapsed', collapsed && !mobile.matches);
     document.body.classList.toggle(classic ? 'ag-menu-open' : 'ag16-open', expanded && mobile.matches);
     toggle.setAttribute('aria-expanded', String(mobile.matches ? expanded : !collapsed));
     overlay.hidden = !expanded || !mobile.matches;
@@ -116,7 +130,7 @@
   toggle.innerHTML = icon('menu');
   toggle.onclick = () => {
     if (mobile.matches) expanded = !expanded;
-    else if (!classic) {
+    else {
       collapsed = !collapsed;
       save(localStorage, 'agartuu16_sidebar', collapsed ? 'collapsed' : 'expanded');
     }
@@ -136,6 +150,8 @@
 
   function selected() {
     const hash = location.hash.slice(1);
+    if (page === 'control') return ({ users: 'adminUsers', applications: 'adminApplications', content: 'adminContent',
+      signatures: 'adminSignatures', smart: 'adminFeatures', feedback: 'adminFeedback', audit: 'adminAudit' })[hash] || 'control';
     if (page === 'formula' && hash === 'lessonMode') return 'teacher';
     if (page === 'smart-study') return 'calculator';
     if (page === 'account' && hash === 'settings') return 'settings';
@@ -153,7 +169,7 @@
     const { symbol, url, title } = entry(key);
     const short = { home: t('Башкы', 'Главная'), subjects: t('Предмет', 'Предметы'), exam: t('Тест', 'Тест'),
       live: 'QR', join: 'QR', classroom: t('Группа', 'Группы'), account: t('Кабинет', 'Кабинет') };
-    return `<a href="${url}" title="${title}"${key === selected() ? ' aria-current="page"' : ''}${classic && !footer ? ' class="ag-navlink"' : ''}>${icon(symbol)}<span>${footer && short[key] ? short[key] : title}</span></a>`;
+    return `<a href="${url}" data-menu-key="${key}" title="${title}"${key === selected() ? ' aria-current="page"' : ''}${classic && !footer ? ' class="ag-navlink"' : ''}>${icon(symbol)}<span>${footer && short[key] ? short[key] : title}</span>${key === 'adminApplications' && adminPending ? `<span class="ag16-nav-count">${adminPending}</span>` : ''}</a>`;
   }
   function links() {
     if (classic) document.body.classList.toggle('ag-welcome-only', !role && !isPractice());
@@ -164,7 +180,7 @@
       classic ? `<div class="ag-navgroup"><span>${t(...groups[category])}</span>${list.map(key => navLink(key)).join('')}</div>`
         : `<section><h2>${t(...groups[category])}</h2>${list.map(key => navLink(key)).join('')}</section>`).join('');
     if (classic) {
-      const keys = role === 'teacher' ? ['home', 'classroom', 'live', 'account']
+      const keys = role === 'admin' ? ['control', 'adminUsers', 'adminApplications', 'account'] : role === 'teacher' ? ['home', 'classroom', 'live', 'account']
         : role === 'student' ? ['home', 'exam', 'subjects', 'join', 'account'] : ['home', 'topics', 'subjects', 'join'];
       id('ag16Bottom').innerHTML = keys.map(key => navLink(key, true)).join('');
     }
@@ -325,8 +341,6 @@
       id('agHomeFooter').textContent = t('AGARTUU · ОРТга даярдануу платформасы', 'AGARTUU · Платформа для подготовки к ОРТ');
       id('installApp').textContent = t('Тиркемени орнотуу', 'Установить приложение');
       id('ag16Bottom').setAttribute('aria-label', t('Тез навигация', 'Быстрая навигация'));
-    } else {
-      id('ag16About').innerHTML = icon('book') + '<span>' + t('ОРТ жөнүндө', 'Об ОРТ') + '</span>';
     }
     links();
     theme();
@@ -345,7 +359,7 @@
     const modes = me.superAdmin && actual === 'admin' ? ['admin', 'teacher', 'student'] : [];
     const modeKey = 'agartuu16_mode_' + (me.profileId || '');
     const saved = read(localStorage, modeKey);
-    role = modes.includes(saved) ? saved : actual;
+    role = page !== 'control' && modes.includes(saved) ? saved : actual;
     me.viewMode = role;
     currentAccount = me;
     if (me.profile?.language === 'ru' || me.profile?.language === 'ky') {
@@ -412,5 +426,11 @@
       this.disabled = false;
     }
   };
-  window.AGARTUU16 = { account, t, entry, isPractice };
+  function setAdminPending(count) {
+    const next = Number.isSafeInteger(count) && count > 0 ? count : 0;
+    if (next === adminPending) return;
+    adminPending = next;
+    links();
+  }
+  window.AGARTUU16 = { account, t, entry, isPractice, setAdminPending };
 })();
