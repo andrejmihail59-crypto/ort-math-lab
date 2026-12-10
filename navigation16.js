@@ -22,7 +22,7 @@
       ['formula', 'board', 'Такта жана формулалар', 'formula.html']
     ]],
     ['Платформа', [
-      ['live', 'qr', 'AGARTUU LIVE', 'join.html'],
+      ['live', 'qr', 'AGARTUU NEXUS', 'join.html'],
       ['cup', 'chart', 'AGARTUU CUP', 'cup.html'],
       ['scan', 'qr', 'AGARTUU Scan', 'scan.html', 'teacher'],
       ['classroom', 'users', 'Группалар', 'classroom13.html', 'account'],

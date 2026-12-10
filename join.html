@@ -3,59 +3,94 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1e3a8a">
-<title>AGARTUU LIVE · Таймашка кошулуу</title>
-<link rel="stylesheet" href="mp.css">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="ort7.css">
-<link rel="stylesheet" href="education14.css"><link rel="stylesheet" href="premium15.css"><link rel="stylesheet" href="live16.css"></head>
-<body class="mp">
+<meta name="theme-color" content="#0a0c1d">
+<title>AGARTUU NEXUS · Таймашка кошулуу</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="live16.css">
+
+</head>
+<body class="mp nexus nexus-player" data-screen="join" data-theme="quantum">
 <div class="mp-wrap me">
-  <div class="mp-top"><div><a href="index.html">← Башкы бет</a><h1>AGARTUU LIVE</h1></div><span class="pill warn" id="conn">Туташууда…</span></div>
-
-  <section class="screen on card" id="s-join">
-    <label class="lbl">Бөлмө коду</label>
-    <input id="code" class="field" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="A7K2P" style="text-transform:uppercase;letter-spacing:.2em;font-size:24px;text-align:center">
-    <label class="lbl" for="name">Псевдоним</label>
-    <input id="name" class="field" maxlength="20" autocomplete="off" placeholder="Псевдоним жаз">
-    <button class="btn big" id="join">Кошулуу</button>
-    <p id="err" style="color:#c0283b;font-weight:700"></p>
-    <p class="muted" style="font-size:13px">Таймашка бөлмө коду жана псевдоним менен кошул.</p>
+  <header class="mp-top">
+    <div class="nexus-brand">
+      <span class="nexus-brand-mark" aria-hidden="true">N</span>
+      <h1><small>AGARTUU</small>NEXUS</h1>
+    </div>
+    <a class="nexus-back" href="index.html">← Башкы бет</a>
+    <span class="pill warn" id="conn" role="status">Туташууда…</span>
+  </header>
+  <main>
+  <section class="screen on" id="s-join">
+    <div class="nexus-join-grid">
+      <div class="nexus-stage">
+        <div class="nexus-stage-intro"><span class="nexus-eyebrow">QR LIVE</span><h2>Таймашка<br>кошулуу</h2></div>
+        <div class="nexus-visual" aria-hidden="true"><div class="nexus-art"></div><span class="nexus-core-logo"></span></div>
+      </div>
+      <form class="card nexus-join-form" id="joinForm">
+        <label class="lbl" for="code">Бөлмө коду</label>
+        <input id="code" class="field nexus-code-input" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="A7K2P" required>
+        <label class="lbl" for="name">Псевдоним</label>
+        <input id="name" class="field" maxlength="20" autocomplete="off" placeholder="Мисалы, Ак илбирс" required>
+        <label class="nexus-consent"><input id="shareName" type="checkbox"> Псевдонимимди финалдык сахнада жана катышуучулардын рейтингинде көрсөтүүгө макулмун.</label>
+        <button class="btn big" id="join" type="submit">Кошулуу <span aria-hidden="true">→</span></button>
+        <p id="err" class="nexus-error nexus-empty" role="alert"></p>
+      </form>
+    </div>
   </section>
 
-  <section class="screen card ctr" id="s-wait">
-    <div style="font-size:52px">🙌</div>
-    <h2 id="hello">Сен кирдиң!</h2>
-    <p>Экранда атыңды көр. Мугалим таймашты баштаганча күт.</p>
-    <div class="spinner"></div>
-  <p id="joinCountdown" class="live-countdown" role="status"></p>
+  <section class="screen" id="s-wait">
+    <div class="nexus-stage nexus-wait">
+      <div class="nexus-stage-intro"><span class="nexus-eyebrow">QR LIVE <i></i> <span data-theme-name></span></span><h2>Quantum<br>Lobby</h2></div>
+      <div class="nexus-visual">
+          <div class="nexus-art" aria-hidden="true"></div>
+          <div class="nexus-orbit" id="orbitAvatars" aria-hidden="true"></div>
+          <span class="nexus-core-logo" aria-hidden="true"></span>
+          <div class="nexus-countdown" id="joinCountdown" role="status"></div>
+        </div>
+      <div class="nexus-stage-foot"><span class="nexus-stage-count"><strong id="pCount">0</strong><span>катышуучу</span></span><span class="nexus-stage-status"><i></i> Күтүүдө</span></div>
+    </div>
+    <div class="card nexus-wait-message"><h3 id="hello">Сен кирдиң!</h3><p class="muted">Таймашты мугалим баштайт.</p></div>
   </section>
 
-  <section class="screen card" id="s-q">
-    <div class="qhead"><span class="badge" id="qCount"></span><span class="timer" id="qTimer"></span></div>
-    <div class="bar"><span id="qBar"></span></div>
-    <div class="qtext" id="qText" style="font-size:clamp(18px,4.5vw,26px)"></div>
-    <div class="passage hide" id="qPassage"></div>
-    <div class="diagram" id="qDiagram"></div>
-    <div class="opts" id="qOpts"></div>
-    <p class="ctr muted hide" id="sent"><b>Жооп кабыл алынды ✓</b><br>Башкалар жооп бергенче күт…</p>
+  <section class="screen" id="s-q">
+    <div class="nexus-question-nav">
+      <div><span class="nexus-eyebrow" id="qCount"></span><div id="qRoute" role="img"></div></div>
+      <div class="nexus-timer" aria-label="Таймер">
+        <span id="qTimer">0</span><small id="timerStatus">Секунд</small>
+      </div>
+    </div>
+    <div class="nexus-question">
+        <h2 class="qtext" id="qText" tabindex="-1"></h2>
+        <div class="passage hide" id="qPassage"></div>
+        <div class="diagram" id="qDiagram"></div>
+        <div class="opts" id="qOpts"></div>
+      </div>
+    <p class="nexus-confirm hide" id="sent" role="status"></p>
   </section>
 
-  <section class="screen" id="s-res"><div class="result" id="resBox"></div>
-    <div class="card hide" id="resExp"></div></section>
-
-  <section class="screen card ctr" id="s-end">
-    <div style="font-size:56px" id="endEmoji">🏁</div><h2>Таймаш аяктады!</h2>
-    <p style="font-size:22px;font-weight:800" id="endMe"></p>
-    <div id="endBoard" style="text-align:left"></div>
-    <a class="btn big" href="join.html" style="display:block;text-decoration:none;margin-top:14px">Башка таймашка кошулуу</a>
+  <section class="screen" id="s-res">
+    <div class="result" id="resBox"></div><div class="card hide" id="resExp"></div>
   </section>
+
+  <section class="screen" id="s-end">
+    <div id="gloryStage" class="nexus-glory">
+      <div class="nexus-stage-intro"><span class="nexus-eyebrow">NEXUS <i></i> <span data-theme-name></span></span><h2>Glory Stage</h2></div>
+      <div class="nexus-trophy" aria-hidden="true"></div>
+      <div class="podium" id="podium"></div>
+    </div>
+    <div class="card nexus-final-details">
+      <h3>Менин жетишкендигим</h3>
+      <p id="endMe"></p>
+      <button class="btn alt" id="diplomaButton" type="button" hidden>Сертификат PDF</button>
+      <div id="endBoard"></div>
+      <a class="btn alt" href="join.html">Башка таймашка кошулуу</a>
+    </div>
+  </section>
+  </main>
 </div>
 <script src="/socket.io/socket.io.js"></script>
-<script src="live-sound.js"></script><script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="join.js"></script>
+<script src="nexus.js"></script><script src="live-sound.js"></script><script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="join.js"></script>
 <script src="/pwa.js"></script>
 </body>
 </html>

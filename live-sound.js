@@ -7,15 +7,10 @@
     countdown: [64, 64, 64, 76],
     last: [72],
     correct: [67, 72, 76],
-    incorrect: [57, 50],
     ranking: [62, 69],
     finale: [60, 64, 67, 72, 76, 79, 84]
   };
   const settings = { music: 0, effects: 0 };
-  try {
-    const theme = localStorage.getItem('ort14_theme');
-    document.body.classList.toggle('dark', theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
-  } catch {}
   const controls = document.createElement('details');
   const summary = document.createElement('summary');
   summary.textContent = 'Үн жана кыймыл';
@@ -49,7 +44,12 @@
       gain.gain.linearRampToValueAtTime(settings[channel] / 100 * (channel === 'music' ? .045 : .12), start + .015);
       gain.gain.exponentialRampToValueAtTime(.001, end);
       oscillator.connect(gain);
-      gain.connect(context.destination);
+      if (context.createStereoPanner) {
+        const panner = context.createStereoPanner();
+        panner.pan.value = name === 'finale' ? (index - 3) / 5 : (index % 3 - 1) * .24;
+        gain.connect(panner).connect(context.destination);
+      } else gain.connect(context.destination);
+
       oscillator.start(start);
       oscillator.stop(end);
       active.push({ channel, oscillator });
@@ -87,17 +87,21 @@
     label.append(range);
     controls.append(label);
   }
-  const lite = document.createElement('label');
-  const toggle = document.createElement('input');
-  toggle.type = 'checkbox';
-  try { toggle.checked = localStorage.getItem('agartuu_live_lite') === 'true'; } catch {}
-  const setLite = () => document.body.classList.toggle('live-lite', toggle.checked);
-  setLite();
-  toggle.onchange = () => {
-    setLite();
-    try { localStorage.setItem('agartuu_live_lite', String(toggle.checked)); } catch {}
+  const quality = document.createElement('label');
+  const select = document.createElement('select');
+  quality.textContent = 'Кыймыл сапаты ';
+  for (const [value, text] of [['auto', 'Авто'], ['lite', 'LITE'], ['ultra', 'ULTRA']]) select.add(new Option(text, value));
+  try {
+    const saved = localStorage.getItem('agartuu_nexus_quality') ||
+      (localStorage.getItem('agartuu_live_lite') === 'true' ? 'lite' : 'auto');
+    if (['auto', 'lite', 'ultra'].includes(saved)) select.value = saved;
+  } catch {}
+  window.AGARTUU_NEXUS.quality(select.value);
+  select.onchange = () => {
+    window.AGARTUU_NEXUS.quality(select.value);
+    try { localStorage.setItem('agartuu_nexus_quality', select.value); } catch {}
   };
-  lite.append(toggle, ' Lite Mode');
-  controls.append(lite);
+  quality.append(select);
+  controls.append(quality);
   window.AGARTUU_SOUND = { effect(name) { clip(name, 'effects'); }, scene: playScene };
 })();

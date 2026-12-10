@@ -1,4 +1,4 @@
-/* ORT MATH LAB — QR онлайн таймаш серверу (Kahoot сыяктуу).
+/* ORT MATH LAB — AGARTUU NEXUS QR таймаш серверу.
    Суроолор жана туура жооптор СЕРВЕРДЕ сакталат; окуучуларга жооп таймер бүткөндө гана жөнөтүлөт. */
 const express = require('express');
 const http = require('http');
@@ -9,6 +9,7 @@ const bank = require('./bank-server.js');
 const subjects = require('./subjects-server');
 const QRCode = require('qrcode');
 const crypto = require('crypto');
+const { theme: nexusTheme } = require('./nexus');
 
 const app = express();
 app.disable('x-powered-by');
@@ -48,14 +49,19 @@ app.get(['/teacher14.html','/multiplayer.html','/test-builder.html'], async (req
 app.get('/assets/katex.js', (_req, res) => {
   res.sendFile(path.join(path.dirname(require.resolve('katex')), 'katex.min.js'));
 });
-const publicFiles = new Set(fs.readdirSync(__dirname).filter(n=>/\.(html|css|js|webmanifest)$/.test(n)&&!/(server\.js$|^server\.js$)/.test(n)).concat(['icons/icon-192.png','icons/icon-512.png','icons/maskable-192.png','icons/maskable-512.png','icons/agartuu-logo.png']));
+const nexusFonts = [
+  'fonts/manrope-latin-wght-normal.woff2',
+  'fonts/manrope-cyrillic-wght-normal.woff2',
+  'fonts/manrope-cyrillic-ext-wght-normal.woff2'
+];
+const publicFiles = new Set(fs.readdirSync(__dirname).filter(n=>/\.(html|css|js|webmanifest)$/.test(n)&&!/(server\.js$|^server\.js$)/.test(n)).concat(['icons/nexus-agartuu.svg','icons/nexus-core.svg','icons/nexus-trophy.svg','icons/icon-192.png','icons/icon-512.png','icons/maskable-192.png','icons/maskable-512.png','icons/agartuu-logo.png'], nexusFonts));
 app.use((req,res,next)=>{if(req.path==='/'||publicFiles.has(req.path.slice(1))) return express.static(__dirname,{dotfiles:'ignore'})(req,res,next);next();});
 
 app.get('/api/qr', async (req, res) => {
   try {
     const value = String(req.query.text || '').slice(0, 2000);
     if (!value) return res.status(400).json({ ok: false, error: 'QR мазмуну бош' });
-    const dataUrl = await QRCode.toDataURL(value, { width: 260, margin: 2, errorCorrectionLevel: 'M', color: { dark: '#1e3a8a', light: '#ffffff' } });
+    const dataUrl = await QRCode.toDataURL(value, { width: 260, margin: 4, errorCorrectionLevel: 'M', color: { dark: '#1e3a8a', light: '#ffffff' } });
     res.json({ ok: true, dataUrl });
   } catch (error) { res.status(500).json({ ok: false, error: 'QR түзүлбөй калды' }); }
 });
@@ -79,9 +85,10 @@ app.get('/api/catalog', (_req, res) => {
 // Мугалимдин компьютери localhost'то ачылса, окуучулар үчүн Wi-Fi дарегин (LAN) көрсөтөбүз.
 app.get('/api/info', (_req, res) => {
   const lan = [];
+  const port = server.address()?.port ?? PORT;
   if(process.env.ORT_HTTPS!=='1') for (const list of Object.values(os.networkInterfaces()))
-    for (const i of list || []) if (i.family === 'IPv4' && !i.internal) lan.push(`http://${i.address}:${PORT}`);
-  res.json({ ok: true, port: PORT, lan, topics: bank.topics.map(t => ({ id: t.id, title: t.title, sec: t.sec, count: bank.forTopic(t.id).length })) });
+    for (const i of list || []) if (i.family === 'IPv4' && !i.internal) lan.push(`http://${i.address}:${port}`);
+  res.json({ ok: true, port, lan, topics: bank.topics.map(t => ({ id: t.id, title: t.title, sec: t.sec, count: bank.forTopic(t.id).length })) });
 });
 
 /* ---------- Бөлмөлөр ---------- */
@@ -112,14 +119,41 @@ function ranking(room) {
     .sort((a, b) => b.score - a.score || b.correct - a.correct || a.name.localeCompare(b.name, 'ky'))
     .map((p, i) => ({ rank: i + 1, id: p.id, name: p.name, score: p.score, correct: p.correct, streak: p.streak, connected: p.connected, team:p.team||null }));
 }
-const publicPlayers = room => ranking(room).map(({ id, ...p }) => p);
+function presentationPlayer(room, player) {
+  const { id, ...row } = player;
+  const participant = room.players.get(id);
+  const stageName = participant?.shareName === true ? row.name : `Катышуучу ${participant?.seat ?? row.rank}`;
+  return { ...row, stageName, canShare: participant?.shareName === true };
+}
+function publicPlayer(room, player) {
+  const { stageName, canShare: _consent, ...row } = presentationPlayer(room, player);
+  return { ...row, name: stageName };
+}
+const publicPlayers = room => ranking(room).map(player => presentationPlayer(room, player));
+const roomTheme = room => nexusTheme(room.meta?.theme);
+const roomAudience = room => [...room.players.values()]
+  .filter(player => player.connected)
+  .map((player, index) => ({ seat: player.seat ?? index + 1 }));
+function updateLobby(room) {
+  io.to(room.hostSocketRoom).emit('lobby:update', lobbyState(room));
+  io.to(room.code).emit('lobby:audience', { code: room.code, players: roomAudience(room) });
+}
+function countdownState(room) {
+  return {
+    countdownUntil: room.countdownUntil, serverNow: Date.now(),
+    countdown: Math.max(0, Math.ceil((room.countdownUntil - Date.now()) / 1000)), total: room.questions.length
+  };
+}
+function questionProgress(room) {
+  return { answered: room.answers.size, players: room.players.size };
+}
 function lobbyState(room) {
-  return { code: room.code, status: room.status, total: room.questions.length, players: [...room.players.values()].filter(p => p.connected).map(p => ({ id: p.id, name: p.name, team:p.team||null })), variant: room.meta };
+  return { code: room.code, status: room.status, total: room.questions.length, players: [...room.players.values()].filter(p => p.connected).map(p => ({ id: p.id, name: p.name, seat: p.seat, team:p.team||null })), seconds: room.seconds, variant: { ...room.meta, theme: roomTheme(room) } };
 }
 function publicQuestion(room) {
   const q = room.questions[room.current];
   return {
-    index: room.current + 1, total: room.questions.length, seconds: room.seconds, endsAt: room.endsAt, serverNow: Date.now(), paused: room.status === 'paused', remaining: room.remaining ?? null,
+    index: room.current + 1, total: room.questions.length, theme: roomTheme(room), seconds: room.seconds, endsAt: room.endsAt, serverNow: Date.now(), paused: room.status === 'paused', remaining: room.remaining ?? null,
     question: { category: q.category && !String(q.category).startsWith('Тема:') ? q.category : (bank.byId[q.topicId]?.title || ''), section: bank.SEC_LABEL[q.sec] || '', question: q.question, image: q.image || '', columns: q.columns || null, options: q.options, diagram: q.diagram || '', passage: q.passage || '', passageTitle: q.passageTitle || '' },
   };
 }
@@ -162,7 +196,8 @@ function revealQuestion(room) {
     p.last = { answered: !!a, correct, points };
   }
   const board = ranking(room);
-  const top = board.slice(0, 5).map(({ id, ...p }) => p);
+  const top = board.slice(0, 5).map(player => presentationPlayer(room, player));
+  const publicTop = board.slice(0, 5).map(player => publicPlayer(room, player));
   room.review.push({ index: room.current + 1, text: q.question, correct: counts[q.answer] || 0, answered: room.answers.size, total: room.players.size });
   const common = { index: room.current + 1, total: room.questions.length, correctIndex: q.answer, explanation: q.explanation || '', counts, top, last: room.current + 1 >= room.questions.length };
   room.reveal = { ...common, answered: room.answers.size, players: board.length };
@@ -171,7 +206,7 @@ function revealQuestion(room) {
   for (const p of room.players.values()) {
     if (!p.socketId) continue;
     const me = board.find(b => b.id === p.id);
-    io.to(p.socketId).emit('player:result', { ...common, answered: p.last.answered, correct: p.last.correct, points: p.last.points, score: p.score, rank: me?.rank, of: board.length, streak: p.streak, chosen: room.answers.get(p.id)?.choice ?? null });
+    io.to(p.socketId).emit('player:result', { ...common, top: publicTop, answered: p.last.answered, correct: p.last.correct, points: p.last.points, score: p.score, rank: me?.rank, of: board.length, streak: p.streak, chosen: room.answers.get(p.id)?.choice ?? null });
   }
 }
 
@@ -179,8 +214,8 @@ function teamBoard(room){if(room.meta.playMode!=="teams")return [];return ["Кө
 function playerFinish(room, id) {
   const me = room.result.leaderboard.find(player => player.id === id);
   return {
-    total: room.result.total, teams: room.result.teams, of: room.result.leaderboard.length,
-    leaderboard: room.result.leaderboard.slice(0, 5).map(({ id, ...player }) => player),
+    total: room.result.total, theme: roomTheme(room), teams: room.result.teams, of: room.result.leaderboard.length,
+    leaderboard: room.result.leaderboard.slice(0, 5).map(player => publicPlayer(room, player)),
     me: me && { rank: me.rank, score: me.score, correct: me.correct }
   };
 }
@@ -200,8 +235,8 @@ function finishGame(room) {
   room.status = 'finished';
   room.finishedAt = Date.now();
   const board = ranking(room);
-  room.result = { leaderboard: board, teams: teamBoard(room), total: room.questions.length, review: room.review };
-  room.hostResult = { ...room.result, leaderboard: board.map(({ id, ...player }) => player) };
+  room.result = { leaderboard: board, teams: teamBoard(room), total: room.questions.length, theme: roomTheme(room), review: room.review };
+  room.hostResult = { ...room.result, gameId: room.gameId, date: new Date(room.finishedAt).toISOString(), leaderboard: board.map(player => presentationPlayer(room, player)) };
   persistRoom(room);
   recordFinishedRoom(room);
   io.to(room.hostSocketRoom).emit('game:finished', room.hostResult);
@@ -257,7 +292,7 @@ io.on('connection', socket => {
       if (!questions.length) return cb?.({ ok: false, error: 'Бул тема жана деңгээл боюнча жетиштүү суроо жок. Суроо санын азайт же деңгээлди өзгөрт.' });
       const seconds = savedSeconds || Math.max(5, Math.min(180, Number(opts?.seconds) || 30));
       const code = newCode();
-      const room = { code, gameId: crypto.randomUUID(), owner: account?.email || null, review: [], hostSocketId: socket.id, hostKey: rid(), hostSocketRoom: code + ':host', questions, seconds, players: new Map(), status: 'lobby', current: -1, answers: new Map(), timer: null, createdAt: Date.now(), meta: { variant,playMode, topicIds, topicId: opts?.topicId || null, title: variant === 'topic' ? bank.byId[opts?.topicId]?.title : undefined } };
+      const room = { code, gameId: crypto.randomUUID(), owner: account?.email || null, review: [], hostSocketId: socket.id, hostKey: rid(), hostSocketRoom: code + ':host', questions, seconds, players: new Map(), status: 'lobby', current: -1, answers: new Map(), timer: null, createdAt: Date.now(), meta: { theme: nexusTheme(opts?.theme), variant,playMode, topicIds, topicId: opts?.topicId || null, title: variant === 'topic' ? bank.byId[opts?.topicId]?.title : undefined } };
       rooms.set(code, room);
       socket.join(code); socket.join(room.hostSocketRoom);
       socket.data.hostRoom = code;
@@ -282,8 +317,19 @@ io.on('connection', socket => {
       socket.join(room.hostSocketRoom);
       cb?.({ ok: true, state: lobbyState(room), status: room.status, board: publicPlayers(room),
         question: ['question', 'paused', 'reveal'].includes(room.status) ? publicQuestion(room) : null,
-        reveal: room.status === 'reveal' ? room.reveal : null, result: room.hostResult });
+        reveal: room.status === 'reveal' ? room.reveal : null, result: room.hostResult,
+        countdown: room.status === 'countdown' ? countdownState(room) : null, progress: questionProgress(room) });
     } catch { cb?.({ ok: false }); }
+  });
+
+  socket.on('host:timer', (data, cb) => {
+    const seconds = data?.seconds;
+    const room = hostRoomOf(socket);
+    if (!room || !['lobby', 'reveal'].includes(room.status) ||
+        !Number.isInteger(seconds) || seconds < 5 || seconds > 180) return cb?.({ ok: false });
+    room.seconds = seconds;
+    persistRoom(room);
+    cb?.({ ok: true, seconds });
   });
 
   socket.on('host:pause', cb => {
@@ -333,7 +379,7 @@ io.on('connection', socket => {
     if(room.meta.playMode==='teams'&&[...room.players.values()].filter(player=>player.connected).length<2)return cb?.({ok:false,error:'Командалык таймашка эки же көп катышуучу керек'});
     room.status = 'countdown';
     room.countdownUntil = Date.now() + 3_000;
-    io.to(room.code).emit('game:started', { total: room.questions.length, countdown: 3 });
+    io.to(room.code).emit('game:started', countdownState(room));
     room.timer = setTimeout(() => askQuestion(room), 3000);
     persistRoom(room);
     cb?.({ ok: true });
@@ -359,15 +405,21 @@ io.on('connection', socket => {
   socket.on('host:kick', ({ id } = {}, cb) => {
     const room = hostRoomOf(socket); if (!room || room.status !== 'lobby') return cb?.({ ok: false });
     const p = room.players.get(id); if (!p) return cb?.({ ok: false });
-    if (p.socketId) io.to(p.socketId).emit('player:kicked');
+    const participant = io.sockets.sockets.get(p.socketId);
+    if (participant) {
+      participant.emit('player:kicked');
+      participant.leave(room.code);
+      delete participant.data.playerRoom;
+      delete participant.data.playerId;
+    }
     room.players.delete(id);
     persistRoom(room);
-    io.to(room.hostSocketRoom).emit('lobby:update', lobbyState(room));
+    updateLobby(room);
     cb?.({ ok: true });
   });
 
   /* ----- Окуучу ----- */
-  socket.on('player:join', ({ code, name, playerId } = {}, cb) => {
+  socket.on('player:join', ({ code, name, playerId, shareName } = {}, cb) => {
     const room = rooms.get(String(code || '').trim().toUpperCase());
     if (!room) return cb?.({ ok: false, error: 'Бөлмө коду табылган жок. Кодду кайра текшер.' });
     // Кайра туташуу (телефон өчүп күйсө же барак жаңыртылса)
@@ -382,11 +434,13 @@ io.on('connection', socket => {
       socket.data.playerId = existing.id;
       const question = ['question', 'paused', 'reveal'].includes(room.status) ? publicQuestion(room) : null;
       const rank = room.status === 'reveal' ? ranking(room).find(row => row.id === existing.id) : null;
-      const result = rank ? { ...room.reveal, ...existing.last, score: existing.score, rank: rank.rank,
+      const result = rank ? { ...room.reveal, top: ranking(room).slice(0, 5).map(player => publicPlayer(room, player)), ...existing.last, score: existing.score, rank: rank.rank,
         of: room.players.size, streak: existing.streak, chosen: room.answers.get(existing.id)?.choice ?? null } : null;
       cb?.({ ok: true, playerId: existing.id, name: existing.name, code: room.code, status: room.status,
-        question, answered: room.answers.has(existing.id), result, final: room.result && playerFinish(room, existing.id) });
-      if (room.status === 'lobby') io.to(room.hostSocketRoom).emit('lobby:update', lobbyState(room));
+        question, answered: room.answers.has(existing.id), chosen: room.answers.get(existing.id)?.choice ?? null, result, final: room.result && playerFinish(room, existing.id),
+        theme: roomTheme(room), seat: existing.seat, shareName: existing.shareName === true, players: roomAudience(room),
+        countdown: room.status === 'countdown' ? countdownState(room) : null });
+      if (room.status === 'lobby') updateLobby(room);
       return;
     }
     if (room.status !== 'lobby') return cb?.({ ok: false, error: 'Таймаш башталып кеткен. Кийинки жолу эртерээк кошул.' });
@@ -396,18 +450,22 @@ io.on('connection', socket => {
     const taken = new Set([...room.players.values()].map(p => p.name.toLowerCase()));
     let finalName = clean, n = 2; while (taken.has(finalName.toLowerCase())) finalName = `${clean} ${n++}`;
     const team=room.meta.playMode==='teams'?([...room.players.values()].filter(p=>p.team==='Көк').length<=[...room.players.values()].filter(p=>p.team==='Кызыл').length?'Көк':'Кызыл'):null;
-    const p = { id: rid(), name: finalName,team, socketId: socket.id, connected: true, score: 0, correct: 0, streak: 0 };
+    const seat = (room.lastSeat ?? Math.max(room.players.size, ...[...room.players.values()].map(player => player.seat || 0))) + 1;
+    room.lastSeat = seat;
+    const p = { id: rid(), name: finalName, team, seat, shareName: shareName === true, socketId: socket.id, connected: true, score: 0, correct: 0, streak: 0 };
     room.players.set(p.id, p);
     persistRoom(room);
     socket.join(room.code); socket.data.playerRoom = room.code; socket.data.playerId = p.id;
-    cb?.({ ok: true, playerId: p.id, name: p.name, code: room.code, status: room.status });
-    io.to(room.hostSocketRoom).emit('lobby:update', lobbyState(room));
+    cb?.({ ok: true, playerId: p.id, name: p.name, code: room.code, status: room.status,
+      theme: roomTheme(room), seat, shareName: p.shareName, players: roomAudience(room) });
+    updateLobby(room);
   });
 
-  socket.on('player:answer', ({ choice } = {}, cb) => {
+  socket.on('player:answer', ({ choice, index } = {}, cb) => {
     const room = rooms.get(socket.data.playerRoom); const pid = socket.data.playerId;
     if (!room || room.status !== 'question' || !room.players.has(pid)) return cb?.({ ok: false, error: 'Азыр жооп берүүгө болбойт' });
     if (room.players.get(pid).socketId !== socket.id || room.answers.has(pid)) return cb?.({ ok: false, error: 'Жооп кабыл алынган' });
+    if (index !== undefined && index !== room.current + 1) return cb?.({ ok: false, error: 'Суроо жаңырды' });
     const q = room.questions[room.current]; const c = choice;
     if (!Number.isInteger(c) || c < 0 || c >= q.options.length) return cb?.({ ok: false, error: 'Туура эмес вариант' });
     const elapsed = Date.now() - room.startedAt;
@@ -415,7 +473,7 @@ io.on('connection', socket => {
     room.answers.set(pid, { choice: c, elapsed });
     persistRoom(room);
     cb?.({ ok: true });
-    io.to(room.hostSocketRoom).emit('question:progress', { answered: room.answers.size, players: [...room.players.values()].filter(p => p.connected).length });
+    io.to(room.hostSocketRoom).emit('question:progress', questionProgress(room));
     const active = [...room.players.values()].filter(p => p.connected);
     if (active.length && active.every(p => room.answers.has(p.id))) revealQuestion(room); // бардыгы жооп берди — токтотпой көрсөтөбүз
   });
@@ -427,12 +485,12 @@ io.on('connection', socket => {
       if (p && p.socketId === socket.id) {
         p.connected = false; p.socketId = null;
         if (room.status === 'lobby') {
-          io.to(room.hostSocketRoom).emit('lobby:update', lobbyState(room));
+          updateLobby(room);
           setTimeout(() => {
             if (room.status !== 'lobby' || p.connected || room.players.get(p.id) !== p) return;
             room.players.delete(p.id);
             if (rooms.get(room.code) === room && server.listening) persistRoom(room);
-            io.to(room.hostSocketRoom).emit('lobby:update', lobbyState(room));
+            updateLobby(room);
           }, 30000).unref();
         }
         else if (room.status === 'question') {

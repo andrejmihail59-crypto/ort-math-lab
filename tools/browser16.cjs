@@ -274,27 +274,65 @@ async function run() {
     await phone.getByRole('button', { name: 'Тестти бүтүрүү', exact: true }).click();
     await phone.getByText('1/1 туура · 100%').waitFor();
 
+    const nexusScreens = process.env.NEXUS_SCREENSHOTS;
+    async function nexusScreenshot(page, filename) {
+      if (!nexusScreens) return;
+      await fs.mkdir(nexusScreens, { recursive: true });
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: path.join(nexusScreens, filename), fullPage: true, animations: 'disabled' });
+    }
+
+    await host.setViewportSize({ width: 1440, height: 1000 });
     await host.locator('#liveTest').click();
     await host.locator('#savedVariant.active').waitFor();
+    for (const theme of ['aurora', 'crystal', 'royal', 'nature', 'minimal', 'quantum']) {
+      await host.locator('[data-theme-choice="' + theme + '"]').click();
+      assert.equal(await host.locator('body').getAttribute('data-theme'), theme);
+    }
     await host.getByText('Үн жана кыймыл', { exact: true }).click();
     await host.getByLabel('Музыканын үнү').fill('30');
     await host.getByLabel('Эффекттердин үнү').fill('25');
+    await host.getByLabel('Кыймыл сапаты').selectOption('lite');
+    assert(await host.locator('body').evaluate(body => body.classList.contains('live-lite')));
+    await host.getByLabel('Кыймыл сапаты').selectOption('ultra');
+    await host.getByText('Үн жана кыймыл', { exact: true }).click();
     assert.deepEqual(await host.evaluate(() => JSON.parse(localStorage.getItem('agartuu_live_sound'))), { music: 30, effects: 25 });
+    await nexusScreenshot(host, '01-command-center.png');
     await host.locator('#create').click();
     await host.locator('#qr img').waitFor();
     const code = await host.locator('#code').textContent();
-    const players = await Promise.all(['Биринчи', 'Экинчи'].map(async name => {
-      const page = await pageFor({ viewport: { width: 400, height: 890 } });
+    assert.match(code, /^[A-HJ-NP-Z2-9]{5}$/);
+    const qrImage = await host.locator('#qr img').getAttribute('src');
+    assert(qrImage.startsWith('data:image/png;base64,'));
+    if (nexusScreens) await fs.writeFile(path.join(nexusScreens, 'qr-test.png'), Buffer.from(qrImage.split(',')[1], 'base64'));
+    const players = await Promise.all(['Ак илбирс', 'Ала-Тоо', 'Жылдыз', 'Күн нуру'].map(async (name, index) => {
+      const page = await pageFor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: index === 3 ? 'reduce' : 'no-preference' });
       await page.goto(base + '/join.html?room=' + code);
       await page.locator('#name').fill(name);
+      if (index !== 1) await page.locator('#shareName').check();
+      if (!index) await nexusScreenshot(page, '02-player-join.png');
       await page.locator('#join').click();
       await page.locator('#s-wait').waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       return page;
     }));
+    await host.waitForFunction(() => document.querySelectorAll('#orbitAvatars .nexus-avatar').length === 4);
+    await players[0].waitForFunction(() => document.querySelector('#pCount').textContent === '4');
+    await host.locator('#lobbySeconds').selectOption('45');
+    await host.waitForFunction(() => document.querySelector('#lobbySeconds').dataset.seconds === '45');
+    await host.locator('#fs').click();
+    assert.equal(await host.locator('#fs').getAttribute('aria-pressed'), 'true');
+    assert.equal(await host.locator('#players').isVisible(), false);
+    await host.locator('#fs').click();
+    await nexusScreenshot(host, '03-quantum-lobby.png');
     await host.locator('#start').click();
     await host.locator('#s-q').waitFor();
+    assert.equal(await host.locator('#qRoute .current').count(), 1);
+    assert(Number(await host.locator('#qTimer').textContent()) > 30);
+    await nexusScreenshot(host, '04-teacher-question.png');
+    await nexusScreenshot(players[0], '05-player-question.png');
     await host.locator('#pause').click();
-    await players[0].getByText('Тыныгуу', { exact: false }).waitFor();
+    await players[0].getByText('Тыныгуу', { exact: true }).waitFor();
     assert.equal(await players[0].locator('#qOpts button:disabled').count(), 4);
     const port = server.address().port;
     await drainRoomStorage();
@@ -304,21 +342,76 @@ async function run() {
     await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
     await Promise.all([host, ...players].map(page => page.reload()));
     await host.getByRole('button', { name: 'Улантуу', exact: true }).waitFor();
-    await players[0].getByText('Тыныгуу', { exact: false }).waitFor();
+    await players[0].getByText('Тыныгуу', { exact: true }).waitFor();
     await host.locator('#pause').click();
     await players[0].locator('#qOpts button').first().click();
-    await players[1].locator('#qOpts button').nth(1).click();
+    await players[0].getByText('✓ Жооп бекитилди', { exact: true }).waitFor();
+    await players[0].reload();
+    await players[0].getByText('✓ Жооп бекитилди', { exact: true }).waitFor();
+    assert.equal(await players[0].locator('#qOpts button.selected:disabled').count(), 1);
+    await Promise.all(players.slice(1).map(page => page.locator('#qOpts button').nth(1).click()));
     await host.locator('#revealBox:not(.hide)').waitFor();
+    await host.locator('#fs').click();
+    assert(!(await host.locator('#top5').innerText()).includes('Ала-Тоо'));
+    await host.locator('#fs').click();
     await host.locator('#next').click();
     await host.locator('#s-end').waitFor();
     await host.locator('.live-confetti span').first().waitFor({ state: 'attached' });
-    assert.equal(await host.locator('#diplomaSelect option').count(), 2);
-    await host.evaluate(() => { window.print = () => { window.diplomaFixture = true; }; });
-    await host.locator('#diplomaButton').click();
-    await host.waitForFunction(() => window.diplomaFixture);
-    await players[0].locator('#s-end').waitFor();
-    assert.match(await host.locator('#finalBoard').textContent(), /Биринчи/);
+    assert.equal(await host.locator('#podium .pod').count(), 3);
+    assert(!(await host.locator('#podium').innerText()).includes('Ала-Тоо'));
+    assert.match(await host.locator('#finalBoard').textContent(), /Ала-Тоо/);
+    await players[3].locator('#s-end').waitFor();
+    assert.equal(await players[3].locator('.live-confetti').count(), 0);
+    const [certificate] = await Promise.all([
+      players[0].waitForEvent('download'), players[0].locator('#diplomaButton').click()
+    ]);
+    assert.match(certificate.suggestedFilename(), /^AGARTUU-NEXUS-[1-3]\.pdf$/);
+    assert((await fs.readFile(await certificate.path())).subarray(0, 8).toString().startsWith('%PDF-1.4'));
+    const [csv] = await Promise.all([host.waitForEvent('download'), host.locator('#exportQR12').click()]);
+    assert(!(await fs.readFile(await csv.path(), 'utf8')).includes('Ала-Тоо'));
+    assert(!(await players[0].locator('#endBoard').textContent()).includes('Ала-Тоо'));
+    await players[3].locator('#endMe').waitFor();
+    assert.match(await players[3].locator('#endMe').textContent(), /упай/);
+    if (nexusScreens) await certificate.saveAs(path.join(nexusScreens, 'certificate.pdf'));
+    await nexusScreenshot(host, '06-glory-stage.png');
+    await nexusScreenshot(players[0], '07-player-result.png');
     await host.waitForFunction(async () => (await (await fetch('/api/account/live-history')).json()).games.length === 1);
+    await host.locator('#again').click();
+    await host.locator('#savedVariant.active').waitFor();
+    await host.locator('[data-theme-choice="aurora"]').click();
+    await host.locator('[data-v="custom"]').click();
+    await host.locator('#customQuestions').fill(String.raw`Кошуңуз \(\frac{1}{2} + \frac{1}{2}\) | 1 | 2 | 3 | 4 | 1
+Квадраттын канча жагы бар? | 4 | 3 | 5 | 6 | 1`);
+    await host.locator('#create').click();
+    await host.locator('#qr img').waitFor();
+    const auroraCode = await host.locator('#code').textContent();
+    const aurora = await pageFor({ viewport: { width: 320, height: 730 }, isMobile: true, hasTouch: true });
+    await aurora.goto(base + '/join.html?room=' + auroraCode);
+    await aurora.locator('#name').fill('Аалам');
+    await aurora.locator('#join').click();
+    await aurora.locator('#s-wait').waitFor();
+    await aurora.reload();
+    await aurora.locator('#s-wait').waitFor();
+    assert.equal(await aurora.locator('body').getAttribute('data-theme'), 'aurora');
+    assert(await aurora.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await host.locator('#start').click();
+    await aurora.locator('#qText math').waitFor();
+    await nexusScreenshot(aurora, '08-aurora-math.png');
+    await aurora.locator('#qOpts button').first().click();
+    await aurora.locator('#s-res .result.ok').waitFor();
+    await host.locator('#nextSeconds').selectOption('60');
+    await host.waitForFunction(() => document.querySelector('#nextSeconds').dataset.seconds === '60');
+    await host.locator('#next').click();
+    await aurora.locator('#s-q.on').waitFor();
+    assert.equal(await aurora.locator('#qRoute .visited').count(), 1);
+    assert(Number(await aurora.locator('#qTimer').textContent()) > 55);
+    await aurora.locator('#qOpts button').first().click();
+    await aurora.locator('#s-res .result.ok').waitFor();
+    await host.locator('#next').click();
+    await aurora.locator('#s-end').waitFor();
+    assert.equal(await aurora.locator('body').getAttribute('data-theme'), 'aurora');
+
+    console.log('NEXUS: six themes, mobile/desktop, QR, projector privacy, timer, restart recovery, scoring, motion and exports passed');
 
     await phone.goto(base + '/university.html');
     await phone.locator('#universityCity').selectOption('Ош');
@@ -368,7 +461,7 @@ async function run() {
     await phone.waitForURL('**/index.html');
     assert.equal((await phone.request.get(base + '/api/account/me').then(r => r.json())).email, null);
     assert.deepEqual(browserErrors, []);
-    console.log('PASS Chromium: mobile, dark, registration form, password visibility, email/Google fixture login, exam resume, offline PWA, subject tabs, expiration and sync, Classroom QR, Test Builder PDF, Scan review and journal, CUP resume and submission, University filters and guide practice, online grading, two-player LIVE pause, restart and final, formula, role modes, admin search, Excel/PDF reports and logout.');
+    console.log('PASS Chromium: mobile, dark, registration form, password visibility, email/Google fixture login, exam resume, offline PWA, subject tabs, expiration and sync, Classroom QR, Test Builder PDF, Scan review and journal, CUP resume and submission, University filters and guide practice, online grading, four-player NEXUS pause, restart and final, formula, role modes, admin search, Excel/PDF reports and logout.');
   } finally {
     await browser?.close();
     if (io) await new Promise(resolve => io.close(resolve));

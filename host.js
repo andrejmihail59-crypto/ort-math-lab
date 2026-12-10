@@ -2,12 +2,13 @@
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sound=window.AGARTUU_SOUND;
+const nexus=window.AGARTUU_NEXUS;
 const savedId=new URLSearchParams(location.search).get('test');
-let paused=false, warned=false, countdown;
-const socket=window.io?io({transports:['websocket','polling']}):null;
+let paused=false, warned=false, stopPortal, questionSeconds=30;
+const socket=window.io?io():null;
 let variant='ort',info={lan:[],topics:[]},room={code:'',hostKey:''},clock=null,clockOffset=0,joinBase=location.origin;
 
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+const show=nexus.show;
 function setConn(ok){const c=$('#conn');c.textContent=ok?'Серверге туташты ✓':'Туташкан жок…';c.className='pill '+(ok?'ok':'warn')}
 
 if(!socket||location.protocol==='file:'){ $('#noServer').classList.remove('hide'); $('#create').disabled=true; setConn(false); }
@@ -74,7 +75,7 @@ modeEl.onchange=modeStatus;modeStatus();
 $('#openPublic').onclick=()=>{const base=QR.publicOrigin($('#publicURL').value.trim());if(!base){$('#networkStatus').textContent='Коомдук HTTPS доменин туура жаз. localhost жана жергиликтүү IP жарабайт.';return;}try{localStorage.setItem('ort_public_host_v1',base)}catch{}location.assign(QR.hostLink(base,variant==='topic'?$('#topic').value:new URLSearchParams(location.search).get('topic')));};
 function joinUrl(){return QR.roomLink(joinBase,room.code)}
 function drawJoin(){
-  const u=joinUrl();$('#code').textContent=room.code;$('#joinUrl').textContent=u;
+  const u=joinUrl();$('#code').textContent=room.code;$('#joinUrl').textContent=u;$('#joinUrl').href=u;
   $('#joinHost').textContent=joinBase.replace(/^https?:\/\//,'')+'/join.html';makeQR($('#qr'),u);
 }
 $('#copyJoin').onclick=async()=>{try{await navigator.clipboard.writeText(joinUrl());$('#copyStatus').textContent='Шилтеме көчүрүлдү.'}catch{$('#copyStatus').textContent='Жогорудагы шилтемени кол менен көчүр.'}};
@@ -90,71 +91,122 @@ function pickJoinBase(){
 }
 
 /* ---- Бөлмө ачуу ---- */
+for(const button of document.querySelectorAll('[data-theme-choice]')){
+  button.onclick=()=>nexus.setTheme(button.dataset.themeChoice);
+}
+function timerOptions(select, seconds){
+  const values=[...new Set([5,10,15,20,30,45,60,90,120,180,seconds])].sort((a,b)=>a-b);
+  select.replaceChildren(...values.map(value=>new Option(value+' сек',value)));
+  select.value=seconds;
+}
+for(const id of ['#lobbySeconds','#nextSeconds']){
+  const select=$(id);
+  select.onchange=()=>{
+    if(!socket?.connected){select.value=select.dataset.seconds;return}
+    socket.timeout(6000).emit('host:timer',{seconds:Number(select.value)},(error,res)=>{
+      if(error||!res?.ok){select.value=select.dataset.seconds;return}
+      select.dataset.seconds=res.seconds;
+    });
+  };
+}
+function setTimer(select, seconds){
+  select.dataset.seconds=seconds;
+  timerOptions(select,seconds);
+}
+
 $('#create').onclick=()=>{
   $('#setupErr').textContent='';
   if(modeEl.value==='online'&&!onlineHere){$('#setupErr').textContent='Адегенде онлайн HTTPS серверди ач. Локалдык бөлмө башка интернеттен жеткиликсиз.';return;}
   if(!socket||!socket.connected){$('#setupErr').textContent='Серверге туташкан жок. Бир аз күтүп кайра бас.';return}
   let custom=null;if(variant==='custom'){custom=$('#customQuestions').value.trim().split(/\n/).filter(Boolean).map(line=>{const a=line.split('|').map(x=>x.trim());return {question:a[0],options:a.slice(1,5),answer:Number(a[5])-1}});if(!custom.length||custom.length>30||custom.some(q=>!q.question||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)){$('#setupErr').textContent='Ар бир саптагы 6 бөлүктү жана жооптун 1–4 номерин текшер.';return}}
   $('#create').disabled=true;
-  socket.emit('host:create',{variant,custom,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,difficulty:$('#difficulty14').value,topicId:variant==='topic'?$('#topic').value||null:null,topicIds:variant==='topic'||variant==='subject'?[...(variant==='topic'?$('#topic'):$('#liveSubjectTopic')).selectedOptions].map(option=>option.value):[],subject:$('#liveSubject').value,testId:savedId},res=>{
+  socket.timeout(10000).emit('host:create',{variant,custom,theme:document.body.dataset.theme,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,difficulty:$('#difficulty14').value,topicId:variant==='topic'?$('#topic').value||null:null,topicIds:variant==='topic'||variant==='subject'?[...(variant==='topic'?$('#topic'):$('#liveSubjectTopic')).selectedOptions].map(option=>option.value):[],subject:$('#liveSubject').value,testId:savedId},(error,res)=>{
     $('#create').disabled=false;
-    if(!res?.ok){$('#setupErr').textContent=res?.error||'Бөлмө ачылган жок';return}
+    if(error||!res?.ok){$('#setupErr').textContent=res?.error||'Бөлмө ачылган жок';return}
     room={code:res.code,hostKey:res.hostKey,total:res.total};
     sessionStorage.setItem('ort_host',JSON.stringify(room));
     pickJoinBase();drawJoin();renderLobby(res.state);show('s-lobby');sound?.scene('lobby');
   });
 };
-function renderLobby(st){
-  const ps=st.players||[];$('#pCount').textContent=ps.length;
-  $('#players').innerHTML=ps.length?ps.map(p=>`<span class="chip">${esc(p.name)}${p.team?` · ${esc(p.team)}`:""}<button data-k="${esc(p.id)}" title="Чыгаруу">×</button></span>`).join(''):'<span class="muted">Окуучулар кошулушун күтүп жатабыз…</span>';
-  $('#players').querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>socket.emit('host:kick',{id:b.dataset.k}));
-  $('#start').disabled=!ps.length;
+function renderLobby(state){
+  nexus.setTheme(state.variant?.theme);
+  const players=state.players||[];
+  nexus.count($('#pCount'),players.length);
+  nexus.avatars($('#orbitAvatars'),players);
+  setTimer($('#lobbySeconds'),state.seconds||30);
+  const list=$('#players');
+  list.replaceChildren(...players.map((player,index)=>{
+    const item=document.createElement('span');
+    item.className='chip';
+    const kick=document.createElement('button');
+    kick.type='button';
+    kick.textContent='×';
+    kick.setAttribute('aria-label',player.name+' — бөлмөдөн чыгаруу');
+    kick.onclick=()=>{if(socket.connected&&confirm(player.name+' бөлмөдөн чыгарылсынбы?'))socket.emit('host:kick',{id:player.id})};
+    item.append(nexus.avatar(player.seat??index),document.createTextNode(player.name+(player.team?' · '+player.team:'')),kick);
+    return item;
+  }));
+  if(!players.length)list.textContent='Окуучуларды күтүүдө…';
+  const starting=state.status==='countdown';
+  $('#start').disabled=starting||players.length<(state.variant?.playMode==='teams'?2:1);
+  $('#cancel').disabled=$('#lobbySeconds').disabled=starting;
 }
-socket?.on('lobby:update',st=>{if(st.code===room.code)renderLobby(st)});
-$('#start').onclick=()=>socket.emit('host:start',res=>{if(!res?.ok)alert(res?.error||'Баштоо мүмкүн болгон жок')});
+socket?.on('lobby:update',state=>{if(state.code===room.code)renderLobby(state)});
+$('#start').onclick=()=>{if(socket.connected)socket.emit('host:start',res=>{if(!res?.ok)alert(res?.error||'Баштоо мүмкүн болгон жок')})};
 $('#cancel').onclick=()=>{
-  if(!confirm('Бөлмө жабылсынбы?'))return;
+  if(!socket.connected||!confirm('Бөлмө жабылсынбы?'))return;
   socket.emit('host:cancel',res=>{if(res?.ok){sessionStorage.removeItem('ort_host');location.reload()}});
 };
-socket?.on('game:started',data=>{
+function launch(data){
   sound?.scene(null);sound?.effect('countdown');
-  $('#start').disabled=$('#cancel').disabled=true;
-  clearInterval(countdown);
-  let left=data.countdown;
-  $('#liveCountdown').textContent=left;
-  countdown=setInterval(()=>{$('#liveCountdown').textContent=--left>0?left:'';if(left<=0)clearInterval(countdown)},1000);
-});
+  $('#start').disabled=$('#cancel').disabled=$('#lobbySeconds').disabled=true;
+  stopPortal?.();
+  stopPortal=nexus.portal(data,$('#liveCountdown'));
+}
+socket?.on('game:started',launch);
 $('#again').onclick=()=>{sessionStorage.removeItem('ort_host');location.reload()};
 
 /* ---- Суроо ---- */
 function startClock(endsAt){
-  clearInterval(clock);const total=(endsAt-Date.now()-clockOffset);const tick=()=>{
+  clearInterval(clock);
+  const tick=()=>{
     const left=Math.max(0,endsAt-(Date.now()+clockOffset));
-    $('#qTimer').textContent=Math.ceil(left/1000);$('#qBar').style.width=(total>0?Math.min(100,left/total*100):0)+'%';
+    nexus.timer(left,questionSeconds);
     if(!warned&&left<=5000&&left>0){warned=true;sound?.effect('last')}
-    if(left<=0)clearInterval(clock)};tick();clock=setInterval(tick,200);
+    if(left<=0)clearInterval(clock);
+  };
+  clock=setInterval(tick,160);
+  tick();
 }
-function showQuestion(d){
+function updateProgress(progress){
+  $('#qAns').textContent=`${progress.answered} / ${progress.players} жооп берди`;
+  $('#responseProgress').max=Math.max(1,progress.players);
+  $('#responseProgress').value=progress.answered;
+}
+function showQuestion(data){
+  stopPortal?.();
   warned=false;
-  paused=!!d.paused;
+  paused=!!data.paused;
+  questionSeconds=data.seconds||30;
+  nexus.setTheme(data.theme);
+  clockOffset=data.serverNow-Date.now();
+  const question=data.question;
+  nexus.renderQuestion(question,false);
+  show('s-q');
+  $('#qCount').textContent=`Суроо ${data.index} / ${data.total}`;
+  nexus.route(data.index,data.total);
+  $('#qSec').textContent=question.section||question.category||'';
+  $('#qSec').classList.toggle('hide',!$('#qSec').textContent);
+  $('#revealBox').classList.add('hide');
   $('#pause').hidden=false;
-  $('#pause').textContent=paused?'Улантуу':'Тыныгуу';
-  if(!paused)sound?.scene('question');
-  clockOffset=d.serverNow-Date.now();
-  const q=d.question;show('s-q');
-  $('#qCount').textContent=`Суроо ${d.index} / ${d.total}`;$('#qSec').textContent=q.section||q.category||'';$('#qSec').classList.toggle('hide',!(q.section||q.category));
-  $('#qAns').textContent='0 жооп';window.AGARTUU_MATH.text($('#qText'),q.question);
-  $('#qPassage').textContent=q.passage?(q.passageTitle?q.passageTitle+'\n':'')+q.passage:'';$('#qPassage').classList.toggle('hide',!q.passage);
-  $('#qDiagram').innerHTML=q.diagram||'';
-  if(q.image){
-    const image=new Image();image.src=q.image;image.alt='Суроонун тиркелген сүрөтү';image.className='live-question-image';
-    $('#qDiagram').append(image);
-  }
-  $('#qOpts').innerHTML=q.options.map((o,i)=>`<div class="opt c${i%5}" data-i="${i}"><span class="sh">${'АБВГД'[i]}</span><span>${q.columns?'':esc(o)}</span></div>`).join('');
-  if(!q.columns)$('#qOpts').querySelectorAll('.opt').forEach((option,i)=>window.AGARTUU_MATH.text(option.querySelector('span:nth-child(2)'),q.options[i]));
-  $('#revealBox').classList.add('hide');$('#qTimer').classList.remove('hide');$('#qBar').parentElement.classList.remove('hide');
-  $('#next').textContent='Жоопту көрсөтүү';$('#next').disabled=false;
-  if(paused)pauseClock(d.remaining);else startClock(d.endsAt);
+  $('#pause').textContent='Тыныгуу';
+  $('#nextTimerLabel').hidden=true;
+  $('#next').textContent='Жоопту көрсөтүү';
+  $('#next').disabled=false;
+  $('#commandError').textContent='';
+  updateProgress({answered:0,players:Number($('#pCount').textContent)||0});
+  if(paused)pauseClock(data.remaining);
+  else{sound?.scene('question');startClock(data.endsAt)}
 }
 socket?.on('question:new',showQuestion);
 function pauseClock(remaining){
@@ -162,74 +214,79 @@ function pauseClock(remaining){
   clearInterval(clock);sound?.scene(null);
   $('#pause').textContent='Улантуу';
   $('#next').disabled=true;
-  $('#qTimer').textContent=Math.ceil(remaining/1000)+' · Тыныгуу';
+  nexus.timer(remaining,questionSeconds,true);
 }
-socket?.on('question:pause', d=>pauseClock(d.remaining));
-socket?.on('question:continue', d=>{
+socket?.on('question:pause',data=>pauseClock(data.remaining));
+socket?.on('question:continue',data=>{
   paused=false;$('#pause').textContent='Тыныгуу';$('#next').disabled=false;
-  clockOffset=d.serverNow-Date.now();sound?.scene('question');startClock(d.endsAt);
+  clockOffset=data.serverNow-Date.now();sound?.scene('question');startClock(data.endsAt);
 });
-$('#pause').onclick=()=>socket.emit(paused?'host:continue':'host:pause');
-$('#finishLive').onclick=()=>{if(confirm('Таймашты аяктайсыңбы?'))socket.emit('host:finish')};
-socket?.on('question:progress',p=>{$('#qAns').textContent=`${p.answered} / ${p.players} жооп берди`});
-function showReveal(d){
-  clearInterval(clock);sound?.scene(null);sound?.effect('ranking');$('#pause').hidden=true;$('#qTimer').textContent='✓';
-  $('#qOpts').querySelectorAll('.opt').forEach((el,i)=>{el.classList.toggle('dim',i!==d.correctIndex);el.classList.toggle('right',i===d.correctIndex);el.insertAdjacentHTML('beforeend',`<span class="cnt">${d.counts[i]||0}</span>`)});
-  $('#qAns').textContent=`${d.answered} / ${d.players} жооп берди`;
-  $('#expl').innerHTML=d.explanation?'<b>Иштелиши / түшүндүрмө:</b> '+esc(d.explanation):'';$('#expl').classList.toggle('hide',!d.explanation);
-  $('#top5').innerHTML=d.top.map(p=>`<div class="row top${p.rank<=3?p.rank:''}"><span>${p.rank===1?'🥇':p.rank===2?'🥈':p.rank===3?'🥉':'#'+p.rank} ${esc(p.name)}</span><span>${p.score} упай</span></div>`).join('');
-  $('#revealBox').classList.remove('hide');$('#next').textContent=d.last?'🏁 Жыйынтыкты көрсөтүү':'Кийинки суроо →';
+function command(event){
+  if(!socket?.connected){$('#commandError').textContent='Серверге туташкан жок.';return}
+  socket.timeout(6000).emit(event,(error,result)=>{
+    $('#commandError').textContent=error||!result?.ok?'Аракет аткарылган жок. Кайра аракет кылыңыз.':'';
+  });
+}
+$('#pause').onclick=()=>command(paused?'host:continue':'host:pause');
+$('#finishLive').onclick=()=>{if(confirm('Таймашты аяктайсыңбы?'))command('host:finish')};
+socket?.on('question:progress',updateProgress);
+function rowName(player){
+  return `<span data-private-name><span class="private-name">${esc(player.name)}</span><span class="stage-name">${esc(player.stageName??('Катышуучу '+player.rank))}</span></span>`;
+}
+function showReveal(data){
+  clearInterval(clock);sound?.scene(null);sound?.effect('ranking');
+  $('#pause').hidden=true;
+  $('#qTimer').textContent='✓';
+  $('#timerStatus').textContent='Жыйынтык';
+  $('#qOpts').querySelectorAll('.opt').forEach((element,index)=>{
+    element.classList.toggle('dim',index!==data.correctIndex);
+    element.classList.toggle('right',index===data.correctIndex);
+    element.querySelector('.cnt')?.remove();
+    const count=document.createElement('span');
+    count.className='cnt';count.textContent=data.counts[index]||0;
+    element.append(count);
+  });
+  updateProgress(data);
+  window.AGARTUU_MATH.text($('#expl'),data.explanation||'');
+  $('#expl').classList.toggle('hide',!data.explanation);
+  $('#top5').innerHTML=data.top.map(p=>`<div class="row"><span>#${p.rank} ${rowName(p)}</span><span>${p.score} упай</span></div>`).join('');
+  $('#revealBox').classList.remove('hide');
+  $('#next').textContent=data.last?'Жыйынтыкты көрсөтүү':'Кийинки суроо →';
+  $('#nextTimerLabel').hidden=data.last;
+  setTimer($('#nextSeconds'),questionSeconds);
 }
 socket?.on('question:reveal',showReveal);
-$('#next').onclick=()=>socket.emit('host:next');
+$('#next').onclick=()=>command('host:next');
 
 /* ---- Жыйынтык ---- */
-function showFinal(d){
-  clearInterval(clock);sessionStorage.removeItem('ort_host');show('s-end');sound?.scene(null);sound?.effect('finale');
-  let key=window.ORT_PROFILE12.key('ort12_qr_history');try{let old=JSON.parse(localStorage.getItem(key)||'[]');old.push({date:new Date().toISOString(),total:d.total,leaderboard:d.leaderboard,teams:d.teams||[]});localStorage.setItem(key,JSON.stringify(old.slice(-100)))}catch{}
-  $('#teamBoard12').innerHTML=(d.teams||[]).map(t=>`<div class="row"><b>${esc(t.name)} · ${t.members} катышуучу</b><span>${t.score} орточо упай</span></div>`).join('');
-  $('#exportQR12').onclick=()=>{const cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';const csv=[['Орун','Аты','Команда','Упай','Туура','Жалпы'],...d.leaderboard.map(p=>[p.rank,p.name,p.team,p.score,p.correct,d.total])].map(r=>r.map(cell).join(';')).join('\r\n');const u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));const a=document.createElement('a');a.href=u;a.download='ORT-QR.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
-  const t=d.leaderboard.slice(0,3);const order=[t[1],t[0],t[2]].filter(Boolean);
-  $('#podium').innerHTML=order.map(p=>`<div class="pod p${p.rank}"><div style="font-size:30px">${['','🥇','🥈','🥉'][p.rank]}</div><div class="nm">${esc(p.name)}</div><div class="sc"><span data-score="${p.score}" data-rank="${p.rank}">${p.score}</span> упай · ${p.correct}/${d.total}</div></div>`).join('');
-  if(!document.body.classList.contains('live-lite')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    for(const node of $('#podium').querySelectorAll('[data-score]')){
-      const rank=Number(node.dataset.rank);
-      const value=Number(node.dataset.score);
-      node.textContent='0';
-      setTimeout(()=>{
-        const started=performance.now();
-        function frame(now){
-          const progress=Math.min(1,(now-started)/600);
-          node.textContent=String(Math.round(value*progress));
-          if(progress<1)requestAnimationFrame(frame);
-        }
-        requestAnimationFrame(frame);
-      },(3-rank)*600);
+function showFinal(data){
+  stopPortal?.();clearInterval(clock);show('s-end');sound?.scene(null);
+  if(data.theme)nexus.setTheme(data.theme);
+  const key=window.ORT_PROFILE12.key('ort12_qr_history');
+  try{
+    const history=JSON.parse(localStorage.getItem(key)||'[]');
+    if(!history.some(game=>game.id&&game.id===data.gameId)){
+      history.push({id:data.gameId,date:data.date||new Date().toISOString(),total:data.total,leaderboard:data.leaderboard,teams:data.teams||[]});
+      localStorage.setItem(key,JSON.stringify(history.slice(-100)));
     }
-  }
-  const visual=document.createElement('div');
-  visual.className='live-confetti';visual.setAttribute('aria-hidden','true');
-  for(let i=0;i<24;i++){
-    const piece=document.createElement('span');
-    piece.style.setProperty('--x',(i*37%100)+'%');
-    piece.style.setProperty('--delay',(1.1+i*.025)+'s');
-    piece.style.setProperty('--particle',i%3?'#d4a853':'#60a5fa');
-    visual.append(piece);
-  }
-  $('#s-end').querySelector('.live-confetti')?.remove();
-  $('#s-end').append(visual);
-  $('#liveReview').innerHTML=d.review.slice().sort((a,b)=>(b.total-b.correct)-(a.total-a.correct)).map(q=>
-    `<div class="row"><span>${q.index}. ${esc(q.text)}</span><b>${q.correct}/${q.total} туура</b></div>`).join('');
-  $('#diplomaButton').hidden=$('#diplomaChoice').hidden=!t.length;
-  $('#diplomaSelect').replaceChildren(...t.map((player,i)=>new Option(player.rank+'-орун · '+player.name,i)));
-  $('#diplomaButton').onclick=()=>{
-    const player=t[Number($('#diplomaSelect').value)];
-    if(!player)return;
-    $('#diploma').innerHTML=`<h1>AGARTUU LIVE</h1><h2>Диплом</h2><p>${player.rank}-орун</p><h2>${esc(player.name)}</h2><p>${player.score} упай</p>`;
-    document.body.classList.add('live-diploma');
-    try{window.print()}finally{document.body.classList.remove('live-diploma')}
+  }catch{}
+  $('#teamBoard12').innerHTML=(data.teams||[]).map(team=>`<div class="row"><b>${esc(team.name)} · ${team.members} катышуучу</b><span>${team.score} орточо упай</span></div>`).join('');
+  $('#exportQR12').onclick=()=>{
+    const cell=value=>'"'+String(value??'').replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+    const rows=[['Орун','Псевдоним','Команда','Упай','Туура','Жалпы'],...data.leaderboard.map(p=>[p.rank,p.stageName??('Катышуучу '+p.rank),p.team,p.score,p.correct,data.total])];
+    const csv=rows.map(line=>line.map(cell).join(';')).join('\r\n');
+    nexus.download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'AGARTUU-NEXUS.csv');
   };
-  $('#finalBoard').innerHTML=d.leaderboard.map(p=>`<div class="row top${p.rank<=3?p.rank:''}"><span>#${p.rank} ${esc(p.name)}</span><span>${p.score} упай · ${p.correct}/${d.total} туура</span></div>`).join('');
+  nexus.podium(data.leaderboard.map(p=>({...p,stageName:p.stageName??('Катышуучу '+p.rank)})));
+  $('#replay').onclick=()=>{sound?.effect('finale');nexus.animateStage($('#gloryStage'))};
+  $('#replay').click();
+  $('#liveReview').innerHTML=(data.review||[]).slice().sort((a,b)=>(b.total-b.correct)-(a.total-a.correct)).map(q=>
+    `<div class="row"><span>${q.index}. ${esc(q.text)}</span><b>${q.correct}/${q.total} туура</b></div>`).join('');
+  const winners=data.leaderboard.filter(p=>p.rank<=3&&p.canShare===true);
+  $('#diplomaButton').hidden=$('#diplomaChoice').hidden=!winners.length;
+  $('#diplomaSelect').replaceChildren(...winners.map((p,index)=>new Option(p.rank+'-орун · '+p.name,index)));
+  $('#diplomaButton').onclick=()=>nexus.certificate(winners[Number($('#diplomaSelect').value)],data.total);
+  $('#finalBoard').innerHTML=data.leaderboard.map(p=>`<div class="row"><span>#${p.rank} ${esc(p.name)}</span><span>${p.score} упай · ${p.correct}/${data.total} туура</span></div>`).join('');
 }
 socket?.on('game:finished',showFinal);
 
@@ -240,9 +297,34 @@ function resume(){
   socket.emit('host:resume',saved,res=>{
     if(!res?.ok){sessionStorage.removeItem('ort_host');return}
     room=saved;fetch('/api/info').then(r=>r.json()).then(j=>{info=j;pickJoinBase();drawJoin()}).catch(()=>{});
-    if(['lobby','countdown'].includes(res.status)){renderLobby(res.state);show('s-lobby');if(res.status==='lobby')sound?.scene('lobby')}
-    else if(res.question){showQuestion(res.question);if(res.reveal)showReveal(res.reveal)}
+    nexus.setTheme(res.state.variant?.theme);
+    if(['lobby','countdown'].includes(res.status)){
+      renderLobby(res.state);show('s-lobby');
+      if(res.countdown)launch(res.countdown);else sound?.scene('lobby');
+    }
+    else if(res.question){
+      showQuestion(res.question);
+      if(res.reveal)showReveal(res.reveal);else updateProgress(res.progress);
+    }
     else if(res.result)showFinal(res.result);
   });
 }
-$('#fs').onclick=()=>{(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)?.call(document.documentElement)};
+const projector=$('#fs');
+const setProjector=enabled=>{
+  document.body.classList.toggle('projecting',enabled);
+  projector.setAttribute('aria-pressed',String(enabled));
+  projector.textContent=enabled?'⛶ Проектордон чыгуу':'⛶ Проектор';
+};
+projector.onclick=async()=>{
+  const root=document.documentElement;
+  const enabled=!document.body.classList.contains('projecting');
+  setProjector(enabled);
+  try{
+    if(enabled)await (root.requestFullscreen||root.webkitRequestFullscreen)?.call(root);
+    else if(document.fullscreenElement||document.webkitFullscreenElement)
+      await (document.exitFullscreen||document.webkitExitFullscreen)?.call(document);
+  }catch{}
+};
+for(const event of ['fullscreenchange','webkitfullscreenchange']){
+  document.addEventListener(event,()=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)setProjector(false)});
+}

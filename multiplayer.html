@@ -2,41 +2,49 @@
 <html lang="ky">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1e3a8a">
-<title>AGARTUU LIVE · Мугалим экраны</title>
-<link rel="stylesheet" href="mp.css">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="ort7.css"><link rel="stylesheet" href="ultra.css">
-<script src="profile12.js"></script><link rel="stylesheet" href="education14.css"><link rel="stylesheet" href="premium15.css"><link rel="stylesheet" href="live16.css"></head>
-<body class="mp">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0c1d">
+<title>AGARTUU NEXUS · Мугалимдин башкаруу панели</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="live16.css">
+<script src="profile12.js"></script>
+</head>
+<body class="mp nexus nexus-host" data-screen="setup" data-theme="quantum">
 <div class="mp-wrap">
-  <div class="mp-top">
-    <div>
-      <a href="index.html">← Негизги программа</a> · <a href="topics.html">Темалар</a>
-      <h1>AGARTUU LIVE</h1>
+  <header class="mp-top">
+    <div class="nexus-brand">
+      <span class="nexus-brand-mark" aria-hidden="true">N</span>
+      <h1><small>AGARTUU</small>NEXUS</h1>
     </div>
-    <div><span class="pill warn" id="conn">Серверге туташууда…</span> <button class="btn alt" id="fs" style="padding:7px 12px;font-size:13px">⛶ Толук экран</button></div>
-  </div>
+    <a class="nexus-back" href="index.html">← Башкы бет</a>
+    <div class="nexus-top-actions">
+      <span class="pill warn" id="conn" role="status">Туташууда…</span>
+      <button class="btn alt" id="fs" type="button" aria-pressed="false">⛶ Проектор</button>
+    </div>
+  </header>
 
-  <div class="card hide" id="noServer">
-    <h2>⚠️ Сервер иштеген жок</h2>
-    <p>Бул барак серверсиз ачылган (файл катары). Таймаш үчүн серверди иштетиш керек:</p>
-    <ol><li>Папкада терминал ачып: <code>npm install</code></li><li><code>npm start</code></li><li>Браузерде <b>http://localhost:3000/multiplayer.html</b> ач.</li></ol>
-    <p class="muted">Же долбоорду Render сыяктуу хостингге жүктөп, берилген HTTPS даректи ач (DEPLOYMENT.md).</p>
-  </div>
+  <section class="card hide" id="noServer">
+    <h2>Сервер менен байланыш жок</h2>
+    <p>Таймашты иштеп жаткан AGARTUU серверинен ачыңыз.</p>
+    <a href="online-setup.html">Иштетүү нускамасы</a>
+  </section>
 
-  <!-- 1. Жөндөө -->
-  <section class="screen on card" id="s-setup">
-    <h2>Туташуу режими</h2>
+  <main>
+  <section class="screen on" id="s-setup">
+    <div class="nexus-section-intro">
+      <span class="nexus-eyebrow">QR LIVE <i></i> COMMAND CENTER</span>
+      <h2>Таймашты түзүү</h2>
+      <p class="muted">Суроолорду жана сахнанын темасын тандап, окуучуларды QR код менен чакырыңыз.</p>
+    </div>
+    <div class="nexus-setup-grid">
+      <div class="card nexus-setup-form">
+    <h3>Туташуу режими</h3>
     <label class="lbl" for="networkMode">Окуучулар кантип кошулат?</label>
     <select id="networkMode" class="field"><option value="online">Интернет — өзүнүн мобилдик интернети / Wi-Fi</option><option value="lan">Жергиликтүү тармак — бир Wi-Fi</option></select>
-    <div id="publicSetup" class="hide" style="margin:12px 0;padding:12px;border:1px solid #ccd8f7;border-radius:12px"><p class="muted">Интернет режиминде мугалим да, окуучу да бир коомдук HTTPS серверине кириши керек. Локалдык QR башка интернеттен иштебейт.</p><label for="publicURL" class="lbl">Жайгаштырылган сайттын HTTPS дареги</label><input id="publicURL" type="url" class="field" placeholder="https://сенин-сайтың.onrender.com" autocomplete="off"><button class="btn alt" id="openPublic" type="button">Онлайн серверди ачуу</button><p class="muted">Алгач мугалим же администратор серверди жайгаштырат. <a href="online-setup.html">Иштетүү нускамасы</a></p></div>
+    <div id="publicSetup" class="hide"><p class="muted">Интернет режиминде мугалим да, окуучу да бир коомдук HTTPS серверине кириши керек. Локалдык QR башка интернеттен иштебейт.</p><label for="publicURL" class="lbl">Жайгаштырылган сайттын HTTPS дареги</label><input id="publicURL" type="url" class="field" placeholder="https://сенин-сайтың.onrender.com" autocomplete="off"><button class="btn alt" id="openPublic" type="button">Онлайн серверди ачуу</button><p class="muted">Алгач мугалим же администратор серверди жайгаштырат. <a href="online-setup.html">Иштетүү нускамасы</a></p></div>
     <p id="networkStatus" class="muted" role="status"></p>
-    <h2>Таймаштын түрү</h2>
+    <h3>Таймаштын түрү</h3>
     <div class="variants" id="variants">
       <button type="button" class="variant" data-v="subject"><b>Кошумча предмет</b><small>Предмет жана темалар</small></button>
       <button type="button" class="variant hide" id="savedVariant" data-v="saved"><b>Сакталган тест</b><small>AGARTUU Test Builder</small></button>
@@ -46,63 +54,131 @@
       <button type="button" class="variant" data-v="custom"><b>Өз тестим</b><small>Тексттик суроолорду түзүү</small></button>
       <button type="button" class="variant" data-v="math"><b>Математика + геометрия</b><small>колонкалар жана математика</small></button>
     </div>
-    <label class="lbl">Жарыш форматы</label><select id="playMode" class="field"><option value="solo">Жеке таймаш</option><option value="teams">Эки команда (орточо упай)</option></select><div id="subjectRow" class="hide"><label class="lbl" for="liveSubject">Предмет</label><select id="liveSubject" class="field"></select><label class="lbl" for="liveSubjectTopic">Темалар (тандалбаса баары)</label><select id="liveSubjectTopic" class="field" multiple size="5"></select></div><p id="savedLabel" class="hide" role="status"></p><div id="customRow" class="hide"><label class="lbl">Ар бир сап: Суроо | А | Б | В | Г | туура жооптун саны (1–4)</label><textarea id="customQuestions" class="field" rows="5" placeholder="2+3 канча? | 4 | 5 | 6 | 7 | 2"></textarea></div><div id="topicRow" class="hide"><label class="lbl" for="topic">Бир же бир нече тема</label><select id="topic" class="field" multiple size="6"></select><label class="lbl" for="difficulty14">Татаалдык</label><select id="difficulty14" class="field"><option value="all">Аралаш</option><option>Жеңил</option><option>Орто</option><option>Кыйын</option></select></div>
+    <label class="lbl" for="playMode">Жарыш форматы</label><select id="playMode" class="field"><option value="solo">Жеке таймаш</option><option value="teams">Эки команда (орточо упай)</option></select><div id="subjectRow" class="hide"><label class="lbl" for="liveSubject">Предмет</label><select id="liveSubject" class="field"></select><label class="lbl" for="liveSubjectTopic">Темалар (тандалбаса баары)</label><select id="liveSubjectTopic" class="field" multiple size="5"></select></div><p id="savedLabel" class="hide" role="status"></p><div id="customRow" class="hide"><label class="lbl" for="customQuestions">Ар бир сап: Суроо | А | Б | В | Г | туура жооптун саны (1–4)</label><textarea id="customQuestions" class="field" rows="5" placeholder="2+3 канча? | 4 | 5 | 6 | 7 | 2"></textarea></div><div id="topicRow" class="hide"><label class="lbl" for="topic">Бир же бир нече тема</label><select id="topic" class="field" multiple size="6"></select><label class="lbl" for="difficulty14">Татаалдык</label><select id="difficulty14" class="field"><option value="all">Аралаш</option><option>Жеңил</option><option>Орто</option><option>Кыйын</option></select></div>
     <div class="grid2">
-      <div><label class="lbl" id="countLbl">Суроолор саны</label>
+      <div><label class="lbl" for="count" id="countLbl">Суроолор саны</label>
         <select id="count" class="field"><option>3</option><option selected>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option></select>
         <small class="muted" id="countHint">ОРТ: ар бир бөлүмдөн ушунча суроо (жалпы ×5).</small></div>
-      <div><label class="lbl">Бир суроого убакыт</label>
+      <div><label class="lbl" for="seconds">Бир суроого убакыт</label>
         <select id="seconds" class="field"><option>15</option><option>20</option><option selected>30</option><option>45</option><option>60</option><option>90</option><option>120</option></select>
         <small class="muted">Баары жооп берсе — убакытты күтпөй жооп көрсөтүлөт.</small></div>
     </div>
-    <button class="btn big" id="create">▶ Баштоо — QR жана код чыгаруу</button>
-    <p></p><p id="setupErr" class="muted" style="color:#c0283b"></p>
-  </section>
 
-  <!-- 2. Лобби -->
-  <section class="screen" id="s-lobby">
-    <div class="card">
-      <div class="lobby">
-        <div class="codebox">
-          <div class="hint">Телефондон <b id="joinHost">…</b> ачып, кодду жаз же QR сканер кыл</div>
-          <div class="code" id="code">·····</div>
-          <div id="qr"></div>
-          <div class="joinurl" id="joinUrl"></div><button class="btn alt" id="copyJoin" type="button" style="margin-top:8px">Шилтемени көчүрүү</button><p id="copyStatus" class="muted" role="status"></p>
-          <div id="lanRow" class="hide" style="margin-top:10px;font-size:13px">Wi-Fi дареги: <select id="lanSel" style="padding:4px;border-radius:8px"></select></div>
-        </div>
-        <div>
-          <h2>Кошулгандар: <span id="pCount">0</span></h2>
-          <div class="chips" id="players"><span class="muted">Окуучулар кошулушун күтүп жатабыз…</span></div>
-          <p class="muted" id="lobbyInfo"></p><p class="live-countdown" id="liveCountdown" role="status"></p>
-          <button class="btn big" id="start" disabled>▶ Таймашты баштоо</button>
-          <button class="btn danger" id="cancel" style="margin-top:10px">Жокко чыгаруу</button>
-        </div>
+        <button class="btn big" id="create" type="button">Бөлмө ачуу <span aria-hidden="true">→</span></button>
+        <p id="setupErr" class="nexus-error" role="alert"></p>
       </div>
+      <aside class="card nexus-theme-card">
+        <div class="nexus-theme-preview nexus-visual" aria-hidden="true">
+          <div class="nexus-art"></div><span class="nexus-core-logo"></span>
+        </div>
+        <h3>Сахна темасы</h3>
+        <div class="nexus-themes" role="group" aria-label="Сахна темасы">
+          <button type="button" data-theme-choice="quantum" aria-pressed="true"><i></i>QUANTUM</button>
+          <button type="button" data-theme-choice="aurora" aria-pressed="false"><i></i>AURORA</button>
+          <button type="button" data-theme-choice="crystal" aria-pressed="false"><i></i>CRYSTAL</button>
+          <button type="button" data-theme-choice="royal" aria-pressed="false"><i></i>ROYAL</button>
+          <button type="button" data-theme-choice="nature" aria-pressed="false"><i></i>NATURE</button>
+          <button type="button" data-theme-choice="minimal" aria-pressed="false"><i></i>MINIMAL</button>
+        </div>
+      </aside>
     </div>
   </section>
 
-  <!-- 3. Суроо -->
-  <section class="screen card" id="s-q">
-    <div class="qhead"><span class="badge" id="qCount"></span><span class="badge" id="qSec"></span><span class="badge" id="qAns">0 жооп</span><span class="timer" id="qTimer">30</span></div>
-    <div class="bar"><span id="qBar"></span></div>
-    <div class="qtext" id="qText"></div>
-    <div class="passage hide" id="qPassage"></div>
-    <div class="diagram" id="qDiagram"></div>
-    <div class="opts" id="qOpts"></div>
-    <div id="revealBox" class="hide"><div class="expl" id="expl"></div><h3 style="margin:18px 0 6px">🏅 Алдыңкылар</h3><div id="top5"></div></div>
-    <button class="btn alt" id="pause" type="button">Тыныгуу</button> <button class="btn danger" id="finishLive" type="button">Таймашты аяктоо</button>
-    <button class="btn big dark" id="next" style="margin-top:16px">Жоопту көрсөтүү</button>
+  <section class="screen" id="s-lobby">
+    <div class="nexus-lobby">
+      <div class="nexus-stage">
+        <div class="nexus-stage-intro">
+          <span class="nexus-eyebrow">QR LIVE <i></i> <span data-theme-name>QUANTUM</span></span>
+          <h2>Quantum<br>Lobby</h2>
+        </div>
+        <div class="nexus-visual">
+          <div class="nexus-art" aria-hidden="true"></div>
+          <div class="nexus-orbit" id="orbitAvatars" aria-hidden="true"></div>
+          <span class="nexus-core-logo" aria-hidden="true"></span>
+          <div class="nexus-countdown" id="liveCountdown" role="status"></div>
+        </div>
+        <div class="nexus-stage-foot">
+          <span class="nexus-stage-count"><strong id="pCount">0</strong><span>катышуучу</span></span>
+          <span class="nexus-stage-status"><i></i> Кошулууга ачык</span>
+        </div>
+      </div>
+      <aside class="nexus-console">
+        <div class="card nexus-access">
+          <div class="nexus-access-head"><h3>Таймашка кошулуу</h3><button class="btn alt" id="copyJoin" type="button">Шилтемени көчүрүү</button></div>
+          <div class="nexus-access-body">
+            <div id="qr" class="nexus-qr"></div>
+            <div><span class="lbl">Бөлмө коду</span><strong class="code" id="code">·····</strong><p class="muted">QR кодду скандаңыз же кодду киргизиңиз.</p></div>
+          </div>
+          <a class="joinurl" id="joinUrl"></a><span hidden id="joinHost"></span>
+          <p id="copyStatus" class="muted nexus-empty" role="status"></p>
+          <div id="lanRow" class="hide"><label for="lanSel">Wi-Fi дареги</label><select id="lanSel"></select></div>
+        </div>
+        <div class="card nexus-command nexus-private">
+          <h3>Command Center</h3>
+          <label class="nexus-inline" for="lobbySeconds">Бир суроого убакыт <select id="lobbySeconds" aria-label="Лоббидеги таймер"></select></label>
+          <div class="chips" id="players"><span class="muted">Окуучуларды күтүүдө…</span></div>
+          <p class="muted" id="lobbyInfo"></p>
+          <button class="btn big" id="start" disabled>Таймашты баштоо <span aria-hidden="true">→</span></button>
+          <button class="btn danger" id="cancel" type="button">Бөлмөнү жабуу</button>
+        </div>
+      </aside>
+    </div>
   </section>
 
-  <!-- 4. Жыйынтык -->
-  <section class="screen card live-final" id="s-end">
-    <h2 class="ctr">🏁 Таймаш аяктады!</h2>
-    <div class="podium" id="podium"></div>
-    <div id="finalBoard"></div><div id="teamBoard12"></div><details><summary>Суроолор боюнча жыйынтык</summary><div id="liveReview"></div></details><label id="diplomaChoice" hidden>Жеңүүчү <select id="diplomaSelect"></select></label> <button class="btn alt" id="diplomaButton" hidden>Диплом · PDF</button><div id="diploma"></div><button class="btn alt" id="exportQR12">Жыйынтык CSV</button>
-    <button class="btn big" id="again" style="margin-top:14px">Жаңы таймаш</button>
+  <section class="screen" id="s-q">
+    <div class="nexus-question-layout">
+      <div class="nexus-question-main">
+        <div class="nexus-question-nav"><span class="nexus-eyebrow" id="qCount"></span><div id="qRoute" role="img"></div></div>
+        <div class="nexus-question">
+        <h2 class="qtext" id="qText" tabindex="-1"></h2>
+        <div class="passage hide" id="qPassage"></div>
+        <div class="diagram" id="qDiagram"></div>
+        <div class="opts" id="qOpts"></div>
+      </div>
+        <div id="revealBox" class="hide"><div class="expl" id="expl"></div><h3>Алдыңкылар</h3><div id="top5"></div></div>
+      </div>
+      <aside class="nexus-question-side">
+        <div class="card nexus-clock-card">
+          <div class="nexus-timer" aria-label="Таймер">
+        <span id="qTimer">0</span><small id="timerStatus">Секунд</small>
+      </div>
+          <span class="nexus-eyebrow" id="qSec"></span>
+          <p class="nexus-answer-count" id="qAns" role="status">0 жооп</p>
+          <progress id="responseProgress" max="1" value="0" aria-label="Жооптордун саны"></progress>
+        </div>
+        <div class="card nexus-command nexus-private">
+          <h3>Суроону башкаруу</h3>
+          <button class="btn big" id="next" type="button">Жоопту көрсөтүү</button>
+          <button class="btn alt" id="pause" type="button">Тыныгуу</button>
+          <label class="nexus-inline" id="nextTimerLabel" hidden for="nextSeconds">Кийинки суроого убакыт <select id="nextSeconds"></select></label>
+          <button class="btn danger" id="finishLive" type="button">Таймашты аяктоо</button>
+          <p id="commandError" class="nexus-error nexus-empty" role="status"></p>
+        </div>
+      </aside>
+    </div>
   </section>
+
+  <section class="screen live-final" id="s-end">
+    <div id="gloryStage" class="nexus-glory">
+      <div class="nexus-stage-intro"><span class="nexus-eyebrow">NEXUS <i></i> <span data-theme-name></span></span><h2>Glory Stage</h2></div>
+      <div class="nexus-trophy" aria-hidden="true"></div>
+      <div class="podium" id="podium"></div>
+      <button class="btn alt nexus-replay" id="replay" type="button">Аземди кайталоо</button>
+    </div>
+    <div class="card nexus-final-details nexus-private">
+      <h3>Таймаштын жыйынтыгы</h3>
+      <div id="finalBoard"></div><div id="teamBoard12"></div>
+      <details><summary>Суроолор боюнча жыйынтык</summary><div id="liveReview"></div></details>
+      <div class="nexus-final-actions">
+        <label id="diplomaChoice" hidden>Сертификат <select id="diplomaSelect"></select></label>
+        <button class="btn alt" id="diplomaButton" type="button" hidden>Сертификат PDF</button>
+        <button class="btn alt" id="exportQR12" type="button">CSV жүктөө</button>
+        <button class="btn" id="again" type="button">Жаңы таймаш</button>
+      </div>
+    </div>
+  </section>
+  </main>
 </div>
-
 <script src="/socket.io/socket.io.js"></script>
 <script src="qr-mode.js"></script>
 <script src="subject15-bank.js"></script>
@@ -110,7 +186,7 @@
   <script src="subject-lessons-stem.js"></script>
   <script src="subject-lessons-humanities.js"></script>
   <script src="subject-lessons-languages.js"></script>
-  <script src="subject-number-practice.js"></script><script src="live-sound.js"></script><script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="host.js"></script>
+  <script src="subject-number-practice.js"></script><script src="nexus.js"></script><script src="live-sound.js"></script><script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="host.js"></script>
 <script src="/pwa.js"></script>
 </body>
 </html>
