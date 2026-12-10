@@ -1,0 +1,65 @@
+.certificate-dialog, .certificate-verification {
+  --certificate-ink: #112c54;
+  --certificate-blue: #1856a7;
+  --certificate-line: #d5e2f1;
+  background: #fff;
+  color: var(--certificate-ink);
+  color-scheme: light;
+  font: 400 15px/1.5 system-ui, sans-serif;
+}
+.certificate-dialog {
+  width: min(1000px, calc(100% - 28px));
+  border: 1px solid var(--certificate-line);
+  border-radius: 13px;
+  padding: clamp(10px, 2vw, 24px);
+  box-shadow: 0 22px 90px #07163855;
+  max-height: calc(100vh - 36px);
+}
+.certificate-dialog::backdrop { background: #06132cb0; }
+.certificate-dialog header, .certificate-dialog footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.certificate-dialog h2 { margin: 0; font-size: 18px; }
+.certificate-dialog canvas { display: block; width: 100%; height: auto; margin: 14px 0; border: 1px solid #e3edf8; }
+.certificate-dialog a, .certificate-verification a { color: var(--certificate-blue); }
+.certificate-dialog button, .certificate-dialog select, .certificate-verification button,
+.certificate-verification input, .certificate-verification select, #myCertificates button, #organizedCertificates button {
+  font: inherit;
+  padding: 8px 12px;
+  cursor: pointer;
+  color: var(--certificate-blue, #1856a7);
+  border: 1px solid var(--certificate-line, #d5e2f1);
+  background: #f1f6fc;
+  border-radius: 7px;
+}
+.certificate-dialog button:focus-visible, .certificate-verification a:focus-visible,
+.certificate-verification button:focus-visible, .certificate-verification input:focus-visible {
+  outline: 3px solid #5999e6;
+  outline-offset: 2px;
+}
+.certificate-verification { background: #edf4fc; }
+.certificate-verification main {
+  box-sizing: border-box;
+  width: min(640px, calc(100% - 32px));
+  margin: 5vh auto;
+  background: #fff;
+  padding: clamp(16px, 5vw, 40px);
+  border: 1px solid var(--certificate-line);
+  border-top: 5px solid var(--certificate-blue);
+  border-radius: 12px;
+}
+.certificate-verification header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.certificate-verification header a { font-weight: 730; letter-spacing: .13em; text-decoration: none; }
+.certificate-verification form { display: grid; gap: 10px; margin-top: 22px; }
+.certificate-verification dl > div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #e5edf7; }
+.certificate-verification dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+#myCertificates li, #organizedCertificates li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 8px 0; }
+@media (max-width: 560px) {
+  #myCertificates li, #organizedCertificates li { grid-template-columns: 1fr; justify-items: start; }
+  .certificate-dialog footer { justify-content: start; }
+}
+.certificate-verification [hidden] { display: none !important; }

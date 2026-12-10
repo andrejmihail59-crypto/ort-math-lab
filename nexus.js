@@ -193,71 +193,6 @@
     link.click();
     setTimeout(() => URL.revokeObjectURL(href), 30_000);
   }
-  function certificate(player, total) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1600;
-    canvas.height = 1131;
-    const ctx = canvas.getContext('2d');
-    const { width, height } = canvas;
-    const medal = ['#caa15a', '#caa15a', '#9cabc4', '#bb825d'][player.rank] || '#9cabc4';
-    ctx.fillStyle = '#fbfaf7';
-    ctx.fillRect(0, 0, width, height);
-    ctx.strokeStyle = medal;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(52, 52, width - 104, height - 104);
-    ctx.lineWidth = 1;
-    ctx.strokeRect(67, 67, width - 134, height - 134);
-    ctx.fillStyle = '#12172e';
-    ctx.fillRect(94, 94, width - 188, 208);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#e7dbfa';
-    ctx.font = '700 38px system-ui, sans-serif';
-    ctx.fillText('AGARTUU  /  NEXUS', width / 2, 209);
-    ctx.fillStyle = '#20263d';
-    ctx.font = '700 78px system-ui, sans-serif';
-    ctx.fillText('Жетишкендик сертификаты', width / 2, 469, width - 190);
-    ctx.font = '700 70px system-ui, sans-serif';
-    ctx.fillText(player.name, width / 2, 610, width - 210);
-    ctx.font = '500 38px system-ui, sans-serif';
-    ctx.fillText(player.rank + '-орун  ·  ' + player.score + ' упай', width / 2, 729);
-    ctx.font = '400 32px system-ui, sans-serif';
-    ctx.fillText(player.correct + ' / ' + total + ' туура жооп', width / 2, 799);
-    ctx.fillStyle = medal;
-    ctx.fillRect(width / 2 - 77, 873, 154, 4);
-
-    // Embed the rendered Cyrillic and vector layout as a single JPEG on a PDF page.
-    const image = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', .94).split(',')[1]), char => char.charCodeAt(0));
-    const encoder = new TextEncoder();
-    const parts = [];
-    const offsets = [0];
-    let length = 0;
-    const push = value => {
-      const bytes = typeof value === 'string' ? encoder.encode(value) : value;
-      parts.push(bytes);
-      length += bytes.length;
-    };
-    const object = (...chunks) => {
-      const number = offsets.length;
-      offsets.push(length);
-      push(number + ' 0 obj\n');
-      chunks.forEach(push);
-      push('\nendobj\n');
-    };
-    push('%PDF-1.4\n');
-    object('<< /Type /Catalog /Pages 2 0 R >>');
-    object('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-    object('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im 4 0 R >> >> /Contents 5 0 R >>');
-    object('<< /Type /XObject /Subtype /Image /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Width ' +
-      width + ' /Height ' + height + ' /Length ' + image.length + ' >>\nstream\n', image, '\nendstream');
-    const drawing = 'q 842 0 0 595 0 0 cm /Im Do Q\n';
-    object('<< /Length ' + drawing.length + ' >>\nstream\n' + drawing + 'endstream');
-    const index = length;
-    push('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n');
-    offsets.slice(1).forEach(offset => push(String(offset).padStart(10, '0') + ' 00000 n \n'));
-    push('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + index + '\n%%EOF');
-    download(new Blob(parts, { type: 'application/pdf' }), 'AGARTUU-NEXUS-' + player.rank + '.pdf');
-  }
-
   document.querySelectorAll('.nexus-visual').forEach(node => {
     node.addEventListener('pointermove', event => {
       if (!motion() || event.pointerType !== 'mouse') return;
@@ -271,5 +206,5 @@
     });
   });
   setTheme('quantum');
-  window.AGARTUU_NEXUS = { setTheme, quality, motion, show, timer, route, portal, avatar, avatars, count, animateStage, renderQuestion, podium, download, certificate };
+  window.AGARTUU_NEXUS = { setTheme, quality, motion, show, timer, route, portal, avatar, avatars, count, animateStage, renderQuestion, podium, download };
 })();

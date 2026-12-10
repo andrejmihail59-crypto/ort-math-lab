@@ -13,9 +13,14 @@ feedback.onsubmit=async e=>{
   feedback.reset();status.textContent='Билдирүү жөнөтүлдү.';
  }catch(error){status.textContent=error.message;}finally{submit.disabled=false;}
 };
+function loadCertificates(me){
+ window.AGARTUU_CERTIFICATES.cabinet($('myCertificates'),me.profile?.language);
+ if(['teacher','admin'].includes(me.role))window.AGARTUU_CERTIFICATES.cabinet($('organizedCertificates'),me.profile?.language,true);
+}
 async function loadPanels(me){
  if(!me.email)return;
  $('feedback').hidden=$('savedTopicsPanel').hidden=false;
+ loadCertificates(me);
  try{
   const {topics}=await api('saved-topics');
   const list=$('savedTopics');
@@ -76,6 +81,8 @@ function draw(j){
  $('accountRole').textContent=({student:'Окуучу',teacher:'Мугалим',admin:'Администратор'})[j.role]||'';
  const view=j.viewMode||j.role;
  $('targetField').hidden=view!=='student';$('teachingField').hidden=!['teacher','admin'].includes(view);
+ form.elements.language.value=j.profile?.language==='ru'?'ru':'ky';
+ if(j.email)try{localStorage.setItem('agartuu_language_v16',form.elements.language.value)}catch{}
  form.elements.name.value=j.profile?.name||'';form.elements.target.value=j.profile?.target??'';form.elements.teaching.value=j.profile?.teaching||'';
  $('storage').textContent=j.storage==='postgres'?'Туруктуу PostgreSQL сактагычы туташкан.':j.storage==='ephemeral'?'Render сактагычы убактылуу. Сервер кайра иштегенде маалымат жоголушу мүмкүн.':'Ноутбуктагы жергиликтүү сактагыч.';
  msg(j.email?'':'Аккаунтка кир же каттал.');
@@ -98,9 +105,10 @@ $('logoutAll').onclick=()=>run(async()=>{
 form.onsubmit=e=>{
  e.preventDefault();
  run(async()=>{
-  const data=await api('profile',{photo,name:form.elements.name.value,target:form.elements.target.value?Number(form.elements.target.value):null,teaching:form.elements.teaching.value});
+  const data=await api('profile',{photo,name:form.elements.name.value,target:form.elements.target.value?Number(form.elements.target.value):null,teaching:form.elements.teaching.value,language:form.elements.language.value});
   photo=undefined;
   draw({...me,profile:data.profile});
+  loadCertificates(me);
   msg('Профиль сакталды.');
  });
 };

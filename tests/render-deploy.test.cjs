@@ -68,3 +68,9 @@ test('production requires an approved main workflow and cannot deploy from stagi
   await assert.rejects(deploy('staging', base, fetcher, wait, head), /does not match/);
   assert(calls.every(([method]) => method === 'GET'));
 });
+
+test('release preflight identifies missing configuration without contacting Render or printing values', async () => {
+  const never = () => assert.fail('Render must not be contacted');
+  await assert.rejects(deploy('staging', { ...base, RENDER_API_KEY: '', RENDER_SERVICE_ID: '' }, never, wait, head),
+    { message: 'Missing or invalid release configuration: RENDER_SERVICE_ID, RENDER_API_KEY.' });
+});

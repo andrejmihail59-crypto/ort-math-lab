@@ -4,6 +4,8 @@ const crypto = require('node:crypto');
 const { isDeepStrictEqual } = require('node:util');
 const { score: cupScore } = require('./cup-server');
 const { contentItem, publicContent } = require('./admin-content-server');
+const { names: flagNames, resolveFlags } = require('./smart-flags-server');
+const questionAudit = require('./question-audit-server');
 
 const ownerEmail = () => String(process.env.ORT_ADMIN_EMAIL || '').trim().toLowerCase();
 const text = (value, max) => typeof value === 'string' ? value.normalize('NFC').trim().slice(0, max) : '';
@@ -159,6 +161,26 @@ function install(app, { auth, route, write, read, readAll, limit, bad, profileId
     ...safeAccount(found), application: applicationOf(found[1])
   })))));
   get('/audit', async (req, res) => res.json(boundedPage(req, (req.account.user.adminAudit16 || []).slice().reverse())));
+  get('/smart-flags', async (req, res) => res.json({ flags: resolveFlags(req.account.user.smartFlags16),
+    locked: Object.keys(flagNames).filter(key => process.env[flagNames[key]] === 'off') }));
+  change('/smart-flags', async (req, res, { users, actor, put }) => {
+    const { key, enabled } = req.body;
+    if (!Object.hasOwn(flagNames, key) || typeof enabled !== 'boolean' || process.env[flagNames[key]] === 'off')
+      return invalid(res, 'Модулдун жөндөөсү жараксыз.');
+    const user = users[actor];
+    const flags = { ...user.smartFlags16, [key]: enabled };
+    await put(actor, audit({ ...user, smartFlags16: flags }, profileId(actor), 'feature.' + (enabled ? 'enable' : 'disable'), key));
+    res.json({ flags: resolveFlags(flags) });
+  });
+  get('/question-audit', async (req, res) => {
+    const { sources, findings } = questionAudit.audit();
+    const source = text(req.query.source, 30);
+    const query = text(req.query.q, 100).toLowerCase();
+    const rows = findings.filter(row => (!source || row.source === source) &&
+      (!query || row.id === query || row.question.toLowerCase().includes(query) || row.topic.toLowerCase().includes(query)));
+    res.json({ ...boundedPage(req, rows), sources, issueLabels: questionAudit.issues });
+  });
+
 
   change('/users/:id', async (req, res, { users, put, client, log }) => {
     const found = entryFor(users, req.params.id);

@@ -278,7 +278,7 @@ async function run() {
     async function nexusScreenshot(page, filename) {
       if (!nexusScreens) return;
       await fs.mkdir(nexusScreens, { recursive: true });
-      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(async () => { window.scrollTo(0, 0); await document.fonts.ready; });
       await page.screenshot({ path: path.join(nexusScreens, filename), fullPage: true, animations: 'disabled' });
     }
 
@@ -297,6 +297,8 @@ async function run() {
     await host.getByLabel('Кыймыл сапаты').selectOption('ultra');
     await host.getByText('Үн жана кыймыл', { exact: true }).click();
     assert.deepEqual(await host.evaluate(() => JSON.parse(localStorage.getItem('agartuu_live_sound'))), { music: 30, effects: 25 });
+    await host.locator('#contestName').fill('AGARTUU · Жазгы таймаш');
+    await host.locator('#organizerName').fill('Айжан Мугалим');
     await nexusScreenshot(host, '01-command-center.png');
     await host.locator('#create').click();
     await host.locator('#qr img').waitFor();
@@ -307,6 +309,12 @@ async function run() {
     if (nexusScreens) await fs.writeFile(path.join(nexusScreens, 'qr-test.png'), Buffer.from(qrImage.split(',')[1], 'base64'));
     const players = await Promise.all(['Ак илбирс', 'Ала-Тоо', 'Жылдыз', 'Күн нуру'].map(async (name, index) => {
       const page = await pageFor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: index === 3 ? 'reduce' : 'no-preference' });
+      if (!index) {
+        const auth = await page.request.post(base + '/api/account/firebase', { data: { idToken: 'student' } });
+        assert(auth.ok());
+        const update = await page.request.post(base + '/api/account/profile', { data: { name: 'Өмүр Үсөн уулу', target: null } });
+        assert(update.ok());
+      }
       await page.goto(base + '/join.html?room=' + code);
       await page.locator('#name').fill(name);
       if (index !== 1) await page.locator('#shareName').check();
@@ -362,11 +370,46 @@ async function run() {
     assert.match(await host.locator('#finalBoard').textContent(), /Ала-Тоо/);
     await players[3].locator('#s-end').waitFor();
     assert.equal(await players[3].locator('.live-confetti').count(), 0);
+    await players[0].locator('#diplomaButton').click();
+    const dialog = players[0].locator('dialog[open]');
+    await dialog.waitFor();
+    assert.match(await dialog.locator('canvas').getAttribute('aria-label'), /Өмүр Үсөн уулу.*Жазгы таймаш/);
+    const organizerProof = await host.request.get(base + '/api/account/certificates/organized').then(response => response.json());
+    assert.equal(organizerProof.certificates[0].organizer, 'Айжан Мугалим');
+    await nexusScreenshot(players[0], '09-certificate-mobile.png');
     const [certificate] = await Promise.all([
-      players[0].waitForEvent('download'), players[0].locator('#diplomaButton').click()
+      players[0].waitForEvent('download'), dialog.getByRole('button', { name: 'PDF', exact: true }).click()
     ]);
-    assert.match(certificate.suggestedFilename(), /^AGARTUU-NEXUS-[1-3]\.pdf$/);
+    assert.match(certificate.suggestedFilename(), /^AGARTUU-1-[0-9a-f]{8}-ky\.pdf$/);
     assert((await fs.readFile(await certificate.path())).subarray(0, 8).toString().startsWith('%PDF-1.4'));
+    await dialog.locator('select').selectOption('ru');
+    const [png] = await Promise.all([
+      players[0].waitForEvent('download'), dialog.getByRole('button', { name: 'PNG', exact: true }).click()
+    ]);
+    const bytes = await fs.readFile(await png.path());
+    assert.equal(bytes.readUInt32BE(16), 3508);
+    assert.equal(bytes.readUInt32BE(20), 2480);
+    assert.equal(bytes.toString('ascii', 37, 41), 'pHYs');
+    assert.equal(bytes.readUInt32BE(41), 11811);
+    if (nexusScreens) await png.saveAs(path.join(nexusScreens, 'certificate-ru.png'));
+    const verification = new URL(await dialog.locator('a').getAttribute('href'));
+    const certificateId = verification.searchParams.get('id');
+    const verify = await pageFor();
+    await verify.goto(verification.href);
+    await verify.locator('#certificateFacts div').first().waitFor();
+    assert(!(await verify.locator('main').innerText()).includes('Өмүр Үсөн уулу'));
+    await verify.locator('#recipient').fill('Өмүр Үсөн уулу');
+    await verify.locator('form button').click();
+    await verify.getByText('Аты-жөнү дал келет.').waitFor();
+    assert.equal((await verify.request.get(base + '/api/certificates/document/' + certificateId)).status(), 404);
+    await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+    assert.equal(await host.locator('#diplomaSelect option').count(), 3);
+    await host.locator('#diplomaSelect').selectOption({ index: 1 });
+    await host.locator('#diplomaButton').click();
+    await host.locator('dialog[open]').waitFor();
+    assert.match(await host.locator('dialog canvas').getAttribute('aria-label'), /Ала-Тоо/);
+    await nexusScreenshot(host, '10-certificate-teacher.png');
+    await host.locator('dialog button').first().click();
     const [csv] = await Promise.all([host.waitForEvent('download'), host.locator('#exportQR12').click()]);
     assert(!(await fs.readFile(await csv.path(), 'utf8')).includes('Ала-Тоо'));
     assert(!(await players[0].locator('#endBoard').textContent()).includes('Ала-Тоо'));
@@ -375,6 +418,44 @@ async function run() {
     if (nexusScreens) await certificate.saveAs(path.join(nexusScreens, 'certificate.pdf'));
     await nexusScreenshot(host, '06-glory-stage.png');
     await nexusScreenshot(players[0], '07-player-result.png');
+    await players[0].goto(base + '/account.html');
+    await players[0].locator('#myCertificates li').first().waitFor();
+    assert.equal(await players[0].locator('#myCertificates li').count(), 1);
+    const smart = players[0];
+    await smart.goto(base + '/smart-study.html');
+    await smart.locator('#diagnosticSetup').waitFor();
+    await smart.locator('#calculatorRows fieldset').first().locator('[name=correct]').fill('8');
+    await smart.locator('#calculatorRows fieldset').first().locator('[name=incorrect]').fill('1');
+    await smart.locator('#calculatorForm button').click();
+    await smart.getByText('27 / 245 · 16%').waitFor();
+    await nexusScreenshot(smart, '11-smart-mobile.png');
+    await smart.locator('#smartLanguage').selectOption('ru');
+    await smart.getByText('Диагностический тест', { exact: true }).waitFor();
+    await smart.waitForFunction(async () => (await (await fetch('/api/account/me')).json()).profile.language === 'ru');
+    await smart.reload();
+    await smart.getByText('Диагностический тест', { exact: true }).waitFor();
+    await smart.locator('#smartLanguage').selectOption('ky');
+    await smart.locator('#diagnosticSetup button').click();
+    await smart.locator('#diagnosticQuestion:not([hidden])').waitFor();
+    const safe = await smart.request.get(base + '/api/account/diagnostic').then(response => response.json());
+    assert.equal(Object.hasOwn(safe.attempt.question, 'right'), false);
+    assert.equal(Object.hasOwn(safe.attempt.question, 'explanation'), false);
+    await smart.reload();
+    await smart.getByText('Суроо 1 / 15', { exact: true }).waitFor();
+    for (let number = 1; number <= 15; number++) {
+      await smart.getByText('Суроо ' + number + ' / 15', { exact: true }).waitFor();
+      await smart.locator('#diagnosticSkip').click();
+    }
+    await smart.locator('#diagnosticResult:not([hidden])').waitFor();
+    assert.match(await smart.locator('#diagnosticResult').innerText(), /0 \/ 15/);
+    const savedReport = await smart.request.get(base + '/api/account/diagnostic').then(response => response.json());
+    assert.equal(savedReport.history[0].skipped, 15);
+    assert(savedReport.history[0].sections.every(section => section.percent === null));
+    await smart.getByText('Даярдык · Маалымат жетишсиз', { exact: true }).waitFor();
+    assert.equal(savedReport.last.review.length, 15);
+    assert.equal((await smart.request.get(base + '/api/account/admin/smart-flags')).status(), 403);
+    await nexusScreenshot(smart, '12-diagnostic-result.png');
+
     await host.waitForFunction(async () => (await (await fetch('/api/account/live-history')).json()).games.length === 1);
     await host.locator('#again').click();
     await host.locator('#savedVariant.active').waitFor();
@@ -451,6 +532,9 @@ async function run() {
     await host.getByRole('searchbox', { name: 'Аты же email' }).fill('test-student');
     await host.getByRole('button', { name: 'Издөө', exact: true }).click();
     await host.getByText(/test-student@example.invalid/).waitFor();
+    await host.getByRole('button', { name: 'SMART Education', exact: true }).click();
+    await host.getByText('Суроолордун сапатын текшерүү', { exact: true }).waitFor();
+    await nexusScreenshot(host, '13-question-audit.png');
     await host.locator('#ag16Mode').selectOption('student');
     await host.waitForURL('**/index.html');
     assert.equal((await host.request.get(base + '/api/account/me').then(response => response.json())).role, 'admin');
@@ -461,7 +545,7 @@ async function run() {
     await phone.waitForURL('**/index.html');
     assert.equal((await phone.request.get(base + '/api/account/me').then(r => r.json())).email, null);
     assert.deepEqual(browserErrors, []);
-    console.log('PASS Chromium: mobile, dark, registration form, password visibility, email/Google fixture login, exam resume, offline PWA, subject tabs, expiration and sync, Classroom QR, Test Builder PDF, Scan review and journal, CUP resume and submission, University filters and guide practice, online grading, four-player NEXUS pause, restart and final, formula, role modes, admin search, Excel/PDF reports and logout.');
+    console.log('PASS Chromium: mobile, dark, registration form, password visibility, email/Google fixture login, exam resume, offline PWA, subject tabs, expiration and sync, Classroom QR, Test Builder PDF, Scan review and journal, CUP resume and submission, University filters and guide practice, online grading, four-player NEXUS pause, restart and final, bilingual certificates and verification, diagnostic resume and score calculator, formula, role modes, admin search, Excel/PDF reports and logout.');
   } finally {
     await browser?.close();
     if (io) await new Promise(resolve => io.close(resolve));

@@ -62,11 +62,14 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
     if (target !== null && (!Number.isInteger(target) || target < 1 || target > 245)) return bad(res, 'Максаттуу балл 1–245 болушу керек.');
     const teaching = tidy(req.body?.teaching, 120);
     const requestedPhoto = req.body?.photo;
+    const language = req.body?.language;
+    if (language !== undefined && !['ky', 'ru'].includes(language)) return bad(res, 'Тил жараксыз.');
+
     if (requestedPhoto !== undefined && !safeImage(requestedPhoto, 150000)) return bad(res, 'Профиль сүрөтү жараксыз.');
     await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       const photo = requestedPhoto ?? user.profile16?.photo ?? '';
-      const profile = { name, target, teaching, photo };
+      const profile = { ...user.profile16, name, target, teaching, photo, language: language ?? user.profile16?.language ?? 'ky' };
       await put(email, { ...user, profile16: profile });
       res.json({ ok: true, profile });
     });

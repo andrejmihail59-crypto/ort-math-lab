@@ -18,8 +18,11 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
   if (!destination || env.GITHUB_EVENT_NAME !== 'push' || env.GITHUB_REF !== 'refs/heads/' + destination.branch ||
       (target === 'production' && env.RENDER_PRODUCTION_ENABLED !== 'true'))
     throw Error('Release target or approval configuration is invalid.');
-  if (!/^srv-[a-z0-9]+$/.test(serviceId || '') || !secret || !/^[a-f0-9]{40}$/.test(sha || ''))
-    throw Error('Render service ID, API secret or commit is missing.');
+  const missing = [];
+  if (!/^srv-[a-z0-9]+$/.test(serviceId || '')) missing.push('RENDER_SERVICE_ID');
+  if (!secret) missing.push('RENDER_API_KEY');
+  if (!/^[a-f0-9]{40}$/.test(sha || '')) missing.push('GITHUB_SHA');
+  if (missing.length) throw Error('Missing or invalid release configuration: ' + missing.join(', ') + '.');
   if (head(destination.branch) !== sha) throw Error('The tested commit is no longer the branch head.');
 
   async function request(url, options = {}) {
@@ -117,7 +120,8 @@ if (require.main === module) {
   deploy(process.argv[2], process.env).then(() => {
     console.log('Render deployed the tested commit. Health and PostgreSQL write readiness passed.');
   }).catch(error => {
-    console.error(error.message);
+    const message = String(error.message).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+    console.error(process.env.GITHUB_ACTIONS ? '::error title=Render deployment::' + message : error.message);
     process.exitCode = 1;
   });
 }

@@ -14,6 +14,7 @@
       ['university', 'book', 'Университеттер', 'university.html']
     ]],
     ['Даярдануу', [
+      ['smart-study', 'chart', 'Диагностика жана калькулятор', 'smart-study.html'],
       ['plan', 'exam', 'Даярдануу планы', 'ort-platform.html#plan'],
       ['coach', 'chart', 'Машыктыруучу', 'ort-platform.html#coach'],
       ['mistakes', 'logic', 'Каталарым', 'ort-platform.html#mistakes'],

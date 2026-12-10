@@ -14,6 +14,8 @@ let answered = false;
 let pending = false;
 let joining = false;
 let stopPortal;
+let finalGame;
+let ceremonyEnds=0;
 
 const codeFromUrl = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
 $('#code').value = codeFromUrl;
@@ -60,7 +62,8 @@ function join(resuming) {
   joining = true;
   setConnection(true);
   socket.timeout(7000).emit('player:join', {
-    code, name, playerId: me.code === code ? me.playerId : undefined, shareName: $('#shareName').checked
+    code, name, playerId: me.code === code ? me.playerId : undefined,
+    shareName: $('#shareName').checked, certificateName: $('#certificateName').value
   }, (error, response) => {
     joining = false;
     setConnection(socket.connected);
@@ -234,6 +237,11 @@ function showResult(data) {
 socket?.on('player:result', showResult);
 
 function showFinal(data) {
+  finalGame = data.gameId;
+  ceremonyEnds = Date.now() + (nexus.motion() ? 1950 : 0);
+  $('#diplomaButton').hidden = true;
+  $('#certificateStatus').textContent = '';
+
   clearInterval(clock);
   stopPortal?.();
   sound?.scene(null);
@@ -246,9 +254,6 @@ function showFinal(data) {
   $('#endMe').textContent = self
     ? self.rank + '-орун · ' + self.score + ' упай · ' + self.correct + '/' + data.total + ' туура жооп'
     : '';
-  const certificate = $('#diplomaButton');
-  certificate.hidden = !self || self.rank > 3;
-  certificate.onclick = () => nexus.certificate({ ...self, name: me.name }, data.total);
   $('#endBoard').replaceChildren(...data.leaderboard.map(player => {
     const row = document.createElement('div');
     row.className = 'row';
@@ -261,5 +266,18 @@ function showFinal(data) {
   }));
 }
 socket?.on('game:finished', showFinal);
+socket?.on('certificate:issued', data => {
+  if (finalGame !== data.gameId) return;
+  const status = $('#certificateStatus');
+  status.textContent = data.ready ? '' : 'Сертификат сакталууда. Баракты жаңыртып кайра текшериңиз.';
+  if (!data.id) return;
+  setTimeout(() => {
+    if (finalGame !== data.gameId || document.body.dataset.screen !== 'end') return;
+    const button = $('#diplomaButton');
+    button.hidden = false;
+    button.onclick = () => window.AGARTUU_CERTIFICATES.view(data.id, me.playerId, status);
+  }, Math.max(0, ceremonyEnds - Date.now()));
+});
+
 socket?.on('player:kicked', () => reset('Мугалим сени бөлмөдөн чыгарды.'));
 socket?.on('host:left', () => reset('Мугалим бөлмөнү жапты.'));

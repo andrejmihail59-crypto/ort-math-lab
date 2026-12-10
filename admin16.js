@@ -14,7 +14,7 @@
   const date = value => value ? new Intl.DateTimeFormat('ky-KG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
   const roles = { admin: 'Super Admin', teacher: 'Мугалим', student: 'Окуучу' };
   const kinds = { subject: 'Предмет', topic: 'Тема жана теория', question: 'Суроо', announcement: 'Жарыя' };
-  const routes = { overview: 'Жалпы маалымат', users: 'Колдонуучулар', applications: 'Өтүнмөлөр', content: 'Контент', feedback: 'Кайрылуулар', audit: 'Audit Log' };
+  const routes = { overview: 'Жалпы маалымат', users: 'Колдонуучулар', applications: 'Өтүнмөлөр', content: 'Контент', smart: 'SMART Education', feedback: 'Кайрылуулар', audit: 'Audit Log' };
   const run = async fn => {
     status.textContent = '';
     try { await fn(); }
@@ -296,7 +296,41 @@
     paging(panel, data, audit);
   }
 
-  const render = { overview, users, applications, content, feedback, audit };
+  async function smart(offset = 0, source = '', query = '') {
+    const [settings, bank] = await Promise.all([
+      api('/smart-flags'),
+      api('/question-audit?' + new URLSearchParams({ offset, source, q: query }))
+    ]);
+    if (section !== 'smart') return;
+    panel.replaceChildren();
+    const modules = card(panel, 'Модулдарды башкаруу');
+    const labels = { certificates: 'Сертификаттар', diagnostic: 'Диагностикалык тест', calculator: 'Балл калькулятору' };
+    for (const [key, enabled] of Object.entries(settings.flags)) {
+      const row = el('div', undefined, 'ag16-actions');
+      row.append(el('strong', labels[key]), el('span', enabled ? 'Иштеп жатат' : 'Өчүрүлгөн'));
+      const toggle = button(row, enabled ? 'Өчүрүү' : 'Иштетүү', async () => {
+        if (await change('/smart-flags', { key, enabled: !enabled }, labels[key] + ' жөндөөсүн өзгөртүү?')) await smart(offset, source, query);
+      });
+      toggle.disabled = settings.locked.includes(key);
+      modules.append(row);
+    }
+    const review = card(panel, 'Суроолордун сапатын текшерүү');
+    review.append(el('p', 'Автоматтык түзүлүш текшерүүсү. Табылган саптар мугалимдин кароосун талап кылат.'));
+    const filters = form(review);
+    const sources = [['', 'Бардык банктар'], ...bank.sources.map(row => [row.source, row.source + ' · ' + row.findings + ' / ' + row.checked])];
+    const filter = dropdown(filters, 'Банк', sources, source);
+    const search = field(filters, 'ID, суроо же тема', 'input', query);
+    submit(filters, 'Издөө', () => smart(0, filter.value, search.value.trim()));
+    empty(review, bank.items);
+    for (const row of bank.items) {
+      const item = card(review, row.source + ' · #' + row.id);
+      item.append(el('p', row.question), el('p', row.codes.map(code => bank.issueLabels[code]).join(' · ')));
+      if (row.duplicateOf) item.append(el('p', 'Окшош тапшырма #' + row.duplicateOf));
+    }
+    paging(review, bank, next => smart(next, source, query));
+  }
+
+  const render = { overview, users, applications, content, smart, feedback, audit };
   const buttons = new Map(Object.entries(routes).map(([name, label]) => [name, button(tabs, label, () => select(name))]));
   const applicationTab = buttons.get('applications');
   function select(name) {

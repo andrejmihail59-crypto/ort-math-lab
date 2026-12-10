@@ -3,9 +3,11 @@
 const fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
 const {createSessionStore,initializeSessions}=require('./session-server');
 const {initializeLiveRooms,openLiveRoomStore}=require('./live-rooms-server');
+const {initializeCertificates,openCertificates}=require('./certificates-server');
 const {createAccountStore,accountWritesEnabled}=require('./account-store-server');
 const {classroomDetails,createActions}=require('./classroom16-server');
 const admin16=require('./admin-server');
+const {resolveFlags}=require('./smart-flags-server');
 const scrypt=require('util').promisify(crypto.scrypt);
 const keys=['ort_platform_6_state','ort_math_lab_kg_v2','ort_topics_progress_v1','ort_tutor73_progress','ort_smart10_state'];
 const labels={A:['1. Колонкалар',34],B:['2. Математика',33],C:['3. Аналогия жана сүйлөм толуктоо',63],D:['4. Окуп түшүнүү',58],E:['5. Грамматика',57]};
@@ -40,6 +42,7 @@ module.exports=function(app,express){
   await accountStore.ready(async client=>{
    await initializeSessions(client);
    await initializeLiveRooms(client);
+   await initializeCertificates(client);
   });
   sessions=createSessionStore(dir,pool);
   await sessions.ready;
@@ -74,7 +77,23 @@ module.exports=function(app,express){
   if(readyError)throw readyError;
   return openLiveRoomStore(dir,pool);
  };
+ let certificates;
+ app.locals.ortCertificateStore=async()=>{
+  await ready;
+  if(readyError)throw readyError;
+  return certificates||=(openCertificates(dir,pool).catch(error=>{certificates=null;throw error}));
+ };
  app.locals.ortGetAccount=get;
+ app.locals.ortSmartFlags=async()=>{
+  await ready;
+  if(readyError)throw readyError;
+  const email=emailOf(process.env.ORT_ADMIN_EMAIL);
+  if(!email)return resolveFlags();
+  const flags=pool
+   ?(await pool.query("SELECT payload->'smartFlags16' AS flags FROM public.ort_accounts_v12 WHERE email=$1",[email])).rows[0]?.flags
+   :(await read(email))?.smartFlags16;
+  return resolveFlags(flags||{});
+ };
  function limit(req,res,next){let k=req.ip+':'+req.path,x=attempts.get(k)||{start:Date.now(),n:0};if(Date.now()-x.start>900000)x={start:Date.now(),n:0};x.n++;attempts.set(k,x);if(x.n>20)return res.status(429).json({error:'Көп аракет. 15 мүнөттөн кийин кайра сына.'});next()}
  setInterval(()=>{const n=Date.now();for(const [k,v] of attempts)if(n-v.start>900000)attempts.delete(k)},60000).unref();
  function auth(req,res,next){get(req).then(a=>{if(!a)return res.status(401).json({error:'Аккаунтка кайра кир.'});req.account=a;next()}).catch(e=>fail(res,e))}
@@ -171,6 +190,17 @@ module.exports=function(app,express){
 
  admin16.install(app,{auth,route,write,read,readAll,limit,bad,profileId,summary,groupsOf,cleanResult,sessions:()=>sessions,
   health:async()=>({server:'ok',storage,writeReady:!cloud||await accountWritesEnabled(pool)})});
+ app.post('/api/account/language',auth,route(async(req,res)=>{
+  const language=req.body?.language;
+  if(!['ky','ru'].includes(language))return bad(res,'Тил жараксыз.');
+  const {email}=req.account;
+  await write(res,email,async({users,put},res)=>{
+   const user=users[email];
+   await put(email,{...user,profile16:{...user.profile16,language}});
+   res.json({language});
+  });
+ }));
+ require('./smart-study-server').installSmartStudy(app,{auth,route,write,bad});
  require('./learning16-server').install(app,{auth,route,write,store,read,readAll,role,bad});
  require('./paper-variants-server').install(app,{auth,route,write,store,read,readAll,role,bad,profileId});
  require('./cup-server').install(app,{auth,route,write,store,read,readAll,role,bad});

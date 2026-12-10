@@ -1,9 +1,10 @@
 'use strict';
 
-const CACHE = 'ort-math-lab-agartuu-16-nexus';
+const CACHE = 'ort-math-lab-agartuu-16-smart';
 const PUBLIC = new Set([
   '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/ort-info.html', '/university.html', '/logic14.html', '/formula.html',
-  '/join.html', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',
+  '/join.html', '/certificates.js', '/certificate.css',
+  '/smart-study.html', '/smart-study.css', '/smart-study.js', '/smart-study-i18n.js', '/smart-study-core.js', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',
   '/fonts/manrope-latin-wght-normal.woff2', '/fonts/manrope-cyrillic-wght-normal.woff2', '/fonts/manrope-cyrillic-ext-wght-normal.woff2',
   '/icons/nexus-agartuu.svg', '/icons/nexus-core.svg', '/icons/nexus-trophy.svg',
   '/agartuu16.css', '/education14.css', '/premium15.css', '/business15.css', '/styles.css', '/ort7.css', '/pro13.css', '/topics.css',

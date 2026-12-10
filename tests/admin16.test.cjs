@@ -62,7 +62,7 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   const id = crypto.createHash('sha256').update(pupil).digest('hex').slice(0, 32);
   const otherId = other.data.profileId;
   for (const denied of [teacher, student]) {
-    for (const route of ['admin', 'admin/users', 'admin/users/' + id, 'admin/applications', 'admin/audit', 'admin/content', 'admin/feedback'])
+    for (const route of ['admin', 'admin/users', 'admin/users/' + id, 'admin/applications', 'admin/audit', 'admin/content', 'admin/feedback', 'admin/question-audit', 'admin/smart-flags'])
       assert.equal((await account(route, denied)).status, 403);
     assert.equal((await account('admin/users/' + id, denied, { action: 'grant', confirmation })).status, 403);
     assert.equal((await account('admin/activate', denied, { key })).status, 403);
@@ -73,6 +73,12 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   assert.equal((await account('admin/activate', me, { key })).status, 200);
   assert.equal((await account('me', me)).data.role, 'admin');
   assert.equal((await account('results', me)).data.results[0].id, 'owner-result');
+  assert.equal((await account('admin/smart-flags', me)).data.flags.diagnostic, true);
+  assert.equal((await account('admin/smart-flags', me, { key: 'diagnostic', enabled: false, confirmation })).status, 200);
+  assert.equal((await account('diagnostic', student, { action: 'start', total: 15, language: 'ky' })).status, 503);
+  assert.equal((await account('admin/smart-flags', me, { key: 'diagnostic', enabled: true, confirmation })).status, 200);
+  assert.equal((await account('admin/question-audit?source=ky', me)).data.sources[0].source, 'ky');
+
   assert.equal((await account('admin/users/' + me.data.profileId, me, { action: 'block', hours: 5, confirmation })).status, 403);
   assert.equal((await account('admin/users/' + id, me, { action: 'grant' })).status, 400);
 

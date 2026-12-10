@@ -182,13 +182,37 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
     assert.deepEqual(await account(), updated);
     await pool.query('DROP TRIGGER refuse_fixture_profile ON ort_accounts_v12; DROP FUNCTION refuse_fixture_profile()');
 
+    const { openCertificates, awardsFor } = require('../certificates-server');
+    const { randomUUID, randomBytes } = require('node:crypto');
+    const participants = [students[0], students[1], null, null];
+    const board = participants.map((_email, index) => ({
+      id: randomBytes(24).toString('hex'), name: 'Player ' + (index + 1), rank: index + 1, score: 1000 - index
+    }));
+    const certificateRoom = {
+      gameId: randomUUID(), current: 3, finishedAt: Date.now(), owner: teacher,
+      meta: { contest: 'PostgreSQL fixture', organizer: 'Fixture Teacher' },
+      players: new Map(board.map((player, index) => [player.id, { email: participants[index], certificateName: index === 0 ? 'Өмүр Үсөн уулу' : player.name }]))
+    };
+    const certificateStore = await openCertificates(root, pool);
+    const concurrent = await Promise.all([
+      certificateStore.issue(awardsFor(certificateRoom, board)),
+      certificateStore.issue(awardsFor(certificateRoom, board))
+    ]);
+    assert.deepEqual(concurrent[0].map(row => row.id), concurrent[1].map(row => row.id));
+    assert.deepEqual(concurrent[0].map(row => row.place), [1, 2, 3]);
+    const listed = await next('certificates', members[0].cookie);
+    assert.equal(listed.body.certificates[0].recipient, 'Өмүр Үсөн уулу');
+    assert.equal(Object.hasOwn(listed.body.certificates[0], 'winner_email'), false);
+    assert.equal((await next('certificates/organized', teacherSession.cookie)).body.certificates.length, 3);
+    assert.equal((await next('certificates/organized', members[0].cookie)).status, 403);
+
     const backup = path.join(root, 'backup.dump');
     postgresCommand('pg_dump', [...args, '-Fc', '-f', backup, 'postgres']);
     postgresCommand('createdb', [...args, 'restored']);
     postgresCommand('pg_restore', [...args, '--exit-on-error', '-d', 'restored', backup]);
     const restored = new Pool({ connectionString: dbUrl('restored') });
     try {
-      for (const table of ['ort_accounts_v12', 'ort_backups_v13', 'ort_sessions_v16']) {
+      for (const table of ['ort_accounts_v12', 'ort_backups_v13', 'ort_sessions_v16', 'ort_live_certificates_v16']) {
         const sql = `SELECT to_jsonb(row) AS record FROM ${table} AS row ORDER BY to_jsonb(row)::text`;
         assert.deepEqual((await restored.query(sql)).rows, (await pool.query(sql)).rows);
       }

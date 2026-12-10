@@ -7,7 +7,7 @@
 <title>AGARTUU NEXUS · Таймашка кошулуу</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="live16.css">
+<link rel="stylesheet" href="live16.css"><link rel="stylesheet" href="certificate.css">
 
 </head>
 <body class="mp nexus nexus-player" data-screen="join" data-theme="quantum">
@@ -32,6 +32,9 @@
         <input id="code" class="field nexus-code-input" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="A7K2P" required>
         <label class="lbl" for="name">Псевдоним</label>
         <input id="name" class="field" maxlength="20" autocomplete="off" placeholder="Мисалы, Ак илбирс" required>
+        <label class="lbl" for="certificateName">Сертификат үчүн аты-жөнү (каалоо боюнча)</label>
+        <input id="certificateName" class="field" maxlength="80" autocomplete="name" aria-describedby="certificatePrivacy">
+        <p id="certificatePrivacy" class="muted">Бул ат жеңүүчүнүн сертификатында жана уюштуруучуда гана көрүнөт.</p>
         <label class="nexus-consent"><input id="shareName" type="checkbox"> Псевдонимимди финалдык сахнада жана катышуучулардын рейтингинде көрсөтүүгө макулмун.</label>
         <button class="btn big" id="join" type="submit">Кошулуу <span aria-hidden="true">→</span></button>
         <p id="err" class="nexus-error nexus-empty" role="alert"></p>
@@ -82,7 +85,8 @@
     <div class="card nexus-final-details">
       <h3>Менин жетишкендигим</h3>
       <p id="endMe"></p>
-      <button class="btn alt" id="diplomaButton" type="button" hidden>Сертификат PDF</button>
+      <button class="btn alt" id="diplomaButton" type="button" hidden>Сертификатты көрүү</button>
+      <p id="certificateStatus" role="status"></p>
       <div id="endBoard"></div>
       <a class="btn alt" href="join.html">Башка таймашка кошулуу</a>
     </div>
@@ -90,7 +94,7 @@
   </main>
 </div>
 <script src="/socket.io/socket.io.js"></script>
-<script src="nexus.js"></script><script src="live-sound.js"></script><script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="join.js"></script>
+<script src="nexus.js"></script><script src="live-sound.js"></script><script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="certificates.js"></script><script src="join.js"></script>
 <script src="/pwa.js"></script>
 </body>
 </html>

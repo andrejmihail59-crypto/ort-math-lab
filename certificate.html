@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ky">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>AGARTUU · Сертификат</title>
+<link rel="stylesheet" href="/certificate.css">
+</head>
+<body class="certificate-verification">
+<main>
+  <header><a href="/">AGARTUU</a><select id="language" aria-label="Тил"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></header>
+  <h1 id="certificateTitle">Сертификат</h1>
+  <p id="certificateState" role="status"></p>
+  <dl id="certificateFacts"></dl>
+  <form id="verifyRecipient" hidden>
+    <label for="recipient">Сертификаттагы аты-жөнү</label>
+    <input id="recipient" name="recipient" maxlength="80" autocomplete="off" required>
+    <button type="submit">Текшерүү</button>
+    <output role="status"></output>
+  </form>
+</main>
+<script src="/certificates.js"></script><script src="/certificate-verify.js"></script>
+</body></html>

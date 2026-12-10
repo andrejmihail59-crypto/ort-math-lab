@@ -7,7 +7,7 @@
 <title>AGARTUU NEXUS · Мугалимдин башкаруу панели</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
-<link rel="stylesheet" href="live16.css">
+<link rel="stylesheet" href="live16.css"><link rel="stylesheet" href="certificate.css">
 <script src="profile12.js"></script>
 </head>
 <body class="mp nexus nexus-host" data-screen="setup" data-theme="quantum">
@@ -64,6 +64,10 @@
         <small class="muted">Баары жооп берсе — убакытты күтпөй жооп көрсөтүлөт.</small></div>
     </div>
 
+        <div class="grid2">
+          <div><label for="contestName" class="lbl">Таймаштын аталышы</label><input id="contestName" class="field" maxlength="100" placeholder="AGARTUU NEXUS"></div>
+          <div><label for="organizerName" class="lbl">Уюштуруучу мугалим</label><input id="organizerName" class="field" maxlength="80" placeholder="Аккаунттагы аты-жөнү"></div>
+        </div>
         <button class="btn big" id="create" type="button">Бөлмө ачуу <span aria-hidden="true">→</span></button>
         <p id="setupErr" class="nexus-error" role="alert"></p>
       </div>
@@ -169,9 +173,9 @@
       <h3>Таймаштын жыйынтыгы</h3>
       <div id="finalBoard"></div><div id="teamBoard12"></div>
       <details><summary>Суроолор боюнча жыйынтык</summary><div id="liveReview"></div></details>
-      <div class="nexus-final-actions">
+      <p id="certificateStatus" role="status"></p><div class="nexus-final-actions">
         <label id="diplomaChoice" hidden>Сертификат <select id="diplomaSelect"></select></label>
-        <button class="btn alt" id="diplomaButton" type="button" hidden>Сертификат PDF</button>
+        <button class="btn alt" id="diplomaButton" type="button" hidden>Сертификатты көрүү</button>
         <button class="btn alt" id="exportQR12" type="button">CSV жүктөө</button>
         <button class="btn" id="again" type="button">Жаңы таймаш</button>
       </div>
@@ -186,7 +190,7 @@
   <script src="subject-lessons-stem.js"></script>
   <script src="subject-lessons-humanities.js"></script>
   <script src="subject-lessons-languages.js"></script>
-  <script src="subject-number-practice.js"></script><script src="nexus.js"></script><script src="live-sound.js"></script><script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="host.js"></script>
+  <script src="subject-number-practice.js"></script><script src="nexus.js"></script><script src="live-sound.js"></script><script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="certificates.js"></script><script src="host.js"></script>
 <script src="/pwa.js"></script>
 </body>
 </html>

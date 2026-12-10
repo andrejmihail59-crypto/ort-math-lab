@@ -10,6 +10,7 @@ const subjects = require('./subjects-server');
 const QRCode = require('qrcode');
 const crypto = require('crypto');
 const { theme: nexusTheme } = require('./nexus');
+const { awardsFor, cleanLabel, digest, restoreCertificateRoutes } = require('./certificates-server');
 
 const app = express();
 app.disable('x-powered-by');
@@ -20,6 +21,7 @@ app.use((_req, res, next) => {
 });
 if(process.env.RENDER||process.env.ORT_HTTPS==='1')app.set('trust proxy',1);
 require('./account-server')(app,express);
+restoreCertificateRoutes(app, express, app.locals.ortCertificateStore);
 require('./center15-server')(app,express);
 require('./tutor-server')(app,express,bank);
 const server = http.createServer(app);
@@ -95,6 +97,8 @@ app.get('/api/info', (_req, res) => {
 const rooms = new Map();
 const { restore: restoreRoom } = require('./live-rooms-server');
 let roomStore;
+const certificateJobs = new WeakMap();
+const pendingCertificates = new Set();
 const persistRoom = room => roomStore?.save(room);
 const forgetRoom = code => roomStore?.remove(code);
 const roomsReady = app.locals.ortLiveRoomStorage().then(async store => {
@@ -106,7 +110,10 @@ const roomsReady = app.locals.ortLiveRoomStorage().then(async store => {
       room.timer = setTimeout(() => askQuestion(room), Math.max(0, room.countdownUntil - Date.now()));
     } else if (room.status === 'question') {
       room.timer = setTimeout(() => revealQuestion(room), Math.max(0, room.endsAt - Date.now()));
-    } else if (room.status === 'finished') recordFinishedRoom(room);
+    } else if (room.status === 'finished') {
+      recordFinishedRoom(room);
+      certificatesForRoom(room);
+    }
   }
 }).catch(error => console.error('LIVE room recovery:', error.code || error.name));
 io.use((_socket, next) => roomsReady.then(() => next()));
@@ -214,7 +221,7 @@ function teamBoard(room){if(room.meta.playMode!=="teams")return [];return ["Кө
 function playerFinish(room, id) {
   const me = room.result.leaderboard.find(player => player.id === id);
   return {
-    total: room.result.total, theme: roomTheme(room), teams: room.result.teams, of: room.result.leaderboard.length,
+    gameId: room.gameId, total: room.result.total, theme: roomTheme(room), teams: room.result.teams, of: room.result.leaderboard.length,
     leaderboard: room.result.leaderboard.slice(0, 5).map(player => publicPlayer(room, player)),
     me: me && { rank: me.rank, score: me.score, correct: me.correct }
   };
@@ -226,6 +233,39 @@ function recordFinishedRoom(room) {
       id: room.gameId, date: new Date(room.finishedAt).toISOString(),
       total: room.questions.length, players: room.hostResult.leaderboard, review: room.review, teams: room.result.teams
     }).catch(error => console.error('AGARTUU LIVE record:', error.code || error.name));
+  }
+}
+
+function certificatesForRoom(room) {
+  if (!room.result) return Promise.resolve([]);
+  if (!certificateJobs.has(room)) {
+    const task = app.locals.ortSmartFlags().then(async flags => {
+      if (!flags.certificates) return [];
+      const store = await app.locals.ortCertificateStore();
+      return store.issue(awardsFor(room, room.result.leaderboard));
+    })
+      .catch(error => {
+        certificateJobs.delete(room);
+        console.error('LIVE certificate issuance:', error.code || error.name);
+        return null;
+      }).finally(() => pendingCertificates.delete(task));
+    certificateJobs.set(room, task);
+    pendingCertificates.add(task);
+  }
+  return certificateJobs.get(room);
+}
+
+async function publishCertificates(room) {
+  const rows = await certificatesForRoom(room);
+  const payload = { gameId: room.gameId, ready: rows !== null };
+  io.to(room.hostSocketRoom).emit('certificate:issued', {
+    ...payload, certificates: (rows || []).map(row => ({ id: row.id, place: row.place }))
+  });
+  for (const player of room.players.values()) {
+    if (!player.socketId) continue;
+    const playerKey = digest(player.id);
+    const award = rows?.find(row => playerKey && row.winner_key === playerKey || row.winner_email && row.winner_email === player.email);
+    io.to(player.socketId).emit('certificate:issued', { ...payload, id: award?.id || null });
   }
 }
 
@@ -243,6 +283,7 @@ function finishGame(room) {
   for (const player of room.players.values()) {
     if (player.socketId) io.to(player.socketId).emit('game:finished', playerFinish(room, player.id));
   }
+  publishCertificates(room);
 }
 
 const hostRoomOf = socket => { const r = rooms.get(socket.data.hostRoom); return r && r.hostSocketId === socket.id ? r : null; };
@@ -292,7 +333,9 @@ io.on('connection', socket => {
       if (!questions.length) return cb?.({ ok: false, error: 'Бул тема жана деңгээл боюнча жетиштүү суроо жок. Суроо санын азайт же деңгээлди өзгөрт.' });
       const seconds = savedSeconds || Math.max(5, Math.min(180, Number(opts?.seconds) || 30));
       const code = newCode();
-      const room = { code, gameId: crypto.randomUUID(), owner: account?.email || null, review: [], hostSocketId: socket.id, hostKey: rid(), hostSocketRoom: code + ':host', questions, seconds, players: new Map(), status: 'lobby', current: -1, answers: new Map(), timer: null, createdAt: Date.now(), meta: { theme: nexusTheme(opts?.theme), variant,playMode, topicIds, topicId: opts?.topicId || null, title: variant === 'topic' ? bank.byId[opts?.topicId]?.title : undefined } };
+      const contest = cleanLabel(opts?.contest, 100) || (variant === 'saved' ? cleanLabel(questions[0].category, 100) : '') || 'AGARTUU NEXUS';
+      const organizer = cleanLabel(account?.user.profile16?.name) || cleanLabel(opts?.organizer) || 'AGARTUU';
+      const room = { code, gameId: crypto.randomUUID(), owner: account?.email || null, review: [], hostSocketId: socket.id, hostKey: rid(), hostSocketRoom: code + ':host', questions, seconds, players: new Map(), status: 'lobby', current: -1, answers: new Map(), timer: null, createdAt: Date.now(), meta: { contest, organizer, theme: nexusTheme(opts?.theme), variant,playMode, topicIds, topicId: opts?.topicId || null, title: variant === 'topic' ? bank.byId[opts?.topicId]?.title : undefined } };
       rooms.set(code, room);
       socket.join(code); socket.join(room.hostSocketRoom);
       socket.data.hostRoom = code;
@@ -319,6 +362,7 @@ io.on('connection', socket => {
         question: ['question', 'paused', 'reveal'].includes(room.status) ? publicQuestion(room) : null,
         reveal: room.status === 'reveal' ? room.reveal : null, result: room.hostResult,
         countdown: room.status === 'countdown' ? countdownState(room) : null, progress: questionProgress(room) });
+      if (room.status === 'finished') publishCertificates(room);
     } catch { cb?.({ ok: false }); }
   });
 
@@ -419,11 +463,19 @@ io.on('connection', socket => {
   });
 
   /* ----- Окуучу ----- */
-  socket.on('player:join', ({ code, name, playerId, shareName } = {}, cb) => {
+  socket.on('player:join', async (payload, cb) => {
+    const { code, name, playerId, shareName, certificateName } = payload || {};
+    let account;
+    try {
+      if (socket.request.headers.cookie?.includes('ort7session=')) account = await app.locals.ortGetAccount(socket.request);
+    } catch { return cb?.({ ok: false, error: 'Аккаунтту текшерүү мүмкүн болгон жок.' }); }
     const room = rooms.get(String(code || '').trim().toUpperCase());
     if (!room) return cb?.({ ok: false, error: 'Бөлмө коду табылган жок. Кодду кайра текшер.' });
     // Кайра туташуу (телефон өчүп күйсө же барак жаңыртылса)
-    const existing = playerId && room.players.get(playerId);
+    const existing = (playerId && room.players.get(playerId)) ||
+      (account && [...room.players.values()].find(player => player.email === account.email));
+    if (existing?.email && existing.email !== account?.email)
+      return cb?.({ ok: false, error: 'Ушул таймашка колдонулган аккаунтка кириңиз.' });
     if (existing) {
       const prior = io.sockets.sockets.get(existing.socketId);
       if (prior && prior !== socket) prior.leave(room.code);
@@ -441,6 +493,7 @@ io.on('connection', socket => {
         theme: roomTheme(room), seat: existing.seat, shareName: existing.shareName === true, players: roomAudience(room),
         countdown: room.status === 'countdown' ? countdownState(room) : null });
       if (room.status === 'lobby') updateLobby(room);
+      if (room.status === 'finished') publishCertificates(room);
       return;
     }
     if (room.status !== 'lobby') return cb?.({ ok: false, error: 'Таймаш башталып кеткен. Кийинки жолу эртерээк кошул.' });
@@ -452,7 +505,8 @@ io.on('connection', socket => {
     const team=room.meta.playMode==='teams'?([...room.players.values()].filter(p=>p.team==='Көк').length<=[...room.players.values()].filter(p=>p.team==='Кызыл').length?'Көк':'Кызыл'):null;
     const seat = (room.lastSeat ?? Math.max(room.players.size, ...[...room.players.values()].map(player => player.seat || 0))) + 1;
     room.lastSeat = seat;
-    const p = { id: rid(), name: finalName, team, seat, shareName: shareName === true, socketId: socket.id, connected: true, score: 0, correct: 0, streak: 0 };
+    const p = { id: rid(), name: finalName, team, seat, email: account?.email || null,
+      certificateName: cleanLabel(account?.user.profile16?.name) || cleanLabel(certificateName), shareName: shareName === true, socketId: socket.id, connected: true, score: 0, correct: 0, streak: 0 };
     room.players.set(p.id, p);
     persistRoom(room);
     socket.join(room.code); socket.data.playerRoom = room.code; socket.data.playerId = p.id;
@@ -520,7 +574,7 @@ server.on('close', () => {
   for (const room of rooms.values()) clearTimer(room);
 });
 
-const drainRoomStorage = () => roomStore?.drain();
+const drainRoomStorage = () => Promise.all([roomStore?.drain(), ...pendingCertificates]);
 
 module.exports = { app, server, io, rooms, drainRoomStorage }; // тестирлөө үчүн
 if (require.main === module) {

@@ -1,0 +1,38 @@
+.smart-study { color: var(--ed-ink); margin: 0 auto; max-width: 1380px; }
+.smart-study [hidden] { display: none !important; }
+.smart-study-header, .smart-inline {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.smart-study-header { margin-bottom: 20px; }
+.smart-study-header h1 { font-size: clamp(30px, 5vw, 57px); margin: 6px 0; letter-spacing: -.05em; }
+.smart-kicker { color: var(--ed-blue); font-size: .77rem; font-weight: 750; letter-spacing: .1em; margin: 0; }
+.smart-modules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.smart-module { padding: clamp(14px, 3vw, 25px); }
+.smart-module > :first-child { margin-top: 0; }
+.smart-module h2 { margin-bottom: 8px; }
+.smart-module h3 { margin: 12px 0; }
+.smart-study label { display: grid; gap: 5px; }
+.smart-study select, .smart-study input[type=number] {
+  font: inherit; color: var(--ed-ink); border: 1px solid var(--ed-line); border-radius: 9px;
+  background: var(--ed-card); padding: 8px; min-width: 0;
+}
+.smart-inline { margin: 12px 0; }
+.smart-study progress { width: 100%; accent-color: var(--ed-blue); }
+.smart-passage { white-space: pre-wrap; background: var(--ed-soft); border-radius: 8px; padding: 12px; }
+.smart-diagram:not(:empty) { background: #f7f8fe; color: #14233b; padding: 10px; border-radius: 8px; margin-top: 10px; }
+.smart-diagram svg { max-width: 100%; }
+#diagnosticAnswers, #calculatorRows fieldset { border: 1px solid var(--ed-line); border-radius: 8px; padding: 10px; margin: 12px 0; }
+#diagnosticAnswers label { display: flex; align-items: center; margin: 5px 0; padding: 7px; gap: 7px; border-radius: 6px; }
+#diagnosticAnswers label:has(input:checked) { background: var(--ed-soft); }
+#calculatorRows fieldset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#calculatorRows legend { font-weight: 700; }
+#calculatorRows label { font-size: .86rem; }
+.smart-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.smart-table th, .smart-table td { padding: 7px 3px; text-align: start; border-bottom: 1px solid var(--ed-line); }
+.smart-scroll { overflow-x: auto; }
+.smart-module p.smart-score { font-size: clamp(23px, 3vw, 36px); font-weight: 750; color: var(--ed-blue); margin: 9px 0; }
+.smart-study details { margin: 12px 0; }
+.smart-study summary { cursor: pointer; font-weight: 650; }
+.smart-study [role=status]:empty { display: none; }
+.smart-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 970px) { .smart-modules { grid-template-columns: 1fr; } }
