@@ -26,6 +26,16 @@ test('all legacy topic IDs remain reachable and have bilingual catalog labels', 
   assert.equal(new Set(ids).size,topics.length);
   const { AGARTUU_TOPIC_TITLES_RU:titles } = load(['topic-titles-ru17.js']);
   assert(topics.every(row=>typeof titles[row.id] === 'string' && titles[row.id].length > 3));
+  const { AGARTUU_TOPIC_WORKED:worked } = load(['topic-worked17.js']);
+  const idsWithWorked = Object.keys(worked);
+  assert.equal(idsWithWorked.length, 8);
+  assert.ok(idsWithWorked.includes('read_fact14') && idsWithWorked.includes('read_order14'));
+  for (const id of idsWithWorked) {
+    for (const level of ['easy', 'medium', 'hard']) {
+      const [prompt, steps, solution] = worked[id][level];
+      assert.ok(prompt.length && steps.length && solution.length);
+    }
+  }
   const archived = new Set(archive.ky);
   const archivedRussian = new Set(archive.ru);
   assert.equal(all.filter(row=>!archived.has(String(row.id))).length +
