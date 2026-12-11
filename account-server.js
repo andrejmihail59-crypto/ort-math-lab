@@ -4,6 +4,7 @@ const fs=require('fs'),path=require('path'),os=require('os'),crypto=require('cry
 const {createSessionStore,initializeSessions}=require('./session-server');
 const {initializeLiveRooms,openLiveRoomStore}=require('./live-rooms-server');
 const {initializeCertificates,openCertificates}=require('./certificates-server');
+const {initializeAssessmentHistory,assessmentHistory}=require('./assessment-history17-server');
 const {createAccountStore,accountWritesEnabled}=require('./account-store-server');
 const {classroomDetails,createActions}=require('./classroom16-server');
 const admin16=require('./admin-server');
@@ -44,6 +45,7 @@ module.exports=function(app,express){
    await initializeSessions(client);
    await initializeLiveRooms(client);
    await initializeCertificates(client);
+   await initializeAssessmentHistory(client);
   });
   sessions=createSessionStore(dir,pool);
   await sessions.ready;
@@ -216,7 +218,8 @@ module.exports=function(app,express){
   });
  }));
  require('./smart-study-server').installSmartStudy(app,{auth,route,write,bad});
- require('./assessment17-server').install(app,{auth,route,write,bad});
+ require('./assessment17-server').install(app,{auth,route,write,bad,archive:assessmentHistory(pool)});
+ require('./guide-progress17-server').installGuideProgress(app,{auth,route,write,bad});
  signature17.install(app,{auth,route,write,role,bad,limit,profileId});
  require('./mistakes17-server').install(app,{auth,route,write,bad});
  require('./notifications17-server').install(app,{auth,route,write,readAll,groupsOf,role,bad,pendingApplication:admin16.pendingApplication});

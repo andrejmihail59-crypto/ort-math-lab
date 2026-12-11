@@ -26,6 +26,8 @@ test('private examination timing, eligibility, answers and five-section scale', 
   assert.equal(report.review.length, 150);
   assert.equal(report.review.every(q => q.answer === q.choice), true);
   assert.equal(report.maximum, 245);
+  assert.equal(report.elapsed, 215 * 60);
+  assert.deepEqual(report.breakdown.map(row=>row.elapsed), [1800,3600,1800,3600,2100]);
 });
 
 test('private assessment uses account locks and never returns its active answers', async t => {
@@ -69,8 +71,35 @@ test('private assessment uses account locks and never returns its active answers
   assert.equal(completed.last.correct, 2);
   assert.equal(completed.last.maximum, 60);
   assert.equal(completed.last.review.length, 60);
+  assert(Number.isInteger(completed.last.elapsed));
   assert.deepEqual((await request(route, alice, { id, part: 1, action: 'advance' })).body.last, completed.last);
   assert.equal((await request(route, bob)).body.last, null);
+  const history = (await request(route + '/history', alice)).body;
+  assert.equal(history.total, 1);
+  assert.equal(history.items[0].id, id);
+  assert.equal(Object.hasOwn(history.items[0], 'review'), false);
+  assert.equal((await request(route + '/history/' + id, bob)).status, 404);
+  assert.equal((await request(route + '/history/' + id, alice)).body.result.review.length, 60);
   const later = (await request(route, alice, { action: 'start', mode: 'mathematics', language: 'ky' })).body;
   assert(later.attempt && later.last === null);
+  assert.equal((await request(route + '/history/' + id, alice)).status, 409);
+  for(const part of [0,1]) await request(route, alice, { id: later.attempt.id, part, action: 'advance' });
+  assert.equal((await request(route + '/history', alice)).body.total, 2);
+  assert.deepEqual((await request(route + '/history/' + id, alice)).body.result, completed.last);
+  const secondDevice = (await request('/api/account/firebase', null, { idToken: 'alice' })).cookie;
+  assert.equal((await request(route + '/history/' + id, secondDevice)).body.result.id, id);
+  const guide = '/api/account/guide-progress';
+  const profileId=(await request('/api/account/me',alice)).body.profileId;
+  assert.equal((await request(guide, null)).status,401);
+  assert.equal((await request(guide,bob,{action:'position',chapter:'A',profileId})).status,409);
+  assert.equal((await request(guide,alice,{action:'position',chapter:'missing',profileId})).status,400);
+  await request(guide,alice,{action:'import',position:'A',saved:['C'],profileId});
+  await Promise.all([
+    request(guide,alice,{action:'position',chapter:'deep-percent',profileId}),
+    request(guide,secondDevice,{action:'bookmark',chapter:'B',saved:true,profileId})
+  ]);
+  await request(guide,secondDevice,{action:'import',position:'A',saved:['D'],profileId});
+  assert.deepEqual((await request(guide,secondDevice)).body,{position:'deep-percent',saved:['C','B']});
+  await request(guide,alice,{action:'bookmark',chapter:'C',saved:false,profileId});
+  assert.deepEqual((await request(guide,secondDevice)).body.saved,['B']);
 });

@@ -82,6 +82,10 @@ async function run() {
       assert.equal(await page.locator('#guideResume').getAttribute('href'),'#A');
       await page.evaluate(()=>window.scrollTo(0,0));
       await shot('05-guide',true);
+      await page.locator('.guide-nav a[href="#B"]').click();
+      await page.locator('#guideLine input[name=slope]').focus();
+      await page.keyboard.press('ArrowRight');
+      assert.match(await page.locator('#guideLine output').textContent(), /a = 2/);
       await go('subject15.html');
       await page.locator('.ag-subject-choice').first().waitFor();
       assert.equal(await page.locator('.ag-subject-choice').count(),8);
@@ -130,6 +134,10 @@ async function run() {
       await page.locator('#assessmentResult').waitFor();
       assert.equal(await page.locator('.ag-exam-review').count(),60);
       await shot('15-assessment-result', true);
+      await go('ort-platform.html#home');
+      await page.getByRole('link',{name:'Сынактардын тарыхы',exact:true}).click();
+      await page.locator('#assessmentHistory .ag-assessment-history a').first().click();
+      assert.equal(await page.locator('#assessmentResult .ag-exam-review').count(),60);
       await page.close();
     }
     assert.deepEqual(errors,[]);

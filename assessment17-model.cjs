@@ -117,16 +117,18 @@ function createAttempt(bank, mode, language, now) {
     return { section, minutes, questions };
   });
   return { id: randomUUID(), version: bank.version, mode, language, parts, part: 0, started: now,
-    deadline: now + parts[0].minutes * 60000, answers: {}, flags: {} };
+    partStarted: now, partTimes: [], deadline: now + parts[0].minutes * 60000, answers: {}, flags: {} };
 }
 
 function advance(attempt, now, skip = false) {
   let next = attempt;
   while (next.part < next.parts.length && (skip || now >= next.deadline)) {
     const part = next.part + 1;
-    if (part === next.parts.length) return { ...next, part, completed: skip ? now : next.deadline };
-    const start = skip ? now : next.deadline;
-    next = { ...next, part, deadline: start + next.parts[part].minutes * 60000 };
+    const end = skip ? now : next.deadline;
+    const start = next.partStarted ?? next.deadline - next.parts[next.part].minutes * 60000;
+    const partTimes = [...(next.partTimes || []), { part: next.part, seconds: Math.max(0, Math.floor((end - start) / 1000)) }];
+    if (part === next.parts.length) return { ...next, part, partTimes, completed: end };
+    next = { ...next, part, partTimes, partStarted: end, deadline: end + next.parts[part].minutes * 60000 };
     skip = false;
   }
   return next;
@@ -142,9 +144,10 @@ function project(attempt, now) {
 }
 
 function result(attempt) {
-  const breakdown = attempt.parts.map(({ section, questions }) => ({
+  const breakdown = attempt.parts.map(({ section, questions }, part) => ({
     section, total: questions.length, answered: questions.filter(q => Number.isInteger(attempt.answers[q.key])).length,
-    correct: questions.filter(q => attempt.answers[q.key] === q.answer).length
+    correct: questions.filter(q => attempt.answers[q.key] === q.answer).length,
+    elapsed: attempt.partTimes?.find(row => row.part === part)?.seconds ?? null
   }));
   const total = breakdown.reduce((sum, row) => sum + row.total, 0);
   const correct = breakdown.reduce((sum, row) => sum + row.correct, 0);
@@ -152,6 +155,7 @@ function result(attempt) {
     Object.fromEntries(breakdown.map(row => [row.section, { total: row.total, correct: row.correct, incorrect: row.answered - row.correct }]))).score : correct;
   return { id: attempt.id, date: new Date(attempt.completed).toISOString(), language: attempt.language,
     mode: attempt.mode, total, correct, score, maximum: attempt.mode === 'full' ? 245 : total, breakdown,
+    elapsed: Number.isFinite(attempt.started) ? Math.max(0, Math.floor((attempt.completed - attempt.started) / 1000)) : null,
     review: attempt.parts.flatMap(({ section, questions }) => questions.map(question =>
       ({ ...question, section, choice: attempt.answers[question.key] ?? null }))) };
 }

@@ -4,7 +4,7 @@ const { official, openBank, availableModes, createAttempt, advance, project, res
 const statusRoute = '/api/assessment17/status';
 const accountRoute = '/api/account/assessment17';
 
-function install(app, { auth, route, write, bad }) {
+function install(app, { auth, route, write, bad, archive }) {
   let bank;
   let ready = true;
   try {
@@ -38,23 +38,40 @@ function install(app, { auth, route, write, bad }) {
   const response = (record, now) => ({
     attempt: record.active ? project(record.active, now) : null,
     last: record.active ? null : record.last || null,
-    history: record.history || []
+    history: (record.history || []).slice(-20)
   });
-  const settled = (record, next) => {
+  const settled = async (record, next, email, client) => {
     if (!next.completed) return { ...record, active: next };
     const last = result(next);
     const { review: _review, ...summary } = last;
-    return { active: null, last, history: [...(record.history || []), summary].slice(-20) };
+    await archive.save(email, record.last, client);
+    await archive.save(email, last, client);
+    const reviews = client || !record.last?.review ? record.reviews : { ...record.reviews, [record.last.id]: record.last };
+    return { ...record, active: null, last, history: [...(record.history || []), summary], ...(reviews && { reviews }) };
   };
+  app.get(accountRoute + '/history', auth, (req, res) => {
+    const history = state(req.account.user).history || [];
+    const offset = Math.min(history.length, Math.max(0, Number.parseInt(req.query.offset, 10) || 0));
+    const rows = history.slice(Math.max(0, history.length - offset - 20), history.length - offset).reverse();
+    res.json({ items: rows, total: history.length, offset });
+  });
+  app.get(accountRoute + '/history/:id', auth, route(async (req, res) => {
+    const { email, user } = req.account;
+    const record = state(user);
+    if (record.active && !advance(record.active, Date.now()).completed) return bad(res, 'Алгач активдүү сынакты аяктаңыз.', 409);
+    const summary = (record.history || []).find(row => row.id === req.params.id);
+    if (!summary) return bad(res, 'Жыйынтык табылган жок.', 404);
+    res.json({ result: await archive.find(email, record, summary.id) || { ...summary, review: null } });
+  }));
   app.get(accountRoute, auth, route(async (req, res) => {
     const now = Date.now();
     const previous = state(req.account.user);
     if (!previous.active || now < previous.active.deadline) return res.json(response(previous, now));
     const { email } = req.account;
-    await write(res, email, async ({ users, put }, reply) => {
+    await write(res, email, async ({ users, put, client }, reply) => {
       const user = users[email], current = state(user);
       if (!current.active || now < current.active.deadline) return reply.json(response(current, now));
-      const next = settled(current, advance(current.active, now));
+      const next = await settled(current, advance(current.active, now), email, client);
       await put(email, { ...user, assessment17: next });
       reply.json(response(next, now));
     });
@@ -63,13 +80,13 @@ function install(app, { auth, route, write, bad }) {
     const { action, mode, language, id, key, choice, flagged, part } = req.body || {};
     if (!['start', 'choose', 'flag', 'advance'].includes(action)) return bad(res, 'Аракет жараксыз.');
     const { email } = req.account;
-    await write(res, email, async ({ users, put }, reply) => {
+    await write(res, email, async ({ users, put, client }, reply) => {
       const now = Date.now();
       const user = users[email], current = state(user);
       let active = current.active;
       if (action === 'start') {
         if (active) {
-          const next = settled(current, advance(active, now));
+          const next = await settled(current, advance(active, now), email, client);
           if (next.active !== active) await put(email, { ...user, assessment17: next });
           return reply.json(response(next, now));
         }
@@ -82,7 +99,7 @@ function install(app, { auth, route, write, bad }) {
         }
         const caughtUp = advance(active, now);
         if (caughtUp !== active) {
-          const next = settled(current, caughtUp);
+          const next = await settled(current, caughtUp, email, client);
           await put(email, { ...user, assessment17: next });
           return reply.json(response(next, now));
         }
@@ -101,7 +118,7 @@ function install(app, { auth, route, write, bad }) {
           }
         }
       }
-      const next = settled(current, active);
+      const next = await settled(current, active, email, client);
       await put(email, { ...user, assessment17: next });
       reply.json(response(next, now));
     });

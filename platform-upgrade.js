@@ -13,6 +13,7 @@ const sections=[
 ];
 const base=()=>({student:'Окуучу',history:[],mistakes:[],mistakesArchive:[],mistakeSync:{},customQuestions:[],questionOverrides:{},deletedQuestionIds:[],draft:null,streak:0,lastStudy:'',dailyDone:false,dailyTaskDay:'',achievements:[],points:0,theme:'light'});
 let accountName='',data=load(),view='home',tick=null,editingId=null,editingSource='custom',bankFilter={section:'all',level:'all',search:'',page:0};
+let assessmentHistory=null;
 function load(){try{let d={...base(),...JSON.parse(localStorage.getItem(STORE)||'{}')};if(d.bankVersion!==7){d.legacyBank={customQuestions:d.customQuestions,questionOverrides:d.questionOverrides,deletedQuestionIds:d.deletedQuestionIds,mistakes:d.mistakes,draft:d.draft};d.customQuestions=[];d.questionOverrides={};d.deletedQuestionIds=[];d.mistakes=[];d.draft=null;d.bankVersion=7;localStorage.setItem(STORE,JSON.stringify(d))}return d}catch{return {...base(),bankVersion:7}}}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(data))}catch{toast('Сактоо мүмкүн болбоду. Браузердин бош ордун текшериңиз.')}}
 window.addEventListener('ort12:history',e=>{const m=new Map(data.history.map(r=>[String(r.id),r]));for(const r of e.detail)if(!m.has(String(r.id)))m.set(String(r.id),r);data.history=[...m.values()];if(!data.draft&&(view==='home'||view==='plan'))render()});
@@ -38,7 +39,16 @@ window.addEventListener('DOMContentLoaded',()=>{
   accountName=me.profile?.name||'';
   if(accountName&&$('#ptStudent')) $('#ptStudent').parentElement.hidden=true;
   if((me.profileId||'')!==window.ORT_PROFILE12.id){window.ORT_PROFILE12.activate(me.profileId||'');location.reload();return}
-  if(me.profileId)syncMistakes();
+  if(me.profileId){
+   syncMistakes();
+   fetch('/api/account/assessment17/history',{cache:'no-store'}).then(response=>{
+    if(!response.ok)throw Error();
+    return response.json();
+   }).then(history=>{
+    assessmentHistory=history;
+    if(view==='home'&&!data.draft)render();
+   }).catch(()=>{});
+  }
  }).catch(()=>{});
 });
 function render(){document.body.classList.remove('ag17-testing');if(view==='plan')plan();else if(view==='home')home();else if(view==='setup')setup();else if(view==='mistakes')mistakes();else if(view==='bank')renderBank();else if(view==='admin')admin();else if(view==='teacher')teacher();else if(view==='coach')coach()}
@@ -81,6 +91,17 @@ function resultTopics(exams) {
  return `<section class="card ag-result-topics"><h2>${translate('Темалар боюнча','По темам')}</h2><p>${translate('Күчтүү тема','Сильная тема')} · ${format(topics[0])}</p>
  ${topics.length>1?`<p>${translate('Көбүрөөк машыгуу керек','Требуется практика')} · ${format(topics.at(-1))}</p>`:''}</section>`;
 }
+function assessmentResults(history) {
+ if(!history)return '';
+ const link=(id)=>`assessment17.html?history=1${id?'&result='+encodeURIComponent(id):''}`;
+ return `<section class="card"><h2>${translate('Сервердик сынактар','Серверные экзамены')} · ${history.total}</h2>
+ ${history.items.slice(0,5).map(item=>`<div class="list-row"><a class="secondary-btn" href="${link(item.id)}">${esc(
+   resultDateText({completedAt:item.date}))} · ${item.mode==='full'
+   ? translate('Толук сынак','Полный экзамен') : translate('Математика I–II','Математика I–II')}</a>
+   <b>${esc(item.score)} / ${esc(item.maximum)}</b></div>`).join('') || '<p class="muted">'+translate(
+    'Аяктаган сынак азырынча жок.','Завершённых экзаменов пока нет.')+'</p>'}
+ <a class="ag16-btn ag16-plain" href="${link()}">${translate('Сынактардын тарыхы','История экзаменов')}</a></section>`;
+}
 function home(){
  const history=[...data.history].sort((a,b)=>String(a.completedAt||a.day).localeCompare(String(b.completedAt||b.day)));
  const exams=history.filter(row=>['full','exam','short-exam','daily'].includes(row.mode)&&(row.maxScore??245)===245&&Number.isFinite(row.score));
@@ -108,7 +129,8 @@ function home(){
  `<button type="button" class="secondary-btn" aria-pressed="${resultDays===value}" data-result-days="${value}">${translate(ky,ru)}</button>`).join('')}</div>${resultsChart(points)}</section>
  <section class="card"><h2>${translate('Беш бөлүм боюнча','По пяти разделам')}</h2>${parts}</section></div>
  ${resultTopics(period)}
- <section class="card"><h2>${translate('Акыркы тесттер','Последние тесты')}</h2>${recent||'<p class="muted">'+translate('Азырынча тест жок.','Тестов пока нет.')+'</p>'}</section>`;
+ <section class="card"><h2>${translate('Акыркы тесттер','Последние тесты')}</h2>${recent||'<p class="muted">'+translate('Азырынча тест жок.','Тестов пока нет.')+'</p>'}</section>
+ ${assessmentResults(assessmentHistory)}`;
 }
 function showChartPoint(target) {
  const point=target.closest('[data-chart-point]');

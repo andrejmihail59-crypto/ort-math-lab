@@ -26,6 +26,18 @@
     return response.json();
   }
   const accountPath = '/api/account/assessment17';
+  const query = new URLSearchParams(location.search);
+  let historyPage = null, selected = null;
+  const historyOpen = query.has('history') || query.has('result');
+  const elapsed = seconds => Number.isInteger(seconds) ? (Math.floor(seconds / 60) + ' ' +
+    t('мүн', 'мин') + ' ' + seconds % 60 + ' ' + t('сек', 'с')) : '—';
+  const dateText = date => {
+    const value = new Date(date);
+    return Number.isFinite(value.getTime()) ? new Intl.DateTimeFormat(language === 'ru' ? 'ru-RU' : 'ky-KG',
+      { timeZone: 'Asia/Bishkek', dateStyle: 'medium', timeStyle: 'short' }).format(value) : '—';
+  };
+  const modeName = mode => mode === 'full' ? t('Толук сынак', 'Полный экзамен') : t('Математика I–II', 'Математика I–II');
+  const paperLink = id => 'assessment17.html?history=1&result=' + encodeURIComponent(id);
   const btn = (label, action, kind = 'ag16-plain') =>
     `<button type="button" class="ag16-btn ${kind}" data-action="${action}">${label}</button>`;
   const math = (selector, value) => { const target = root.querySelector(selector); if (target) window.AGARTUU_MATH.text(target, value); };
@@ -40,8 +52,9 @@
       ${me?.email ? `<label>${t('Тесттин тили', 'Язык теста')}
         <select id="assessmentLanguage"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></label>
         <div class="ag16-actions">
-        ${modes.full ? btn(t('Толук сынакты баштоо', 'Начать полный экзамен'), 'full', 'ag16-primary') : ''}
-        ${modes.mathematics ? btn(t('Математика I–II · 60 суроо', 'Математика I–II · 60 заданий'), 'mathematics', 'ag16-primary') : ''}
+        ${historyOpen ? `<a class="ag16-btn ag16-primary" href="assessment17.html">${t('Сынакты тандоо','Выбрать экзамен')}</a>` : ''}
+        ${!historyOpen && modes.full ? btn(t('Толук сынакты баштоо', 'Начать полный экзамен'), 'full', 'ag16-primary') : ''}
+        ${!historyOpen && modes.mathematics ? btn(t('Математика I–II · 60 суроо', 'Математика I–II · 60 заданий'), 'mathematics', 'ag16-primary') : ''}
         ${tools()}</div>` : `<a class="ag16-btn ag16-primary" href="login14.html?next=%2Fassessment17.html">${t('Аккаунтка кирүү', 'Войти в аккаунт')}</a> ${tools()}`}
       ${!modes.full ? `<p>${t('Толук сервердик сынак үчүн беш бөлүмдүн купуя суроолору текшерилип бүтүшү керек.',
         'Для полного серверного экзамена требуется проверенный закрытый банк всех пяти разделов.')}</p>` : ''}
@@ -75,24 +88,83 @@
       ${btn(attempt.part + 1 === attempt.sections.length ? t('Тестти аяктоо', 'Завершить тест') :
         t('Бөлүмдү аяктоо', 'Завершить раздел'), 'advance')}</aside></div>`;
   }
+  function historyMarkup(page) {
+    const rows = page?.items || [];
+    return `<section class="ag16-panel ag-study-panel" id="assessmentHistory">
+      <h2>${t('Сервердик сынактардын тарыхы', 'История серверных экзаменов')}</h2>
+      ${rows.length ? `<ol class="ag-assessment-history">${rows.map(row => `<li><a href="${paperLink(row.id)}">
+        <strong>${modeName(row.mode)} · ${esc(row.score)} / ${esc(row.maximum)}</strong>
+        <span>${esc(dateText(row.date))} · ${elapsed(row.elapsed)}</span></a></li>`).join('')}</ol>
+        <div class="ag16-actions">
+          ${page.offset > 0 ? btn(t('Мурунку барак', 'Предыдущая страница'), 'history-prev') : ''}
+          ${page.offset + rows.length < page.total ? btn(t('Кийинки барак', 'Следующая страница'), 'history-next') : ''}
+        </div>` : `<p>${t('Аяктаган сынак азырынча жок.', 'Завершённых экзаменов пока нет.')}</p>`}
+    </section>`;
+  }
+  function topicReport(record) {
+    const byTopic = new Map();
+    for (const row of record.review || []) {
+      if (!row.topic) continue;
+      const key = row.section + ':' + row.topic;
+      const topic = byTopic.get(key) || { name: row.topic, section: row.section, right: 0, total: 0 };
+      topic.right += Number(row.choice === row.answer);
+      topic.total++;
+      byTopic.set(key, topic);
+    }
+    const strong = [...byTopic.values()].filter(row=>row.total>=3 && row.right/row.total >= .75)
+      .sort((a,b)=>b.right/b.total-a.right/a.total).slice(0,3);
+    const improve = [...byTopic.values()].filter(row=>row.total>=3 && row.right/row.total < .75)
+      .sort((a,b)=>a.right/a.total-b.right/b.total).slice(0,3);
+    const format = rows => `<ul>${rows.map(row=>`<li>${esc(row.name)} · ${row.right}/${row.total}</li>`).join('')}</ul>`;
+    return `${strong.length ? `<h3>${t('Күчтүү темалар','Сильные темы')}</h3>${format(strong)}` : ''}
+    ${improve.length ? `<h3>${t('Кайталоо планы','План повторения')}</h3>${format(improve)}
+      <p>${t('Алгач тиешелүү эрежени окуп, жооп берилбеген жана жаңылыш суроолорду кайра чыгарып көрүңүз.',
+        'Повторите правило для этих тем и разберите пропущенные задания и ошибки.')}</p>
+      <div class="ag16-actions">${[...new Set(improve.map(row=>row.section))].map(code=>
+        `<a class="ag16-btn ag16-plain" href="topics.html#section-${code}">${partName(code)}</a>`).join('')}</div>` : ''}`;
+  }
   function review(record) {
+    const detail = record.review;
     return `<section class="ag16-panel ag-study-panel" id="assessmentResult">
       <h1>${t('Тесттин жыйынтыгы', 'Результат теста')} · ${record.score} / ${record.maximum}</h1>
-      <p>${record.correct} / ${record.total} ${t('туура жооп', 'верных ответов')}. ${record.mode === 'full' ?
-        t('AGARTUU машыгуу баллы', 'Тренировочная шкала AGARTUU') : ''}</p>
-      <ul>${record.breakdown.map(row => `<li>${partName(row.section)} · ${row.correct} / ${row.total}</li>`).join('')}</ul>
-      ${record.review.map((row, i) => `<details class="ag-exam-review"><summary>${i + 1}. ${esc(row.prompt)}</summary>
-        <p>${t('Сиздин жооп', 'Ваш ответ')} · ${esc(row.options[row.choice] ?? '—')}</p>
-        <p>${t('Туура жооп', 'Правильный ответ')} · ${esc(row.options[row.answer])}</p>
-        <p id="assessmentProof${i}"></p></details>`).join('')}</section>`;
+      <p>${modeName(record.mode)} · ${esc(dateText(record.date))} · ${elapsed(record.elapsed)}</p>
+      ${record.mode === 'full' ? `<p>${t('AGARTUU машыгуу баллы','Тренировочная шкала AGARTUU')}</p>` : ''}
+      <ul>${record.breakdown.map(row => `<li>${partName(row.section)} · ${row.correct} ${t('туура','верных')}
+        · ${row.answered - row.correct} ${t('туура эмес','ошибок')} · ${row.total - row.answered} ${t('жоопсуз','пропущено')}
+        · ${elapsed(row.elapsed)}</li>`).join('')}</ul>
+      ${detail ? topicReport(record) + detail.map((row, i) => `<details class="ag-exam-review">
+        <summary><span data-assessment-math>${i + 1}. ${esc(row.prompt)}</span> · ${row.choice === null
+          ? t('Жоопсуз','Пропущено') : row.choice === row.answer ? t('Туура','Верно') : t('Туура эмес','Ошибка')}</summary>
+        ${row.passage ? `<blockquote data-assessment-math>${esc(row.passage)}</blockquote>` : ''}
+        ${svg[row.diagram] ? `<div class="ag-exam-diagram">${svg[row.diagram]}</div>` : ''}
+        ${row.columns ? `<div class="ag-compare">${row.columns.map((column, index) =>
+          `<div><b>${t('Колонка','Колонка')} ${'АБ'[index]}</b><span data-assessment-math>${esc(column)}</span></div>`).join('')}</div>` : ''}
+        <p>${t('Сиздин жооп', 'Ваш ответ')} · <span data-assessment-math>${esc(row.options[row.choice] ?? '—')}</span></p>
+        <p>${t('Туура жооп', 'Правильный ответ')} · <span data-assessment-math>${esc(row.options[row.answer])}</span></p>
+        <p data-assessment-math>${esc(row.explanation)}</p></details>`).join('') :
+          `<p>${t('Бул эски сынакта суроо деңгээлиндеги материал сакталган эмес.',
+            'Для этой ранней попытки подробный разбор заданий не сохранился.')}</p>`}</section>`;
+  }
+  async function openHistory(offset = 0) {
+    if (!me?.email || current?.attempt) return;
+    try {
+      historyPage = await api(accountPath + '/history?offset=' + offset);
+      const id = query.get('result');
+      if (id && !selected) selected = (await api(accountPath + '/history/' + encodeURIComponent(id))).result;
+    } catch {
+      status = t('Тарых азыр жеткиликсиз.', 'История сейчас недоступна.');
+    }
+    display();
   }
   function display() {
     const attempt = current?.attempt;
-    const last = current?.last;
+    const last = selected || (!historyOpen && current?.last);
     document.body.classList.toggle('ag-study-testing', Boolean(attempt));
     root.lang = language;
     root.setAttribute('aria-busy', String(sending));
-    root.innerHTML = attempt ? questionMarkup(attempt) : setup() + (last ? review(last) : '');
+    root.innerHTML = attempt ? questionMarkup(attempt) : setup() + (last ? review(last) : '') +
+      (historyOpen && me?.email ? historyMarkup(historyPage) : me?.email ? `<p><a class="ag16-btn ag16-plain" href="?history=1">${t(
+        'Сынактардын тарыхы','История экзаменов')}</a></p>` : '');
     root.insertAdjacentHTML('beforeend', `<p role="status" class="ag-study-status">${esc(status)}</p>`);
     if (attempt) {
       const question = attempt.questions[index];
@@ -104,7 +176,7 @@
     } else {
       const select = document.getElementById('assessmentLanguage');
       if (select) select.value = language;
-      last?.review.forEach((row, i) => math('#assessmentProof' + i, row.explanation));
+      root.querySelectorAll('[data-assessment-math]').forEach(element=>window.AGARTUU_MATH.text(element,element.textContent));
     }
   }
   function apply(record) {
@@ -146,6 +218,10 @@
     if (!button || sending) return;
     const { action, choice, index: jump } = button.dataset;
     const attempt = current?.attempt;
+    if (action === 'history-prev' || action === 'history-next') {
+      openHistory(historyPage.offset + (action === 'history-next' ? 20 : -20));
+      return;
+    }
     if (action === 'full' || action === 'mathematics') {
       send({ action: 'start', mode: action, language: document.getElementById('assessmentLanguage').value });
       return;
@@ -168,7 +244,10 @@
     settings = config;
     me = account;
     language = window.AGARTUU16.t('ky', 'ru');
-    if (account.email) await send();
+    if (account.email) {
+      await send();
+      if (historyOpen) await openHistory();
+    }
     else display();
   }).catch(() => { status = t('Сынак азыр жеткиликсиз.', 'Экзамен сейчас недоступен.'); display(); });
 })();
