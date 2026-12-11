@@ -12,8 +12,9 @@
 <link rel="stylesheet" href="education-stage2.css"></head>
 <body class="edu14" data-ag-page="university">
   <main class="ag16-dashboard ag-study">
-    <div class="ag16-topline"><div><h1>AGARTUU University</h1><p>Окуу багыттарын салыштыр жана расмий кабыл алуу маалыматтарын тап.</p></div></div>
-    <div class="ag16-stack">
+    <div class="ag16-topline" id="universityHeading"><div><h1>AGARTUU University</h1><p>Окуу багыттарын салыштыр жана расмий кабыл алуу маалыматтарын тап.</p></div></div>
+    <section id="universityDetail" hidden></section>
+    <div class="ag16-stack" id="universityDirectory">
       <section class="ag16-panel">
         <h2>Университет издөө</h2>
         <div class="ag16-form">
@@ -21,28 +22,21 @@
           <div class="ag-subject-form">
             <label>Шаар <select id="universityCity"></select></label>
             <label>Окуу багыты <select id="universityField"></select></label>
+            <label>Университет <select id="universityInstitution"></select></label>
+            <label id="universityTuitionFilter" hidden>Контракттын чеги <input type="number" min="0" id="universityTuition"></label>
+            <label id="universityGrantFilter" hidden><input type="checkbox" id="universityGrant"> Грант бар</label>
           </div>
           <label><input id="universitySaved" type="checkbox"> Сакталгандарды көрсөтүү</label>
         </div>
         <p id="universityCount" class="ag16-muted" role="status"></p>
       </section>
       <div id="universityCards" class="ag16-group-grid"></div>
-      <section class="ag16-panel">
-        <h2>Кабыл алуу шарттарын текшерүү</h2>
-        <ol>
-          <li>Университеттин сайтынан кабыл алуунун учурдагы жылын жана программа кодун тап.</li>
-          <li>Окутуу тилин, формасын, бюджеттик орундарды жана контракттын шарттарын салыштыр.</li>
-          <li>Ошол программа үчүн ОРТнын негизги жана предметтик тест талаптарын, упай чегин расмий жарыядан кара.</li>
-          <li>Катталуу мөөнөтүн жана документтердин тизмесин кабыл алуу комиссиясынан такта.</li>
-        </ol>
-        <p class="ag16-muted">Каталогдогу даярдануу предметтери — машыгуу үчүн варианттар. Расмий кабыл алуу шарттарын окуу жай жана ЦООМО жарыялайт.</p>
-        <div class="ag16-actions"><a class="ag16-btn ag16-plain" href="https://edu.gov.kg/">Билим берүү боюнча мамлекеттик портал</a><a class="ag16-btn ag16-plain" href="https://testing.kg/pages/abiturientam">ЦООМО · Абитуриенттерге</a></div>
-      </section>
       <section class="ag16-panel" id="universityCompare" hidden>
         <h2>Сакталган окуу жайларды салыштыруу</h2>
         <div id="universityTable"></div>
       </section>
     </div>
+    <p class="ag16-muted"><a href="https://edu.gov.kg/">Билим берүү боюнча мамлекеттик портал</a> · <a href="https://testing.kg/pages/abiturientam">ЦООМО</a></p>
   </main>
   <script src="premium15.js"></script>
   <script src="navigation16.js"></script>

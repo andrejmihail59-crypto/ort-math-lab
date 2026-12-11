@@ -98,7 +98,7 @@ async function run() {
       await shot('08-logic-sudoku',true);
       await go('university.html');
       await page.locator('#universityCity').selectOption('Ош');
-      await page.locator('#oshsu summary').click();
+      await page.locator('#oshsu a[href*="id=oshsu"]').first().click();
       await page.getByText('Босого балл',{exact:true}).waitFor();
       await shot('09-universities',true);
       await go('smart-study.html#calculator');

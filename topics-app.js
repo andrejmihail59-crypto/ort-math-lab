@@ -17,7 +17,38 @@ const sectionNames={
 const topicList=window.ORT_TOPICS;
 const displayOrder=new Map(topicList.map((theme,index)=>[theme.id,index]));
 const archive=window.AGARTUU_LEGACY_ARCHIVE;
-const sectionIcons={A:'columns',B:'chart',C:'logic',D:'book',E:'exam'};
+const sectionIcons={A:'board',B:'chart',C:'logic',D:'book',E:'exam'};
+const sectionDetails={
+  A:['Кайсы чоңдук чоң экенин шарт боюнча аныкта.','Сравнивайте величины с учётом условия.'],
+  B:['Сан, теңдеме, функция жана геометрия.','Числа, уравнения, функции и геометрия.'],
+  C:['Сөздөрдүн байланышын жана сүйлөмдүн маанисин тап.','Находите связь между словами и восстанавливайте смысл.'],
+  D:['Тексттин негизги оюн жана далилдерин аныкта.','Выделяйте основную мысль и аргументы текста.'],
+  E:['Туура жазылышты жана тилдин эрежелерин машыктыр.','Практикуйте грамотность и нормы языка.']
+};
+const mathCategories=[
+  ['Арифметика','Арифметика','signed int14 even14 divis prime gcd14 lcm14 rem14 round units time14 factorial fact14'],
+  ['Бөлчөктөр','Дроби','frac decimal mixed14 fracadd14 fracmul14'],
+  ['Пайыз жана пропорция','Проценты и пропорции','percent ratio discount14 percentup14 scale14 mix14'],
+  ['Алгебра','Алгебра','powers pow14 root14 formulas poly algebrafrac abs14 log set'],
+  ['Теңдемелер','Уравнения','linear systems quad abseq14 radialeq14 fractioneq14 exponential trigeq'],
+  ['Барабарсыздыктар','Неравенства','numineq14 linineq14 quadineq14 ineqsys14 absineq14 rationalineq14'],
+  ['Функциялар','Функции','func funvalue14 slope14 domain trig coord'],
+  ['Прогрессиялар','Прогрессии','prog arithprog14 geomprog14'],
+  ['Планиметрия','Планиметрия','plane lines angles14 vertical14 parallel14 parallel_same14 triangle triang14 isosceles14 pythag similar14 tri_area14 quadshape square14 rect14 parallelogram14 rhomb14 trap14 circle circlelen14 circlearea14 inscribed14 symmetry origin_sym14 axis_sym14 translation14 vector14'],
+  ['Стереометрия','Стереометрия','solid coord3 solidarea volumes cube14 cuboid14 prism14 pyramid14 cylinder14 cone14 sphere14 spherearea14 cubearea14 cylarea14'],
+  ['Статистика жана ыктымалдуулук','Статистика и вероятность','stats mean14 median14 mode14 comb14 prob prob14'],
+  ['Колдонмо маселелер','Прикладные задачи','word speed work age14 logic']
+].map(([ky,ru,ids])=>({ky,ru,ids:ids.split(' ')}));
+const mathPlacement=new Map(mathCategories.flatMap((category,index)=>category.ids.map((id,position)=>[id,[index,position]])));
+function topicPlacement(id) { return mathPlacement.get(id) || [mathCategories.length-1, displayOrder.get(id)]; }
+function sectionCards(code, groups) {
+  if (code !== 'B') return cards(groups);
+  return mathCategories.map(({ky,ru},index)=>{
+    const subset=groups.filter(([theme])=>topicPlacement(theme.id)[0]===index)
+      .sort(([a],[b])=>topicPlacement(a.id)[1]-topicPlacement(b.id)[1]);
+    return subset.length ? `<section class="ag-topic-group"><h3>${translate(ky,ru)}</h3>${cards(subset)}</section>` : '';
+  }).join('');
+}
 function heading(code){return translate(...sectionNames[code]);}
 function matchesTopic(theme,query){
   return (theme.title+' '+theme.summary).toLocaleLowerCase().includes(query);
@@ -53,14 +84,21 @@ function home(section=''){
     const query=$('#q').value.toLocaleLowerCase().trim();
     if(query){
       const groups=Object.keys(sectionNames).map(code=>[code,groupedTopics(code,query)]).filter(([,topics])=>topics.length);
-      $('#list').innerHTML=groups.length?groups.map(([code,topics])=>`<section><h2>${heading(code)}</h2>${cards(topics)}</section>`).join(''):
+      $('#list').innerHTML=groups.length?groups.map(([code,topics])=>`<section><h2>${heading(code)}</h2>${sectionCards(code,topics)}</section>`).join(''):
         '<p>'+translate('Тема табылган жок.','Темы не найдены.')+'</p>';
     } else if(section){
-      $('#list').innerHTML=`<p><a href="#">${translate('Бардык бөлүмдөр','Все разделы')}</a></p><section><h2>${heading(section)}</h2>${cards(groupedTopics(section,''))}</section>`;
+      $('#list').innerHTML=`<p><a href="#">${translate('Бардык бөлүмдөр','Все разделы')}</a></p><section><h2>${heading(section)}</h2>${sectionCards(section,groupedTopics(section,''))}</section>`;
     } else {
-      $('#list').innerHTML=`<nav aria-label="${translate('ОРТ бөлүмдөрү','Разделы ОРТ')}" class="ag-topics-grid">${Object.keys(sectionNames).map(code=>
-        `<a class="ag-topic-card" href="#section-${code}">${window.AG_UI.icon(sectionIcons[code])}<strong>${heading(code)}</strong>
-        <small>${groupedTopics(code,'').length} ${translate('тема','тем')}</small></a>`).join('')}</nav>`;
+      const progress=prog();
+      $('#list').innerHTML=`<nav aria-label="${translate('ОРТ бөлүмдөрү','Разделы ОРТ')}" class="ag-topics-grid ag-learning-catalog">${Object.keys(sectionNames).map(code=>{
+        const rows=topicList.filter(theme=>theme.sec===code);
+        const done=rows.filter(theme=>Object.hasOwn(progress,theme.id)).length;
+        return `<a class="ag-topic-card ag-learning-card" href="#section-${code}">
+          <span class="ag-topic-icon">${window.AG_UI.icon(sectionIcons[code])}</span><strong>${heading(code)}</strong>
+          <span>${translate(...sectionDetails[code])}</span>
+          <small>${rows.length} ${translate('тема','тем')} · ${done} ${translate('аяктады','пройдено')}</small>
+          <progress max="${rows.length}" value="${done}" aria-label="${translate('Окуу прогресси','Прогресс обучения')}"></progress></a>`;
+      }).join('')}</nav>`;
     }
   }
   $('#q').addEventListener('input',list);
@@ -72,15 +110,20 @@ function topic(id){
   const t=window.ORT_TOPICS.find(x=>x.id===id);if(!t)return home();
   const idx=window.ORT_TOPICS.indexOf(t),prev=window.ORT_TOPICS[idx-1],next=window.ORT_TOPICS[idx+1],s=META[t.sec];
   $('#app').innerHTML=`<div class="crumbs"><a href="#">${translate('Бөлүмдөр','Разделы')}</a> › <a href="#section-${t.sec}">${heading(t.sec)}</a></div>
-  <h1>${esc(t.title)}</h1><p class="lead">${esc(t.summary)}</p>
+  <header class="ag-study-header"><h1>${esc(t.title)}</h1><p class="lead">${esc(t.summary)}</p>
+  <div class="ag16-actions"><a class="btn alt" href="#${esc(t.id)}/practice">${translate('Көнүгүүлөр','Упражнения')}</a>
+  <a class="btn alt" href="study-guide.html#${encodeURIComponent(t.sec)}">${translate('Окуу колдонмосу','Учебник')}</a></div></header>
   <div class="card"><h2>Теория</h2>${t.explain.map(x=>`<p>${x}</p>`).join('')}
    ${t.formulas?.length?`<h3>Формулалар жана эрежелер</h3>${t.formulas.map(f=>`<span class="formula">${esc(f)}</span>`).join('')}`:''}
    ${['abs14','linineq14','func'].includes(t.id)?'<p data-teacher14 hidden><a class="btn alt" href="formula.html#graph">Интерактивдүү графикти ачуу</a></p>':''}
    ${t.tip?`<div class="tip">💡 <b>Кеңеш:</b> ${esc(t.tip)}</div>`:''}</div>
-  <div class="card"><h2>ОРТ колдонмосу</h2><p>Бул бөлүмдүн эрежелерин жана чыгаруу ыкмаларын кайтала.</p><a class="btn alt" href="study-guide.html#${encodeURIComponent(t.sec)}">Колдонмонун бөлүмү</a></div>
   <div class="card"><h2>Кадамдык мисалдар</h2>${t.examples.map((e,i)=>`<div class="example"><div class="q">Мисал ${i+1}. ${esc(e.q)}</div><ol>${e.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><span class="ans">Жооп: ${esc(e.a)}</span></div>`).join('')}</div>
   <div id="ortDeepTopic" class="card" hidden></div>
-  <div class="card"><h2>Машыгуу жана темалык тест</h2><div class="ag16-actions"><button type="button" id="topicPractice" class="btn">Машыгуу</button><button type="button" id="topicTest" class="btn alt">Темалык тест</button></div><div id="practice"></div></div>
+  <div class="card" id="topicExercises"><h2>Машыгуу жана темалык тест</h2><div class="ag16-actions">
+  <label>${translate('Татаалдык','Сложность')} <select id="topicLevel">
+  <option value="">${translate('Бардык деңгээл','Все уровни')}</option>
+  <option value="easy">${translate('Жеңил','Лёгкий')}</option><option value="medium">${translate('Орто','Средний')}</option>
+  <option value="hard">${translate('Татаал','Сложный')}</option></select></label><button type="button" id="topicPractice" class="btn">Машыгуу</button><button type="button" id="topicTest" class="btn alt">Темалык тест</button></div><div id="practice"></div></div>
   <div class="nav"><span>${prev?`<a class="btn alt" href="#${prev.id}">← ${esc(prev.title)}</a>`:''}</span><a data-teacher14 hidden class="btn green" href="multiplayer.html?topic=${t.id}">🏆 Бул тема боюнча QR таймаш</a><span>${next?`<a class="btn alt" href="#${next.id}">${esc(next.title)} →</a>`:''}</span></div>`;
   const chapter = window.AGARTUU_ORT_CHAPTERS[t.id];
   if (chapter) {
@@ -95,6 +138,7 @@ function topic(id){
   }
   $('#topicPractice').onclick=()=>startPractice(t);
   $('#topicTest').onclick=()=>startPractice(t,true);
+  $('#topicLevel').onchange=()=>startPractice(t,Boolean(session?.test));
   startPractice(t);window.scrollTo(0,0);
   const topicHeading=$('#app h1');
   if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',()=>addTopicBookmark(t,topicHeading),{once:true});
@@ -102,10 +146,12 @@ function topic(id){
 
 }
 function startPractice(t,test=false){
-  const pool=BANK.forTopic(t.id).filter(q=>!archive('ky',q.id));
+  const level=$('#topicLevel').value;
+  const levels={ easy:['Жеңил','easy'], medium:['Орто','Орточо','medium'], hard:['Кыйын','Өтө кыйын','Татаал','hard'] };
+  const pool=BANK.forTopic(t.id).filter(q=>!archive('ky',q.id)&&(!level||levels[level].includes(q.level||q.difficulty)));
   if(!pool.length){$('#practice').innerHTML='<div class="empty">Бул тема үчүн суроо азырынча жок.</div>';return}
   const n=Math.min(10,pool.length);
-  session={t,items:BANK.shuffle(pool).slice(0,n),done:0,ok:0,saved:false,answers:new Map()};
+  session={t,items:BANK.shuffle(pool).slice(0,n),done:0,ok:0,saved:false,test,answers:new Map()};
   $('#practice').innerHTML=`<div class="score"><span class="pill" id="sc">0 / ${n}</span><button class="btn alt" id="again">↻ Жаңы суроолор</button><span class="lead" style="margin:0">Вариантты бас — жооп жана иштелиши дароо чыгат</span></div>`+session.items.map((q,i)=>`<div class="q" data-i="${i}"><div class="qt">${i+1}. ${esc(q.question)}</div>${q.passage?`<div class="pass"><b>${esc(q.passageTitle||'Текст')}</b>\n${esc(q.passage)}</div>`:''}${q.diagram?`<div class="dg">${q.diagram}</div>`:''}${q.options.map((o,k)=>`<button class="op" data-k="${k}">${q.columns?'АБВГ'[k]:'АБВГД'[k]+'. '+esc(o)}</button>`).join('')}<div class="ex hide" hidden></div></div>`).join('');
   $('#again').onclick=()=>startPractice(t,test);
   if(test){
@@ -146,7 +192,7 @@ function startPractice(t,test=false){
     });
   });
 }
-function route(){const raw=location.hash.replace('#','');const id=({ineq:'linineq14',cmpabs:'cmpabs14'})[raw]||raw;id.startsWith('section-') && Object.hasOwn(sectionNames,id.slice(8)) ? home(id.slice(8)) : id ? topic(id) : home()}
+function route(){const raw=location.hash.replace('#','');const id=({ineq:'linineq14',cmpabs:'cmpabs14'})[raw]||raw;id.startsWith('section-') && Object.hasOwn(sectionNames,id.slice(8)) ? home(id.slice(8)) : id ? topic(id.split('/')[0]) : home();if(id.endsWith('/practice'))$('#topicExercises')?.scrollIntoView()}
 window.addEventListener('hashchange',route);route();
 
 async function addTopicBookmark(topic,heading){

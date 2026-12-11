@@ -68,18 +68,30 @@
     for (const action of actions.querySelectorAll('button')) action.disabled = !available;
   }
 
-  const picker = el('div', undefined, 'ag-subject-grid');
+  const picker = el('div', undefined, 'ag-subject-grid ag-subject-catalog');
   const picks = Object.entries(bank).map(([key, value], index) => {
     const pick = el('a');
     pick.href = 'subject15.html?subject=' + encodeURIComponent(key);
     pick.onclick = event => { if (!clearAttempt()) event.preventDefault(); };
     pick.className = 'ag-subject-choice';
+    pick.dataset.subject = key;
     const mark = el('span', undefined, 'ag-tile-icon');
-    mark.innerHTML = window.AG_UI.icon(['chart','subject','subject','subject','school','book','book','book'][index]);
-    pick.append(mark, el('b', t(value.name, subjectTitle[key])), el('small', value.rows.length + t(' суроо', ' заданий')));
+    mark.innerHTML = window.AG_UI.icon(['chart','board','subject','logic','school','users','book','exam'][index]);
+    const topics = new Set(value.rows.map(row=>row[0])).size;
+    pick.append(mark, el('b', t(value.name, subjectTitle[key])), el('small',
+      topics + t(' тема · ',' тем · ') + value.rows.length + t(' суроо',' заданий')));
+    const arrow=el('span',undefined,'ag-catalog-arrow');
+    arrow.innerHTML=window.AG_UI.icon('chevron');
+    pick.append(arrow);
     picker.append(pick);
     return [key, pick];
   });
+  if (!Object.hasOwn(bank, initial)) {
+    setup.replaceChildren(picker);
+    setup.classList.add('ag-subject-catalog-panel');
+    tablist.hidden = true;
+    return;
+  }
   const tabs = [
     ['theory', t('Теория','Теория'), theory], ['practice', modes.practice, practice],
     ['mock', modes.mock, mock], ['statistics', t('Статистика','Статистика'), history]
@@ -180,7 +192,9 @@
     const catalogLink = el('a', 'Бардык предметтер', 'ag16-btn ag16-plain');
     catalogLink.href = 'subject15.html';
     catalogLink.onclick = event => { if (!clearAttempt()) event.preventDefault(); };
-    setup.append(catalogLink, status);
+    const review = el('p', t('Бул материалдардын расмий программага шайкештиги толук ырастала элек.',
+      'Соответствие всех материалов официальной программе ещё проверяется.'), 'ag16-muted');
+    setup.append(catalogLink, review, status);
   } else setup.append(el('h2', 'Предметти танда'), picker, status);
   const form = el('div', undefined, 'ag-subject-form ag16-form');
   for (const [id, label, control] of [['agTopic', 'Тема', topics], ['agDifficulty', 'Татаалдык', level], ['agCount', 'Суроолордун саны', count]]) {

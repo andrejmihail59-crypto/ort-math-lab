@@ -3,39 +3,78 @@
 
   const t = window.AGARTUU16.t;
   const key = window.ORT_PROFILE12.key('agartuu17_guide_position');
+  const bookKey = window.ORT_PROFILE12.key('agartuu17_guide_saved');
   const main = document.querySelector('main');
   const chapters = [...main.querySelectorAll('.guide-section[id]')];
   const resume = document.getElementById('guideResume');
-  if (!resume) return;
+  const bookmarks = document.getElementById('guideBookmarks');
+  const directory = new Map(chapters.map(chapter => [chapter.id, chapter]));
+  const title = chapter => chapter?.querySelector('h2, h3')?.textContent;
+  let saved = new Set();
+  try { saved = new Set(JSON.parse(localStorage.getItem(bookKey) || '[]')); } catch {}
 
-  const chapterById = new Map(chapters.map(chapter => [chapter.id, chapter]));
-  function savedChapter(id) {
-    const chapter = chapterById.get(id);
-    const title = chapter?.querySelector('h2, h3');
-    resume.hidden = !title;
-    if (!title) return;
+  function bookmarkList() {
+    bookmarks.replaceChildren(...[...saved].flatMap(id => {
+      const name = title(directory.get(id));
+      if (!name) return [];
+      const link = document.createElement('a');
+      link.href = '#' + id;
+      link.className = 'ag16-btn ag16-plain';
+      link.textContent = name;
+      return [link];
+    }));
+    bookmarks.parentElement.hidden = !bookmarks.children.length;
+  }
+
+  function lastChapter(id) {
+    const name = title(directory.get(id));
+    resume.hidden = !name;
+    if (!name) return;
     resume.href = '#' + id;
-    resume.textContent = t('Окууну улантуу · ', 'Продолжить чтение · ') + title.textContent;
+    resume.textContent = t('Окууну улантуу', 'Продолжить чтение');
+    resume.title = name;
   }
-  try { savedChapter(localStorage.getItem(key)); } catch {}
-  function remember(id) {
-    if (!chapterById.has(id)) return;
-    try { localStorage.setItem(key, id); } catch {}
-    savedChapter(id);
+  function route() {
+    const id = location.hash.slice(1);
+    const picked = directory.get(id) || (id ? document.getElementById(id)?.closest('.guide-section') : null);
+    const current = picked || directory.get('A');
+    for (const chapter of chapters) chapter.classList.toggle('ag-guide-inactive', current !== chapter);
+    for (const link of main.querySelectorAll('.guide-nav a')) {
+      if (link.hash === '#' + current.id) link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    }
+    if (picked) {
+      try { localStorage.setItem(key, picked.id); } catch {}
+      lastChapter(picked.id);
+      requestAnimationFrame(() => (document.getElementById(id) || picked).scrollIntoView());
+    }
   }
-  let initialView = true;
-  window.addEventListener('scroll', () => { initialView = false; }, { once: true });
-  const observer = new IntersectionObserver(entries => {
-    if (initialView) return;
-    const current = entries.find(entry => entry.isIntersecting);
-    if (current) remember(current.target.closest('section[id]')?.id);
-  }, { rootMargin: '-8% 0px -68% 0px' });
+
   for (const chapter of chapters) {
-    const title = chapter.querySelector('h2, h3');
-    if (title) observer.observe(title);
+    const heading = chapter.querySelector('h2, h3');
+    if (!heading) continue;
+    const mark = document.createElement('button');
+    mark.type = 'button';
+    mark.className = 'ag16-btn ag16-plain guide-save';
+    const paint = () => {
+      const bookmarked = saved.has(chapter.id);
+      mark.setAttribute('aria-pressed', String(bookmarked));
+      mark.textContent = bookmarked ? t('Сакталды','Сохранено') : t('Сабакты сактоо','Сохранить урок');
+    };
+    mark.onclick = () => {
+      if (saved.has(chapter.id)) saved.delete(chapter.id); else saved.add(chapter.id);
+      try { localStorage.setItem(bookKey, JSON.stringify([...saved])); } catch {}
+      paint();
+      bookmarkList();
+    };
+    heading.after(mark);
+    paint();
   }
-  window.addEventListener('hashchange', () => remember(location.hash.slice(1)));
-  remember(location.hash.slice(1));
+
+  try { lastChapter(localStorage.getItem(key)); } catch {}
+  bookmarkList();
+  window.addEventListener('hashchange', route);
+  route();
   for (const element of document.querySelectorAll('[data-guide-math]')) {
     window.AGARTUU_MATH.formula(element, element.dataset.guideMath);
   }

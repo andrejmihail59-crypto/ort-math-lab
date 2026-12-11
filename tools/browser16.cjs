@@ -181,11 +181,11 @@ async function run() {
     assert(session.httpOnly && session.expires > Date.now() / 1000);
 
     await phone.goto(base + '/ort-platform.html#setup');
-    await phone.locator('#ptMode').selectOption('full');
+    await phone.locator('.ag-exam-mode').filter({ has: phone.locator('input[value="full"]') }).click();
     await phone.getByText('150 суроо · 215 мүнөт · 5 бөлүм · 245 балл', { exact: true }).waitFor();
-    await phone.locator('#ptMode').selectOption('practice');
+    await phone.locator('.ag-exam-mode').filter({ has: phone.locator('input[value="practice"]') }).click();
     await phone.getByText(/убакыт чектелбейт/).waitFor();
-    await phone.locator('#ptMode').selectOption('short');
+    await phone.locator('.ag-exam-mode').filter({ has: phone.locator('input[value="short"]') }).click();
     await phone.locator('[data-action=start]').click();
     assert.equal(await phone.locator('.ag16-toolbar').isVisible(), false);
     await phone.locator('[data-answer]').first().click();
@@ -198,7 +198,7 @@ async function run() {
     await phone.locator('.pt-result').waitFor();
     assert.match(await phone.locator('.pt-result').textContent(), /\/ 245/);
 
-    await phone.goto(base + '/subject15.html');
+    await phone.goto(base + '/subject15.html?subject=math');
     await phone.getByRole('tab', { name: 'Теория' }).waitFor();
     assert.equal(await phone.getByRole('tab', { name: 'Теория' }).getAttribute('aria-selected'), 'true');
     const chapter = phone.getByRole('tabpanel', { name: 'Теория' }).getByText('Парабола жана квадраттык моделдер', { exact: true });
@@ -674,11 +674,10 @@ async function run() {
     await phone.goto(base + '/university.html');
     await phone.locator('#universityCity').selectOption('Ош');
     assert.equal(await phone.locator('#universityCards article').count(), 1);
-    await phone.locator('#oshsu summary').click();
     await phone.getByRole('button', { name: 'Салыштырууга сактоо · ОшМУ' }).click();
     await phone.locator('#universityCompare').waitFor();
     await phone.locator('#universityField').selectOption('health');
-    await phone.locator('#oshsu summary').click();
+    await phone.locator('#oshsu a[href*="id=oshsu"]').first().click();
     await phone.getByRole('link', { name: 'Биология', exact: true }).click();
     await phone.locator('#subjectTheory').getByText('Митоз жана мейоз', { exact: true }).waitFor();
     await phone.locator('#subjectTheory').getByText('Митоз жана мейоз', { exact: true }).click();
