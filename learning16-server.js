@@ -154,7 +154,7 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
       }))
     ] });
   });
-  function sampleQuestions(filters, res) {
+  async function sampleQuestions(filters, res, availabilityOnly = false) {
     const { subject, topics, level, count } = filters || {};
     if (!Array.isArray(topics) || topics.length > 200 || topics.some(topic => typeof topic !== 'string')
       || !['all', 'easy', 'medium', 'hard'].includes(level) || !Number.isInteger(count) || count < 1 || count > 30) return void bad(res, 'Тандоону текшер.');
@@ -162,9 +162,12 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
     const wanted = new Set(topics);
     let pool;
     if (subject === 'main') {
-      const levels = { easy: 'Жеңил', medium: 'Орто', hard: 'Кыйын' };
-      pool = bank.all.filter(row => row.options.length >= 4 && (!wanted.size || wanted.has(row.topicId))
-        && (level === 'all' || levels[level] === row.level) && (row.passage?.length || 0) + row.question.length < 445)
+      const managed = require('./managed-question-bank17-server');
+      const owner = String(process.env.ORT_ADMIN_EMAIL || '').trim().toLowerCase();
+      const state = owner ? await read(owner) : null;
+      pool = managed.teacherRows(state?.mainQuestionHistory17, 'ky')
+        .filter(row => row.options.length >= 4 && (!wanted.size || wanted.has(row.topicId))
+        && (level === 'all' || level === managed.levelOf(row)) && (row.passage?.length || 0) + row.question.length < 445)
         .map(row => {
           const options = row.options.slice(0, 4);
           if (row.answer > 3) options[3] = row.options[row.answer];
@@ -175,18 +178,24 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
       pool = subjects[subject].rows.filter(row => (!wanted.size || wanted.has(row[0])) && (level === 'all' || (row[5] || 'medium') === level))
         .map(([, question, options, answer, explanation]) => ({ question, options, answer, explanation }));
     } else return void bad(res, 'Предмет табылган жок.');
+    if (availabilityOnly) return { available:pool.length };
     if (pool.length < count) return void bad(res, 'Бул тандоого ' + pool.length + ' суроо туура келет. Санды азайт.');
     return bank.shuffle(pool).slice(0, count);
   }
   app.post('/api/account/test-pool', auth, route(async (req, res) => {
     if (!canTeach(req.account.email, req.account.user)) return bad(res, 'Мугалим укугу керек.', 403);
-    const questions = sampleQuestions(req.body, res);
+    if (req.body?.availability === true) {
+      const result = await sampleQuestions(req.body,res,true);
+      if (result) res.json(result);
+      return;
+    }
+    const questions = await sampleQuestions(req.body, res);
     if (questions) res.json({ questions });
   }));
   app.post('/api/account/test-pool/save', auth, route(async (req, res) => {
     const { email } = req.account;
     if (!canTeach(email, req.account.user)) return bad(res, 'Мугалим укугу керек.', 403);
-    const questions = sampleQuestions(req.body, res);
+    const questions = await sampleQuestions(req.body, res);
     if (!questions) return;
     const test = cleanTest({ name: req.body.name, seconds: req.body.seconds, questions });
     if (!test) return bad(res, 'Аталышты же убакытты текшер.');

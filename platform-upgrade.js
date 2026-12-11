@@ -21,7 +21,7 @@ function toast(s){let e=$('#ptToast');e.textContent=s;e.classList.add('show');se
 const bank=()=>[...ORT_QUESTIONS.filter(q=>!(data.deletedQuestionIds||[]).some(id=>String(id)===String(q.id))).map(q=>data.questionOverrides?.[q.id]||q),...data.customQuestions];
 const eligible = () => {
  const lang = $('#ptLanguage')?.value === 'ru' ? 'ru' : 'ky';
- return (lang === 'ru' ? RU_QUESTIONS : bank()).filter(q => !window.AGARTUU_LEGACY_ARCHIVE(lang, q.id));
+ return window.AGARTUU_PRACTICE.apply(lang === 'ru' ? RU_QUESTIONS : bank(),lang);
 };
 function sectionOf(q){return q.sec||q.sectionId||'B'}
 function fmt(s){s=Math.max(0,s|0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
@@ -418,8 +418,11 @@ $('#ptMain').addEventListener('click',async e=>{
  case'printReport':{goto('home');window.print();break;}
  case'adaptive':{const past=data.history.flatMap(r=>r.breakdown||[]);const weakest=sections.slice().sort((a,b)=>{let avg=s=>{let p=past.filter(r=>r.id===s.id&&r.total>0);return p.length?p.reduce((n,r)=>n+r.percent,0)/p.length:-1};return avg(a)-avg(b)})[0];const items=window.ORT_buildBank(window).shuffle(bank().filter(q=>q.sec===weakest.id)).slice(0,10);if(items.length)startTest(items,20,'mistakes');break;}
  case'start':{
+ const selection=$('#ptLanguage');
+ await window.AGARTUU_PRACTICE.ready(selection?.value==='ru'?'ru':'ky');
+ if(!selection?.isConnected)return;
  if(examState.mode==='full'){if(data.draft&&!confirm('Сакталган тесттин ордуна жаңы тестпи?'))return;const pool=eligible(), shuffle=window.ORT_buildBank(window).shuffle;const items=[...shuffle(pool.filter(q=>q.sec==='A')).slice(0,30),...shuffle(pool.filter(q=>q.sec==='B')).slice(0,30),...shuffle(pool.filter(q=>(q.topicId==='analogy'||String(q.topicId).startsWith('analogy_')))).slice(0,20),...shuffle(pool.filter(q=>(q.topicId==='complete'||String(q.topicId).startsWith('complete_')))).slice(0,10),...readingSet(pool,30),...shuffle(pool.filter(q=>q.sec==='E')).slice(0,30)];if(items.length!==150){toast('Толук тест үчүн суроо жетишсиз.');return}startTest(items,215,'exam');break}
- const practice=examState.mode==='practice';if(data.draft&&!confirm('Мурунку сакталган тесттин ордуна жаңы тест баштайсызбы?'))return;let n=+$('#ptCount').value,level=$('#ptLevel').value,items=[],bad=[];for(const s of sections){let pool=eligible().filter(q=>sectionOf(q)===s.id&&(level==='all'||q.level===level));if(pool.length<n){bad.push(`${s.name}: ${pool.length}`);continue}pool=s.id==='D'?readingSet(pool,n):window.ORT_buildBank(window).shuffle(pool).slice(0,n);if(pool.length<n){bad.push(s.name+': тексттер жетишсиз');continue}items.push(...pool)}if(bad.length){toast('Суроолор жетишсиз: '+bad.join('; '));return}items.sort((a,b)=>sections.findIndex(s=>s.id===sectionOf(a))-sections.findIndex(s=>s.id===sectionOf(b)));startTest(items,n*9,practice?'practice':'short-exam');break}
+ const practice=examState.mode==='practice';if(data.draft&&!confirm('Мурунку сакталган тесттин ордуна жаңы тест баштайсызбы?'))return;let n=+$('#ptCount').value,level=$('#ptLevel').value,items=[],bad=[];const activePool=eligible();for(const s of sections){let pool=activePool.filter(q=>sectionOf(q)===s.id&&(level==='all'||q.level===level));if(pool.length<n){bad.push(`${s.name}: ${pool.length}`);continue}pool=s.id==='D'?readingSet(pool,n):window.ORT_buildBank(window).shuffle(pool).slice(0,n);if(pool.length<n){bad.push(s.name+': тексттер жетишсиз');continue}items.push(...pool)}if(bad.length){toast('Суроолор жетишсиз: '+bad.join('; '));return}items.sort((a,b)=>sections.findIndex(s=>s.id===sectionOf(a))-sections.findIndex(s=>s.id===sectionOf(b)));startTest(items,n*9,practice?'practice':'short-exam');break}
  case'resume':if(data.draft){goto('setup');renderTest();beginClock()}break;
  case'discard':if(confirm('Сакталган тест өчүрүлсүнбү?')){data.draft=null;save();render()}break;
  case'prev':if(data.draft.index>(isExam(data.draft)?partStarts[data.draft.part]:0)){data.draft.index--;save();renderTest()}break;

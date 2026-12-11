@@ -14,7 +14,6 @@ const sectionNames={
   D:['Окуп түшүнүү','Чтение и понимание'], E:['Практикалык грамматика','Практическая грамматика']
 };
 const topicList=window.ORT_TOPICS;
-const archive=window.AGARTUU_LEGACY_ARCHIVE;
 const sectionIcons={A:'board',B:'chart',C:'logic',D:'book',E:'exam'};
 const sectionDetails={
   A:['Кайсы чоңдук чоң экенин шарт боюнча аныкта.','Сравнивайте величины с учётом условия.'],
@@ -28,7 +27,7 @@ const russianTitle = topic => window.AGARTUU_TOPIC_TITLES_RU[topic.id] || topic.
 const titleFor = topic => translate(topic.title, russianTitle(topic));
 const questionPools = new Map();
 const poolFor = id => {
-  if (!questionPools.has(id)) questionPools.set(id, BANK.forTopic(id).filter(item => !archive('ky', item.id)));
+  if (!questionPools.has(id)) questionPools.set(id, window.AGARTUU_PRACTICE.apply(BANK.forTopic(id),'ky',id));
   return questionPools.get(id);
 };
 const levelOf = question => ({ 'Жеңил': 'easy', 'Орто': 'medium', 'Орточо': 'medium', 'Кыйын': 'hard',
@@ -126,6 +125,7 @@ function home(section='', category=null) {
 }
 
 let session=null;
+window.AGARTUU_PRACTICE.ready('ky').then(()=>questionPools.clear());
 function examplesByLevel(theme) {
   const pool=poolFor(theme.id).filter(question=>question.explanation?.trim()
     && question.options[question.answer] && (question.sec!=='D'||question.passage));
@@ -196,12 +196,15 @@ function topic(id){
     deep.append(heading, window.AGARTUU_LESSON_BOOK.render(chapter), guide);
     deep.hidden = false;
   }
-  $('#topicPractice').onclick=()=>startPractice(t);
-  $('#topicTest').onclick=()=>startPractice(t,true);
-  $('#topicLevel').onchange=()=>startPractice(t,Boolean(session?.test));
-  renderMath(topicRoot);
-  startPractice(t);
   const topicHeading=$('#app h1');
+  const ready = test => window.AGARTUU_PRACTICE.ready('ky').then(()=>{
+    if(topicHeading.isConnected)startPractice(t,test);
+  });
+  $('#topicPractice').onclick=()=>ready(false);
+  $('#topicTest').onclick=()=>ready(true);
+  $('#topicLevel').onchange=()=>ready(Boolean(session?.test));
+  renderMath(topicRoot);
+  ready(false);
   if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',()=>addTopicBookmark(t,topicHeading),{once:true});
   else addTopicBookmark(t,topicHeading);
 

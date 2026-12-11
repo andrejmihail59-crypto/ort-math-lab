@@ -69,8 +69,12 @@ function shuffle(items) {
 
 function buildPools(bank, sections) {
   return sections.map(section => bank.questions.filter(question => question.section === section &&
-    question.assessment === true && question.scope !== 'supplemental'));
+    question.assessment === true && question.scope !== 'supplemental' &&
+    question.status !== 'archived' && question.quality !== 'exclude'));
 }
+
+const enough = (rows, count) => rows.length >= count &&
+  rows.filter(row=>row.difficulty!=='easy').length >= count - Math.round(count * .2);
 
 function readingGroups(rows) {
   const groups = new Map();
@@ -79,14 +83,14 @@ function readingGroups(rows) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(row);
   }
-  return [...groups.values()].filter(group => group.length >= 10);
+  return [...groups.values()].filter(group => enough(group,10));
 }
 
 function availableModes(bank) {
   const [a, b, c, d, e] = buildPools(bank, Object.keys(official.sections));
-  const mathematics = a.length >= 30 && b.length >= 30;
-  return { mathematics, full: mathematics && e.length >= 30 && readingGroups(d).length >= 3 &&
-    c.filter(row => row.kind === 'analogy').length >= 20 && c.filter(row => row.kind === 'completion').length >= 10 };
+  const mathematics = enough(a,30) && enough(b,30);
+  return { mathematics, full: mathematics && enough(e,30) && readingGroups(d).length >= 3 &&
+    enough(c.filter(row => row.kind === 'analogy'),20) && enough(c.filter(row => row.kind === 'completion'),10) };
 }
 
 function select(rows, count) {
@@ -94,7 +98,7 @@ function select(rows, count) {
   preferred.push(count - preferred[0] - preferred[1]);
   const sets = tiers.map(tier => shuffle(rows.filter(row => row.difficulty === tier)));
   const chosen = preferred.flatMap((amount, i) => sets[i].splice(0, amount));
-  return shuffle([...chosen, ...shuffle(sets.flat()).slice(0, count - chosen.length)]);
+  return shuffle([...chosen, ...shuffle(sets.slice(1).flat()).slice(0, count - chosen.length)]);
 }
 
 function createAttempt(bank, mode, language, now) {

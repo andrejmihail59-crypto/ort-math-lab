@@ -14,6 +14,10 @@ test('private examination timing, eligibility, answers and five-section scale', 
   assert.deepEqual(availableModes(bank), { full: true, mathematics: true });
   const expertReview = { ...bank, questions: bank.questions.map(q => ({ ...q, assessment: false })) };
   assert.deepEqual(availableModes(expertReview), { full: false, mathematics: false });
+  const tooEasy = { ...bank, questions: bank.questions.map(q => ({ ...q, difficulty: 'easy' })) };
+  assert.deepEqual(availableModes(tooEasy), { full: false, mathematics: false });
+  const archived = { ...bank, questions: bank.questions.map(q => q.section==='E' ? { ...q, status:'archived' } : q) };
+  assert.deepEqual(availableModes(archived), { full:false,mathematics:true });
   const attempt = createAttempt(bank, 'full', 'ru', 0);
   assert.equal(attempt.deadline, 30 * 60000);
   assert.equal(attempt.parts.reduce((sum, part) => sum + part.minutes, 0), 215);

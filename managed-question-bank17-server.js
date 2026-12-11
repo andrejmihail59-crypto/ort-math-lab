@@ -1,0 +1,108 @@
+'use strict';
+
+const { randomUUID } = require('node:crypto');
+const bank = require('./bank-server');
+const legacyArchive = require('./legacy-archive17');
+const { verifiedAnswer, audit } = require('./question-audit-server');
+
+const sources = { ky: bank.all, ru: bank.russian };
+const levels = ['easy','medium','hard'];
+const levelOf = row => ({ 'Жеңил':'easy','Орто':'medium','Орточо':'medium','Кыйын':'hard','Өтө кыйын':'hard','Татаал':'hard' })[row.level] || row.level;
+const archiveSets = Object.fromEntries(Object.entries(sources).map(([language])=>[language,new Set(legacyArchive[language] || [])]));
+const key = (language,id) => language + ':' + String(id);
+const baseline = new Map(Object.entries(sources).flatMap(([language,rows])=>rows.map(row=>[key(language,row.id),row])));
+const levelName = { easy:'Жеңил', medium:'Орто', hard:'Кыйын' };
+const knownTopic = new Map(bank.topics.map(row=>[row.id,row.sec]));
+const fields = row => ({
+  id: row.id, sec: row.sec, topicId: row.topicId, question: row.question, options: row.options,
+  answer: row.answer, explanation: row.explanation || '', level: row.level,
+  columns: row.columns || null, passage: row.passage || null, figure: row.figure || null,
+  ...(row.passageTitle && { passageTitle: row.passageTitle }), ...(row.passageId && { passageId: row.passageId })
+});
+const normalize = value => String(value || '').normalize('NFC').trim().replace(/\s+/gu,' ');
+const fingerprint = row => JSON.stringify([row.sec, normalize(row.question), row.columns?.map(normalize) || null, normalize(row.passage)]);
+
+function view(entries, language, id) {
+  const original = baseline.get(key(language,id));
+  const history = entries?.[key(language,id)] || [];
+  const latest = history.at(-1);
+  if (!original && !latest) return null;
+  return { source: original ? fields(original) : null,
+    question: history.findLast(row=>row.question)?.question || fields(original), history,
+    status: latest?.status || (archiveSets[language].has(String(id)) ? 'archived' : 'active'), revision: history.length };
+}
+
+function filtered(entries, {language, query, status, level, issue}) {
+  const quality = new Map(audit().findings.filter(row=>row.source === language).map(row=>[row.id,row.codes]));
+  const ids = new Set(sources[language].map(row=>String(row.id)));
+  for (const row of Object.keys(entries || {})) if (row.startsWith(language+':')) ids.add(row.slice(3));
+  return [...ids].flatMap(id=>{
+    const item = view(entries,language,id), question = item.question;
+    const codes = quality.get(id) || [];
+    if ((status && item.status!==status) || (level && levelOf(question)!==level) || (issue && !codes.includes(issue)) ||
+      (query && ![id,question.question,question.topicId].some(value=>String(value||'').toLowerCase().includes(query)))) return [];
+    return [{ id, status:item.status, revision:item.revision, prompt:question.question, section:question.sec, topic:question.topicId,
+      difficulty:levelOf(question), codes }];
+  });
+}
+
+function edit(entries, language, id, draft, original) {
+  const clean = (value, max) => typeof value === 'string' && value.trim() && value.length<=max ? value.trim().normalize('NFC') : '';
+  const sec = original?.sec || draft?.sec;
+  if (!draft || !['A','B','C','D','E'].includes(sec) || !levels.includes(draft.difficulty)) return null;
+  const topicId = draft.topicId || null;
+  if (topicId && knownTopic.get(topicId)!==sec) return null;
+  const question = clean(draft.question,3000), explanation = clean(draft.explanation,4000);
+  const options = Array.isArray(draft.options) ? draft.options.map(option=>clean(option,350)) : [];
+  const columns = Array.isArray(draft.columns) ? draft.columns.map(column=>clean(column,300)) : null;
+  const passage = clean(draft.passage,15000) || null;
+  if (!question || !explanation || options.length<4 || options.length>5 || options.some(option=>!option) ||
+      new Set(options.map(normalize)).size!==options.length || !Number.isInteger(draft.answer) ||
+      draft.answer<0 || draft.answer>=options.length || (sec==='A' && (columns?.length!==2 || !columns.every(Boolean) || options.length!==4)) ||
+      (sec==='D' && !passage)) return null;
+  const next = { id:original?.id ?? id ?? 'edit-'+randomUUID(), sec, topicId, question, options, answer:draft.answer,
+    explanation, level:levelName[draft.difficulty], columns:sec==='A'?columns:null, passage,
+    figure:original?.figure || null, ...(original?.passageId && passage===original.passage && {passageId:original.passageId}),
+    ...(original?.passageTitle && {passageTitle:original.passageTitle}) };
+  const checked = verifiedAnswer(next);
+  if (checked!==null && checked!==next.answer) return null;
+  const shape = fingerprint(next);
+  if (!original || shape!==fingerprint(original)) {
+    const duplicate = sources[language].some(row=>String(row.id)!==String(id) && fingerprint(row)===shape) ||
+      Object.entries(entries||{}).some(([entry,history])=>entry.startsWith(language+':') && entry!==key(language,id) &&
+        history.some(row=>row.question && fingerprint(row.question)===shape));
+    if (duplicate) return null;
+  }
+  return next;
+}
+
+function changes(entries, language) {
+  const removed = [], published = [];
+  for (const [entry, history] of Object.entries(entries || {})) {
+    if (!entry.startsWith(language+':')) continue;
+    const latest = history.at(-1);
+    if (latest.status==='archived' || (latest.status==='pending' && !latest.hasPublished)) {
+      removed.push(entry.slice(3));
+      continue;
+    }
+    const version = history.findLast(row=>row.status==='approved' && row.question);
+    if (version) published.push(version.question);
+    else if (latest.status==='approved') {
+      const row = baseline.get(entry);
+      if (row) published.push(fields(row));
+    }
+  }
+  return { removed, published };
+}
+
+function teacherRows(entries, language) {
+  const {removed,published}=changes(entries,language);
+  const replace = new Map(published.map(row=>[String(row.id),row]));
+  const omit = new Set(removed);
+  const issues = new Set(audit().findings.filter(row=>row.source===language).map(row=>row.id));
+  const safe = sources[language].filter(row=>!archiveSets[language].has(String(row.id)) && !omit.has(String(row.id))
+    && !issues.has(String(row.id)) && !replace.has(String(row.id)));
+  return [...safe,...published];
+}
+
+module.exports = { view, filtered, edit, key, changes, teacherRows, levelOf };

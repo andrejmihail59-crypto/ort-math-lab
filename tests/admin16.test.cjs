@@ -72,7 +72,7 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   const id = crypto.createHash('sha256').update(pupil).digest('hex').slice(0, 32);
   const otherId = other.data.profileId;
   for (const denied of [teacher, student]) {
-    for (const route of ['admin', 'admin/users', 'admin/users/' + id, 'admin/applications', 'admin/audit', 'admin/content', 'admin/feedback', 'admin/question-audit', 'admin/smart-flags', 'admin/question-review', 'admin/question-review/original-1'])
+    for (const route of ['admin', 'admin/users', 'admin/users/' + id, 'admin/applications', 'admin/audit', 'admin/content', 'admin/feedback', 'admin/question-audit', 'admin/smart-flags', 'admin/question-review', 'admin/question-review/original-1', 'admin/main-questions', 'admin/service-health'])
       assert.equal((await account(route, denied)).status, 403);
     assert.equal((await account('admin/users/' + id, denied, { action: 'grant', confirmation })).status, 403);
     assert.equal((await account('admin/activate', denied, { key })).status, 403);
@@ -126,6 +126,26 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   assert.equal(retained.question.assessment, false);
   assert.equal(retained.revision, 4);
   assert.ok((await account('admin/audit', me)).data.items.some(row => row.action === 'question.approved'));
+  const draft = { sec:'B', topicId:'percent', difficulty:'hard', question:'Сынамык жаңы тапшырма. 80 санынын 25 пайызы?',
+    explanation:'80 × 0,25 = 20.', options:['12','20','24','40','60'], answer:1 };
+  const newRoute = 'admin/main-questions/ky/new';
+  assert.equal((await account(newRoute, student, {action:'edit',draft,revision:0,confirmation})).status,403);
+  const added = await account(newRoute, me, {action:'edit',draft,revision:0,confirmation});
+  assert.equal(added.status,200);
+  const mainRoute = 'admin/main-questions/ky/'+added.data.id;
+  const changes = () => app.request('/api/question-bank17/practice?language=ky');
+  assert.equal((await changes()).data.published.length,0);
+  assert.equal((await account(mainRoute, me, {action:'approve',revision:0,confirmation})).status,409);
+  assert.equal((await account(mainRoute, me, {action:'approve',revision:1,confirmation})).status,200);
+  assert.equal((await changes()).data.published[0].question,draft.question);
+  assert.equal((await account(mainRoute, me, {action:'archive',revision:2,confirmation})).status,200);
+  assert.ok((await changes()).data.removed.includes(added.data.id));
+  assert.equal((await account(mainRoute, me, {action:'restore',revision:3,confirmation})).status,200);
+  assert.equal((await changes()).data.published.length,0);
+  assert.equal((await account(mainRoute, me)).data.history.length,4);
+  assert.ok((await account('admin/audit', me)).data.items.some(row=>row.action==='main-question.archive'));
+  t.mock.method(firebase,'checkSigningKeys',async()=>true);
+  assert.equal((await account('admin/service-health',me)).data.firebaseSigningKeys,true);
   assert.equal((await account('admin/users?role=teacher&state=enabled', me)).data.items.length, 1);
 
   assert.equal((await account('admin/users/' + me.data.profileId, me, { action: 'block', hours: 5, confirmation })).status, 403);

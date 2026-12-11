@@ -79,13 +79,22 @@
     if (!rows.length) list.textContent = t('Сакталган тесттер жок.', 'Сохранённых тестов нет.');
   }
 
+  const selection = () => ({ subject:controls.subject.value, topics:controls.topic.value ? [controls.topic.value] : [],
+    level:controls.level.value, count:controls.count.valueAsNumber });
+  id('countBank').onclick = async () => {
+    id('countBank').disabled = true;
+    try {
+      const { available } = await api('test-pool', { ...selection(), availability:true });
+      status.textContent = t('Тандоого туура келген суроолор','Подходящие задания') + ' · ' + available;
+    } catch(error) { status.textContent = error.message; }
+    finally { id('countBank').disabled = false; }
+  };
   form.onsubmit = async event => {
     event.preventDefault();
     id('saveBank').disabled = true;
     try {
       const { test } = await api('test-pool/save', {
-        name: controls.name.value, subject: controls.subject.value, topics: controls.topic.value ? [controls.topic.value] : [],
-        level: controls.level.value, count: controls.count.valueAsNumber, seconds: controls.seconds.valueAsNumber
+        ...selection(), name: controls.name.value, seconds: controls.seconds.valueAsNumber
       });
       tests.unshift(test);
       renderTests();
@@ -99,6 +108,7 @@
     const labels = { bankTitle: ['Суроолор банкы', 'Банк вопросов'], nameLabel: ['Аталышы', 'Название'],
       subjectLabel: ['Предмет', 'Предмет'], topicLabel: ['Тема', 'Тема'], levelLabel: ['Татаалдык', 'Сложность'],
       countLabel: ['Суроолордун саны', 'Количество вопросов'], secondsLabel: ['Бир суроого секунд', 'Секунд на вопрос'],
+      countBank: ['Жеткиликтүү санды текшерүү', 'Проверить количество заданий'],
       saveBank: ['Тандоону сактоо', 'Сохранить подборку'], savedTitle: ['Сакталган тесттер', 'Сохранённые тесты'] };
     for (const [key, label] of Object.entries(labels)) id(key).textContent = t(...label);
     [{ subjects }, { tests }] = await Promise.all([api('test-pool'), api('tests')]);

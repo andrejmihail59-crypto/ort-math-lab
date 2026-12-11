@@ -156,6 +156,14 @@
       ['Firebase · акыркы токен текшерүүсү', health.lastFirebaseVerification ? date(health.lastFirebaseVerification) : 'Бул серверде азырынча каттала элек']
     ]) system.append(el('dt', label), el('dd', value));
     service.append(system);
+    const checkResult = el('p');
+    checkResult.setAttribute('role','status');
+    service.append(checkResult);
+    button(service, 'Firebase ачкычтарын текшерүү', async()=>{
+      const result=await api('/service-health');
+      checkResult.textContent=(result.firebaseSigningKeys ? 'Firebase кол коюу ачкычтары жеткиликтүү.' :
+        'Firebase кол коюу ачкычтары азыр жеткиликсиз.')+' · '+date(result.checkedAt);
+    });
     const quick = card(panel, 'Тез башкаруу');
     const links = el('div', undefined, 'admin17-quick');
     for (const [label, href] of [ ['Колдонуучулар', '#users'], ['Роль өтүнмөлөрү', '#applications'], ['Суроолор банкы', '#questions'],
@@ -433,11 +441,13 @@
     statsGrid(panel, counts, { stored: 'Сакталган', active: 'Активдүү', repeats: 'Кайталанган', reported: 'Ката билдирилген ID', archive: 'Архив', pending: 'Кароодогу жаңы суроолор' });
     const list = card(panel, 'Суроолор');
     const filters = form(list);
-    const mode = dropdown(filters, 'Банк', [['legacy', 'Учурдагы банктагы табылгалар'], ['review', 'Мугалимдик кароо']], fresh.state === 'ready' ? 'review' : 'legacy');
+    const mode = dropdown(filters, 'Банк', [['main', 'Негизги банк'], ['legacy', 'Автоматтык аудит'], ['review', 'Мугалимдик кароо']], 'main');
+    const add = button(filters, 'Негизги банкка суроо кошуу', () => openMain('new', language.value||'ky'));
     const scope = dropdown(filters, 'Предмет же бөлүм', [['', 'Баары'], ...legacy.sources.map(row => [row.source, row.source])]);
     const language = dropdown(filters, 'Тил', [['', 'Баары'], ['ky', 'Кыргызча'], ['ru', 'Орусча']]);
     const difficulty = dropdown(filters, 'Татаалдык', [['', 'Баары'], ...difficultyLabels]);
     const reviewStatus = dropdown(filters, 'Кароо абалы', [['', 'Баары'], ...Object.entries(reviewLabels)]);
+    const issue = dropdown(filters, 'Сапат белгиси', [['', 'Баары'], ...Object.entries(legacy.issueLabels)]);
     const search = field(filters, 'ID, суроо же тема');
     const results = el('div');
     const editor = el('div');
@@ -447,12 +457,18 @@
       scope.replaceChildren();
       const sources = mode.value === 'legacy' ? legacy.sources.map(row => row.source) : ['A', 'B', 'C', 'D', 'E'];
       for (const name of ['', ...sources]) scope.append(new Option(name || 'Баары', name));
+      reviewStatus.replaceChildren(new Option('Баары',''), ...Object.entries(mode.value==='main'
+        ? {active:'Түп нускасы активдүү',...reviewLabels} : reviewLabels).map(([value,title])=>new Option(title,value)));
       reviewStatus.disabled = mode.value === 'legacy';
+      scope.disabled = mode.value === 'main';
+      issue.disabled = mode.value !== 'main';
+      add.hidden = mode.value !== 'main';
     };
     async function renderList(offset = 0) {
       args.set('offset', offset);
       const isReview = mode.value === 'review';
-      const data = await api((isReview ? '/question-review?' : '/question-audit?') + args);
+      const isMain = mode.value === 'main';
+      const data = await api((isMain ? '/main-questions?' : isReview ? '/question-review?' : '/question-audit?') + args);
       if (section !== 'questions') return;
       results.replaceChildren();
       if (isReview && data.state !== 'ready') {
@@ -462,8 +478,11 @@
       empty(results, data.items);
       for (const row of data.items) {
         const item = el('article', undefined, 'admin17-review-row');
-        item.append(el('strong', `#${row.id} · ${row.topic}`), el('p', isReview ? row.prompt : row.question));
-        if (isReview) {
+        item.append(el('strong', `#${row.id} · ${row.topic || row.section || ''}`), el('p', isReview || isMain ? row.prompt : row.question));
+        if (isMain) {
+          item.append(el('small', [row.section,reviewLabels[row.status]||'Активдүү',...row.codes.map(code=>data.issues[code])].join(' · ')));
+          button(item, 'Суроону ачуу', () => openMain(row.id, args.get('language')||'ky'));
+        } else if (isReview) {
           item.append(el('small', `${row.section} · ${reviewLabels[row.status]} · ${row.difficulty}`));
           button(item, 'Суроону ачуу', () => open(row.id));
         } else {
@@ -473,6 +492,71 @@
         results.append(item);
       }
       paging(results, data, renderList);
+    }
+    async function openMain(id, locale) {
+      const route = '/main-questions/' + locale + '/' + encodeURIComponent(id);
+      const creating = id==='new';
+      const { question, status:current, revision, source, history } = creating
+        ? {question:{sec:'B',options:[]},status:'pending',revision:0,history:[]} : await api(route);
+      if (section!=='questions') return;
+      editor.replaceChildren();
+      const info = card(editor, creating ? 'Жаңы суроо' : '#' + id + ' · ' + (reviewLabels[current] || 'Активдүү'));
+      const edit = form(info);
+      const sec = dropdown(edit, 'Бөлүм', [...'ABCDE'].map(code=>[code,code]), question.sec);
+      sec.disabled = !creating;
+      const topic = field(edit, 'Теманын ID', 'input', question.topicId || '');
+      const tier = dropdown(edit, 'Татаалдык', difficultyLabels,
+        ({'Жеңил':'easy','Орто':'medium','Орточо':'medium','Кыйын':'hard','Өтө кыйын':'hard'})[question.level] || 'medium');
+      const prompt = field(edit, 'Суроонун шарты', 'textarea', question.question || '');
+      const columns = field(edit, 'А жана Б колонкалары · эки сап', 'textarea', (question.columns || []).join('\n'));
+      const passage = field(edit, 'Окула турган текст', 'textarea', question.passage || '');
+      const options = field(edit, 'Жооп варианттары · ар бири өзүнчө сапта', 'textarea', question.options.join('\n'));
+      const answer = field(edit, 'Туура жооптун номери', 'input', question.answer===undefined?'':String(question.answer+1));
+      answer.type='number'; answer.min=1; answer.max=5;
+      const explanation = field(edit, 'Чыгарылышы', 'textarea', question.explanation || '');
+      const split = control => control.value.split('\n').map(line=>line.trim()).filter(Boolean);
+      const draft = () => ({ sec:sec.value, topicId:topic.value.trim(), difficulty:tier.value,
+        question:prompt.value, options:split(options), columns:split(columns), passage:passage.value,
+        explanation:explanation.value, answer:answer.valueAsNumber-1 });
+      const preview = el('div',undefined,'admin16-copy');
+      button(edit,'Алдын ала көрүү',()=>{
+        const next=draft();
+        preview.replaceChildren(el('h3','Алдын ала көрүү'),el('p',next.question));
+        if(next.columns.length)preview.append(el('p',next.columns.join(' · ')));
+        if(next.passage)preview.append(el('p',next.passage));
+        preview.append(el('p',next.options.map((label,i)=>(i+1)+'. '+label+(i===next.answer?' ✓':'')).join('\n')),
+          el('p',next.explanation));
+      });
+      edit.append(preview);
+      submit(edit,'Өзгөртүүнү кароого сактоо',async()=>{
+        if(!window.confirm('Бул версияны кароого сактайсызбы?'))return;
+        const data=await api(route,{action:'edit',draft:draft(),revision,confirmation:'ЫРАСТАЙМ'});
+        await Promise.all([openMain(String(data.id),locale),renderList(Number(args.get('offset')))]);
+      });
+      if(!creating){
+        const actions=el('div',undefined,'ag16-actions');
+        info.append(actions);
+        const action = (name,label)=>button(actions,label,async()=>{
+          if(await change(route,{action:name,revision},label+'?')){
+            await Promise.all([openMain(id,locale),renderList(Number(args.get('offset')))]);
+          }
+        });
+        if(current==='pending')action('approve','Ырастоо жана жарыялоо');
+        if(current==='archived')action('restore','Кароого кайтаруу');
+        else action('archive','Архивдөө');
+      }
+      const timeline=el('details');
+      timeline.append(el('summary','Версиялардын тарыхы'));
+      for(const entry of [...(source?[{status:'active',question:source}]:[]),...history]){
+        const version=el('details');
+        version.append(el('summary',entry.date?date(entry.date)+' · '+reviewLabels[entry.status]:'Түп нуска'),
+          el('p',entry.question.question),el('p',entry.question.options.map((label,i)=>(
+            (i+1)+'. '+label+(i===entry.question.answer?' ✓':''))).join('\n'),'admin16-copy'),
+          el('p',entry.question.explanation));
+        timeline.append(version);
+      }
+      info.append(timeline);
+      info.scrollIntoView({block:'start'});
     }
     async function open(id) {
       const route = '/question-review/' + encodeURIComponent(id);
@@ -532,6 +616,7 @@
       args.set(bank ? 'section' : 'source', scope.value);
       args.set(bank ? 'difficulty' : 'level', difficulty.value);
       args.set('status', reviewStatus.value);
+      args.set('issue', mode.value==='main' ? issue.value : '');
       args.set('language', language.value);
       args.set('q', search.value.trim());
       return renderList();

@@ -7,6 +7,7 @@ const { contentItem, publicContent } = require('./admin-content-server');
 const { names: flagNames, resolveFlags } = require('./smart-flags-server');
 const questionAudit = require('./question-audit-server');
 const review = require('./admin-review17-server');
+const managed = require('./managed-question-bank17-server');
 
 const ownerEmail = () => String(process.env.ORT_ADMIN_EMAIL || '').trim().toLowerCase();
 const text = (value, max) => typeof value === 'string' ? value.normalize('NFC').trim().slice(0, max) : '';
@@ -217,6 +218,10 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
       groups, application, applications, actions, progress: summary(user), scores: boundedPage(req, scores(user, cupsOf(Object.values(users)), papers)) });
   });
   get('/notifications', async (_req,res)=>res.json({count:pending(Object.entries(await readAll())).length}));
+  get('/service-health', async (_req, res) => {
+    const probe = await require('./firebase-server').checkSigningKeys().catch(() => false);
+    res.json({ ...await health(), firebaseSigningKeys: probe, checkedAt: new Date().toISOString() });
+  });
   get('/applications', async (req, res) => res.json(boundedPage(req, pending(Object.entries(await readAll())).map(found => ({
     ...safeAccount(found), application: pendingApplication(...found)
   })))));
@@ -292,6 +297,52 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
       profileId(actor), fields ? 'question.edit' : 'question.' + status, source.id, { revision: history.length }));
     res.json({ status, revision: history.length });
   });
+
+  get('/main-questions', (req, res) => {
+    const language = req.query.language === 'ru' ? 'ru' : 'ky';
+    const { status, level, issue } = req.query;
+    const query = text(req.query.q, 100).toLowerCase();
+    res.json({ ...boundedPage(req, managed.filtered(req.account.user.mainQuestionHistory17,
+      { language, query, status, level, issue })), issues: questionAudit.issues });
+  });
+  get('/main-questions/:language/:id', (req, res) => {
+    const { language, id } = req.params;
+    if (!['ky','ru'].includes(language)) return invalid(res);
+    const item = managed.view(req.account.user.mainQuestionHistory17, language, id);
+    if (!item) return bad(res, 'Суроо табылган жок.', 404);
+    res.json(item);
+  });
+  change('/main-questions/:language/:id', async (req, res, { users, actor, put }) => {
+    const { language, id } = req.params;
+    if (!['ky','ru'].includes(language)) return invalid(res);
+    const user = users[actor], entries = user.mainQuestionHistory17 || {};
+    const create = id === 'new';
+    const current = create ? null : managed.view(entries,language,id);
+    const { action, draft, revision } = req.body;
+    if (!create && !current) return bad(res, 'Суроо табылган жок.', 404);
+    if (revision !== (current?.revision || 0)) return bad(res, 'Версия өзгөрдү. Суроону кайра ачыңыз.', 409);
+    if (!['edit','approve','archive','restore'].includes(action) || (create && action!=='edit') ||
+        (action==='approve' && current.status!=='pending') || (action==='restore' && current.status!=='archived') ||
+        (action==='archive' && current.status==='archived')) return invalid(res);
+    const old = current?.question;
+    const submitted = action==='approve' ? { ...old, difficulty:managed.levelOf(old) } : draft;
+    const question = action==='edit' || action==='approve'
+      ? managed.edit(entries,language,create ? null : id,submitted,old) : old;
+    if (!question) return invalid(res,'Маалыматты, жоопту жана кайталанган суроолорду текшериңиз.');
+    const status = ({ edit:'pending', approve:'approved', archive:'archived', restore:'pending' })[action];
+    const hasPublished = status==='approved' || (action==='edit' &&
+      (['active','approved'].includes(current?.status) || current?.history.at(-1)?.hasPublished === true));
+    const history = [...(current?.history || []), { date:new Date().toISOString(), status, question, hasPublished }];
+    await put(actor, audit({ ...user, mainQuestionHistory17:{ ...entries, [managed.key(language,question.id)]:history } },
+      profileId(actor),'main-question.'+(create?'create':action),managed.key(language,question.id),{ revision:history.length }));
+    res.json({ id:question.id, status, revision:history.length });
+  });
+  app.get('/api/question-bank17/practice', route(async (req,res) => {
+    const language = req.query.language === 'ru' ? 'ru' : 'ky';
+    const owner = ownerEmail();
+    const state = owner ? await read(owner) : null;
+    res.set('Cache-Control','no-store').json(managed.changes(state?.mainQuestionHistory17,language));
+  }));
 
 
   change('/users/:id', async (req, res, { users, put, client, log }) => {
