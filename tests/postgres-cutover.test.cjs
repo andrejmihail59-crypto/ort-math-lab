@@ -178,6 +178,9 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
     const payload = { day:dashboard.body.today, profileId:members[0].profileId, language:'ru' };
     assert.equal((await next('daily18', members[1].cookie, { ...payload, action:'start' })).status, 409);
     assert.equal((await next('daily18', members[0].cookie, { ...payload, day:'2000-01-01', action:'start' })).status, 409);
+    const burst = await Promise.all(Array.from({length:20}, () => next('daily18', members[1].cookie,
+      { ...payload, profileId:members[1].profileId, action:'invalid' })));
+    assert(burst.some(reply => reply.status === 429));
     const [opened, openedAgain] = await Promise.all([
       first('daily18', members[0].cookie, { ...payload, action:'start' }),
       next('daily18', members[0].cookie, { ...payload, language:'ky', action:'start' })

@@ -97,7 +97,7 @@ module.exports=function(app,express){
    :(await read(email))?.smartFlags16;
   return resolveFlags(flags||{});
  };
- function limit(req,res,next){let k=req.ip+':'+req.path,x=attempts.get(k)||{start:Date.now(),n:0};if(Date.now()-x.start>900000)x={start:Date.now(),n:0};x.n++;attempts.set(k,x);if(x.n>20)return res.status(429).json({error:'Көп аракет. 15 мүнөттөн кийин кайра сына.'});next()}
+ function limit(req,res,next,identity=req.ip){let k=identity+':'+req.path,x=attempts.get(k)||{start:Date.now(),n:0};if(Date.now()-x.start>900000)x={start:Date.now(),n:0};x.n++;attempts.set(k,x);if(x.n>20)return res.status(429).json({error:'Көп аракет. 15 мүнөттөн кийин кайра сына.'});next()}
  setInterval(()=>{const n=Date.now();for(const [k,v] of attempts)if(n-v.start>900000)attempts.delete(k)},60000).unref();
  function auth(req,res,next){get(req).then(a=>{if(!a)return res.status(401).json({error:'Аккаунтка кайра кир.'});req.account=a;next()}).catch(e=>fail(res,e))}
  function fail(res,e){console.error('ORT account request:',e.code||e.name);if(!res.headersSent)res.status(503).json({error:'Серверге сактоо ишке ашкан жок. Жергиликтүү көчүрмөнү сакта.'})}
@@ -220,7 +220,9 @@ module.exports=function(app,express){
    :await Promise.all(emails.map(async email=>({email,account:await read(email)})));
   return Object.fromEntries(rows.filter(({account})=>account&&!admin16.blocked(account)).map(({email,account})=>[email,account]));
  }
- require('./dashboard18-server').install(app,{auth,limit,route,write,bad,resultHistory,groupsForDashboard,rankingAccounts});
+ // A class can share one public IP. Apply the daily challenge limit to the verified identity.
+ const dashboardLimit=(req,res,next)=>limit(req,res,next,req.account.profileId);
+ require('./dashboard18-server').install(app,{auth,limit:dashboardLimit,route,write,bad,resultHistory,groupsForDashboard,rankingAccounts});
  const classroomAction=createActions({role,groupsOf,bad});
  app.get('/api/account/classroom',auth,route(async(req,res)=>{const {email}=req.account,users=await readAll(),u=users[email],r=role(email,u);const groups=groupsOf(users,email).map(({owner,g})=>({id:g.id,name:g.name,owned:owner===email,teacherName:users[owner]?.profile16?.name||'',archivedAt:g.archivedAt||null,...classroomDetails(g,owner===email&&r!=='student',email),code:owner===email&&r!=='student'?g.code:undefined,members:owner===email&&r!=='student'?(g.members||[]).map(m=>({id:profileId(m.email),alias:m.alias,...summary(users[m.email]||{})})):undefined}));res.json({role:r,verified:!!u.verified,groups,roleRequests:r==='admin'?Object.entries(users).filter(([,account])=>account.requestedRole==='teacher'&&account.role!=='teacher').map(([email,account])=>({email,name:account.profile16?.name||''})):undefined,adminStats:r==='admin'?{accounts:Object.keys(users).length,teachers:Object.entries(users).filter(([e,x])=>role(e,x)==='teacher').length,groups:Object.values(users).reduce((n,x)=>n+(x.groups13||[]).length,0)}:undefined})}));
  app.post('/api/account/classroom',auth,limit,route(async(req,res)=>{const email=req.account.email,b=req.body||{};await write(res,null,async({users,put},res)=>{const u=users[email],r=role(email,u),a=b.action;
