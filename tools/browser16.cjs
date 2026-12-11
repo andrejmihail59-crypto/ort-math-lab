@@ -301,6 +301,7 @@ async function run() {
     await host.getByLabel('Группанын аты', { exact: true }).fill('Playwright Classroom');
     await host.getByRole('button', { name: 'Группа түзүү', exact: true }).click();
     await host.getByRole('heading', { name: 'Playwright Classroom', exact: true }).waitFor();
+    await host.getByRole('link', { name: 'Группаны ачуу · Playwright Classroom' }).click();
     await host.getByText('Окуучу кошуу', { exact: true }).click();
     await host.getByRole('button', { name: 'QR кодду ачуу', exact: true }).click();
     await host.locator('.ag16-invite-qr').waitFor();
@@ -360,6 +361,7 @@ async function run() {
     await scan.locator('#scanSaveButton').click();
     await scan.getByText('Журналга сакталды · 1/1 · 100%').waitFor();
     await phone.goto(base + '/classroom13.html');
+    await phone.getByRole('link', { name: 'Группаны ачуу · Playwright Classroom' }).click();
     await phone.getByText('Менин кагаз тесттерим', { exact: true }).click();
     await phone.getByText('Playwright тест · 1/1 · 100%').waitFor();
 
@@ -689,6 +691,13 @@ async function run() {
     await guide.getByText('1/3 туура жооп.', { exact: true }).waitFor();
 
     await host.goto(base + '/formula.html');
+    assert.equal((await phone.request.get(base + '/math-studio17.js')).status(), 403);
+    assert.equal(await host.evaluate(() => performance.getEntriesByType('resource').some(row => row.name.endsWith('/math-studio17.js'))), false);
+    await host.locator('#studioOpen').click();
+    await host.locator('#studioWorkspace canvas').waitFor();
+    await host.locator('#studioWorkspace select[name=shape]').selectOption('vector');
+    await host.locator('#studioWorkspace input[name=cut]').check();
+    assert.match(await host.locator('#studioWorkspace output').textContent(), /X/);
     await host.locator('#lessonLoad').click();
     await host.locator('#lessonQuestion').waitFor();
     assert.equal(await host.locator('#lessonAnswer').isVisible(), false);

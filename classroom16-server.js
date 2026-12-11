@@ -9,7 +9,8 @@ function classroomDetails(group, owner, viewer) {
     submissions: owner ? submissions.map(({ email, ...entry }) => ({
       ...entry, memberId: (group.members || []).find(member => member.email === email)?.alias || 'Мурдагы мүчө'
     })) : undefined,
-    mySubmission: owner ? undefined : submissions.find(submission => submission.email === viewer)
+    mySubmission: owner ? undefined : submissions.filter(submission => submission.email === viewer)
+      .map(({ email: _email, ...entry }) => entry)[0]
   }));
   const attendance = (group.attendance16 || []).map(({ code, marks, ...session }) => ({
     ...session,
@@ -28,6 +29,11 @@ function createActions({ role, groupsOf, bad }) {
     await put(owner, { ...user, groups13: user.groups13.map(row => row.id === group.id ? group : row) });
   }
   const actions = {
+    'archive-group': async ({ users, put, email, group, body, res }) => {
+      if (typeof body.archived !== 'boolean') return bad(res, 'Архив абалы жараксыз.');
+      await update(users, put, email, { ...group, archivedAt: body.archived ? group.archivedAt || new Date().toISOString() : null });
+      res.json({ ok: true });
+    },
     'attendance-open': async ({ users, put, email, group, body, res }) => {
       const title = text(body.title, 80);
       if (!title || (group.attendance16 || []).length >= 250) return bad(res, 'Сабактын аталышын жана журналдагы орунду текшер.');
@@ -50,7 +56,11 @@ function createActions({ role, groupsOf, bad }) {
       const instructions = text(body.instructions, 2000);
       const due = text(body.due, 10);
       if (!title || !instructions || (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) || (group.assignments16 || []).length >= 250) return bad(res, 'Тапшырманын талааларын жана журналдагы орунду текшер.');
-      const task = { id: crypto.randomUUID(), title, instructions, due, createdAt: new Date().toISOString(), submissions: [] };
+      const shareId = text(body.shareId, 36);
+      if (body.shareId && !(users[email].publishedTests16 || []).some(test => test.shareId === shareId)) {
+        return bad(res, 'Бул тестке уруксат жок.', 403);
+      }
+      const task = { id: crypto.randomUUID(), title, instructions, due, createdAt: new Date().toISOString(), submissions: [], ...(shareId && { shareId }) };
       await update(users, put, email, { ...group, assignments16: [...(group.assignments16 || []), task] });
       res.json({ ok: true });
     },
@@ -84,6 +94,10 @@ function createActions({ role, groupsOf, bad }) {
     if (!owner || !['teacher', 'admin'].includes(role(owner, users[owner]))
       || (studentActions.has(body.action) ? owner === email : owner !== email)) {
       bad(res, 'Бул группага уруксат жок.', 403);
+      return true;
+    }
+    if (found.g.archivedAt && body.action !== 'archive-group') {
+      bad(res, 'Группа архивде.', 409);
       return true;
     }
     await actions[body.action]({ users, put, email, owner, group: found.g, body, res });

@@ -135,6 +135,17 @@ test('legacy migration, durable cookies, role validation, Classroom, subject his
   assert.equal((await req('classroom', student, review)).status, 403);
   assert.equal((await req('classroom', staff, review)).status, 200);
   assert.equal((await req('classroom', student)).data.groups[0].assignments[0].mySubmission.score, 97);
+  const archive = { action: 'archive-group', id: 'legacy-group', archived: true };
+  assert.equal((await req('classroom', student, archive)).status, 403);
+  assert.equal((await req('classroom', staff, { action: 'assignment-create', id: 'legacy-group', title: 'Тест', instructions: 'Шарт', shareId: 'not-owned' })).status, 403);
+  assert.equal((await req('classroom', staff, archive)).status, 200);
+  const archived = (await req('classroom', student)).data.groups[0];
+  assert.ok(archived.archivedAt);
+  assert.equal(archived.assignments[0].mySubmission.score, 97);
+  assert.equal(archived.assignments[0].mySubmission.email, undefined);
+  assert.equal((await req('classroom', student, mark)).status, 409);
+  assert.equal((await req('classroom', staff, { ...archive, archived: false })).status, 200);
+  assert.equal((await req('classroom', student)).data.groups[0].archivedAt, null);
 
   const bank = require('../subjects-server');
   const answers = [bank.math.rows[0][3], null];

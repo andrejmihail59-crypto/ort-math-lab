@@ -6,6 +6,7 @@
   const status = id('bankStatus');
   const list = id('bankSaved');
   const t = window.AGARTUU16.t;
+  const groupId = new URLSearchParams(location.search).get('group');
   let subjects = [];
   let tests = [];
 
@@ -52,6 +53,25 @@
       const actions = document.createElement('div');
       actions.className = 'ag16-actions';
       actions.append(live, publish);
+      if (groupId) {
+        const assign = document.createElement('button');
+        assign.className = 'ag16-btn';
+        assign.type = 'button';
+        assign.textContent = t('Группага берүү', 'Назначить группе');
+        assign.onclick = async () => {
+          assign.disabled = true;
+          try {
+            const { shareId } = await api('tests/publish', { id: test.id });
+            await api('classroom', { action: 'assignment-create', id: groupId, title: test.name, shareId,
+              instructions: t('Тестти ачып, суроолорго жооп бериңиз.', 'Откройте тест и ответьте на вопросы.') });
+            location.assign('classroom13.html?group=' + encodeURIComponent(groupId));
+          } catch (error) {
+            status.textContent = error.message;
+            assign.disabled = false;
+          }
+        };
+        actions.append(assign);
+      }
       row.append(heading, actions);
       return row;
     });

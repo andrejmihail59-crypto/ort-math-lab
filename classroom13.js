@@ -3,7 +3,19 @@
   const root = document.getElementById('roomContent');
   const status = document.getElementById('roomStatus');
   const params = new URLSearchParams(location.search);
+  const t = (ky,ru) => window.AGARTUU16.t(ky,ru);
   let account;
+  function modal(title, build) {
+    const dialog=el('dialog',undefined,'ag-profile-dialog');
+    const heading=el('header');
+    heading.append(el('h2',title));
+    button(heading,t('Жабуу','Закрыть'),()=>dialog.close());
+    dialog.append(heading);
+    build(dialog);
+    root.append(dialog);
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.showModal();
+  }
   const el = (tag, text, className) => {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
@@ -122,7 +134,8 @@
   function attendance(parent, group, owner) {
     const pane = details(parent, 'Сабакка катышуу');
     const enter = form(pane);
-    if (owner) {
+    if (group.archivedAt) enter.hidden=true;
+    else if (owner) {
       const title = field(enter, 'Сабактын аталышы');
       button(enter, '15 мүнөттүк QR катышууну ачуу', () => update({ action: 'attendance-open', id: group.id, title: title.value }));
     } else {
@@ -138,8 +151,12 @@
   }
   function assignments(parent, group, owner) {
     const pane = details(parent, 'Үй тапшырмалары');
-    if (owner) {
-      const fields = form(pane);
+    if (owner && !group.archivedAt) {
+      const bank=el('a',t('Суроолор банкынан тапшырма берүү','Назначить из банка вопросов'),'ag16-btn ag16-plain');
+      bank.href='question-bank17.html?group='+encodeURIComponent(group.id);
+      pane.append(bank);
+      const supplemental=details(pane,t('Тексттик тапшырма','Текстовое задание'));
+      const fields = form(supplemental);
       const title = field(fields, 'Тапшырманын аталышы');
       const instructions = field(fields, 'Шарттары', 'textarea');
       const due = field(fields, 'Мөөнөтү', 'date');
@@ -148,12 +165,18 @@
     for (const task of (group.assignments || []).slice().reverse()) {
       const block = details(pane, task.title);
       block.append(el('p', task.instructions));
+      if(task.shareId){
+        const link=el('a',t('Тестти ачуу','Открыть тест'),'ag16-btn');
+        link.href='online-test.html?test='+encodeURIComponent(task.shareId);
+        block.append(link);
+      }
       if (task.due) block.append(el('p', 'Мөөнөтү: ' + task.due));
       if (owner) {
         if (!task.submissions.length) block.append(el('p', 'Жооп жөнөтүлө элек.', 'ag16-muted'));
         for (const submission of task.submissions) {
           const review = details(block, submission.memberId + (submission.reviewedAt ? ' · ' + submission.score + '/100' : ''));
           review.append(el('p', submission.answer));
+          if(group.archivedAt)continue;
           const fields = form(review);
           const score = field(fields, 'Балл / 100', 'number', submission.score ?? '');
           score.min = 0;
@@ -166,7 +189,7 @@
         }
       } else if (task.mySubmission?.reviewedAt) {
         block.append(el('p', 'Балл: ' + task.mySubmission.score + '/100'), el('p', task.mySubmission.feedback || ''), el('p', task.mySubmission.answer));
-      } else {
+      } else if (!group.archivedAt) {
         const fields = form(block);
         const answer = field(fields, 'Жооп', 'textarea', task.mySubmission?.answer || '');
         button(fields, task.mySubmission ? 'Жоопту жаңыртуу' : 'Жооп жөнөтүү', () => update({
@@ -177,14 +200,21 @@
   }
   function groupCard(grid, group, teacher) {
     const node = card(grid, group.name);
+    node.classList.add('ag-classroom-detail');
     node.dataset.name = group.name.toLocaleLowerCase();
+    const back=el('a',t('Бардык группалар','Все группы'),'ag16-btn ag16-plain');
+    back.href='classroom13.html';
+    node.append(back);
+    if(group.teacherName)node.append(el('p',t('Мугалим','Учитель')+' · '+group.teacherName));
+    if(group.archivedAt)node.append(el('p',t('Архивдеги группа','Архивная группа'),'ag16-muted'));
     const owner = teacher && group.owned;
     if (owner) {
       const members = group.members || [];
       const grades = members.map(member => member.average).filter(Number.isFinite);
       node.append(el('p', `${members.length} окуучу · Орточо балл: ${grades.length ? Math.round(grades.reduce((sum, score) => sum + score, 0) / grades.length) : '—'}`));
       const access = details(node, 'Окуучу кошуу');
-      invite(access, 'classroom13.html?join=' + encodeURIComponent(group.code), group.code);
+      if(!group.archivedAt)invite(access, 'classroom13.html?join=' + encodeURIComponent(group.code), group.code);
+      else access.hidden=true;
       const journal = details(node, 'Электрондук журнал');
       if (!members.length) journal.append(el('p', 'Группага окуучу кошула элек.', 'ag16-muted'));
       for (const member of members) {
@@ -213,11 +243,14 @@
       button(journal, 'Excel отчетун жүктөө', () => excel(report));
       button(journal, 'PDF катары басып чыгаруу', () => printReport(group.name, report));
       const rename = details(node, 'Группанын атын өзгөртүү');
-      const fields = form(rename);
-      const name = field(fields, 'Жаңы аты', 'text', group.name);
-      button(fields, 'Атын сактоо', () => update({ action: 'rename', id: group.id, name: name.value }));
-      button(fields, 'Группаны өчүрүү', () => {
-        if (confirm('Группа жана ага тиешелүү журнал өчүрүлөт. Улантасыңбы?')) return update({ action: 'delete-group', id: group.id });
+      if(!group.archivedAt){
+        const fields = form(rename);
+        const name = field(fields, 'Жаңы аты', 'text', group.name);
+        button(fields, 'Атын сактоо', () => update({ action: 'rename', id: group.id, name: name.value }));
+      }
+      const action=group.archivedAt?t('Архивден чыгаруу','Восстановить из архива'):t('Архивге өткөрүү','Перенести в архив');
+      button(rename,action,()=>{
+        if(confirm(action+'?'))return update({action:'archive-group',id:group.id,archived:!group.archivedAt});
       });
     }
     if (!owner && group.paperGrades?.length) {
@@ -242,29 +275,66 @@
     status.textContent = '';
     root.replaceChildren();
     const teacher = ['teacher', 'admin'].includes(account.viewMode || data.role);
-    const controls = card(root, 'Менин группаларым');
-    const filter = field(form(controls), 'Группа издөө', 'search');
-    const grid = el('div', undefined, 'ag16-group-grid');
-    root.append(grid);
-    for (const group of data.groups) groupCard(grid, group, teacher);
-    grid.id = 'groupResults';
-    if (location.hash === '#groupResults') grid.scrollIntoView();
-    if (!data.groups.length) grid.append(el('p', 'Группа жок.', 'ag16-empty'));
-    filter.oninput = () => {
-      [...grid.querySelectorAll('[data-name]')].forEach(node => { node.hidden = !node.dataset.name.includes(filter.value.trim().toLocaleLowerCase()); });
-    };
-    if (teacher) {
-      const fields = form(details(controls, 'Жаңы группа түзүү'));
-      const name = field(fields, 'Группанын аты');
-      button(fields, 'Группа түзүү', () => update({ action: 'create', name: name.value }), true);
+    const picked=data.groups.find(group=>group.id===params.get('group'));
+    if (picked) { groupCard(root,picked,teacher); return; }
+    const groups=teacher?data.groups.filter(group=>group.owned):data.groups.filter(group=>!group.owned);
+    const controls=card(root,t('Менин группаларым','Мои группы'));
+    controls.classList.add('ag-classroom-board');
+    const actions=el('div',undefined,'ag16-actions');
+    controls.append(actions);
+    const people=new Map(groups.filter(group=>!group.archivedAt).flatMap(group=>(group.members||[]).map(member=>[member.id,member])));
+    const scores=[...people.values()].map(member=>member.average).filter(Number.isFinite);
+    if(teacher){
+      const metrics=el('div',undefined,'ag-classroom-metrics');
+      for(const [label,value] of [[t('Группалар','Группы'),groups.filter(group=>!group.archivedAt).length],
+        [t('Окуучулар','Ученики'),people.size],[t('Орточо балл','Средний балл'),scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):'—']]){
+        const panel=el('div');panel.append(el('strong',String(value)),el('span',label));metrics.append(panel);
+      }
+      controls.append(metrics);
+      button(actions,'Жаңы группа түзүү',()=>modal('Жаңы группа түзүү',dialog=>{
+        const fields=form(dialog), name=field(fields,'Группанын аты');
+        button(fields,'Группа түзүү',()=>update({action:'create',name:name.value}),true);
+      }),true);
     }
-    const join = form(card(root, 'Код менен группага кошулуу'));
-    const code = field(join, 'Мугалим берген код', 'text', params.get('join') || '');
-    const alias = field(join, 'Псевдоним', 'text', account.profile?.name?.split(/\s+/)[0] || '');
-    const consent = field(join, 'Мугалимге машыгуу баллдарымды көрсөтүүгө макулмун', 'checkbox');
-    window.AGARTUU_SCAN_INVITE?.mount(join, { path: '/classroom13.html', key: 'join', pattern: /^[A-Z0-9]{5,20}$/i,
-      onCode(value) { code.value = value; consent.focus(); } });
-    button(join, 'Кошулуу', () => update({ action: 'join', code: code.value, alias: alias.value, consent: consent.checked }), true);
+    function joinDialog(){
+      modal(t('Группага кошулуу','Вступить в группу'), dialog=>{
+        const join=form(dialog);
+        const code=field(join,'Мугалим берген код','text',params.get('join')||'');
+        const alias=field(join,'Псевдоним','text',account.profile?.name?.split(/\s+/)[0]||'');
+        const consent=field(join,'Мугалимге машыгуу баллдарымды көрсөтүүгө макулмун','checkbox');
+        window.AGARTUU_SCAN_INVITE?.mount(join,{path:'/classroom13.html',key:'join',pattern:/^[A-Z0-9]{5,20}$/i,
+          onCode(value){code.value=value;consent.focus();}});
+        button(join,'Кошулуу',async()=>{
+          await api('classroom',{action:'join',code:code.value,alias:alias.value,consent:consent.checked});
+          history.replaceState(null,'','classroom13.html');
+          params.delete('join');
+          await load();
+          status.textContent='Группа кошулду.';
+        },true);
+      });
+    }
+    button(actions,t('Код же QR менен кошулуу','Вступить по коду или QR'),joinDialog);
+    const grid=el('div',undefined,'ag16-group-grid');
+    grid.id='groupResults';
+    root.append(grid);
+    for(const group of groups){
+      const panel=card(grid,group.name);
+      panel.classList.add('ag-classroom-group');
+      if(group.teacherName&&!teacher)panel.append(el('p',t('Мугалим','Учитель')+' · '+group.teacherName));
+      panel.append(el('p', group.archivedAt?t('Архив','Архив'):teacher?`${group.members?.length||0} ${t('окуучу','учеников')}`:
+        `${(group.assignments||[]).filter(task=>!task.mySubmission?.reviewedAt).length} ${t('активдүү тапшырма','активных заданий')}`,'ag16-muted'));
+      const open=el('a',t('Группаны ачуу','Открыть группу'),'ag16-btn ag16-plain');
+      open.href='classroom13.html?group='+encodeURIComponent(group.id);
+      open.setAttribute('aria-label',open.textContent+' · '+group.name);
+      panel.append(open);
+      if(!teacher&&!group.archivedAt){
+        const tasks=(group.assignments||[]).filter(task=>!task.mySubmission?.reviewedAt).slice(-3).reverse();
+        if(tasks.length){const list=el('ul');for(const task of tasks)list.append(el('li',task.title+(task.due?' · '+task.due:'')));panel.append(list);}
+      }
+    }
+    if (!groups.length) grid.append(el('p', 'Группа жок.', 'ag16-empty'));
+    if (params.get('join'))joinDialog();
+    if (location.hash === '#groupResults') grid.scrollIntoView();
     if (data.role === 'admin' || data.role === 'student') {
       const link = el('a', data.role === 'admin' ? 'Башкаруу панелин ачуу' : 'Мугалим болууга өтүнмө', 'ag16-btn');
       link.href = data.role === 'admin' ? 'admin16.html' : 'account.html#teacherApplication';

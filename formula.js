@@ -39,6 +39,8 @@
       abs: `y = |x − (${a})| + (${b})`,
       quadratic: `y = ${a}x² + (${b})`,
       vector: `Вектордун аягы (${a}; ${b}). Узундугу = ${Math.hypot(a, b).toFixed(2)}.`,
+      sin: `y = ${a} sin(x) + (${b})`,
+      cos: `y = ${a} cos(x) + (${b})`,
       circle: `Бурч ${a}° · cos = ${Math.cos(a * Math.PI / 180).toFixed(2)} · sin = ${Math.sin(a * Math.PI / 180).toFixed(2)}`
     }[type.value];
     $('graphCaption').textContent = title;
@@ -61,7 +63,7 @@
       ctx.fill();
       return;
     }
-    const y = x => type.value === 'abs' ? Math.abs(x - a) + b : type.value === 'quadratic' ? a * x ** 2 + b : a * x + b;
+    const y = x => type.value === 'sin' ? a*Math.sin(x)+b : type.value === 'cos' ? a*Math.cos(x)+b : type.value === 'abs' ? Math.abs(x - a) + b : type.value === 'quadratic' ? a * x ** 2 + b : a * x + b;
     ctx.beginPath();
     ctx.moveTo(px(-12), py(y(-12)));
     for (let x = -12; x < 12; x += .04) ctx.lineTo(px(x), py(y(x)));
@@ -90,6 +92,27 @@
   $('boardFull').onclick = async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
     else if (board.parentElement.requestFullscreen) await board.parentElement.requestFullscreen();
+  };
+  $('boardProject').onclick = function () {
+    const active = document.body.classList.toggle('ag-studio-projector');
+    this.setAttribute('aria-pressed', String(active));
+  };
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){document.body.classList.remove('ag-studio-projector');$('boardProject').setAttribute('aria-pressed','false');}
+  });
+  $('studioOpen').onclick = async function () {
+    const t = window.AGARTUU16.t;
+    this.disabled = true;
+    try {
+      await import('/math-studio17.js');
+      if (!window.AGARTUU_MATH_STUDIO.mount($('studioWorkspace'), t)) throw new Error('Canvas unavailable');
+      $('studioWorkspace').hidden = false;
+      this.hidden = true;
+      $('studioWorkspace').querySelector('select').focus();
+    } catch {
+      $('studioStatus').textContent = t('3D ачылган жок. 2D график жеткиликтүү.', 'Не удалось открыть 3D. Доступен график 2D.');
+      this.disabled = false;
+    }
   };
   $('boardExport').onclick = () => {
     const source = board.querySelector('canvas');

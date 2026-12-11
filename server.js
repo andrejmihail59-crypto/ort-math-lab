@@ -55,7 +55,7 @@ app.get('/tutor72.html', async (req, res, next) => {
     next();
   } catch (error) { next(error); }
 });
-app.get(['/teacher14.html', '/multiplayer.html', '/test-builder.html', '/formula.html', '/question-bank17.html'], async (req, res, next) => {
+app.get(['/teacher14.html', '/multiplayer.html', '/test-builder.html', '/formula.html', '/math-studio17.js', '/question-bank17.html'], async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   try {
     const role = await app.locals.ortAccountRole(req);
