@@ -1,6 +1,6 @@
 'use strict';
 
-const chapters = new Set(['A','B','C','D','E','geometry','logic','strategy','workshop','official','videos',
+const chapters = new Set(['A','B','C','D','E','algebra','geometry','logic','strategy','workshop','official','videos',
   'deep-cmp3','deep-percent','deep-analogy','deep-read_argument','deep-punct']);
 
 const guideState = user => user.guideProgress17 || { position: null, saved: [] };

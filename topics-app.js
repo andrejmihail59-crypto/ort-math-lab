@@ -130,8 +130,11 @@ function examplesByLevel(theme) {
   const pool=poolFor(theme.id).filter(question=>question.explanation?.trim()
     && question.options[question.answer] && (question.sec!=='D'||question.passage));
   return Object.entries(tierLabels).map(([level, label])=>{
+    const authored=window.AGARTUU_TOPIC_WORKED[theme.id]?.[level];
     const available=pool.find(question=>levelOf(question)===level);
-    const info=available ? `<p data-topic-math>${esc(available.question)}</p>
+    const info=authored ? `<div lang="ky"><p data-topic-math>${esc(authored[0])}</p>
+      <ol>${authored[1].map(step=>`<li data-topic-math>${esc(step)}</li>`).join('')}</ol>
+      <p class="ans" data-topic-math>${translate('Жооп','Ответ')} · ${esc(authored[2])}</p></div>` : available ? `<p data-topic-math>${esc(available.question)}</p>
       ${available.passage ? `<blockquote>${esc(available.passage)}</blockquote>` : ''}
       ${available.diagram ? `<div class="dg">${available.diagram}</div>` : ''}
       <p data-topic-math>${esc(available.explanation)}</p><p class="ans" data-topic-math>${translate('Жооп','Ответ')} · ${esc(available.options[available.answer])}</p>`

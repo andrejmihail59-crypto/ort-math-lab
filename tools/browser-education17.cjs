@@ -140,6 +140,7 @@ async function run() {
       await go('ort-platform.html#home');
       await page.getByRole('link',{name:'Сынактардын тарыхы',exact:true}).click();
       await page.locator('#assessmentHistory .ag-assessment-history a').first().click();
+      await page.locator('#assessmentResult .ag-exam-review').first().waitFor();
       assert.equal(await page.locator('#assessmentResult .ag-exam-review').count(),60);
       await page.close();
     }
