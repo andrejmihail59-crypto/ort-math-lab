@@ -139,7 +139,7 @@
   const mockStart = button('Пробный тестти баштоо', () => start(false, 'mock'));
   const officialNote = el('p', '', 'ag16-muted');
   const officialLink = el('a', t('ЦООМОнун 2026-жылкы брошюрасы','Брошюра ЦООМО за 2026 год'));
-  officialLink.href = 'study-guide.html#official';
+  officialLink.href = 'https://testing.kg/media/uploads/2026/06/01/brosh_rus_2026.pdf';
   mock.append(el('h2', 'Пробный тест'), mockSummary, mockStart, officialNote, officialLink);
 
   function refresh() {
@@ -162,18 +162,21 @@
     const lessons = window.AGARTUU_SUBJECT_THEORY[selectedSubject];
     const expanded = lessons.filter(lesson => lesson.chapter).length;
     theory.replaceChildren(el('h2', subject.name + ' · Теория'),
-      el('p', `${lessons.length} сабак · ${expanded} кеңейтилген бөлүм`, 'ag16-muted'));
+      el('p', t(`${lessons.length} сабак · ${expanded} кеңейтилген бөлүм`,`${lessons.length} уроков · ${expanded} расширенных разделов`), 'ag16-muted'));
+    const scope = window.AGARTUU_SUBJECT_STANDARDS[selectedSubject];
+    if(scope)theory.append(el('p', t(...scope.focus)),el('small',t('ЦООМО 2026, б. ','ЦООМО 2026, с. ')+scope.pages,'ag16-muted'));
     for (const lesson of lessons) {
       const section = el('details', undefined, 'ag16-theory-lesson');
       section.dataset.topic = lesson.topic;
-      section.append(el('summary', lesson.topic));
+      section.append(el('summary', t(lesson.topic,lesson.translation?.topic||lesson.topic)));
       section.addEventListener('toggle', () => {
         if (!section.open || section.childElementCount > 1) return;
         if (lesson.chapter) section.append(window.AGARTUU_LESSON_BOOK.render(lesson.chapter));
         else {
-          lesson.theory.forEach(text => section.append(el('p', text)));
+          lesson.theory.forEach((text,index) => section.append(el('p', t(text,lesson.translation?.theory[index]||text))));
           const [prompt, solution] = lesson.worked;
-          section.append(el('h3', 'Чыгарылган мисал'), el('p', prompt), el('p', solution));
+          section.append(el('h3', t('Чыгарылган мисал','Разобранный пример')),
+            el('p', t(prompt,lesson.translation?.worked[0]||prompt)), el('p', t(solution,lesson.translation?.worked[1]||solution)));
         }
         section.append(button('Ушул темадан машыгуу', () => {
           selectTab('practice', true);
