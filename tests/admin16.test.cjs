@@ -52,6 +52,7 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   ] }));
   const original = { firebaseUid: 'uid:' + owner, verified: true, role: 'student',
     profile16: { name: 'Учурдагы аккаунт' },
+    assessment17: { history: [{ id: 'assessment-owner', date: new Date().toISOString(), score: 45, maximum: 60 }] },
     results: [{ id: 'owner-result', mode: 'exam', day: '2026-01-01', score: 190, correct: 15, total: 20 }] };
   await fs.writeFile(path.join(root, 'accounts.json'), JSON.stringify({
     [owner]: original,
@@ -103,6 +104,8 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   const adminOverview = (await account('admin', me)).data;
   assert.equal(adminOverview.series.length, 30);
   assert.equal(adminOverview.stats.superAdmins, 1);
+  assert.equal(adminOverview.stats.tests, 3);
+  assert.ok(adminOverview.series.some(row => row.tests === 2));
   assert.ok(adminOverview.health.lastFirebaseVerification);
   const review = 'admin/question-review/original-1';
   const pendingReview = (await account('admin/question-review?section=B&difficulty=easy&language=ru', me)).data;

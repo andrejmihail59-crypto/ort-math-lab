@@ -128,6 +128,8 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     }
     for (const item of user.subjectResults16 || []) results.set('subject:' + item.id,
       { type: 'Предмет', date: item.date, score: item.score, maximum: item.maxScore || 150, subject: item.subject });
+    for (const item of user.assessment17?.history || []) results.set('assessment:' + item.id,
+      { type: 'Сервердик сынак', date: item.date, score: item.score, maximum: item.maximum });
     for (const [key, item] of Object.entries(user.onlineAttempts16 || {})) if (item.result)
       results.set('online:' + key, { type: 'Онлайн', date: item.endsAt ? new Date(item.endsAt).toISOString() : null, score: item.result.percent, maximum: 100 });
     for (const [key, item] of Object.entries(user.cupAttempts16 || {})) if (item.submittedAt) {
