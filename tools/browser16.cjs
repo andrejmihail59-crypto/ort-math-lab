@@ -308,6 +308,8 @@ async function run() {
     const invitation = await host.getByRole('link', { name: 'Кошулуу шилтемеси', exact: true }).getAttribute('href');
     await phone.goto(invitation);
     await phone.getByLabel('Псевдоним', { exact: true }).fill('Сыноочу');
+    await phone.getByRole('button', { name: 'Кошулуу', exact: true }).click();
+    await phone.getByRole('dialog').getByText('Псевдоним жана баллдарды бөлүшүүгө макулдук керек.').waitFor();
     await phone.getByLabel('Мугалимге машыгуу баллдарымды көрсөтүүгө макулмун').check();
     await phone.getByRole('button', { name: 'Кошулуу', exact: true }).click();
     await phone.getByRole('heading', { name: 'Playwright Classroom', exact: true }).waitFor();
@@ -762,6 +764,12 @@ async function run() {
     await host.waitForURL('**/index.html');
     assert.equal((await host.request.get(base + '/api/account/me').then(response => response.json())).role, 'admin');
     assert.equal((await phone.request.get(base + '/api/account/admin')).status(), 403);
+
+    await phone.goto(base + '/account.html#settings');
+    await phone.locator('[data-profile-tab=avatar]').click();
+    await phone.locator('#profilePhoto').setInputFiles({ name: 'invalid.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
+    await phone.locator('#profileDialogStatus').getByText('PNG, JPEG же WebP · 110 КБга чейин.').waitFor();
+    await phone.locator('#profileClose').click();
 
     await phone.goto(base + '/tutor72.html');
     await phone.locator('#choices button').first().waitFor();

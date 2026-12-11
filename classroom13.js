@@ -7,11 +7,15 @@
   let account;
   function modal(title, build) {
     const dialog=el('dialog',undefined,'ag-profile-dialog');
+    dialog.setAttribute('aria-label',title);
     const heading=el('header');
     heading.append(el('h2',title));
     button(heading,t('Жабуу','Закрыть'),()=>dialog.close());
     dialog.append(heading);
     build(dialog);
+    const feedback=el('p');
+    feedback.setAttribute('role','status');
+    dialog.append(feedback);
     root.append(dialog);
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     dialog.showModal();
@@ -32,9 +36,10 @@
     const node = el('button', title, 'ag16-btn' + (primary ? '' : ' ag16-plain'));
     node.type = 'button';
     node.onclick = async () => {
+      const feedback = node.closest('dialog')?.querySelector(':scope > [role="status"]') || status;
       node.disabled = true;
       try { await fn(); }
-      catch (error) { status.textContent = error.message; }
+      catch (error) { feedback.textContent = error.message; }
       finally { node.disabled = false; }
     };
     parent.append(node);

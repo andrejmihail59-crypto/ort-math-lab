@@ -1,4 +1,5 @@
-const $=id=>document.getElementById(id),P=window.ORT_PROFILE12;let revision=null,me=null;const msg=s=>$('status').textContent=s;
+const $=id=>document.getElementById(id),P=window.ORT_PROFILE12;let revision=null,me=null;
+const msg=s=>$(settings.open?'profileDialogStatus':'status').textContent=s;
 async function api(action,body){const r=await fetch('/api/account/'+action,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'Сервер катасы');return j}
 async function run(fn){try{await fn()}catch(e){msg(e.message||'Сервер жеткиликсиз. Жергиликтүү резервди сакта.')}}
 const form=$('profileSettings');
@@ -193,7 +194,6 @@ form.onsubmit=e=>{
   photo=undefined;
   draw({...me,profile:data.profile});
   profileSummary(me);
-  if(settings.open)$('profileDialogStatus').textContent='Профиль сакталды.';
   msg('Профиль сакталды.');
  });
 };
