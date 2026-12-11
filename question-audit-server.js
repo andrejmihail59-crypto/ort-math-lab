@@ -110,7 +110,7 @@ function inspect(items, source) {
       }
     }
     if (codes.length) findings.push({
-      source, id: String(item.id), topic: String(item.topicId || item.sec || source), question: typeof item.question === 'string' ? item.question : '',
+      source, id: String(item.id), topic: String(item.topicId || item.sec || source), level, question: typeof item.question === 'string' ? item.question : '',
       codes, duplicateOf: previous?.id, ...(codes.includes('numericAnswer') ? { expected } : {})
     });
   }

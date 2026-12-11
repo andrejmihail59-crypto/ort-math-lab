@@ -43,7 +43,8 @@
     adminApplications: ['account', 'admin16.html#applications', 'Роль өтүнмөлөрү', 'Заявки на роли'],
     adminContent: ['book', 'admin16.html#content', 'Суроолор жана контент', 'Вопросы и контент'],
     adminSignatures: ['exam', 'admin16.html#signatures', 'Сертификаттар жана кол тамга', 'Сертификаты и подпись'],
-    adminFeatures: ['settings', 'admin16.html#smart', 'Модулдар жана банк аудити', 'Модули и аудит банка'],
+    adminFeatures: ['settings', 'admin16.html#smart', 'Модулдар', 'Модули'],
+    adminQuestions: ['book', 'admin16.html#questions', 'Суроолордун аудити', 'Аудит вопросов'],
     adminFeedback: ['bell', 'admin16.html#feedback', 'Кайрылуулар', 'Обращения'],
     adminAudit: ['shield', 'admin16.html#audit', 'Audit Log', 'Журнал аудита']
   };
@@ -67,7 +68,7 @@
     if (role === 'admin') return [
       ['admin', ['control', 'adminUsers', 'adminApplications']],
       ['content', ['adminContent', 'adminSignatures']],
-      ['service', ['adminFeatures', 'adminFeedback', 'adminAudit']],
+      ['service', ['adminFeatures', 'adminQuestions', 'adminFeedback', 'adminAudit']],
       ['account', accountLinks]
     ];
     if (role === 'teacher') return [
@@ -170,7 +171,7 @@
   function selected() {
     const hash = location.hash.slice(1);
     if (page === 'control') return ({ users: 'adminUsers', applications: 'adminApplications', content: 'adminContent',
-      signatures: 'adminSignatures', smart: 'adminFeatures', feedback: 'adminFeedback', audit: 'adminAudit' })[hash] || 'control';
+      signatures: 'adminSignatures', smart: 'adminFeatures', questions: 'adminQuestions', feedback: 'adminFeedback', audit: 'adminAudit' })[hash] || 'control';
     if (page === 'formula' && hash === 'lessonMode') return 'teacher';
     if (page === 'smart-study') return 'calculator';
     if (page === 'account' && hash === 'settings') return 'settings';

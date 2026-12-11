@@ -697,7 +697,7 @@ async function run() {
     await host.locator('#studioWorkspace canvas').waitFor();
     await host.locator('#studioWorkspace select[name=shape]').selectOption('vector');
     await host.locator('#studioWorkspace input[name=cut]').check();
-    assert.match(await host.locator('#studioWorkspace output').textContent(), /X/);
+    assert.match(await host.locator('#studioWorkspace output').textContent(), /v = \(1; 1; 1\)/);
     await host.locator('#lessonLoad').click();
     await host.locator('#lessonQuestion').waitFor();
     assert.equal(await host.locator('#lessonAnswer').isVisible(), false);
@@ -753,6 +753,8 @@ async function run() {
     await host.getByRole('button', { name: 'Издөө', exact: true }).click();
     await host.getByText(/test-student@example.invalid/).waitFor();
     await host.locator('#ag16Nav [data-menu-key=adminFeatures]').click();
+    await host.getByRole('switch', { name: 'Сертификаттар' }).waitFor();
+    await host.locator('#ag16Nav [data-menu-key=adminQuestions]').click();
     await host.getByText('Суроолордун сапатын текшерүү', { exact: true }).waitFor();
     await nexusScreenshot(host, '13-question-audit.png');
     await host.locator('#ag17ProfileToggle').click();

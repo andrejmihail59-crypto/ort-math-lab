@@ -94,6 +94,18 @@ function createAccountStore({ pool, file, snapshot }) {
     catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
 
+  async function directory() {
+    if (!pool) return Object.entries(localUsers);
+    const { rows } = await pool.query(`SELECT email, jsonb_build_object(
+      'profile16', jsonb_build_object('name', payload #>> '{profile16,name}'),
+      'registeredAt', payload -> 'registeredAt', 'lastActiveAt', payload -> 'lastActiveAt',
+      'blockedUntil16', payload -> 'blockedUntil16', 'role', payload -> 'role',
+      'verified', payload -> 'verified', 'firebaseUid', payload -> 'firebaseUid',
+      'adminGranted', payload -> 'adminGranted') AS account
+      FROM public.ort_accounts_v12`);
+    return rows.map(({ email, account }) => [email, account]);
+  }
+
   function store(scope, work) {
     if (pool) return transaction(pool, async client => {
       const lock = scope === null ? 'pg_advisory_xact_lock' : 'pg_advisory_xact_lock_shared';
@@ -155,6 +167,7 @@ function createAccountStore({ pool, file, snapshot }) {
     ready,
     read: async email => pool ? (await load(pool, email))[email] : localUsers[email],
     readAll: async () => pool ? load(pool, null) : localUsers,
+    directory,
     store
   };
 }

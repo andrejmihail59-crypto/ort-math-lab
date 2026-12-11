@@ -156,4 +156,4 @@ function result(attempt) {
       ({ ...question, section, choice: attempt.answers[question.key] ?? null }))) };
 }
 
-module.exports = { official, validateBank, openBank, availableModes, createAttempt, advance, project, result };
+module.exports = { official, languages, validateBank, openBank, availableModes, createAttempt, advance, project, result };

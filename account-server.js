@@ -29,7 +29,7 @@ function cleanResult(r){
 module.exports=function(app,express){
  const cloud=!!process.env.DATABASE_URL,storage=cloud?'postgres':process.env.RENDER?'ephemeral':'local';
  const dir=path.resolve(process.env.ORT_DATA_DIR||path.join(os.homedir(),'.ort-math-lab-7')),db=path.join(dir,'accounts.json');
- let pool=null,readyError=null;
+ let pool=null,readyError=null,lastFirebaseVerification=null;
  const attempts=new Map();
  if(cloud){
   const {Pool}=require('pg');
@@ -48,7 +48,7 @@ module.exports=function(app,express){
   sessions=createSessionStore(dir,pool);
   await sessions.ready;
  })().catch(e=>{readyError=e;console.error('ORT account storage unavailable:',e.code||e.name)});
- const {read,readAll,store}=accountStore;
+ const {read,readAll,directory,store}=accountStore;
  // Do not acknowledge an HTTP write or set a session cookie until COMMIT succeeds.
  async function write(res,scope,work){
   let status=200,body;
@@ -115,7 +115,7 @@ module.exports=function(app,express){
  app.post('/api/account/register',(req,res)=>res.status(410).json({error:'Жаңы аккаунтту Firebase аркылуу катта.'}));
  app.post('/api/account/login',(req,res)=>res.status(410).json({error:'Жаңы кирүү барагын колдон. Мурдагы аккаунтту ошол жерден бириктир.'}));
  app.post('/api/account/firebase',limit,route(async(req,res)=>{
-  let claims;try{claims=await require('./firebase-server').verify(req.body?.idToken)}catch(e){return res.status(401).json({error:'Firebase токени жараксыз, email ырасталган эмес же кызмат жеткиликсиз. Кайра кир.'})}
+  let claims;try{claims=await require('./firebase-server').verify(req.body?.idToken);lastFirebaseVerification=new Date().toISOString()}catch(e){return res.status(401).json({error:'Firebase токени жараксыз, email ырасталган эмес же кызмат жеткиликсиз. Кайра кир.'})}
   const email=emailOf(claims.email),uid=claims.sub;
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>200)return res.status(400).json({error:'Email жараксыз.'});
   await write(res,null,async({users,put,client},res)=>{
@@ -203,8 +203,8 @@ module.exports=function(app,express){
  if(a==='ranking'){const alias=tidy(b.alias,40);if(b.enabled===true&&(!alias||alias.includes('@')))return bad(res,'Email эмес псевдоним жаз.');await put(email,{...u,ranking13:{enabled:b.enabled===true,alias}});return res.json({ok:true})}
  return bad(res,'Белгисиз аракет.');})}));
 
- admin16.install(app,{auth,route,write,read,readAll,limit,bad,profileId,summary,groupsOf,cleanResult,sessions:()=>sessions,
-  health:async()=>({server:'ok',storage,writeReady:!cloud||await accountWritesEnabled(pool)})});
+ admin16.install(app,{auth,route,write,read,readAll,directory,limit,bad,profileId,summary,groupsOf,cleanResult,sessions:()=>sessions,
+  health:async()=>({server:'ok',render:Boolean(process.env.RENDER),storage,writeReady:!cloud||await accountWritesEnabled(pool),lastFirebaseVerification})});
  app.post('/api/account/language',auth,route(async(req,res)=>{
   const language=req.body?.language;
   if(!['ky','ru'].includes(language))return bad(res,'Тил жараксыз.');

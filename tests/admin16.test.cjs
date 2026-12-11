@@ -41,6 +41,15 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   process.env.ORT_ADMIN_EMAIL = owner;
   process.env.ORT_ADMIN_UID = 'uid:' + owner;
   process.env.ORT_ADMIN_SETUP_KEY = key;
+  process.env.AGARTUU_REVIEW_BANK_FILE = path.join(root, 'review.json');
+  t.after(() => { delete process.env.AGARTUU_REVIEW_BANK_FILE; });
+  const fields = { topic: 'Алгебра', difficulty: 'easy', answer: 1, languages: {
+    ky: { prompt: '3 + 4 канча?', options: ['6', '7', '8', '9', '10'], explanation: 'Үчкө төрттү кош.' },
+    ru: { prompt: 'Сколько будет 3 + 4?', options: ['6', '7', '8', '9', '10'], explanation: 'Прибавь четыре к трём.' }
+  } };
+  await fs.writeFile(process.env.AGARTUU_REVIEW_BANK_FILE, JSON.stringify({ version: 'test-bank', questions: [
+    { ...fields, id: 'original-1', section: 'B', assessment: false }
+  ] }));
   const original = { firebaseUid: 'uid:' + owner, verified: true, role: 'student',
     profile16: { name: 'Учурдагы аккаунт' },
     results: [{ id: 'owner-result', mode: 'exam', day: '2026-01-01', score: 190, correct: 15, total: 20 }] };
@@ -62,7 +71,7 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   const id = crypto.createHash('sha256').update(pupil).digest('hex').slice(0, 32);
   const otherId = other.data.profileId;
   for (const denied of [teacher, student]) {
-    for (const route of ['admin', 'admin/users', 'admin/users/' + id, 'admin/applications', 'admin/audit', 'admin/content', 'admin/feedback', 'admin/question-audit', 'admin/smart-flags'])
+    for (const route of ['admin', 'admin/users', 'admin/users/' + id, 'admin/applications', 'admin/audit', 'admin/content', 'admin/feedback', 'admin/question-audit', 'admin/smart-flags', 'admin/question-review', 'admin/question-review/original-1'])
       assert.equal((await account(route, denied)).status, 403);
     assert.equal((await account('admin/users/' + id, denied, { action: 'grant', confirmation })).status, 403);
     assert.equal((await account('admin/activate', denied, { key })).status, 403);
@@ -91,6 +100,30 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   assert.equal((await account('diagnostic', student, { action: 'start', total: 15, language: 'ky' })).status, 503);
   assert.equal((await account('admin/smart-flags', me, { key: 'diagnostic', enabled: true, confirmation })).status, 200);
   assert.equal((await account('admin/question-audit?source=ky', me)).data.sources[0].source, 'ky');
+  const adminOverview = (await account('admin', me)).data;
+  assert.equal(adminOverview.series.length, 30);
+  assert.equal(adminOverview.stats.superAdmins, 1);
+  assert.ok(adminOverview.health.lastFirebaseVerification);
+  const review = 'admin/question-review/original-1';
+  const pendingReview = (await account('admin/question-review?section=B&difficulty=easy&language=ru', me)).data;
+  assert.equal(pendingReview.counts.pending, 1);
+  assert.equal(pendingReview.items[0].prompt, fields.languages.ru.prompt);
+  assert.equal(Object.hasOwn(pendingReview.items[0], 'answer'), false);
+  const updateReview = { status: 'pending', version: 'test-bank', revision: 0, fields: { ...fields, topic: 'Сандар' }, confirmation };
+  assert.equal((await account(review, teacher, updateReview)).status, 403);
+  assert.equal((await account(review, me, updateReview)).status, 200);
+  assert.equal((await account(review, me, updateReview)).status, 409);
+  const transition = (status, revision) => account(review, me, { status, revision, version: 'test-bank', confirmation });
+  assert.equal((await transition('approved', 1)).status, 200);
+  assert.equal((await transition('archived', 2)).status, 200);
+  assert.equal((await transition('pending', 3)).status, 200);
+  const retained = (await account(review, me)).data;
+  assert.equal(retained.source.topic, fields.topic);
+  assert.equal(retained.question.topic, 'Сандар');
+  assert.equal(retained.question.assessment, false);
+  assert.equal(retained.revision, 4);
+  assert.ok((await account('admin/audit', me)).data.items.some(row => row.action === 'question.approved'));
+  assert.equal((await account('admin/users?role=teacher&state=enabled', me)).data.items.length, 1);
 
   assert.equal((await account('admin/users/' + me.data.profileId, me, { action: 'block', hours: 5, confirmation })).status, 403);
   assert.equal((await account('admin/users/' + id, me, { action: 'grant' })).status, 400);

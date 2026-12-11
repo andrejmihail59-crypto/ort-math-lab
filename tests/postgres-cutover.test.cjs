@@ -240,6 +240,11 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
     assert.equal(await applyFence('enable'), 'enabled');
     const activate = await first('admin/activate', teacherSession.cookie, { key: adminKey });
     assert.equal(activate.status, 200);
+    const directory = (await first('admin/users?role=admin&state=enabled', teacherSession.cookie)).body;
+    assert.equal(directory.total, 1);
+    assert.equal(directory.items[0].id, teacherSession.profileId);
+    assert.equal(directory.items[0].name, 'New profile');
+    assert.equal(directory.items[0].firebaseUid, undefined);
     const studentBefore = await account(students[0]);
     const action = async action => first('admin/users/' + members[0].profileId, teacherSession.cookie, {
       action, confirmation: 'ЫРАСТАЙМ'
