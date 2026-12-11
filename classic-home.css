@@ -113,5 +113,35 @@
   .ag-home .ag-entry-heading { margin-top: 4px; margin-bottom: 15px; }
   .ag-home .ag-role { padding: 13px; }
   .ag-home .ag-role h2 { font-size: 16px; }
-  .ag-home #ag16Profile span { display: none; }
+}
+.ag-home .ag-entry-heading h2 {
+  margin: 0 0 5px; font-size: clamp(23px, 3vw, 34px); line-height: 1.2; letter-spacing: -.036em;
+}
+.ag-home.ag-welcome-only .ag-welcome { margin-bottom: clamp(21px, 4vw, 42px); padding: clamp(20px, 4vw, 44px); }
+.ag-home.ag-welcome-only .ag-welcome h1 { font-size: clamp(30px, 5vw, 58px); letter-spacing: -.053em; }
+.ag-home .ag-dashboard-head { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: clamp(20px, 3vw, 36px); margin-bottom: 15px; }
+.ag-home .ag-dashboard-head h1 { margin-bottom: 0; }
+.ag-home .ag-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ag-home .ag-workspace { grid-template-columns: minmax(0, 1.6fr) minmax(248px, 1fr); }
+.ag-home .ag-tile { min-height: 58px; }
+.ag-home .ag-insights .ag-panel { margin-top: 18px; }
+.ag-progress-values { margin: 0; }
+.ag-progress-values { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.ag-progress-values > div { padding: 9px; border-radius: 9px; background: var(--ag17-soft); }
+.ag-progress-values dt { font-size: .77rem; color: var(--ag17-muted); }
+.ag-progress-values dd { margin: 2px 0 0; font-size: 1.03rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.ag-home-offline { margin-top: 13px; color: var(--ag17-muted); font-size: .84rem; }
+.ag-home-offline summary { cursor: pointer; }
+@media (max-width: 760px) {
+  .ag-home .ag-workspace { grid-template-columns: minmax(0, 1fr); }
+  .ag-home .ag-insights .ag-panel { margin-top: 0; }
+  .ag-home .ag-metric { min-width: 0; padding: 9px; }
+}
+@media (max-width: 600px) {
+  .ag-home.ag-welcome-only .ag-welcome-copy::after { display: none; }
+  .ag-home.ag-welcome-only .ag-welcome-visual {
+    display: block; position: absolute; inset: 11px 12px auto auto; width: 48px; height: 48px;
+  }
+  .ag-home.ag-welcome-only .ag-welcome-visual img { width: 100%; border-radius: 8px; }
+  .ag-home.ag-welcome-only .ag-welcome h1 { padding-inline-end: 28px; }
 }

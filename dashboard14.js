@@ -41,35 +41,14 @@
   }
   const bodyEmpty = value => `<div class="ag-empty">${icon('chart')}${empty(value)}</div>`;
 
-  function search() {
-    const placeholder = t('Бөлүмдөрдү издөө', 'Найти раздел');
-    return `<label class="ag-search">${icon('search')}<input id="ag16Search" type="search" placeholder="${placeholder}" aria-label="${placeholder}" aria-controls="agModules"></label>`;
-  }
-  function bindSearch() {
-    const input = document.getElementById('ag16Search');
-    if (!input) return;
-    const modules = document.getElementById('agModules');
-    const message = document.getElementById('agNoModules');
-    input.oninput = () => {
-      const query = input.value.toLocaleLowerCase().trim();
-      let count = 0;
-      for (const link of modules.querySelectorAll('.ag-tile')) {
-        link.hidden = !link.textContent.toLocaleLowerCase().includes(query);
-        if (!link.hidden) count++;
-      }
-      message.hidden = count !== 0;
-    };
-    input.onkeydown = event => { if (event.key === 'Escape') { input.value = ''; input.oninput(); } };
-  }
-  function tile(key, detail) {
+  function tile(key, title, url) {
     const entry = home.entry?.(key);
     if (!entry) return '';
-    return `<a class="ag-tile" href="${entry.url}"><span class="ag-tile-icon">${icon(entry.symbol)}</span><span class="ag-tile-text"><b>${entry.title}</b>${detail ? '<small>' + detail + '</small>' : ''}</span><span class="ag-tile-arrow">${icon('chevron')}</span></a>`;
+    return `<a class="ag-tile" href="${url || entry.url}"><span class="ag-tile-icon">${icon(entry.symbol)}</span><span class="ag-tile-text"><b>${title || entry.title}</b></span><span class="ag-tile-arrow">${icon('chevron')}</span></a>`;
   }
-  function modules(keys) {
-    return `<section><div class="ag-section-title"><h2>${t('Негизги бөлүмдөр', 'Основные разделы')}</h2>${search()}</div>
-      <div class="ag-modules" id="agModules">${keys.map(key => tile(key)).join('')}</div>
-      <p class="ag-home-note" id="agNoModules" hidden>${t('Бөлүм табылган жок.', 'Раздел не найден.')}</p></section>`;
+  function modules(entries) {
+    return `<section><div class="ag-section-title"><h2>${t('Негизги бөлүмдөр', 'Основные разделы')}</h2></div>
+      <div class="ag-modules" id="agModules">${entries.map(entry => Array.isArray(entry) ? tile(...entry) : tile(entry)).join('')}</div></section>`;
   }
   function offlineModule(offline) {
     return section(t('Оффлайн машыгуу', 'Офлайн-практика'),
@@ -104,7 +83,7 @@
       ['student', 'book', t('Окуучумун', 'Я ученик'), t('Тест тапшыр, темаларды өздөштүр жана баллдарыңды көзөмөлдө.', 'Решайте тесты, изучайте темы и следите за баллами.')]
     ];
     return `<section id="roleSelection"><header class="ag-entry-heading">
-      <h1>${t('Ким катары киресиз?', 'Как вы хотите войти?')}</h1><p>${t('Өзүңүзгө ылайык кабинетти тандаңыз.', 'Выберите подходящий кабинет.')}</p></header>
+      <h2>${t('Ким катары киресиз?', 'Как вы хотите войти?')}</h2><p>${t('Өзүңүзгө ылайык кабинетти тандаңыз.', 'Выберите подходящий кабинет.')}</p></header>
       <div class="ag-roles-grid">${choices.map(([role, glyph, title, detail]) => `<article class="ag-role">
         <span class="ag-tile-icon">${icon(glyph)}</span><h2>${title}</h2><p>${detail}</p>
         <a class="ed-btn ed-primary" data-role="${role}" href="login14.html?role=${role}">${t('Кабинетке кирүү', 'Войти в кабинет')} ${icon('arrow')}</a></article>`).join('')}</div>
@@ -132,9 +111,8 @@
     root.innerHTML = practice
       ? banner(values) + note + `<div class="ag-home-actions"><button id="agChooseRole" class="ed-btn" type="button">${t('Кирүү жолун тандоо', 'Выбрать способ входа')}</button></div>
         ${modules(['exam', 'topics', 'subjects', 'guide', 'logic', 'calculator', 'join'])}${offlineModule(offline)}`
-      : roles() + note + banner(values);
+      : banner(values) + roles() + note;
     root.setAttribute('aria-busy', 'false');
-    bindSearch();
     const chooser = document.getElementById('agChooseRole');
     if (chooser) chooser.onclick = () => {
       try { sessionStorage.removeItem('agartuu16_guest_practice'); } catch {}
@@ -161,81 +139,55 @@
     const hello = hour < 12 ? t('Кутман таң', 'Доброе утро') : hour < 18 ? t('Кутман күн', 'Добрый день') : t('Кутман кеч', 'Добрый вечер');
     return me.profile?.name ? `${hello}, ${escape(me.profile.name)}!` : hello + '!';
   }
-  function frame(me, kind, description, actions, metrics, main, aside) {
-    root.innerHTML = `<section class="ag-hero"><div><div class="ag-identity">
-      ${me.profile?.photo ? `<img src="${escape(me.profile.photo)}" alt="">` : ''}<div><span class="ag-kicker"><span></span>${kind}</span><h1>${greeting(me)}</h1></div></div>
-      <p>${description}</p><div class="ag-home-actions">${actions}</div></div><img src="icons/agartuu-logo.png" alt=""></section>
-      <div class="ag-metrics">${metrics}</div><div class="ag-workspace"><div>${main}</div><aside class="ag-insights">${aside}</aside></div>
-      `;
+  function frame(me, kind, metrics, main, aside) {
+    root.innerHTML = `<section class="ag-hero ag-dashboard-head"><div class="ag-identity">
+      ${me.profile?.photo ? `<img src="${escape(me.profile.photo)}" alt="">` : ''}<div>
+      <span class="ag-kicker">${kind}</span><h1>${greeting(me)}</h1></div></div></section>
+      ${metrics ? '<div class="ag-metrics">'+metrics+'</div>' : ''}
+      <div class="ag-workspace"><div>${main}</div><aside class="ag-insights">${aside}</aside></div>`;
     root.setAttribute('aria-busy', 'false');
-    bindSearch();
-    if (typeof location !== 'undefined' && location.hash === '#offline') document.getElementById('offline')?.scrollIntoView();
+    if (typeof location !== 'undefined' && location.hash === '#offline') {
+      const offline = document.getElementById('offline');
+      if (offline) { offline.open = true; offline.scrollIntoView(); }
+    }
   }
-  const list = (items, fallback) => items.length ? `<ul class="ag-home-pairs">${items.map(item => '<li>' + item + '</li>').join('')}</ul>` : empty(fallback);
 
-  function student(me, rows, subjects) {
+  function student(me, rows) {
     const state = localState();
     const history = new Map((state.history || []).map(row => [row.id, row]));
     for (const row of rows) if (!history.has(row.id)) history.set(row.id, row);
-    const scores = [...history.values()].filter(row => Number.isFinite(row.score) && row.maxScore === 245 && ['full', 'exam', 'short-exam'].includes(row.mode))
+    const scores = [...history.values()].filter(row => Number.isFinite(row.score) &&
+      (row.maxScore ?? 245) === 245 && ['full', 'exam', 'short-exam'].includes(row.mode))
       .sort((a, b) => String(a.completedAt || a.day).localeCompare(String(b.completedAt || b.day)));
-    const points = scores.map(row => row.score);
-    const breakdown = new Map();
-    for (const row of scores.slice(-10)) for (const part of row.breakdown || []) {
-      if (!part.total) continue;
-      const data = breakdown.get(part.id) || { name: part.name, total: 0, correct: 0 };
-      data.total += part.total;
-      data.correct += part.correct;
-      breakdown.set(part.id, data);
-    }
-    const weak = [...breakdown.values()].sort((a, b) => a.correct / a.total - b.correct / b.total).slice(0, 2);
-    const actions = button(state.draft ? t('Тестти улантуу', 'Продолжить тест') : t('Сынамык ЖРТ баштоо', 'Начать пробный ОРТ'),
-      state.draft ? 'ort-platform.html#resume' : 'ort-platform.html#setup') +
-      button(t('Каталарым', 'Мои ошибки'), 'ort-platform.html#mistakes', 'book', true);
-    const recent = list(scores.slice(-5).reverse().map(row => `<span>${escape(row.date || row.day)}</span><b>${row.score} / 245</b>`), t('Тест тарыхы азырынча бош.', 'История тестов пока пуста.'));
-    const bySubject = list(subjects.slice(-5).reverse().map(row => `<span>${escape(row.subjectName || row.subject)}</span><b>${row.score} / 150</b>`), t('Предметтик жыйынтык азырынча жок.', 'Предметных результатов пока нет.'));
-    const target = me.profile?.target ? `<strong>${numeral(me.profile.target)} / 245</strong>` : empty(t('Максаттуу баллды орното элексиң.', 'Целевой балл пока не установлен.'));
-    const suggestions = list(weak.map(part => `<span>${escape(part.name)}</span> <b>${Math.round(100 * part.correct / part.total)}%</b>`), t('Биринчи тесттен кийин сунуш көрсөтүлөт.', 'Рекомендации появятся после первого теста.'));
+    const last = scores.at(-1);
     const intent = (() => { try { return sessionStorage.getItem('agartuu16_teacher_intent') === 'yes'; } catch { return false; } })();
-    frame(me, t('Окуучунун кабинети', 'Кабинет ученика'), t('Баллдарыңды жана кийинки даярдануу кадамдарыңды кара.', 'Проверьте свои баллы и следующие шаги подготовки.'), actions,
-      stat(t('Акыркы балл / 245', 'Последний балл / 245'), points.at(-1), 'chart') +
-      stat(t('Мыкты балл / 245', 'Лучший балл / 245'), points.length ? Math.max(...points) : null, 'chart') +
-      stat(t('Орточо балл / 245', 'Средний балл / 245'), average(points), 'chart') +
-      stat(t('Тапшырылган тесттер', 'Пройдено тестов'), history.size + subjects.length, 'exam'),
+    const tasks = [
+      ['exam', state.draft ? t('Тестти улантуу', 'Продолжить тест') : undefined, state.draft ? 'ort-platform.html#resume' : undefined],
+      'topics', 'calculator', 'mistakes', 'results', 'groups'
+    ];
+    frame(me, t('Окуучунун кабинети', 'Кабинет ученика'), '',
       `${intent ? `<p class="ed-note">${t('Бул аккаунт окуучу катары катталган.', 'Этот аккаунт зарегистрирован как ученический.')} <a href="account.html#teacherApplication">${t('Мугалим укугуна өтүнмө берүңүз', 'Подать заявку на роль учителя')}</a></p>` : ''}
-       ${modules(['topics', 'subjects', 'calculator', 'mistakes', 'join', 'groups', 'results'])}${offlineModule(false)}`,
-      section(t('Даярдануунун жүрүшү', 'Прогресс подготовки'),
-        panel(t('Баллдардын өсүшү', 'Динамика баллов'), chart(scores)) +
-        panel(t('Акыркы сынамык тесттер', 'Последние пробные тесты'), recent) +
-        panel(t('Предметтик тесттер', 'Предметные тесты'), bySubject) +
-        panel(t('Жеке максат', 'Личная цель'), `<p>${target}</p>${button(t('Максатты өзгөртүү', 'Изменить цель'), 'account.html#settings', 'arrow', true)}`) +
-        panel(t('Көбүрөөк машыга турган бөлүмдөр', 'Разделы для дополнительной практики'), suggestions +
-          (weak.length ? button(t('Алсыз бөлүмдөргө машыгуу', 'Практика по слабым темам'), 'topics.html', 'arrow', true) : ''))));
+       ${modules(tasks)}<details class="ag-home-offline" id="offline"><summary>${t('Оффлайн машыгуу', 'Офлайн-практика')}</summary>
+       <p>${t('Интернетсиз окуу үчүн керектүү теманы алдын ала онлайн ачыңыз.', 'Откройте нужные темы заранее для работы без интернета.')}</p></details>`,
+      panel(t('Даярдануунун жүрүшү', 'Прогресс подготовки'), `<dl class="ag-progress-values">
+        <div><dt>${t('Орточо балл', 'Средний балл')}</dt><dd><strong>${numeral(average(scores.map(row => row.score)))}</strong></dd></div>
+        <div><dt>${t('Акыркы тест', 'Последний тест')}</dt><dd>${last ? last.score+' / 245' : '—'}</dd></div></dl>${chart(scores)}`));
   }
 
-  function teacher(me, classroom, games) {
+  function teacher(me, classroom) {
     const groups = (classroom?.groups || []).filter(group => group.owned);
     const pupils = new Map();
     for (const group of groups) for (const member of group.members || []) pupils.set(member.id, member);
-    const activity = new Map();
-    for (const member of pupils.values()) for (const row of member.progress || []) activity.set(member.id + row.id, row);
-    const progress = [...activity.values()].sort((a, b) => a.day.localeCompare(b.day));
     const scores = [...pupils.values()].map(pupil => pupil.average).filter(Number.isFinite);
     const tasks = groups.reduce((sum, group) => sum + (group.assignments || []).reduce((n, task) => n + (task.submissions || []).filter(s => !s.reviewedAt).length, 0), 0);
-    const recent = list((games || []).slice(-5).reverse().map(game => `<span>${escape(String(game.date).slice(0, 10))}</span><b>${game.players.length} ${t('катышуучу', 'участн.')}</b>`), t('Сакталган таймаш жок.', 'Сохранённых турниров пока нет.'));
-    const classes = list(groups.map(group => `<a href="classroom13.html">${escape(group.name)}</a><b>${group.members?.length || 0}</b>`), t('Азырынча группа жок.', 'Групп пока нет.'));
-    frame(me, t('Мугалимдин кабинети', 'Кабинет учителя'), t('Группаларыңдын машыгуу көрсөткүчтөрүн карап, тест же QR таймаш уюштур.', 'Следите за результатами групп, создавайте тесты и QR-турниры.'),
-      button(t('QR таймаш баштоо', 'Начать QR-турнир'), 'multiplayer.html', 'qr') +
-      button(t('Группаларым', 'Мои группы'), 'classroom13.html', 'users', true),
+    const classes = groups.length ? `<ul class="ag-home-pairs">${groups.slice(0, 5).map(group =>
+      `<li><span>${escape(group.name)}</span><b>${group.members?.length || 0}</b></li>`).join('')}</ul>` : empty(t('Азырынча группа жок.', 'Групп пока нет.'));
+    frame(me, t('Мугалимдин кабинети', 'Кабинет учителя'),
       stat(t('Окуучулар', 'Ученики'), classroom ? pupils.size : null, 'account') +
       stat(t('Группалар', 'Группы'), classroom ? groups.length : null, 'users') +
-      stat(t('Окуучулардын орточо баллы', 'Средний балл учеников'), average(scores), 'chart') +
-      stat(t('Өткөрүлгөн таймаштар', 'Проведено турниров'), games?.length, 'qr'),
-      modules(['teacher', 'classroom', 'groupResults', 'live', 'bank', 'formula']),
-      section(t('Топтун абалы', 'Состояние групп'),
-        panel(t('Окуучулардын акыркы жыйынтыктары', 'Последние результаты учеников'), chart(progress)) +
-        panel(t('Акыркы таймаштар', 'Последние турниры'), recent) +
-        panel('AGARTUU Classroom', classes + `<p class="ag-home-note">${tasks} ${t('жооп текшерүүнү күтүп жатат.', 'ответов ждут проверки.')}</p>`)));
+      stat(t('Орточо машыгуу баллы', 'Средний тренировочный балл'), average(scores), 'chart'),
+      modules([['live', t('QR таймаш баштоо', 'Начать QR-турнир')], 'teacher', 'classroom', 'bank', 'groupResults']),
+      panel('AGARTUU Classroom', classes + `<p class="ag-home-note">${tasks} ${t('жооп текшерүүнү күтүп жатат.', 'ответов ждут проверки.')}</p>`));
   }
   (async () => {
     const catalog = latestCatalog();
@@ -248,7 +200,7 @@
         const record = await catalog;
         if (record && guestView) {
           guestView.catalog = record;
-          const counters = root.querySelector('.ag-welcome-stats');
+          const counters = root.querySelector?.('.ag-welcome-stats');
           if (counters) counters.innerHTML = bannerCounts(record);
         }
         return;
@@ -258,10 +210,10 @@
         location.replace('admin16.html');
         return;
       }
-      const paths = ['teacher', 'admin'].includes(view) ? ['classroom', 'live-history'] : ['results', 'subject-results'];
-      const [first, second] = await Promise.all(paths.map(action => api('/api/account/' + action).catch(() => null)));
-      if (paths[0] === 'classroom') teacher(me, first, second?.games);
-      else student(me, first?.results || [], second?.results || []);
+      const teaches = ['teacher', 'admin'].includes(view);
+      const data = await api('/api/account/' + (teaches ? 'classroom' : 'results')).catch(() => null);
+      if (teaches) teacher(me, data);
+      else student(me, data?.results || []);
     } catch { guest(await catalog, true); }
   })();
 })();

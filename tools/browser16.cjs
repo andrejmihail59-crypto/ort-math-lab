@@ -109,8 +109,11 @@ async function run() {
     await homeDesktop.reload();
     await homeDesktop.locator('.ag-welcome-stats strong').first().filter({ hasText: /\d/ }).waitFor();
     await homeScreenshot(homeDesktop, '01-home-dark-desktop.png');
+    await homeDesktop.locator('#ag17ProfileToggle').click();
     await homeDesktop.locator('#ag16Theme').click();
+    await homeDesktop.locator('#ag17ProfileToggle').click();
     await homeScreenshot(homeDesktop, '02-home-light-desktop.png');
+    await homeDesktop.locator('#ag17ProfileToggle').click();
     await homeDesktop.locator('#ag16Language').selectOption('ru');
     await homeDesktop.getByRole('heading', { name: 'Как вы хотите войти?' }).waitFor();
     await homeDesktop.locator('[data-role="teacher"]').click();
@@ -123,6 +126,7 @@ async function run() {
     assert.equal(await phone.locator('#ag16Toggle').isVisible(), false);
     await phone.locator('.ag-welcome-stats strong').first().filter({ hasText: /\d/ }).waitFor();
     await homeScreenshot(phone, '06-home-light-phone.png');
+    await phone.locator('#ag17ProfileToggle').click();
     await phone.locator('#ag16Theme').click();
     await phone.reload();
     assert.equal(await phone.locator('body').evaluate(el => el.classList.contains('dark')), true);
@@ -161,8 +165,9 @@ async function run() {
     assert.equal(await phone.locator('#ag16Nav a[href="admin16.html"]').count(), 0);
     assert.equal(await phone.locator('#ag16Nav a[href="multiplayer.html"]').count(), 0);
     assert.equal((await phone.request.get(base + '/teacher14.html')).status(), 403);
-    assert.equal(await phone.locator('#ag16Profile').getAttribute('aria-label'), 'Жеке кабинет');
-    assert.equal(await phone.locator('#ag16Profile span').isVisible(), false);
+    assert.equal(await phone.locator('#ag17ProfileToggle').getAttribute('aria-label'), 'Профиль менюсу');
+    assert.equal(await phone.locator('#ag16Profile').isVisible(), false);
+    assert.equal(await phone.locator('#agModules .ag-tile').count(), 6);
     await homeScreenshot(phone, '04-student-phone.png');
     await phone.locator('#ag17SearchButton').click();
     await phone.locator('.ag17-search input').fill('Митоз');
@@ -701,8 +706,7 @@ async function run() {
     await host.locator('.ag-hero').waitFor();
     assert.equal(await host.locator('#ag16Nav a[href="admin16.html"]').count(), 0);
     assert.equal(await host.locator('#ag16Nav a[href="multiplayer.html"]').count(), 1);
-    assert.equal(await host.locator('.ag-hero .ed-btn:not(.ed-primary)').evaluate(button =>
-      getComputedStyle(button).backgroundColor), 'rgba(0, 0, 0, 0)');
+    assert.equal(await host.locator('#agModules .ag-tile').count(), 5);
     await homeScreenshot(host, '05-teacher-desktop.png');
     await host.locator('#ag16Toggle').click();
     assert.equal(await host.locator('#ag16Toggle').getAttribute('aria-expanded'), 'false');
@@ -714,8 +718,7 @@ async function run() {
     assert.equal(activation.status(), 200);
     await host.goto(base + '/admin16.html');
     await host.getByText('Катталган аккаунттар', { exact: true }).waitFor();
-    await host.locator('#ag16Mode').selectOption('admin');
-    await host.waitForURL('**/admin16.html');
+    await host.locator('#ag16Nav [data-menu-key=control]').waitFor();
     await host.locator('#ag16Nav [data-menu-key=adminSignatures]').waitFor();
     assert.equal(await host.locator('#ag16Nav a[href="multiplayer.html"]').count(), 0);
     await homeScreenshot(host, '07-admin-desktop.png');
@@ -744,6 +747,7 @@ async function run() {
     await host.locator('#ag16Nav [data-menu-key=adminFeatures]').click();
     await host.getByText('Суроолордун сапатын текшерүү', { exact: true }).waitFor();
     await nexusScreenshot(host, '13-question-audit.png');
+    await host.locator('#ag17ProfileToggle').click();
     await host.locator('#ag16Mode').selectOption('student');
     await host.waitForURL('**/index.html');
     assert.equal((await host.request.get(base + '/api/account/me').then(response => response.json())).role, 'admin');
@@ -757,6 +761,7 @@ async function run() {
     assert.equal(await phone.locator('#local').isVisible(), false);
 
     await phone.goto(base + '/');
+    await phone.locator('#ag17ProfileToggle').click();
     await phone.locator('#ag16Logout').click();
     await phone.waitForURL('**/index.html');
     assert.equal((await phone.request.get(base + '/api/account/me').then(r => r.json())).email, null);

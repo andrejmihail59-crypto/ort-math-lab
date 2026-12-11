@@ -9,7 +9,16 @@ const source = fs.readFileSync(require('node:path').join(__dirname, '../dashboar
 async function render(me, resources = {}) {
   const elements = new Map();
   const get = id => {
-    if (!elements.has(id)) elements.set(id, { innerHTML: '', setAttribute() {}, querySelectorAll() { return []; } });
+    if (!elements.has(id)) elements.set(id, {
+      innerHTML: '', setAttribute() {},
+      querySelector() {
+        const root = this;
+        return { set innerHTML(value) {
+          root.innerHTML = root.innerHTML.replace(/(<div class="ag-welcome-stats">).*?(<\/div><\/div>\s*<div class="ag-welcome-visual)/s,
+            (_, start, end) => start + value + end);
+        } };
+      }
+    });
     return elements.get(id);
   };
   const context = {
@@ -17,7 +26,7 @@ async function render(me, resources = {}) {
     window: {
       ORT_PROFILE12: { id: me.profileId || '', activate() {}, key: x => x },
       AG_UI: { icon: name => '<svg>' + name + '</svg>' },
-      AGARTUU16: { account: Promise.resolve(me), t: (ky, ru) => me.profile?.language === 'ru' ? ru : ky }
+      AGARTUU16: { account: Promise.resolve(me), entry: key => ({ title: key, symbol: key, url: key === 'live' ? 'multiplayer.html' : key+'.html' }), t: (ky, ru) => me.profile?.language === 'ru' ? ru : ky }
     },
     localStorage: { getItem() { return null; } },
     fetch: async url => ({ ok: true, json: async () => resources[url.split('/').at(-1)] || {} })
@@ -39,14 +48,14 @@ test('guest uses counts from the public catalog and can choose either sign-in fl
   assert.doesNotMatch(html, /business15.html|multiplayer.html/);
 });
 
-test('student dashboard uses saved scores and target', async () => {
+test('student dashboard renders six links and one progress panel from saved scores', async () => {
   const rows = [180, 200].map((score, i) => ({ id: String(i), score, maxScore: 245, mode: 'exam', day: String(i) }));
   const html = await render({ email: 'sample@example.invalid', profileId: 'a'.repeat(32), role: 'student', profile: { name: 'Окуучу', target: 210 } },
     { results: { results: rows }, 'subject-results': { results: [] } });
   assert.match(html, /<strong>190<\/strong>/);
   assert.match(html, /180\/245/);
   assert.match(html, /200\/245/);
-  assert.match(html, /210 \/ 245/);
+  assert.equal((html.match(/class="ag-tile"/g) || []).length, 6);
   assert.doesNotMatch(html, /multiplayer.html/);
 });
 

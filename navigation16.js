@@ -6,6 +6,7 @@
   const { icon } = window.AG_UI;
   const id = name => document.getElementById(name);
   const classic = page === 'home' && document.body.classList.contains('ag-home');
+  document.body.classList.add('ag17-premium');
   const languageKey = 'agartuu_language_v16';
   const practiceKey = 'agartuu16_guest_practice';
   const read = (storage, key) => { try { return storage.getItem(key); } catch { return null; } };
@@ -54,7 +55,7 @@
     account: ['Аккаунт', 'Аккаунт'],
     admin: ['Башкаруу', 'Управление'],
     content: ['Контент', 'Контент'],
-    service: ['Система', 'Система']
+    service: ['Система', 'Система'], more: ['Дагы', 'Ещё']
   };
   const study = ['home', 'exam', 'topics', 'guide', 'subjects', 'logic'];
   const accountLinks = ['account', 'settings'];
@@ -70,13 +71,13 @@
       ['account', accountLinks]
     ];
     if (role === 'teacher') return [
-      ['study', study], ['smart', ['calculator', 'university']],
-      ['tools', ['bank', 'teacher', 'formula', 'live', 'classroom', 'groupResults']],
-      ['account', accountLinks]
+      ['study', ['home', 'exam', 'topics']],
+      ['tools', ['teacher', 'live', 'classroom', 'bank']],
+      ['more', ['formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
     ];
     if (role === 'student') return [
-      ['study', study], ['smart', ['calculator', 'mistakes', 'university']],
-      ['platform', ['join', 'groups', 'results']], ['account', accountLinks]
+      ['study', ['home', 'exam', 'topics', 'calculator', 'mistakes']],
+      ['platform', ['groups', 'results', 'join']], ['more', ['subjects', 'guide', 'logic', 'university']]
     ];
     if (isPractice()) return [
       ['study', study], ['smart', ['calculator', 'mistakes', 'university']], ['platform', ['join']]
@@ -96,10 +97,28 @@
     overlay.hidden = true;
     const toolbar = document.createElement('header');
     toolbar.className = 'ag16-toolbar';
-    toolbar.innerHTML = '<button class="ag-square" id="ag16Toggle" type="button" aria-controls="ag16Sidebar"></button><span id="ag16Crumb"></span><div class="ag16-toolbar-actions"><select id="ag16Mode" hidden></select><button class="ag-square" id="ag16Theme" type="button"></button><a id="ag16Profile" class="ag16-profile" href="login14.html"><span></span></a><button class="ag-square" id="ag16Logout" type="button" hidden></button></div>';
+    toolbar.innerHTML = '<button class="ag-square" id="ag16Toggle" type="button" aria-controls="ag16Sidebar"></button><span id="ag16Crumb"></span><div class="ag16-toolbar-actions"></div>';
     document.body.classList.add('ag16-shell');
     document.body.prepend(toolbar, sidebar, overlay);
   }
+
+  const toolbarActions = document.querySelector(classic ? '.ag-top-actions' : '.ag16-toolbar-actions');
+  const profileMenu = document.createElement('details');
+  profileMenu.className = 'ag17-profile-menu';
+  profileMenu.innerHTML = `<summary class="ag-square" id="ag17ProfileToggle"><span id="ag17Avatar">${icon('account')}</span></summary>
+    <div class="ag17-profile-popover"><header id="ag17ProfileIdentity" hidden><strong></strong><small></small></header>
+      <a id="ag16Profile" href="account.html" hidden>${icon('account')}<span></span></a>
+      <a id="ag17ProfileSettings" href="account.html#settings" hidden>${icon('settings')}<span></span></a>
+      <label id="ag17LanguageRow"><span></span><select id="ag16Language"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></label>
+      <button id="ag16Theme" type="button"></button>
+      <button id="installApp" type="button"></button>
+      <label id="ag17ModeRow" hidden><span></span><select id="ag16Mode"></select></label>
+      <button id="ag16Logout" type="button" hidden></button></div>`;
+  toolbarActions.append(profileMenu);
+  document.addEventListener('pointerdown', event => { if (!profileMenu.contains(event.target)) profileMenu.open = false; });
+  profileMenu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { profileMenu.open = false; id('ag17ProfileToggle').focus(); }
+  });
 
   const sidebar = id('ag16Sidebar');
   const overlay = id('ag16Overlay');
@@ -116,8 +135,8 @@
     const preference = read(localStorage, 'ort14_theme');
     const dark = preference ? preference === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     document.body.classList.toggle('dark', dark);
-    id('ag16Theme').innerHTML = icon(dark ? 'sun' : 'moon');
-    label(id('ag16Theme'), dark ? t('Жарык режим', 'Светлая тема') : t('Караңгы режим', 'Тёмная тема'));
+    const caption = dark ? t('Жарык режим', 'Светлая тема') : t('Караңгы режим', 'Тёмная тема');
+    id('ag16Theme').innerHTML = icon(dark ? 'sun' : 'moon') + '<span>' + caption + '</span>';
   }
   function updateSidebar() {
     document.body.classList.toggle('ag16-collapsed', collapsed && !mobile.matches);
@@ -157,7 +176,7 @@
     if (page === 'account' && hash === 'settings') return 'settings';
     if (page === 'exam' && hash === 'mistakes') return 'mistakes';
     if (page === 'exam' && hash === 'home') return 'results';
-    if (page === 'classroom') return role === 'teacher' ? (hash === 'groupResults' ? 'groupResults' : 'classroom') : 'groups';
+    if (page === 'classroom') return role === 'teacher' ? 'classroom' : 'groups';
     return page;
   }
   function entry(key) {
@@ -176,9 +195,14 @@
     const visible = blocks();
     const active = selected();
     id('ag16Crumb').textContent = entries[active] ? entry(active).title : document.title;
-    id('ag16Nav').innerHTML = visible.map(([category, list]) =>
-      classic ? `<div class="ag-navgroup"><span>${t(...groups[category])}</span>${list.map(key => navLink(key)).join('')}</div>`
-        : `<section><h2>${t(...groups[category])}</h2>${list.map(key => navLink(key)).join('')}</section>`).join('');
+    const previouslyOpen = id('ag16Nav').querySelector('.ag17-more')?.open;
+    id('ag16Nav').innerHTML = visible.map(([category, list]) => {
+      const items = list.map(key => navLink(key)).join('');
+      if (category === 'more') return `<details class="ag17-more"${previouslyOpen || list.includes(active) ? ' open' : ''}>
+        <summary>${icon('menu')} ${t(...groups.more)}</summary>${items}</details>`;
+      return classic ? `<div class="ag-navgroup"><span>${t(...groups[category])}</span>${items}</div>`
+        : `<section><h2>${t(...groups[category])}</h2>${items}</section>`;
+    }).join('');
     if (classic) {
       const keys = role === 'admin' ? ['control', 'adminUsers', 'adminApplications', 'account'] : role === 'teacher' ? ['home', 'classroom', 'live', 'account']
         : role === 'student' ? ['home', 'exam', 'subjects', 'join', 'account'] : ['home', 'topics', 'subjects', 'join'];
@@ -190,7 +214,7 @@
   searchButton.id = 'ag17SearchButton';
   searchButton.type = 'button';
   searchButton.innerHTML = icon('search');
-  id('ag16Theme').before(searchButton);
+  profileMenu.before(searchButton);
   let indexed;
   searchButton.onclick = () => {
     const dialog = document.createElement('dialog');
@@ -317,29 +341,38 @@
     } catch { notice.textContent = t('Билдирүүлөр жүктөлгөн жок.', 'Не удалось загрузить уведомления.'); }
   };
   function chrome() {
-    if (classic) document.documentElement.lang = language;
-    else { sidebar.lang = language; id('ag16Crumb').closest('header').lang = language; }
+    document.documentElement.lang = language;
     label(searchButton, t('Платформа боюнча издөө', 'Поиск по платформе'));
     label(bell, t('Билдирүүлөр', 'Уведомления'));
     bell.hidden = !currentAccount?.email;
     label(toggle, t('Менюну ачуу же жыйноо', 'Открыть или свернуть меню'));
     label(overlay, t('Менюну жабуу', 'Закрыть меню'));
-    label(mode, t('Кабинет режими', 'Режим кабинета'));
-    label(id('ag16Logout'), t('Аккаунттан чыгуу', 'Выйти из аккаунта'));
-    id('ag16Logout').innerHTML = icon('logout');
+    const languageLabel = t('Интерфейс тили', 'Язык интерфейса');
+    label(lang, languageLabel);
+    lang.value = language;
+    id('ag17LanguageRow').firstElementChild.textContent = languageLabel;
+    id('ag17ModeRow').firstElementChild.textContent = t('Кабинет режими', 'Режим кабинета');
+    id('ag16Logout').innerHTML = icon('logout') + '<span>' + t('Аккаунттан чыгуу', 'Выйти из аккаунта') + '</span>';
+    id('installApp').innerHTML = icon('arrow') + '<span>' + t('Тиркемени орнотуу', 'Установить приложение') + '</span>';
     id('ag16Nav').lang = language;
     id('ag16Nav').setAttribute('aria-label', t('Негизги меню', 'Основное меню'));
-    const profile = id('ag16Profile');
-    label(profile, currentAccount?.email ? t('Жеке кабинет', 'Личный кабинет') : t('Кирүү', 'Войти'));
-    profile.lastElementChild.textContent = currentAccount?.email ? currentAccount.profile?.name || t('Кабинет', 'Кабинет') : t('Кирүү', 'Войти');
-    if (!profile.querySelector('svg')) profile.insertAdjacentHTML('afterbegin', icon('account'));
+    const signedIn = Boolean(currentAccount?.email);
+    const profileName = currentAccount?.profile?.name || currentAccount?.email || '';
+    const identity = id('ag17ProfileIdentity');
+    label(id('ag17ProfileToggle'), signedIn ? t('Профиль менюсу', 'Меню профиля') : t('Тил жана көрүнүш', 'Язык и оформление'));
+    identity.hidden = !signedIn;
+    identity.firstElementChild.textContent = profileName;
+    const roleNames = { student: t('Окуучу', 'Ученик'), teacher: t('Мугалим', 'Учитель'), admin: 'Super Admin' };
+    identity.lastElementChild.textContent = roleNames[currentAccount?.role] || '';
+    const avatar = id('ag17Avatar');
+    if (signedIn) avatar.textContent = profileName.trim().split(/\s+/u).slice(0, 2).map(word => [...word][0]).join('').toLocaleUpperCase();
+    id('ag16Profile').hidden = id('ag17ProfileSettings').hidden = id('ag16Logout').hidden = !signedIn;
+    id('ag16Profile').lastElementChild.textContent = t('Жеке кабинет', 'Личный кабинет');
+    id('ag17ProfileSettings').lastElementChild.textContent = t('Орнотуулар', 'Настройки');
     if (classic) {
-      label(lang, t('Интерфейс тили', 'Язык интерфейса'));
-      lang.value = language;
       id('agHomeMotto').textContent = t('Билимден башталган келечек.', 'Будущее начинается со знаний.');
       id('agHomeCabinet').textContent = 'AGARTUU / ' + t('Кабинет', 'Кабинет');
       id('agHomeFooter').textContent = t('AGARTUU · ОРТга даярдануу платформасы', 'AGARTUU · Платформа для подготовки к ОРТ');
-      id('installApp').textContent = t('Тиркемени орнотуу', 'Установить приложение');
       id('ag16Bottom').setAttribute('aria-label', t('Тез навигация', 'Быстрая навигация'));
     }
     links();
@@ -371,7 +404,7 @@
       student: t('Окуучу режими', 'Режим ученика')
     };
     if (modes.length) {
-      mode.hidden = false;
+      id('ag17ModeRow').hidden = false;
       mode.replaceChildren(...modes.map(value => new Option(labels[value], value)));
       mode.value = role;
       mode.onchange = () => {
@@ -383,11 +416,6 @@
     if (local && ['subjects', 'topics', 'guide', 'logic', 'university', 'formula', 'tutor'].includes(page) && local.id !== (me.profileId || '')) {
       local.activate(me.profileId || '');
       location.reload();
-    }
-    if (me.email) {
-      id('ag16Profile').hidden = false;
-      id('ag16Profile').href = 'account.html';
-      id('ag16Logout').hidden = false;
     }
     chrome();
     return me;

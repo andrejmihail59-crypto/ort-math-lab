@@ -1,0 +1,68 @@
+/* Shared shell and form primitives. Live game controls keep their own theme. */
+body.ag17-premium {
+  --ag17-radius: 18px;
+  --ag17-control-height: 42px;
+  --ag17-shadow: 0 8px 24px #1432540b;
+}
+body.ag17-premium.dark { --ag17-shadow: 0 8px 24px #050b1640; }
+.ag17-premium :is(.ag-top, .ag16-toolbar) { gap: 12px; min-height: 62px; flex-wrap: nowrap; }
+.ag17-premium :is(.ag-top-actions, .ag16-toolbar-actions) { gap: 7px; display: flex; flex: 0 0 auto; flex-wrap: nowrap; }
+.ag17-premium :is(.ag-crumb, #ag16Crumb) { min-width: 0; }
+.ag17-premium :is(.ag-crumb > *, #ag16Crumb) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ag17-premium .ag-square { width: 40px; height: 40px; flex: 0 0 40px; }
+.ag17-profile-menu { position: relative; flex: 0 0 auto; }
+.ag17-profile-menu > summary { cursor: pointer; list-style: none; }
+.ag17-profile-menu > summary::-webkit-details-marker, .ag17-more summary::-webkit-details-marker { display: none; }
+#ag17Avatar { display: grid; place-items: center; color: var(--ag17-link); background: var(--ag17-soft); border-radius: 50%; width: 29px; height: 29px; font-size: .75rem; font-weight: 850; }
+#ag17Avatar .ag-svg { width: 19px; height: 19px; }
+.ag17-profile-popover {
+  position: absolute; inset: calc(100% + 9px) 0 auto auto; z-index: 40;
+  min-width: min(248px, calc(100vw - 28px)); max-width: min(300px, calc(100vw - 28px));
+  display: grid; padding: 7px; gap: 2px; border: 1px solid var(--ag17-border);
+  border-radius: 15px; background: var(--ag17-surface); color: var(--ag17-ink); box-shadow: 0 17px 35px #07192e33;
+}
+.ag17-profile-popover [hidden] { display: none !important; }
+.ag17-profile-popover header { padding: 9px 10px; border-bottom: 1px solid var(--ag17-border); min-width: 0; }
+.ag17-profile-popover header strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag17-profile-popover header small { display: block; color: var(--ag17-muted); margin-top: 3px; }
+.ag17-profile-popover :is(a, button, label) {
+  display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 7px 9px; border-radius: 8px;
+  background: transparent; border: 0; color: inherit; text-align: start; font: inherit; font-size: .86rem;
+}
+.ag17-profile-popover label { justify-content: space-between; flex-wrap: wrap; }
+.ag17-profile-popover select { max-width: 100%; }
+.ag17-profile-popover :is(a, button):hover { background: var(--ag17-soft); }
+.ag17-profile-popover .ag-svg { width: 17px; height: 17px; color: var(--ag17-link); }
+.ag17-more > summary { list-style: none; display: flex; align-items: center; gap: 9px; cursor: pointer; padding: 9px 10px; font-size: .85rem; color: var(--ag17-sidebar-ink); }
+.ag17-more > summary::after { content: '+'; margin-inline-start: auto; }
+.ag17-more[open] > summary::after { content: '−'; }
+.ag17-more > summary .ag-svg { width: 16px; height: 16px; }
+.ag17-premium :is(a, summary):focus-visible { outline: 2px solid var(--ag17-link); outline-offset: 3px; }
+body.ag17-premium :is(main, .ag17-profile-popover) :is(select, input:not([type=checkbox],[type=radio],[type=color],[type=range],.ag-sudoku input), textarea) {
+  box-sizing: border-box; max-width: 100%; min-height: var(--ag17-control-height); padding: 8px 11px; border: 1px solid var(--ag17-border);
+  border-radius: 10px; background-color: var(--ag17-surface); color: var(--ag17-ink); font-family: var(--ag17-font); font-size: .9rem;
+}
+body.ag17-premium :is(main, .ag17-profile-popover) select {
+  appearance: none; padding-inline-end: 29px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%237e92ac' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center;
+}
+body.ag17-premium main input::file-selector-button {
+  font: inherit; margin-inline-end: 8px; border: 0; border-radius: 6px;
+  background: var(--ag17-soft); color: var(--ag17-link); padding: 4px 8px; cursor: pointer;
+}
+body.ag17-premium main a { text-decoration: none; }
+body.ag17-premium main a:not([class]) { color: var(--ag17-link); font-weight: 720; }
+body.ag17-premium main a:not([class]):hover { text-decoration: underline; text-decoration-color: var(--ag17-gold); text-underline-offset: .19em; }
+.ag17-premium :is(.ag-card, .ag-topic-card, .ag16-panel, .ag-role) { box-shadow: var(--ag17-shadow); }
+.ag17-premium :is(.ag-topic-card, .ag-role, .ag-tile, .ag-subject-choice) {
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ag17-premium :is(.ag-topic-card, .ag-role, .ag-tile, .ag-subject-choice):hover { border-color: var(--ag17-gold); transform: translateY(-2px); }
+}
+@media (max-width: 620px) {
+  .ag17-premium :is(.ag-top, .ag16-toolbar) { padding-inline: 10px; gap: 7px; }
+  .ag17-premium :is(.ag-top-actions, .ag16-toolbar-actions) { gap: 4px; }
+  .ag17-premium .ag-square { width: 37px; height: 37px; flex-basis: 37px; }
+}
