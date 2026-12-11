@@ -13,7 +13,7 @@ const PUBLIC = new Set([
   '/lesson-book.css', '/lesson-book.js', '/subject-chapters-stem.js', '/subject-chapters-humanities.js', '/subject-chapters-languages.js', '/ort-deep-lessons.js',
   '/subject15.js', '/subject-theory.js', '/subject-lessons-stem.js', '/subject-lessons-humanities.js', '/subject-lessons-languages.js', '/subject-number-practice.js', '/subject15-bank.js', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
   '/topics.js', '/topics14.js', '/curriculum16.js', '/bank7.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js', '/platform-upgrade.js', '/legacy-archive17.js',
-  '/topics-app.js', '/guide12.js', '/guide-workshop.js', '/guide-progress17.js', '/catalog16.js', '/university-data17.js', '/university.js', '/logic-page14.js', '/logic13.js', '/sudoku17.js',
+  '/topics-app.js', '/topic-catalog17.js', '/topic-titles-ru17.js', '/topic-catalog17.css', '/guide12.js', '/guide-workshop.js', '/guide-progress17.js', '/catalog16.js', '/university-data17.js', '/university.js', '/logic-page14.js', '/logic13.js', '/sudoku17.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-192.png', '/icons/maskable-512.png', '/icons/agartuu-logo.png'
 ]);
 

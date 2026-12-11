@@ -66,6 +66,7 @@ async function run() {
       assert.equal(await page.locator('#list nav > a').count(),5);
       await shot('04-topics');
       await page.locator('#list a[href="#section-B"]').click();
+      await page.locator('#list a[href="#section-B/percent"]').click();
       await page.locator('#list a[href="#percent"]').click();
       await shot('13-topic-lesson', true);
       await page.locator('#topicTest').click();
