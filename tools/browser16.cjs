@@ -677,7 +677,7 @@ async function run() {
 
     await phone.goto(base + '/university.html');
     await phone.locator('#universityCity').selectOption('Ош');
-    assert.equal(await phone.locator('#universityCards article').count(), 1);
+    assert((await phone.locator('#universityCards article').count()) >= 2);
     await phone.getByRole('button', { name: 'Салыштырууга сактоо · ОшМУ' }).click();
     await phone.locator('#universityCompare').waitFor();
     await phone.locator('#universityField').selectOption('health');

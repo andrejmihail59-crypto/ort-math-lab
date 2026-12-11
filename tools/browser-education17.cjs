@@ -83,9 +83,10 @@ async function run() {
       await page.evaluate(()=>window.scrollTo(0,0));
       await shot('05-guide',true);
       await page.locator('.guide-nav a[href="#B"]').click();
-      await page.locator('#guideLine input[name=slope]').focus();
-      await page.keyboard.press('ArrowRight');
-      assert.match(await page.locator('#guideLine output').textContent(), /a = 2/);
+      const slider=page.locator('#guideLine input[name=slope]');
+      await slider.waitFor();
+      await slider.press('ArrowRight');
+      await page.waitForFunction(()=>document.querySelector('#guideLine output').value.includes('a = 2'));
       await go('subject15.html');
       await page.locator('.ag-subject-choice').first().waitFor();
       assert.equal(await page.locator('.ag-subject-choice').count(),8);
@@ -102,9 +103,11 @@ async function run() {
       assert.equal(await page.locator('.ag-sudoku input').count(),mobile?36:81);
       await shot('08-logic-sudoku',true);
       await go('university.html');
+      assert((await page.locator('#universityCards article').count())>8);
       await page.locator('#universityCity').selectOption('Ош');
       await page.locator('#oshsu a[href*="id=oshsu"]').first().click();
       await page.getByText('Босого балл',{exact:true}).waitFor();
+      await page.getByText(/2026–2027-жылдагы расмий тарифтер/).waitFor();
       await shot('09-universities',true);
       await go('smart-study.html#calculator');
       await page.locator('#calculatorForm').waitFor();

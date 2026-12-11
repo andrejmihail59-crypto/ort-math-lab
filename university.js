@@ -19,7 +19,7 @@
   const byId = new Map(universities.map(row => [row.id,row]));
   const detail = $('universityDetail'), directory = $('universityDirectory');
   const detailsFields = [
-    ['overview','Жалпы маалымат','Общие сведения'], ['type','Университеттин түрү','Вид вуза'],
+    ['registry','Мамлекеттик реестр','Государственный реестр'], ['overview','Жалпы маалымат','Общие сведения'], ['type','Университеттин түрү','Вид вуза'],
     ['institutes','Институттар','Институты'], ['faculties','Факультеттер','Факультеты'],
     ['departments','Кафедралар','Кафедры'], ['duration','Окуу мөөнөтү','Продолжительность'],
     ['tests','Предметтик тесттер','Предметные тесты'], ['threshold','Босого балл','Пороговый балл'],
@@ -36,12 +36,16 @@
   const institution=$('universityInstitution'), tuition=$('universityTuition'), grant=$('universityGrant');
   institution.append(new Option(t('Бардык университеттер','Все университеты'), ''),
     ...universities.map(row=>new Option(row.short, row.id)));
-  $('universityTuitionFilter').hidden = !universities.some(row=>typeof verified(row,'tuition')?.value === 'number');
+  const localPrices = row => [row,...(row.programs||[])].flatMap(item=>{
+    const data=verified(item,'tuition');
+    return data?.unit==='KGS' && Number.isFinite(data.value) ? [data.value] : [];
+  });
+  $('universityTuitionFilter').hidden = !universities.some(row=>localPrices(row).length);
   $('universityGrantFilter').hidden = !universities.some(row=>typeof verified(row,'grants')?.value === 'number');
   let saved = new Set();
   try { saved = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch {}
   const cards = $('universityCards'), filter = $('universityQuery'), city = $('universityCity'), field = $('universityField');
-  city.append(new Option('Бардык шаарлар', ''), ...[...new Set(universities.map(row => row.city))].map(value => new Option(value, value)));
+  city.append(new Option(t('Бардык шаарлар','Все города'), ''), ...[...new Set(universities.map(row => row.city).filter(Boolean))].map(value => new Option(value, value)));
   field.append(new Option('Бардык багыттар', ''), ...Object.entries(fields).map(([id, data]) => new Option(data.name, id)));
 
   function element(tag, text, classes) {
@@ -92,11 +96,21 @@
     panel.append(header, element('p', row.fields.map(id => fields[id].name).join(' · '), 'ag16-muted'), actions);
     return panel;
   }
-  function facts(row) {
+  function datumText(datum) {
+    const value=Array.isArray(datum.value) ? t(...datum.value) : String(datum.value);
+    const unit=datum.unit==='KGS' ? t('сом','сом') : datum.unit==='USD' ? 'USD' : '';
+    return [value,unit, ...(datum.qualifier ? ['·',t(...datum.qualifier)] : [])].filter(Boolean).join(' ');
+  }
+  function officialLink(row) {
+    const site=row.site||row.registry||window.AGARTUU_UNIVERSITY_REGISTER;
+    return link(row.site ? t('Расмий сайт','Официальный сайт') : t('Мамлекеттик реестр','Государственный реестр'),site,'ag16-btn ag16-plain');
+  }
+  function facts(row, all=true) {
     const list=element('dl',undefined,'ag-admission-list');
     for (const [key,ky,ru] of detailsFields) {
       const datum=verified(row,key);
-      const description=element('dd',datum?String(datum.value):t('Ырастала элек','Не подтверждено'));
+      if (!datum && !all) continue;
+      const description=element('dd',datum?datumText(datum):t('Ырастала элек','Не подтверждено'));
       if (datum) {
         const source=link(datum.year+' · '+datum.reviewedAt,datum.source);
         description.append(document.createElement('br'),source);
@@ -114,18 +128,45 @@
     heading.append(element('span',row.short,'ag-university-mark'),element('h1',row.name),element('p',row.city));
     const actions=element('div',undefined,'ag16-actions');
     actions.append(link(t('Бардык университеттер','Все университеты'),'university.html','ag16-btn ag16-plain'),
-      link(t('Расмий сайт','Официальный сайт'),row.site,'ag16-btn'),bookmarkFor(row));
+      officialLink(row),bookmarkFor(row));
     section.append(heading,actions,element('h2',t('Кабыл алуу маалыматы','Информация о приёме')),facts(row));
+    if (row.units?.length) {
+      const units=element('section',undefined,'ag-university-units');
+      units.append(element('h2',t('Факультеттер жана институттар','Факультеты и институты')));
+      for (const unit of row.units) {
+        const entry=element('details',undefined,'ag-university-details');
+        entry.append(element('summary',unit.name),link(t('Расмий маалымат','Официальная информация'),unit.source));
+        units.append(entry);
+      }
+      section.append(units);
+    }
     const programs=(row.programs||[]).filter(program=>program.name);
     if (programs.length) {
       section.append(element('h2',t('Адистиктер','Специальности')));
       for (const program of programs) {
         const entry=element('details',undefined,'ag-university-details');
-        entry.append(element('summary',program.name),facts(program));
+        entry.append(element('summary',program.name),facts(program,false));
         section.append(entry);
       }
     }
-    section.append(element('h2',t('Предметтик машыгуу','Предметная подготовка')),practices(row.fields));
+    if (row.registryPrograms?.length) {
+      const box=element('details',undefined,'ag-university-details');
+      box.append(element('summary',t('2025-жылкы реестрдеги программалар','Программы из реестра 2025 года') + ' · ' + row.registryPrograms.length));
+      box.append(element('p',t('Бул жерде аккредитациянын жазуулары көрсөтүлгөн. Кабыл алуу мөөнөтүн окуу жайдан текшериңиз.',
+        'Здесь приведены записи об аккредитации. Сроки приёма уточняйте в вузе.'),'ag16-muted'));
+      for (const program of row.registryPrograms) {
+        const entry=element('details',undefined,'ag-university-details');
+        entry.append(element('summary',program.code+' · '+program.name));
+        if(program.campus)entry.append(element('p',program.campus));
+        if(program.place)entry.append(element('p',program.place));
+        if(program.decision)entry.append(element('p',t('Аккредитациялоо чечими','Решение об аккредитации')+' · '+program.decision));
+        if(program.expires)entry.append(element('p',t('Реестрдеги жарактуулук мөөнөтү','Срок действия в реестре')+' · '+program.expires));
+        entry.append(link(t('Булак','Источник')+' · '+program.year+' · '+program.reviewedAt,program.source));
+        box.append(entry);
+      }
+      section.append(box);
+    }
+    if(row.fields.length)section.append(element('h2',t('Предметтик машыгуу','Предметная подготовка')),practices(row.fields));
     detail.replaceChildren(section);
   }
   function compare() {
@@ -144,7 +185,7 @@
       record.insertCell().textContent = row.short;
       record.insertCell().textContent = row.city;
       record.insertCell().textContent = row.fields.map(id => fields[id].name).join(', ');
-      record.insertCell().append(link('Расмий сайт', row.site));
+      record.insertCell().append(officialLink(row));
     }
     $('universityTable').replaceChildren(table);
   }
@@ -152,11 +193,13 @@
     const query = filter.value.trim().toLocaleLowerCase();
     const list = universities.filter(row => (!city.value || row.city === city.value) &&
       (!field.value || row.fields.includes(field.value)) && (!institution.value || institution.value === row.id) &&
-      (!tuition.value || (typeof verified(row,'tuition')?.value === 'number' && verified(row,'tuition').value <= Number(tuition.value))) &&
+      (!tuition.value || localPrices(row).some(price=>price <= Number(tuition.value))) &&
       (!grant.checked || verified(row,'grants')?.value > 0) && (!$('universitySaved').checked || saved.has(row.id)) &&
-      (row.name + ' ' + row.short + ' ' + row.city + ' ' + row.fields.map(id => fields[id].name).join(' ')).toLocaleLowerCase().includes(query));
+      [row.name,row.short,row.city,...row.fields.map(id=>fields[id].name),
+        ...(row.programs||[]).map(item=>item.name),...(row.registryPrograms||[]).map(item=>item.code+' '+item.name)]
+        .join(' ').toLocaleLowerCase().includes(query));
     cards.replaceChildren(...list.map(card));
-    $('universityCount').textContent = list.length ? list.length + ' окуу жай · ' + saved.size + ' сакталды' : 'Тандоого туура келген окуу жай жок.';
+    $('universityCount').textContent = list.length ?t(list.length + ' окуу жай · ' + saved.size + ' сакталды', list.length + ' организаций · сохранено ' + saved.size) : t('Тандоого туура келген окуу жай жок.','Подходящих организаций нет.');
     compare();
   }
   filter.oninput = tuition.oninput = render;
