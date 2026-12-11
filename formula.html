@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ky">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AGARTUU Math Studio · Графиктер жана такта</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pro13.css">
+  <link rel="stylesheet" href="education14.css">
+  <link rel="stylesheet" href="premium15.css">
+  <link rel="stylesheet" href="agartuu16.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="profile12.js"></script>
+</head>
+<body class="edu14" data-ag-page="formula">
+  <main class="ag16-dashboard">
+    <div class="ag16-topline"><div><h1>AGARTUU Math Studio</h1><p>Формулалар, графиктер жана интерактивдүү доска</p></div></div>
+    <div class="ag16-stack">
+      <section id="graph" class="ag16-panel">
+        <h2>Функциянын графиги</h2>
+        <div class="ag16-form">
+          <label>График
+            <select id="graphType">
+              <option value="linear">Сызыктуу функция y = ax + b</option>
+              <option value="abs">Модуль y = |x − a| + b</option>
+              <option value="quadratic">Квадраттык функция y = ax² + b</option>
+              <option value="sin">Синусоида</option><option value="cos">Косинусоида</option><option value="circle">Тригонометриялык айлана</option>
+              <option value="vector">Вектор (a; b)</option>
+            </select>
+          </label>
+          <label><span id="graphALabel">a</span><input id="graphA" type="range" min="-5" max="5" step=".25" value="1"></label>
+          <label id="graphBField"><span id="graphBLabel">b</span><input id="graphB" type="range" min="-5" max="5" step=".25" value="0"></label>
+        </div>
+        <canvas id="graphCanvas" width="700" height="370" role="img" aria-label="Координаталык тегиздик"></canvas>
+        <p id="graphCaption"></p>
+      </section>
+      <section class="ag16-panel" id="mathStudio">
+        <h2>3D лаборатория</h2><p>Моделди айландырып, өлчөмүн жана кесилишин өзгөртүңүз.</p>
+        <button type="button" class="ag16-btn" id="studioOpen">3D режимин ачуу</button>
+        <div id="studioWorkspace" hidden>
+          <form class="ag16-form ag-studio-controls">
+            <label>Модель <select name="shape"><option value="cube">Куб</option><option value="prism">Призма</option>
+              <option value="pyramid">Пирамида</option><option value="cone">Конус</option><option value="cylinder">Цилиндр</option>
+              <option value="sphere">Шар</option><option value="paraboloid">Параболоид</option><option value="wave">Тригонометриялык бет</option>
+              <option value="vector">3D вектор</option></select></label>
+            <label>Айлантуу <input name="yaw" type="range" min="0" max="360" value="35"></label>
+            <label>Жантайтуу <input name="tilt" type="range" min="-85" max="85" value="28"></label>
+            <label>Масштаб <input name="zoom" type="range" min=".7" max="2.5" step=".1" value="1.35"></label>
+            <label>X <input name="width" type="range" min=".5" max="2.5" step=".1" value="1"></label>
+            <label>Y <input name="depth" type="range" min=".5" max="2.5" step=".1" value="1"></label>
+            <label>Z <input name="height" type="range" min=".5" max="2.5" step=".1" value="1"></label>
+            <label>Тор<input name="grid" type="checkbox" checked></label>
+            <label>Координаталар<input name="axes" type="checkbox" checked></label>
+            <label>Кесилиш<input name="cut" type="checkbox"></label>
+            <label>Кесилиш деңгээли<input name="level" type="range" min="-2.5" max="2.5" value="0" step=".05"></label>
+          </form>
+          <canvas width="680" height="415" tabindex="0" aria-label="3D координаталык модель"></canvas>
+          <div class="ag16-actions"><output></output><button type="button" class="ag16-btn ag16-plain" data-reset>Баштапкы абал</button></div>
+        </div>
+        <p id="studioStatus" role="status"></p>
+      </section>
+      <section class="ag16-panel">
+        <section id="lessonMode" class="ag16-panel ag16-space">
+          <h2 id="lessonModeTitle">Сабак режими</h2>
+          <form class="ag16-form" id="lessonForm" hidden>
+            <label><span id="lessonTopicLabel">Тема</span> <select name="topic"></select></label>
+            <button class="ag16-btn" id="lessonLoad" type="submit">Мисалдарды ачуу</button>
+          </form>
+          <p id="lessonStatus" role="status"></p>
+          <article id="lessonExample" hidden>
+            <h3 id="lessonQuestion"></h3>
+            <ol id="lessonOptions"></ol>
+            <p id="lessonAnswer" hidden></p>
+            <div class="ag16-actions">
+              <button class="ag16-btn ag16-plain" id="lessonAnswerButton" type="button" aria-controls="lessonAnswer"></button>
+              <button class="ag16-btn ag16-plain" id="lessonNext" type="button">Кийинки мисал</button>
+            </div>
+          </article>
+        </section>
+        <h2>Интерактивдүү доска</h2>
+        <div class="ag16-actions">
+          <button class="ag16-btn ag16-plain" id="boardFull" type="button">Толук экран</button>
+          <button class="ag16-btn ag16-plain" id="boardProject" type="button" aria-pressed="false">Проектор режими</button>
+          <button class="ag16-btn ag16-plain" id="boardExport" type="button">PNG сүрөтүн сактоо</button>
+        </div>
+        <section id="formulaBoard" class="scratch-panel"></section>
+      </section>
+      <section class="ag16-panel" id="formula-editor">
+        <h2>Формула редактору</h2>
+        <div class="ag16-form">
+          <label>LaTeX туюнтмасы <input id="formulaExpression" maxlength="250" placeholder="\frac{a}{b}"></label>
+          <div class="ag16-actions" id="formulaExamples"></div>
+          <p id="formulaPreview" class="ag16-worked-example" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="ag16-panel" id="reference">
+        <h2>Формулалар жана эрежелер</h2>
+        <div class="ag16-form"><label>Формула же тема боюнча издөө <input id="formulaSearch" type="search"></label></div>
+        <p id="formulaCount" class="ag16-muted" role="status"></p>
+        <div id="formulaList"></div>
+      </section>
+    </div>
+  </main>
+  <script src="topics.js"></script><script src="topics14.js"></script><script src="curriculum16.js"></script>
+  <script src="scratch13.js"></script>
+  <script src="premium15.js"></script>
+  <script src="navigation16.js"></script>
+  <script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="formula.js"></script>
+  <script src="lesson-mode17.js"></script><script src="pwa.js"></script>
+</body>
+</html>

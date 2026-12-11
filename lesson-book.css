@@ -1,0 +1,51 @@
+.subject-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: 0 0 1rem;
+}
+.subject-tabs button[aria-selected="true"] {
+  background: var(--ag16-primary);
+  border-color: var(--ag16-primary);
+  color: #fff;
+}
+.subject-deadline {
+  background: var(--ag16-soft);
+  border: 1px solid var(--ag16-line);
+  border-radius: .65rem;
+  color: var(--ag16-ink);
+  font-variant-numeric: tabular-nums;
+  padding: .55rem .8rem;
+}
+.lesson-book { line-height: 1.65; max-width: 76ch; }
+.lesson-book h3 { margin: 1.3rem 0 .5rem; }
+.lesson-book p { margin: .45rem 0; }
+.lesson-book li + li { margin-top: .35rem; }
+.lesson-solution {
+  border: 1px solid var(--ag16-line);
+  border-radius: .65rem;
+  margin-block: .45rem;
+  padding: .55rem .75rem;
+}
+.lesson-solution summary { cursor: pointer; font-weight: 600; }
+.lesson-figure {
+  background: var(--ag16-soft);
+  border-radius: .75rem;
+  margin: 1rem 0;
+  padding: 1rem;
+}
+.lesson-figure figcaption { font-weight: 700; }
+.lesson-figure ol { padding-inline-start: 1.6rem; }
+.lesson-chart { list-style: none; padding: 0; }
+.lesson-chart li {
+  align-items: center;
+  display: grid;
+  gap: .5rem;
+  grid-template-columns: minmax(4.5rem, 1fr) minmax(2.5rem, 2fr) max-content;
+}
+.lesson-chart-bar {
+  background: var(--ag16-primary);
+  border-radius: .25rem;
+  height: .7rem;
+  width: var(--bar-width);
+}

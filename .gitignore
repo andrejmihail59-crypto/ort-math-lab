@@ -8,3 +8,7 @@ accounts.json
 accounts.json.tmp
 storage/
 data/
+
+sessions-v16.json
+sessions-v16.json.tmp
+live-rooms-v16/

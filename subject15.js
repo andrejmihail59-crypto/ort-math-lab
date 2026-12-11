@@ -1,5 +1,439 @@
-'use strict';(()=>{const bank=window.ORT15_SUBJECTS,setup=document.querySelector('#setup'),quiz=document.querySelector('#quiz'),print=document.querySelector('#print');let rows=[],selected='',errors={};try{document.body.classList.toggle('dark',localStorage.getItem('ort14_theme')==='dark')}catch{};const el=(t,s,c)=>{const n=document.createElement(t);if(s!==undefined)n.textContent=s;if(c)n.className=c;return n};const button=(s,f)=>{const b=el('button',s,'ed-btn');b.type='button';b.onclick=f;return b};const select=(options)=>{const e=el('select',undefined,'b15-input');for(const [v,t] of options){const o=el('option',t);o.value=v;e.append(o)}return e};const subjects=select(Object.entries(bank).map(([k,v])=>[k,v.name])),topics=select([]),count=select([]),difficulty=select([['all','Бардык деңгээлдер'],['easy','Жеңил'],['medium','Орточо'],['hard','Кыйын']]);const msg=el('p',undefined,'ed-muted');function refresh(){const s=bank[subjects.value];topics.replaceChildren(...[['all','Бардык темалар'],...[...new Set(s.rows.map(x=>x[0]))].map(t=>[t,t])].map(([v,t])=>{const o=el('option',t);o.value=v;return o}));refreshCount()}function pool(){return bank[subjects.value].rows.filter(q=>(topics.value==='all'||q[0]===topics.value)&&(difficulty.value==='all'||(q[5]||'medium')===difficulty.value))}function refreshCount(){count.replaceChildren(...Array.from({length:Math.min(pool().length,100)},(_,i)=>{const o=el('option',String(i+1));o.value=i+1;return o}));count.value=String(Math.min(pool().length,20));msg.textContent=pool().length+' автордук суроо ушул тандоого туура келет.';count.disabled=!pool().length;setup.querySelectorAll('.b15-actions button').forEach(b=>b.disabled=!pool().length)}subjects.onchange=refresh;topics.onchange=refreshCount;difficulty.onchange=refreshCount;refresh();setup.append(el('h2','Предметти танда'));const picker=el('div',undefined,'ag-subject-grid'),subjectIcons=['∑','⚛','◈','✳','⌂','EN','KG','RU'];const picks=[];Object.entries(bank).forEach(([key,v],i)=>{const b=el('button',undefined,'ag-subject-choice');b.type='button';b.append(el('span',subjectIcons[i]||'•','ag-tile-icon'),el('b',v.name),el('small',v.rows.length+' суроо'));b.onclick=()=>{subjects.value=key;refresh();updatePicks()};picker.append(b);picks.push([key,b])});function updatePicks(){picks.forEach(([key,b])=>b.setAttribute('aria-pressed',String(subjects.value===key)))}subjects.addEventListener('change',updatePicks);updatePicks();setup.append(picker);const fields=el('div',undefined,'ag-subject-form');for(const [id,title,control] of [['agSubject','Предмет',subjects],['agTopic','Так тема',topics],['agDifficulty','Татаалдык (автордук баа)',difficulty],['agCount','Суроолордун саны',count]]){const w=el('div'),l=el('label',title);control.id=id;l.htmlFor=id;w.append(l,control);fields.append(w)}setup.append(fields,msg);
-function choose(adaptive=false){const p=pool().map(x=>({row:x,r:Math.random(),weak:errors[subjects.value+'|'+x[0]]||0}));p.sort((a,b)=>(adaptive?b.weak-a.weak:0)||a.r-b.r);return p.slice(0,Number(count.value)).map(x=>x.row)}
-function start(adaptive=false){selected=subjects.value;rows=choose(adaptive);if(!rows.length)return;quiz.hidden=false;quiz.replaceChildren(el('h2',bank[selected].name+' · Машыгуу'));const f=el('form');rows.forEach((q,i)=>{const a=el('fieldset',undefined,'b15-q');a.append(el('legend',(i+1)+'. '+q[1]));q[2].forEach((o,j)=>{const l=el('label'),r=el('input');r.type='radio';r.name='q'+i;r.value=j;r.required=true;l.append(r,document.createTextNode(o));a.append(l)});f.append(a)});const b=el('button','Текшерүү','ed-btn ed-primary');f.append(b);f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);let score=0;const result=el('section');rows.forEach((q,i)=>{const ok=Number(d.get('q'+i))===q[3];if(ok)score++;else errors[selected+'|'+q[0]]=(errors[selected+'|'+q[0]]||0)+1;result.append(el('p',(ok?'✓ ':'✗ ')+q[1]+' — '+q[4]))});quiz.replaceChildren(el('h2',score+' / '+rows.length+' · '+Math.round(100*score/rows.length)+'%'),result,button('Алсыз темаларга машыгуу',()=>start(true)));};quiz.append(f);quiz.scrollIntoView({behavior:'smooth'})}
-function makePrint(){const qs=choose();if(!qs.length)return;print.replaceChildren(el('h1','AGARTUU · '+bank[subjects.value].name),el('p','Автордук машыгуу. Расмий ЦООМО эмес. Вариант: '+Date.now().toString(36)));qs.forEach((q,i)=>{const d=el('div',undefined,'b15-q');d.append(el('b',(i+1)+'. '+q[1]));q[2].forEach((o,j)=>d.append(el('div','АБВГ'[j]+') '+o)));print.append(d)});const ans=el('section');ans.style.breakBefore='page';ans.append(el('h2','Жооп баракчасы'));qs.forEach((q,i)=>ans.append(el('p',(i+1)+'.  ○ А     ○ Б     ○ В     ○ Г')));print.append(ans);const key=el('section');key.style.breakBefore='page';key.append(el('h2','Мугалим үчүн жооп ачкычы'),el('p',qs.map((q,i)=>(i+1)+'. '+ 'АБВГ'[q[3]]).join('   ')));print.append(key);quiz.hidden=true;window.print()}
-const actions=el('div',undefined,'b15-actions');actions.append(button('Машыгууну баштоо',()=>start()),button('Алсыз темалар',()=>start(true)),button('PDF тест жана жооп барагы',makePrint));setup.append(actions,el('p','Жыйынтык ушул сессияда гана эсептелет. Расмий предметтик балл эмес.','ed-muted'))})();
+(() => {
+  'use strict';
+  const bank = window.ORT15_SUBJECTS;
+  const setup = document.getElementById('setup');
+  const quiz = document.createElement('section');
+  quiz.id = 'quiz';
+  quiz.hidden = true;
+  const print = document.getElementById('print');
+  const history = document.getElementById('subjectHistory');
+  const theory = document.getElementById('subjectTheory');
+  const profile = window.ORT_PROFILE12;
+  const pendingKey = profile.key('agartuu16_subject_pending');
+  const resultKey = profile.key('agartuu16_subject_results');
+  const labels = 'АБВГ';
+  const practice = document.getElementById('subjectPractice');
+  const mock = document.getElementById('subjectMock');
+  const tablist = document.getElementById('subjectTabs');
+  const t = (ky, ru) => window.AGARTUU16.t(ky, ru);
+  const officialSpecs = { math: [40,80], physics: [40,80], chemistry: [40,80], biology: [40,60],
+    history: [40,60], english: [50,60], kyrgyz: [40,60], russian: [40,60] };
+  const subjectTitle = {
+    math: 'Математика', physics: 'Физика', chemistry: 'Химия', biology: 'Биология',
+    history: 'История', english: 'Английский язык', kyrgyz: 'Кыргызский язык и литература', russian: 'Русский язык и литература'
+  };
+  const modes = { practice: t('Машыгуу','Практика'), mock: 'Пробный тест' };
+  let selectedSubject;
+  let attempt;
+  let syncing = false;
+  const read = key => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } };
+  function store(key, rows) { localStorage.setItem(key, JSON.stringify(rows)); }
+  const el = (tag, text, className) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  };
+  const button = (text, action) => {
+    const node = el('button', text, 'ag16-btn');
+    node.type = 'button';
+    node.onclick = action;
+    return node;
+  };
+  function choices(select, rows) {
+    select.replaceChildren(...rows.map(([value, text]) => new Option(text, value)));
+  }
+  const subjects = el('select'), topics = el('select'), count = el('select'), level = el('select');
+  const notice = el('p', '', 'ag16-muted');
+  const status = el('p', '', 'ag16-muted');
+  status.setAttribute('role', 'status');
+  choices(subjects, Object.entries(bank).map(([key, value]) => [key, value.name]));
+  const initial = new URLSearchParams(location.search).get('subject');
+  if (Object.hasOwn(bank, initial)) subjects.value = initial;
+  choices(level, [['all', 'Бардык деңгээлдер'], ['easy', 'Жеңил'], ['medium', 'Орточо'], ['hard', 'Кыйын']]);
+  const actions = el('div', undefined, 'ag16-actions');
+  actions.append(button('Машыгууну баштоо', () => start()), button('Алсыз темалар', () => start(true)), button('PDF тест жана жооп барагы', printTest));
+
+  function pool() {
+    return bank[subjects.value].rows.map((question, index) => ({ question, index }))
+      .filter(({ question }) => (topics.value === 'all' || question[0] === topics.value) &&
+        (level.value === 'all' || (question[5] || 'medium') === level.value));
+  }
+  function refreshCount() {
+    const available = Math.min(100, pool().length);
+    choices(count, Array.from({ length: available }, (_, i) => [i + 1, String(i + 1)]));
+    count.value = String(Math.min(available, 20));
+    notice.textContent = available ? `Тандоого ${pool().length} суроо туура келет.` : 'Бул тема менен деңгээлде суроо жок.';
+    count.disabled = !available;
+    for (const action of actions.querySelectorAll('button')) action.disabled = !available;
+  }
+
+  const picker = el('div', undefined, 'ag-subject-grid ag-subject-catalog');
+  const picks = Object.entries(bank).map(([key, value], index) => {
+    const pick = el('a');
+    pick.href = 'subject15.html?subject=' + encodeURIComponent(key);
+    pick.onclick = event => { if (!clearAttempt()) event.preventDefault(); };
+    pick.className = 'ag-subject-choice';
+    pick.dataset.subject = key;
+    const mark = el('span', undefined, 'ag-tile-icon');
+    mark.innerHTML = window.AG_UI.icon(['chart','board','subject','logic','school','users','book','exam'][index]);
+    const topics = new Set(value.rows.map(row=>row[0])).size;
+    pick.append(mark, el('b', t(value.name, subjectTitle[key])), el('small',
+      topics + t(' тема · ',' тем · ') + value.rows.length + t(' суроо',' заданий')));
+    const arrow=el('span',undefined,'ag-catalog-arrow');
+    arrow.innerHTML=window.AG_UI.icon('chevron');
+    pick.append(arrow);
+    picker.append(pick);
+    return [key, pick];
+  });
+  if (!Object.hasOwn(bank, initial)) {
+    setup.replaceChildren(picker);
+    setup.classList.add('ag-subject-catalog-panel');
+    tablist.hidden = true;
+    return;
+  }
+  const tabs = [
+    ['theory', t('Теория','Теория'), theory], ['practice', modes.practice, practice],
+    ['mock', modes.mock, mock], ['statistics', t('Статистика','Статистика'), history]
+  ].map(([key, title, panel]) => {
+    const tab = button(title, () => selectTab(key));
+    tab.id = 'subject-tab-' + key;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', panel.id);
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.id);
+    panel.tabIndex = 0;
+    tablist.append(tab);
+    return { key, tab, panel };
+  });
+
+  function selectTab(key, focus = false) {
+    for (const entry of tabs) {
+      const selected = entry.key === key;
+      entry.panel.hidden = !selected;
+      entry.tab.setAttribute('aria-selected', String(selected));
+      entry.tab.tabIndex = selected ? 0 : -1;
+      if (selected && focus) entry.tab.focus();
+    }
+  }
+
+  tablist.addEventListener('keydown', event => {
+    const index = tabs.findIndex(({ tab }) => tab === event.target);
+    if (index < 0) return;
+    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectTab(tabs[(next + tabs.length) % tabs.length].key, true);
+  });
+
+  function clearAttempt() {
+    if (attempt && !confirm('Учурдагы тест бүтө элек. Андан чыгасыңбы?')) return false;
+    clearInterval(attempt?.timer);
+    attempt = null;
+    quiz.hidden = true;
+    quiz.replaceChildren();
+    return true;
+  }
+
+  const mockSummary = el('p');
+  const mockStart = button('Пробный тестти баштоо', () => start(false, 'mock'));
+  const officialNote = el('p', '', 'ag16-muted');
+  const officialLink = el('a', t('ЦООМОнун 2026-жылкы брошюрасы','Брошюра ЦООМО за 2026 год'));
+  officialLink.href = 'https://testing.kg/media/uploads/2026/06/01/brosh_rus_2026.pdf';
+  mock.append(el('h2', 'Пробный тест'), mockSummary, mockStart, officialNote, officialLink);
+
+  function refresh() {
+    selectedSubject = subjects.value;
+    const subject = bank[selectedSubject];
+    choices(topics, [['all', 'Бардык темалар'], ...[...new Set(subject.rows.map(row => row[0]))].map(topic => [topic, topic])]);
+    picks.forEach(([key, pick]) => pick.setAttribute('aria-pressed', String(selectedSubject === key)));
+    const size = Math.min(30, subject.rows.length);
+    mockSummary.textContent = `${size} суроо · ${size} мүнөт. Суроолор ар башка темалардан тандалат. Убакыт бүткөндө жооптор автоматтык текшерилет. Балл AGARTUU шкаласы менен эсептелет.`;
+    const [officialCount, minutes] = officialSpecs[selectedSubject];
+    officialNote.textContent = t(`Расмий предметтик тест: ${officialCount} суроо, ${minutes} мүнөт.`,
+      `Официальный предметный тест: ${officialCount} заданий, ${minutes} минут.`);
+    mockStart.disabled = !size;
+    refreshCount();
+    showTheory(subject);
+    showHistory();
+  }
+
+  function showTheory(subject) {
+    const lessons = window.AGARTUU_SUBJECT_THEORY[selectedSubject];
+    const expanded = lessons.filter(lesson => lesson.chapter).length;
+    theory.replaceChildren(el('h2', subject.name + ' · Теория'),
+      el('p', t(`${lessons.length} сабак · ${expanded} кеңейтилген бөлүм`,`${lessons.length} уроков · ${expanded} расширенных разделов`), 'ag16-muted'));
+    const scope = window.AGARTUU_SUBJECT_STANDARDS[selectedSubject];
+    if(scope)theory.append(el('p', t(...scope.focus)),el('small',t('ЦООМО 2026, б. ','ЦООМО 2026, с. ')+scope.pages,'ag16-muted'));
+    for (const lesson of lessons) {
+      const section = el('details', undefined, 'ag16-theory-lesson');
+      section.dataset.topic = lesson.topic;
+      section.append(el('summary', t(lesson.topic,lesson.translation?.topic||lesson.topic)));
+      section.addEventListener('toggle', () => {
+        if (!section.open || section.childElementCount > 1) return;
+        if (lesson.chapter) section.append(window.AGARTUU_LESSON_BOOK.render(lesson.chapter));
+        else {
+          lesson.theory.forEach((text,index) => section.append(el('p', t(text,lesson.translation?.theory[index]||text))));
+          const [prompt, solution] = lesson.worked;
+          section.append(el('h3', t('Чыгарылган мисал','Разобранный пример')),
+            el('p', t(prompt,lesson.translation?.worked[0]||prompt)), el('p', t(solution,lesson.translation?.worked[1]||solution)));
+        }
+        section.append(button('Ушул темадан машыгуу', () => {
+          selectTab('practice', true);
+          topics.value = lesson.topic;
+          level.value = 'all';
+          refreshCount();
+        }));
+      });
+      theory.append(section);
+    }
+  }
+
+  const subjectHeading = document.getElementById('subjectHeading');
+  if (Object.hasOwn(bank, initial)) {
+    subjectHeading.querySelector('h1').textContent = t(bank[initial].name, subjectTitle[initial]);
+    const catalogLink = el('a', 'Бардык предметтер', 'ag16-btn ag16-plain');
+    catalogLink.href = 'subject15.html';
+    catalogLink.onclick = event => { if (!clearAttempt()) event.preventDefault(); };
+    const review = el('p', t('Бул материалдардын расмий программага шайкештиги толук ырастала элек.',
+      'Соответствие всех материалов официальной программе ещё проверяется.'), 'ag16-muted');
+    setup.append(catalogLink, review, status);
+  } else setup.append(el('h2', 'Предметти танда'), picker, status);
+  const form = el('div', undefined, 'ag-subject-form ag16-form');
+  for (const [id, label, control] of [['agTopic', 'Тема', topics], ['agDifficulty', 'Татаалдык', level], ['agCount', 'Суроолордун саны', count]]) {
+    control.id = id;
+    const field = el('label', label);
+    field.append(control);
+    form.append(field);
+  }
+  practice.append(el('h2', 'Тема боюнча машыгуу'), form, notice, actions);
+  topics.onchange = level.onchange = refreshCount;
+
+  function showHistory() {
+    const rows = read(resultKey).filter(row => row.subject === selectedSubject);
+    history.replaceChildren(el('h2', 'Предметтик жыйынтыктар'));
+    if (!rows.length) {
+      history.append(el('p', 'Бул предметтен сакталган тест жок.', 'ag16-empty'));
+      return;
+    }
+    const mocks = rows.filter(row => row.mode === 'mock');
+    const best = mocks.reduce((highest, row) => Math.max(highest, row.score), 0);
+    history.append(el('p', `Аракеттер: ${rows.length} · Пробный тест: ${mocks.length}` +
+      (mocks.length ? ` · Эң жогорку балл: ${best}/150` : '')));
+    const list = el('ul', undefined, 'ag16-dashlist');
+    for (const row of rows.slice(-12).reverse()) {
+      const item = el('li');
+      const graph = el('meter');
+      graph.min = 0;
+      graph.max = 150;
+      graph.value = row.score;
+      graph.setAttribute('aria-label', 'Машыгуу баллы ' + row.score + ' / 150');
+      item.append(el('span', `${modes[row.mode] || modes.practice} · ${new Date(row.date).toLocaleDateString('ky-KG')}`), graph, el('b', `${row.score} / 150 · ${row.percent}%`));
+      list.append(item);
+    }
+    history.append(el('h3', 'Акыркы жыйынтыктар'), list);
+    const totals = new Map();
+    for (const row of rows) for (const [name, result] of Object.entries(row.topics || {})) {
+      const topic = totals.get(name) || { correct: 0, total: 0 };
+      topic.correct += result.correct;
+      topic.total += result.total;
+      totals.set(name, topic);
+    }
+    if (totals.size) {
+      const topicsList = el('ul', undefined, 'ag16-dashlist');
+      for (const [name, result] of [...totals].sort((a, b) => a[1].correct / a[1].total - b[1].correct / b[1].total)) {
+        topicsList.append(el('li', `${name} · ${result.correct}/${result.total} туура`));
+      }
+      history.append(el('h3', 'Темалар боюнча тактык'), topicsList);
+    }
+  }
+
+  function selectQuestions(adaptive) {
+    const recent = read(resultKey).filter(row => row.subject === subjects.value).slice(-5);
+    const weakness = new Map();
+    for (const row of recent) for (const index of row.mistakes) {
+      const topic = bank[subjects.value].rows[index]?.[0];
+      weakness.set(topic, (weakness.get(topic) || 0) + 1);
+    }
+    return pool().map(entry => ({ ...entry, order: Math.random(), weight: adaptive ? weakness.get(entry.question[0]) || 0 : 0 }))
+      .sort((a, b) => b.weight - a.weight || a.order - b.order).slice(0, Number(count.value));
+  }
+
+  function mockQuestions(rows) {
+    const groups = new Map();
+    rows.forEach((question, index) => {
+      if (!groups.has(question[0])) groups.set(question[0], []);
+      groups.get(question[0]).push({ question, index });
+    });
+    const ordered = [...groups.values()].map(group => ({ group, order: Math.random() })).sort((a, b) => a.order - b.order);
+    const selected = [];
+    const limit = Math.min(30, rows.length);
+    while (selected.length < limit) {
+      for (const { group } of ordered) {
+        if (!group.length) continue;
+        selected.push(group.splice(Math.floor(Math.random() * group.length), 1)[0]);
+        if (selected.length === limit) break;
+      }
+    }
+    return selected;
+  }
+
+  function start(adaptive = false, mode = 'practice') {
+    const selected = selectedSubject;
+    const timed = mode === 'mock';
+    const entries = timed ? mockQuestions(bank[selected].rows) : selectQuestions(adaptive);
+    if (!entries.length || !clearAttempt()) return;
+    print.replaceChildren();
+    const started = Date.now();
+    const deadline = started + entries.length * 60000;
+    const current = { timer: null };
+    attempt = current;
+    (timed ? mock : practice).append(quiz);
+    selectTab(mode);
+    quiz.hidden = false;
+    quiz.replaceChildren(el('h3', bank[selected].name + ' · ' + modes[mode]));
+    const timer = el('p', '', 'subject-deadline');
+    if (timed) {
+      timer.setAttribute('role', 'timer');
+      quiz.append(timer);
+    }
+    const form = el('form');
+    entries.forEach(({ question }, i) => {
+      const fieldset = el('fieldset', undefined, 'b15-q');
+      fieldset.append(el('legend', `${i + 1}. ${question[1]}`));
+      question[2].forEach((option, j) => {
+        const label = el('label');
+        const radio = el('input');
+        radio.type = 'radio';
+        radio.name = 'q' + i;
+        radio.value = j;
+        label.append(radio, document.createTextNode(option));
+        fieldset.append(label);
+      });
+      form.append(fieldset);
+    });
+    form.append(el('button', 'Текшерүү', 'ag16-btn'));
+    function finish(expired) {
+      if (attempt !== current) return;
+      const formData = new FormData(form);
+      const answers = entries.map((_, i) => formData.has('q' + i) ? Number(formData.get('q' + i)) : null);
+      if (!expired && answers.includes(null) && !confirm('Жоопсуз суроолор бар. Тестти бүтүрөсүңбү?')) return;
+      clearInterval(current.timer);
+      attempt = null;
+      const elapsed = Math.max(0, Math.round((Math.min(Date.now(), timed ? deadline : Infinity) - started) / 1000));
+      const item = { id: crypto.randomUUID(), subject: selected, mode, elapsed: Math.min(172800, elapsed),
+        responses: entries.map(({ index }, i) => [index, answers[i]]) };
+      showResult(item, entries, answers, expired);
+    }
+    function tick() {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      timer.textContent = `Калган убакыт · ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+      if (!remaining) finish(true);
+    }
+    form.onsubmit = event => {
+      event.preventDefault();
+      finish(timed && Date.now() >= deadline);
+    };
+    quiz.append(form);
+    if (timed) {
+      tick();
+      current.timer = setInterval(tick, 250);
+    }
+    quiz.scrollIntoView({ block: 'start' });
+  }
+
+  function showResult(item, entries, answers, expired) {
+    let correct = 0;
+    const mistakes = [];
+    const byTopic = new Map();
+    const review = el('div');
+    entries.forEach(({ index, question }, i) => {
+      const ok = answers[i] === question[3];
+      if (ok) correct++;
+      else mistakes.push(index);
+      const topic = byTopic.get(question[0]) || { correct: 0, total: 0 };
+      topic.total++;
+      if (ok) topic.correct++;
+      byTopic.set(question[0], topic);
+      const detail = el('details');
+      detail.append(el('summary', `${i + 1}. ${ok ? 'Туура' : answers[i] === null ? 'Жоопсуз' : 'Ката'}. ${question[1]}`),
+        el('p', 'Туура жооп: ' + question[2][question[3]]), el('p', question[4]));
+      review.append(detail);
+    });
+    const unanswered = answers.filter(answer => answer === null).length;
+    const total = entries.length;
+    const score = Math.round(150 * correct / total);
+    const percent = Math.round(100 * correct / total);
+    quiz.replaceChildren(el('h2', `${score} / 150 · ${percent}%`), el('p', 'AGARTUU машыгуу баллы'),
+      el('p', `Туура: ${correct} · Ката: ${total - correct - unanswered} · Жоопсуз: ${unanswered} · ${item.elapsed} сек`));
+    if (expired) quiz.append(el('p', 'Убакыт бүттү. Тест автоматтык түрдө аяктады.'));
+    for (const [topic, result] of byTopic) quiz.append(el('p', `${topic} · ${result.correct}/${result.total}`));
+    quiz.append(review, button('Кайра машыгуу', () => start(true)),
+      button('Статистиканы көрүү', () => selectTab('statistics', true)));
+    try {
+      store(resultKey, [...read(resultKey), { id: item.id, subject: item.subject, mode: item.mode, score, percent, mistakes, topics: Object.fromEntries(byTopic), date: new Date().toISOString() }]);
+      if (profile.id) store(pendingKey, [...read(pendingKey), item]);
+      status.textContent = 'Жыйынтык ушул түзмөккө сакталды.';
+      showHistory();
+      sync();
+    } catch { status.textContent = 'Браузерде жыйынтыкты сактоого орун жетишсиз.'; }
+  }
+
+  async function sync() {
+    if (syncing || !profile.id || !navigator.onLine) return;
+    syncing = true;
+    try {
+      const accountResponse = await fetch('/api/account/me', { cache: 'no-store' });
+      if (!accountResponse.ok) throw Error();
+      const account = await accountResponse.json();
+      if (account.profileId !== profile.id) return;
+      for (const item of read(pendingKey)) {
+        const response = await fetch('/api/account/subject-results', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...item, profileId: profile.id })
+        });
+        if (!response.ok) throw Error();
+        store(pendingKey, read(pendingKey).filter(row => row.id !== item.id));
+      }
+      const response = await fetch('/api/account/subject-results', { cache: 'no-store' });
+      if (!response.ok) throw Error();
+      const { results } = await response.json();
+      const rows = new Map(read(resultKey).map(row => [row.id, row]));
+      results.forEach(row => rows.set(row.id, row));
+      store(resultKey, [...rows.values()].sort((a, b) => a.date.localeCompare(b.date)));
+      showHistory();
+      status.textContent = '';
+    } catch { status.textContent = 'Байланыш калыбына келгенде жыйынтык кайра жөнөтүлөт.'; }
+    finally { syncing = false; }
+  }
+
+  function printTest() {
+    const entries = selectQuestions(false);
+    if (!entries.length) return;
+    const name = bank[subjects.value].name;
+    print.replaceChildren(el('h1', 'AGARTUU · ' + name), el('p', 'Машыгуу варианты: ' + Date.now().toString(36)));
+    entries.forEach(({ question }, i) => {
+      const block = el('div', undefined, 'b15-q');
+      block.append(el('b', `${i + 1}. ${question[1]}`));
+      question[2].forEach((option, j) => block.append(el('div', labels[j] + ') ' + option)));
+      print.append(block);
+    });
+    const answerSheet = el('section'), key = el('section');
+    answerSheet.style.breakBefore = key.style.breakBefore = 'page';
+    answerSheet.append(el('h2', 'Жооп баракчасы'));
+    entries.forEach((_, i) => answerSheet.append(el('p', `${i + 1}.  ○ А     ○ Б     ○ В     ○ Г`)));
+    key.append(el('h2', 'Мугалим үчүн жооп ачкычы'), el('p', entries.map(({ question }, i) => `${i + 1}. ${labels[question[3]]}`).join('   ')));
+    print.append(answerSheet, key);
+    window.print();
+  }
+
+  refresh();
+  selectTab('theory');
+  try {
+    const topic = decodeURIComponent(location.hash.slice(1));
+    const current = [...theory.querySelectorAll('details')].find(lesson => lesson.dataset.topic === topic);
+    if (current) { current.open = true; current.scrollIntoView(); }
+  } catch { /* Ignore an invalid URL fragment. */ }
+  window.addEventListener('online', sync);
+  sync();
+})();

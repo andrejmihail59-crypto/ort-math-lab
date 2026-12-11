@@ -1,0 +1,446 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const { isDeepStrictEqual } = require('node:util');
+const { score: cupScore } = require('./cup-server');
+const { contentItem, publicContent } = require('./admin-content-server');
+const { names: flagNames, resolveFlags } = require('./smart-flags-server');
+const questionAudit = require('./question-audit-server');
+const review = require('./admin-review17-server');
+const managed = require('./managed-question-bank17-server');
+
+const ownerEmail = () => String(process.env.ORT_ADMIN_EMAIL || '').trim().toLowerCase();
+const text = (value, max) => typeof value === 'string' ? value.normalize('NFC').trim().slice(0, max) : '';
+const dateMs = value => Date.parse(value) || 0;
+const blocked = (user, now = Date.now()) => dateMs(user?.blockedUntil16) > now;
+const eligible = (email, user) => Boolean(email && email === ownerEmail() && process.env.ORT_ADMIN_UID &&
+  user?.verified === true && user.firebaseUid === process.env.ORT_ADMIN_UID);
+const role = (email, user) => eligible(email, user) && user.adminGranted === true ? 'admin' : user?.role === 'teacher' ? 'teacher' : 'student';
+const paths = '/api/account/admin';
+const day = 24 * 60 * 60 * 1000;
+const confirmation = 'ЫРАСТАЙМ';
+
+function audit(entry, actor, action, target, changes) {
+  return { ...entry, adminAudit16: [...(entry.adminAudit16 || []), {
+    id: crypto.randomUUID(), date: new Date().toISOString(), actor, action, target, ...changes
+  }] };
+}
+
+function boundedPage(req, all) {
+  const offset = Math.max(0, Math.min(all.length, Number.parseInt(req.query.offset, 10) || 0));
+  return { offset, total: all.length, items: all.slice(offset, offset + 25) };
+}
+
+function applicationOf(user) {
+  if (user.teacherApplication16) return user.teacherApplication16;
+  if (user.requestedRole === 'teacher' && user.role !== 'teacher')
+    return { status: 'pending', name: user.profile16?.name || '', subject: '', institution: '', note: '', submittedAt: null };
+  return null;
+}
+
+function pendingApplication(email, user) {
+  const current = role(email, user);
+  if (current === 'teacher' && email !== ownerEmail() && user.studentApplication17?.status === 'pending')
+    return { ...user.studentApplication17, requestedRole: 'student', name: user.profile16?.name || '' };
+  const teacher = current === 'student' ? applicationOf(user) : null;
+  return teacher?.status === 'pending' ? { ...teacher, requestedRole: 'teacher' } : null;
+}
+
+function install(app, { auth, route, write, read, readAll, directory, limit, bad, profileId, summary, groupsOf, cleanResult, sessions, health }) {
+  const invalid = (res, message = 'Маалымат жараксыз.') => bad(res, message);
+  const forbid = res => bad(res, 'Super Admin укугу керек.', 403);
+  const adminOnly = (req, res, next) => role(req.account.email, req.account.user) === 'admin' ? next() : forbid(res);
+  const get = (name, fn) => app.get(paths + name, auth, adminOnly, route(fn));
+  function change(name, fn) {
+    app.post(paths + name, auth, adminOnly, limit, route(async (req, res) => {
+      if (req.body?.confirmation !== confirmation) return invalid(res, 'Аракетти ырастоо керек.');
+      const actor = req.account.email;
+      await write(res, null, async ({ users, put, client }, response) => {
+        const current = users[actor];
+        if (role(actor, current) !== 'admin') return forbid(response);
+        const log = async (action, target, changes) => put(actor, audit(users[actor], profileId(actor), action, target, changes));
+        return fn(req, response, { users, put, client, actor, log });
+      });
+    }));
+  }
+
+  app.post(paths + '/activate', auth, limit, route(async (req, res) => {
+    const email = req.account.email;
+    const key = typeof req.body?.key === 'string' && req.body.key.length <= 512 ? req.body.key : '';
+    const secret = process.env.ORT_ADMIN_SETUP_KEY || '';
+    const hash = value => crypto.createHash('sha256').update(value).digest();
+    if (!eligible(email, req.account.user) || secret.length < 32 || !crypto.timingSafeEqual(hash(key), hash(secret))) return forbid(res);
+    await write(res, email, async ({ users, put }, response) => {
+      const user = users[email];
+      if (!eligible(email, user)) return forbid(response);
+      if (user.adminGranted !== true)
+        await put(email, audit({ ...user, adminGranted: true }, profileId(email), 'super-admin.activate', profileId(email)));
+      response.json({ role: 'admin' });
+    });
+  }));
+
+  app.get('/api/account/teacher-application', auth, (req, res) => res.json({ application: applicationOf(req.account.user) }));
+  app.post('/api/account/teacher-application', auth, limit, route(async (req, res) => {
+    const email = req.account.email;
+    const name = text(req.body?.name, 100), subject = text(req.body?.subject, 120);
+    const institution = text(req.body?.institution, 160), note = text(req.body?.note, 1000);
+    if (!name || !subject || !institution || !note) return invalid(res, 'Бардык талааны толтуруңуз.');
+    await write(res, email, async ({ users, put }, response) => {
+      const user = users[email];
+      if (role(email, user) !== 'student') return bad(response, 'Бул өтүнмө окуучулар үчүн.', 403);
+      if (user.teacherApplication16?.status === 'pending') return bad(response, 'Өтүнмө кароодо.', 409);
+      const application = { status: 'pending', name, subject, institution, note, submittedAt: new Date().toISOString() };
+      await put(email, { ...user, teacherApplication16: application });
+      response.json({ application });
+    });
+  }));
+
+  app.get('/api/account/student-application', auth, (req, res) => {
+    res.json({ application: req.account.user.studentApplication17 || null });
+  });
+  app.post('/api/account/student-application', auth, limit, route(async (req, res) => {
+    const { email } = req.account;
+    const note = text(req.body?.note, 1000);
+    if (!note) return invalid(res, 'Өтүнмөнүн себебин жазыңыз.');
+    await write(res, email, async ({ users, put }, response) => {
+      const user = users[email];
+      if (email === ownerEmail() || role(email, user) !== 'teacher') return forbid(response);
+      if (user.studentApplication17?.status === 'pending') return bad(response, 'Өтүнмө кароодо.', 409);
+      const application = { status: 'pending', note, submittedAt: new Date().toISOString() };
+      await put(email, { ...user, studentApplication17: application });
+      response.json({ application });
+    });
+  }));
+
+  const safeAccount = ([email, user]) => ({
+    id: profileId(email), email, name: user.profile16?.name || '', role: role(email, user),
+    registeredAt: user.registeredAt || null, lastActiveAt: user.lastActiveAt || null,
+    blockedUntil: blocked(user) ? user.blockedUntil16 : null
+  });
+  const entryFor = (users, id) => Object.entries(users).find(([email]) => profileId(email) === id);
+  const pending = entries => entries.filter(([email, user]) => pendingApplication(email, user));
+  function scores(user, cups, paperGrades = []) {
+    let legacy = [];
+    try { legacy = JSON.parse(user.backup?.ort_platform_6_state || '{}').history || []; } catch {}
+    const results = new Map();
+    for (const item of [...(Array.isArray(legacy) ? legacy : []), ...(user.results || [])]) {
+      const result = cleanResult(item);
+      if (result) results.set(result.id, { type: 'ORT', date: result.completedAt || result.day, score: result.score, maximum: result.maxScore });
+    }
+    for (const item of user.subjectResults16 || []) results.set('subject:' + item.id,
+      { type: 'Предмет', date: item.date, score: item.score, maximum: item.maxScore || 150, subject: item.subject });
+    for (const item of user.assessment17?.history || []) results.set('assessment:' + item.id,
+      { type: 'Сервердик сынак', date: item.date, score: item.score, maximum: item.maximum });
+    for (const [key, item] of Object.entries(user.onlineAttempts16 || {})) if (item.result)
+      results.set('online:' + key, { type: 'Онлайн', date: item.endsAt ? new Date(item.endsAt).toISOString() : null, score: item.result.percent, maximum: 100 });
+    for (const [key, item] of Object.entries(user.cupAttempts16 || {})) if (item.submittedAt) {
+      const cup = cups.get(key);
+      const score = cup ? cupScore(cup, item).percent : null;
+      results.set('cup:' + key, { type: 'CUP', date: new Date(item.submittedAt).toISOString(), score, maximum: 100 });
+    }
+    for (const item of paperGrades) results.set('paper:' + item.id,
+      { type: 'Scan', date: item.date, score: item.percent, maximum: 100 });
+    return [...results.values()].sort((a, b) => dateMs(b.date) - dateMs(a.date));
+  }
+
+  const cupsOf = users => new Map(users.flatMap(user => (user.cups16 || []).map(cup => [cup.id, cup])));
+  get('', async (_req, res) => {
+    const entries = Object.entries(await readAll());
+    const now = Date.now();
+    const series = Array.from({ length: 30 }, (_, i) => ({
+      day: new Date(now - (29 - i) * day).toISOString().slice(0, 10), registrations: 0, active: 0, tests: 0, live: 0
+    }));
+    const dates = new Map(series.map(row => [row.day, row]));
+    const count = (field, when) => {
+      const stamp = dateMs(when);
+      const row = stamp && dates.get(new Date(stamp).toISOString().slice(0, 10));
+      if (row) row[field]++;
+    };
+    const stats = { accounts: entries.length, students: 0, teachers: 0, superAdmins: 0, active: 0,
+      groups: 0, tests: 0, live: 0, pending: pending(entries).length, unknownRegistration: 0 };
+    const games = new Set();
+    const cups = cupsOf(entries.map(([, user]) => user));
+    for (const [email, user] of entries) {
+      const userRole = role(email, user);
+      stats[userRole === 'admin' ? 'superAdmins' : userRole === 'teacher' ? 'teachers' : 'students']++;
+      if (!blocked(user, now) && dateMs(user.lastActiveAt) > now - day) stats.active++;
+      stats.groups += (user.groups13 || []).length;
+      const grades = (user.groups13 || []).flatMap(group => group.paperGrades16 || []);
+      const completed = scores(user, cups, grades);
+      stats.tests += completed.length;
+      completed.forEach(row => count('tests', row.date));
+      for (const game of user.liveHistory16 || []) if (game.id && !games.has(game.id)) {
+        games.add(game.id);
+        count('live', game.date);
+      }
+      if (!dateMs(user.registeredAt)) stats.unknownRegistration++;
+      count('registrations', user.registeredAt);
+      count('active', user.lastActiveAt);
+    }
+    stats.live = games.size;
+    stats.publishedContent = publicContent((entries.find(([email])=>email===ownerEmail())?.[1].adminContent16 || [])).length;
+    res.json({ stats, series, health: await health() });
+  });
+  get('/users', async (req, res) => {
+    const query = text(req.query.q, 100).toLocaleLowerCase();
+    const { role: filterRole, state } = req.query;
+    const cutoff = value => /^\d{4}-\d{2}-\d{2}$/.test(value) ? dateMs(value) : 0;
+    const registered = cutoff(req.query.registered), active = cutoff(req.query.active);
+    const stats = { all: 0, student: 0, teacher: 0, admin: 0, blocked: 0 };
+    const users = (await directory()).filter(([email, user]) => {
+      const userRole = role(email, user), locked = blocked(user);
+      stats.all++;
+      stats[userRole]++;
+      if (locked) stats.blocked++;
+      return (!filterRole || filterRole === userRole) && (!state || state === (locked ? 'blocked' : 'enabled')) &&
+        (!registered || dateMs(user.registeredAt) >= registered) && (!active || dateMs(user.lastActiveAt) >= active) &&
+        (email.toLocaleLowerCase().includes(query) || (user.profile16?.name || '').toLocaleLowerCase().includes(query));
+    })
+      .sort(([a], [b]) => a.localeCompare(b));
+    const page = boundedPage(req, users);
+    res.json({ ...page, items: page.items.map(safeAccount), stats });
+  });
+  get('/users/:id', async (req, res) => {
+    const users = await readAll(), found = entryFor(users, req.params.id);
+    if (!found) return bad(res, 'Аккаунт табылган жок.', 404);
+    const [email, user] = found;
+    const groups = groupsOf(users, email).map(({ owner, g }) => ({
+      owner: profileId(owner), name: g.name, id: g.id, owned: owner === email, members: g.members?.length || 0
+    }));
+    const papers = groupsOf(users,email).flatMap(({ g }) => (g.paperGrades16 || []).filter(row => row.email === email));
+    const actions = (req.account.user.adminAudit16 || []).filter(row => row.target === req.params.id).slice(-25).reverse();
+    const application = pendingApplication(email, user);
+    const applications = [applicationOf(user), user.studentApplication17].flatMap((row, index) => row ? [{
+      requestedRole: index ? 'student' : 'teacher', status: row.status, submittedAt: row.submittedAt, decidedAt: row.decidedAt
+    }] : []);
+    const photo = user.profile16?.photo;
+    res.json({ user: { ...safeAccount(found), photo: /^data:image\/(?:jpeg|png|webp);base64,[a-z\d+/=]+$/i.test(photo) ? photo : null },
+      groups, application, applications, actions, progress: summary(user), scores: boundedPage(req, scores(user, cupsOf(Object.values(users)), papers)) });
+  });
+  get('/notifications', async (_req,res)=>res.json({count:pending(Object.entries(await readAll())).length}));
+  get('/service-health', async (_req, res) => {
+    const probe = await require('./firebase-server').checkSigningKeys().catch(() => false);
+    res.json({ ...await health(), firebaseSigningKeys: probe, checkedAt: new Date().toISOString() });
+  });
+  get('/applications', async (req, res) => res.json(boundedPage(req, pending(Object.entries(await readAll())).map(found => ({
+    ...safeAccount(found), application: pendingApplication(...found)
+  })))));
+  get('/audit', async (req, res) => {
+    const signatures = Object.values(await readAll()).flatMap(account => account.certificateAudit17 || []);
+    const events = [...(req.account.user.adminAudit16 || []), ...signatures].sort((a, b) => b.date.localeCompare(a.date));
+    res.json(boundedPage(req, events));
+  });
+  get('/smart-flags', async (req, res) => res.json({ flags: resolveFlags(req.account.user.smartFlags16),
+    locked: Object.keys(flagNames).filter(key => process.env[flagNames[key]] === 'off') }));
+  change('/smart-flags', async (req, res, { users, actor, put }) => {
+    const { key, enabled } = req.body;
+    if (!Object.hasOwn(flagNames, key) || typeof enabled !== 'boolean' || process.env[flagNames[key]] === 'off')
+      return invalid(res, 'Модулдун жөндөөсү жараксыз.');
+    const user = users[actor];
+    const flags = { ...user.smartFlags16, [key]: enabled };
+    await put(actor, audit({ ...user, smartFlags16: flags }, profileId(actor), 'feature.' + (enabled ? 'enable' : 'disable'), key));
+    res.json({ flags: resolveFlags(flags) });
+  });
+  get('/question-audit', async (req, res) => {
+    const { sources, findings, recurringTemplates } = questionAudit.audit();
+    const source = text(req.query.source, 30);
+    const query = text(req.query.q, 100).toLowerCase();
+    const level = text(req.query.level, 15), language = text(req.query.language, 8);
+    const rows = findings.filter(row => (!source || row.source === source) && (!level || row.level === level) &&
+      (!language || (row.source === 'ru' ? 'ru' : 'ky') === language) &&
+      (!query || row.id === query || row.question.toLowerCase().includes(query) || row.topic.toLowerCase().includes(query)));
+    const reported = new Set(Object.values(await readAll()).flatMap(user => (user.feedback16 || []).map(row => row.source).filter(Boolean)));
+    const counts = { stored: sources.reduce((sum, row) => sum + row.stored, 0), active: sources.reduce((sum, row) => sum + row.checked, 0),
+      repeats: findings.filter(row => row.codes.includes('duplicate')).length, reported: reported.size };
+    res.json({ ...boundedPage(req, rows), sources, counts, issueLabels: questionAudit.issues, recurringTemplates });
+  });
+  get('/question-review', async (req, res) => {
+    const { state, bank } = review.load();
+    if (!bank) return res.json({ state, items: [], offset: 0, total: 0 });
+    const query = text(req.query.q, 100).toLowerCase();
+    const { status, difficulty, section } = req.query;
+    const language = req.query.language === 'ru' ? 'ru' : 'ky';
+    const counts = { pending: 0, approved: 0, archived: 0 };
+    const rows = bank.questions.map(row => review.current(bank, req.account.user.questionReviews17, row)).filter(row => {
+      counts[row.status]++;
+      const item = row.question;
+      return (!status || status === row.status) && (!difficulty || difficulty === item.difficulty) && (!section || section === item.section) &&
+        (!query || [item.id, item.topic, item.languages[language].prompt].some(value => value.toLowerCase().includes(query)));
+    });
+    const page = boundedPage(req, rows);
+    res.json({ ...page, state, version: bank.version, counts, items: page.items.map(({ question, status, revision }) => ({
+      id: question.id, section: question.section, topic: question.topic, difficulty: question.difficulty,
+      status, revision, prompt: question.languages[language].prompt
+    })) });
+  });
+  get('/question-review/:id', async (req, res) => {
+    const { bank } = review.load();
+    const source = bank?.questions.find(row => row.id === req.params.id);
+    if (!source) return bad(res, 'Суроо табылган жок.', 404);
+    res.json({ ...review.current(bank, req.account.user.questionReviews17, source), source, version: bank.version });
+  });
+  change('/question-review/:id', async (req, res, { users, actor, put }) => {
+    const { bank } = review.load();
+    const source = bank?.questions.find(row => row.id === req.params.id);
+    if (!source) return bad(res, 'Суроо табылган жок.', 404);
+    const user = users[actor], entries = user.questionReviews17 || {};
+    const current = review.current(bank, entries, source);
+    const { revision, version, status, fields } = req.body;
+    if (revision !== current.revision || version !== bank.version) return bad(res, 'Суроо өзгөрдү. Баракты кайра ачыңыз.', 409);
+    if (!review.statuses.includes(status) || (fields && status !== 'pending')) return invalid(res);
+    const question = fields ? review.edit(bank, entries, source, fields) : current.question;
+    if (!question) return invalid(res, 'Варианттарды, жоопту жана кайталанган шарттарды текшериңиз.');
+    const record = { date: new Date().toISOString(), status, ...(fields && { question }) };
+    if (!fields && status === current.status) return res.json({ status, revision });
+    const history = [...current.history, record];
+    await put(actor, audit({ ...user, questionReviews17: { ...entries, [review.keyFor(bank, source.id)]: history } },
+      profileId(actor), fields ? 'question.edit' : 'question.' + status, source.id, { revision: history.length }));
+    res.json({ status, revision: history.length });
+  });
+
+  get('/main-questions', (req, res) => {
+    const language = req.query.language === 'ru' ? 'ru' : 'ky';
+    const { status, level, issue } = req.query;
+    const query = text(req.query.q, 100).toLowerCase();
+    res.json({ ...boundedPage(req, managed.filtered(req.account.user.mainQuestionHistory17,
+      { language, query, status, level, issue })), issues: questionAudit.issues });
+  });
+  get('/main-questions/:language/:id', (req, res) => {
+    const { language, id } = req.params;
+    if (!['ky','ru'].includes(language)) return invalid(res);
+    const item = managed.view(req.account.user.mainQuestionHistory17, language, id);
+    if (!item) return bad(res, 'Суроо табылган жок.', 404);
+    res.json(item);
+  });
+  change('/main-questions/:language/:id', async (req, res, { users, actor, put }) => {
+    const { language, id } = req.params;
+    if (!['ky','ru'].includes(language)) return invalid(res);
+    const user = users[actor], entries = user.mainQuestionHistory17 || {};
+    const create = id === 'new';
+    const current = create ? null : managed.view(entries,language,id);
+    const { action, draft, revision } = req.body;
+    if (!create && !current) return bad(res, 'Суроо табылган жок.', 404);
+    if (revision !== (current?.revision || 0)) return bad(res, 'Версия өзгөрдү. Суроону кайра ачыңыз.', 409);
+    if (!['edit','approve','archive','restore'].includes(action) || (create && action!=='edit') ||
+        (action==='approve' && current.status!=='pending') || (action==='restore' && current.status!=='archived') ||
+        (action==='archive' && current.status==='archived')) return invalid(res);
+    const old = current?.question;
+    const submitted = action==='approve' ? { ...old, difficulty:managed.levelOf(old) } : draft;
+    const question = action==='edit' || action==='approve'
+      ? managed.edit(entries,language,create ? null : id,submitted,old) : old;
+    if (!question) return invalid(res,'Маалыматты, жоопту жана кайталанган суроолорду текшериңиз.');
+    const status = ({ edit:'pending', approve:'approved', archive:'archived', restore:'pending' })[action];
+    const hasPublished = status==='approved' || (action==='edit' &&
+      (['active','approved'].includes(current?.status) || current?.history.at(-1)?.hasPublished === true));
+    const history = [...(current?.history || []), { date:new Date().toISOString(), status, question, hasPublished }];
+    await put(actor, audit({ ...user, mainQuestionHistory17:{ ...entries, [managed.key(language,question.id)]:history } },
+      profileId(actor),'main-question.'+(create?'create':action),managed.key(language,question.id),{ revision:history.length }));
+    res.json({ id:question.id, status, revision:history.length });
+  });
+  app.get('/api/question-bank17/practice', route(async (req,res) => {
+    const language = req.query.language === 'ru' ? 'ru' : 'ky';
+    const owner = ownerEmail();
+    const state = owner ? await read(owner) : null;
+    res.set('Cache-Control','no-store').json(managed.changes(state?.mainQuestionHistory17,language));
+  }));
+
+
+  change('/users/:id', async (req, res, { users, put, client, log }) => {
+    const found = entryFor(users, req.params.id);
+    if (!found) return bad(res, 'Аккаунт табылган жок.', 404);
+    const [email, user] = found;
+    if (email === ownerEmail() || user.adminGranted === true) return bad(res, 'Super Admin аккаунту корголгон.', 403);
+    const { action } = req.body;
+    const before = role(email, user);
+    let next;
+    if (action === 'grant' || action === 'revoke') {
+      next = { ...user, role: action === 'grant' ? 'teacher' : 'student', requestedRole: undefined };
+      const application = applicationOf(user);
+      if (application?.status === 'pending' && action === 'grant')
+        next.teacherApplication16 = { ...application, status: 'approved', decidedAt: new Date().toISOString() };
+      if (user.studentApplication17?.status === 'pending' && action === 'revoke')
+        next.studentApplication17 = { ...user.studentApplication17, status: 'approved', decidedAt: new Date().toISOString() };
+    } else if (action === 'approve' || action === 'reject') {
+      const application = applicationOf(user);
+      if (before !== 'student' || application?.status !== 'pending') return bad(res, 'Кароодогу өтүнмө табылган жок.', 409);
+      next = { ...user, role: action === 'approve' ? 'teacher' : 'student', requestedRole: undefined,
+        teacherApplication16: { ...application, status: action === 'approve' ? 'approved' : 'rejected', decidedAt: new Date().toISOString() } };
+    } else if (action === 'approve-student' || action === 'reject-student') {
+      const application = user.studentApplication17;
+      if (before !== 'teacher' || application?.status !== 'pending') return bad(res, 'Кароодогу өтүнмө табылган жок.', 409);
+      const approved = action === 'approve-student';
+      next = { ...user, role: approved ? 'student' : 'teacher',
+        studentApplication17: { ...application, status: approved ? 'approved' : 'rejected', decidedAt: new Date().toISOString() } };
+    } else if (action === 'block' || action === 'unblock') {
+      const hours = req.body.hours;
+      if (action === 'block' && (!Number.isInteger(hours) || hours < 1 || hours > 720)) return invalid(res, 'Мөөнөт 1–720 саат болушу керек.');
+      next = { ...user, blockedUntil16: action === 'block' ? new Date(Date.now() + hours * 3600000).toISOString() : null };
+      if (action === 'block') await sessions().revokeAccount(email, client);
+    } else return invalid(res);
+    if (!isDeepStrictEqual(user, next)) {
+      await put(email, next);
+      await log('account.' + action, req.params.id, { before, after: role(email, next), blockedUntil: next.blockedUntil16 || null });
+    }
+    res.json({ user: safeAccount([email, next]) });
+  });
+
+  change('/groups', async (req, res, { users, put, log }) => {
+    const { action, owner, group, member } = req.body;
+    const found = entryFor(users, owner);
+    const original = found?.[1].groups13?.find(g => g.id === group);
+    if (!original) return bad(res, 'Группа табылган жок.', 404);
+    const [email, user] = found;
+    let next;
+    if (action === 'rename') {
+      const name = text(req.body.name, 80);
+      if (!name) return invalid(res, 'Группа атын жазыңыз.');
+      next = { ...original, name };
+    } else if (action === 'remove-member') {
+      if (!original.members?.some(m => profileId(m.email) === member)) return bad(res, 'Мүчө табылган жок.', 404);
+      next = { ...original, members: original.members.filter(m => profileId(m.email) !== member) };
+    } else return invalid(res);
+    await put(email, { ...user, groups13: user.groups13.map(g => g.id === group ? next : g) });
+    await log('group.' + action, group, { owner, member: action === 'remove-member' ? member : undefined });
+    res.json({ ok: true });
+  });
+
+  get('/feedback', async (req, res) => {
+    const entries = Object.entries(await readAll());
+    const reviewed = new Set(req.account.user.adminReviewed16 || []);
+    const reports = entries.flatMap(([email, user]) => (user.feedback16 || []).map(item => ({
+      id: item.id, reporter: profileId(email), source: item.source, message: item.message, date: item.date, reviewed: reviewed.has(item.id)
+    })));
+    res.json(boundedPage(req, reports.sort((a, b) => Number(a.reviewed) - Number(b.reviewed) || dateMs(b.date) - dateMs(a.date))));
+  });
+  change('/feedback/:id', async (req, res, { users, put, actor, log }) => {
+    if (!Object.values(users).some(u => u.feedback16?.some(row => row.id === req.params.id))) return bad(res, 'Билдирүү табылган жок.', 404);
+    const user = users[actor];
+    if (!user.adminReviewed16?.includes(req.params.id)) {
+      await put(actor, { ...user, adminReviewed16: [...(user.adminReviewed16 || []), req.params.id] });
+      await log('feedback.review', req.params.id);
+    }
+    res.json({ ok: true });
+  });
+
+  get('/content', (req, res) => res.json({ items: req.account.user.adminContent16 || [] }));
+  change('/content', async (req, res, { users, put, actor, log }) => {
+    const user = users[actor], rows = user.adminContent16 || [];
+    const id = req.body.id;
+    const current = rows.find(row => row.id === id);
+    if (id && !current) return bad(res, 'Материал табылган жок.', 404);
+    if (current && req.body.revision !== current.revision) return bad(res, 'Материал өзгөргөн. Кайра ачыңыз.', 409);
+    if (!current && rows.length >= 5000) return bad(res, 'Материалдардын чеги толду.', 409);
+    const saved = contentItem(req.body, rows, current);
+    if (!saved) return invalid(res, 'Материалдын түрүн, темасын жана маалыматтарын текшериңиз.');
+    await put(actor, { ...user, adminContent16: current ? rows.map(row => row.id === current.id ? saved : row) : [...rows, saved] });
+    await log(current ? 'content.edit' : 'content.create', saved.id, { kind: saved.kind, published: saved.published });
+    res.json({ item: saved });
+  });
+  app.get('/api/content16', route(async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const items = ownerEmail() ? (await read(ownerEmail()))?.adminContent16 || [] : [];
+    res.json({ items: publicContent(items).filter(item => item.kind === 'video') });
+  }));
+}
+
+module.exports = { install, eligible, role, blocked, dateMs, pendingApplication };

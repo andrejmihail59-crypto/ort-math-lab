@@ -1,0 +1,147 @@
+/* The 15.0 shell and card shapes come from the existing Premium UI styles. */
+.ag-home { --ag-home-side: 244px; }
+.ag-home .ag-sidebar { width: var(--ag-home-side); }
+.ag-home .ag-page { margin-left: var(--ag-home-side); }
+.ag-home .ag-sidebar nav { flex: 0 1 auto; }
+.ag-home .ag-navgroup > span, .ag-home .ag-eyebrow { text-transform: uppercase; }
+.ag-home .ag-side-end { margin-top: auto; }
+.ag-home .ag-top-actions { align-items: center; }
+.ag-home .ed-install {
+  margin: 0;
+  border-color: #be9953;
+  background: transparent;
+  color: var(--ed-ink);
+}
+.ag-home #ag16Language, .ag-home #ag16Mode, .ag-home .ag-search input {
+  background: var(--ed-card);
+  color: var(--ed-ink);
+}
+.ag-home #ag16Language, .ag-home #ag16Mode {
+  border: 1px solid var(--ed-line);
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 4px 8px;
+}
+.ag-home #ag16Mode { max-width: 11rem; }
+.ag-home .ag-main { animation: none; width: 100%; margin: 0 auto; }
+.ag-home .ag-welcome h1 { text-wrap: balance; }
+.ag-home .ag-welcome h1 em { display: block; }
+.ag-home .ag-welcome-stats div { min-width: 3rem; }
+.ag-home .ag-roles-grid { margin-bottom: 15px; }
+.ag-home .ag-role { min-width: 0; margin: 0; }
+.ag-home .ag-role h3 { line-height: 1.2; }
+.ag-home .ag-role .ed-btn { min-width: min(100%, 185px); }
+.ag-home .ag-guest-choice { padding: 0; }
+.ag-home .ag-guest-choice .ed-btn { color: var(--ed-blue); border-color: #adbfda; }
+.ag-home .ag-guest-choice .ag-svg { width: 17px; height: 17px; }
+.ag-home .ag-section-title { scroll-margin-top: 86px; }
+.ag-home .ag-eyebrow { color: var(--ed-sub); font-size: 11px; font-weight: 730; letter-spacing: .1em; text-transform: uppercase; }
+.ag-home .ag-home-note { color: var(--ed-sub); }
+.ag-home .ag-home-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ag-home .ag-hero-button { justify-self: start; }
+.ag-home .ag-home-pairs { margin: 0; padding: 0; list-style: none; }
+.ag-home .ag-home-pairs li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; overflow-wrap: anywhere; }
+.ag-home .ag-home-pairs li + li { border-top: 1px solid var(--ed-line); }
+.ag-home .ag-home-pairs a { color: var(--ed-blue); }
+.ag-home .ag-panel + .ag-panel { margin-top: 10px; }
+.ag-home .ag-identity img { width: 46px; height: 46px; object-fit: cover; border-radius: 12px; }
+.ag-home .ag-identity { display: flex; gap: 9px; align-items: center; }
+.ag-home .ag-insights .ag-section-title { margin-top: 27px; }
+.ag-home .ag-section-title h2 { color: inherit; }
+.ag-home :focus-visible { outline: 3px solid #82ace7; outline-offset: 3px; }
+.ag-home .ag-navgroup[hidden] { display: none; }
+.ag-home .ag-bottom a { white-space: normal; }
+@media (max-width: 1050px) {
+  .ag-home { --ag-home-side: 215px; }
+}
+@media (max-width: 900px) {
+  .ag-home .ag-page { margin-left: 0; }
+  .ag-home .ag-sidebar { width: min(260px, 85vw); }
+  .ag-home .ag-top-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .ag-home #ag16Language, .ag-home #ag16Mode { min-height: 36px; font-size: 12px; }
+}
+@media (max-width: 600px) {
+  .ag-home .ag-welcome h1 { font-size: clamp(27px, 7vw, 34px); text-wrap: unset; }
+  .ag-home .ag-role .ed-btn { width: 100%; min-height: 40px; padding: 8px 6px; font-size: 12px; }
+  .ag-home .ag-role .ed-btn svg { display: none; }
+  .ag-home .ag-welcome-copy::after {
+    content: ''; position: absolute; right: 16px; top: 14px; width: 30px; height: 30px;
+    background: url('icons/icon-192.png') center / cover; border-radius: 7px;
+  }
+  .ag-home .ag-welcome p { margin-bottom: 17px; }
+  .ag-home #ag16Mode { max-width: 7rem; }
+  .ag-home .ag-top .ed-install { min-height: 36px; max-width: 105px; }
+}
+@media (max-width: 345px) {
+  .ag-home .ag-top { flex-wrap: wrap; }
+}
+
+.ag-home .ag-sidebar, .ag-home .ag-hero { background: var(--ag17-navy); }
+.ag-home .ag-hero .ed-btn:not(.ed-primary) { background: transparent; color: white; border-color: #8198b4; }
+.ag-home .ag-hero .ed-btn:not(.ed-primary):hover { background: var(--ag17-sidebar-active); }
+.ag-home .ag-welcome { background: var(--ag17-navy); }
+.ag-home .ag-role { border-top-color: var(--ag17-gold); }
+.ag-home .ag-orbit, .ag-home .ag-visual-tag { display: none; }
+.ag-home .ag-role h2 { font-size: 20px; line-height: 1.24; margin: 13px 0 3px; }
+.ag-home .ag-role .ed-btn { margin-top: auto; }
+.ag-home .ag-entry-heading { margin: 9px 0 20px; }
+.ag-home .ag-entry-heading h1 { margin: 0 0 4px; font-size: clamp(27px, 4vw, 40px); line-height: 1.18; letter-spacing: -.035em; }
+.ag-home .ag-entry-heading p { margin: 0; color: var(--ed-sub); }
+.ag-welcome-only #roleSelection { margin-bottom: 24px; }
+.ag-welcome-only .ag-welcome { padding: clamp(22px, 4vw, 34px); }
+.ag-welcome-only .ag-welcome-visual img { max-width: 180px; }
+.ag-welcome-only .ag-welcome h1 { font-size: clamp(27px, 4vw, 40px); }
+.ag-home .ag-navlink[aria-current] { background: var(--ag17-sidebar-active); box-shadow: inset 3px 0 var(--ag17-gold); }
+.ag-home .ag-navgroup { margin-bottom: 16px; }
+.ag-entry-brand { display: none; align-items: center; gap: 9px; color: var(--ed-ink); text-decoration: none; }
+.ag-entry-brand img { width: 36px; height: 36px; border-radius: 9px; }
+.ag-welcome-only .ag-entry-brand { display: inline-flex; }
+.ag-home.ag-welcome-only :is(.ag-sidebar, .ag-crumb, .ag-bottom, .ag-menu, .ag-shade) { display: none; }
+.ag-home.ag-welcome-only .ag-page { margin: 0; padding-bottom: 0; }
+.ag-home.ag-welcome-only .ag-main { max-width: 1080px; }
+.ag-home.ag-welcome-only .ag-top { justify-content: space-between; }
+
+@media (min-width: 901px) {
+  .ag-home:not(.ag-welcome-only) .ag-menu { display: grid; }
+  .ag-home.ag16-collapsed .ag-sidebar { width: 72px; padding-inline: 10px; }
+  .ag-home.ag16-collapsed .ag-page { margin-left: 72px; }
+  .ag-home.ag16-collapsed .ag-sidebar :is(.ag-brand, .ag-navlink) { justify-content: center; padding-inline: 4px; }
+  .ag-home.ag16-collapsed .ag-brand img { width: 38px; height: 38px; }
+  .ag-home.ag16-collapsed .ag-sidebar :is(.ag-brand span, .ag-navlink span, .ag-navgroup > span, .ag-side-end) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 600px) {
+  .ag-home .ag-entry-heading { margin-top: 4px; margin-bottom: 15px; }
+  .ag-home .ag-role { padding: 13px; }
+  .ag-home .ag-role h2 { font-size: 16px; }
+}
+.ag-home .ag-entry-heading h2 {
+  margin: 0 0 5px; font-size: clamp(23px, 3vw, 34px); line-height: 1.2; letter-spacing: -.036em;
+}
+.ag-home.ag-welcome-only .ag-welcome { margin-bottom: clamp(21px, 4vw, 42px); padding: clamp(20px, 4vw, 44px); }
+.ag-home.ag-welcome-only .ag-welcome h1 { font-size: clamp(30px, 5vw, 58px); letter-spacing: -.053em; }
+.ag-home .ag-dashboard-head { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: clamp(20px, 3vw, 36px); margin-bottom: 15px; }
+.ag-home .ag-dashboard-head h1 { margin-bottom: 0; }
+.ag-home .ag-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ag-home .ag-workspace { grid-template-columns: minmax(0, 1.6fr) minmax(248px, 1fr); }
+.ag-home .ag-tile { min-height: 58px; }
+.ag-home .ag-insights .ag-panel { margin-top: 18px; }
+.ag-progress-values { margin: 0; }
+.ag-progress-values { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.ag-progress-values > div { padding: 9px; border-radius: 9px; background: var(--ag17-soft); }
+.ag-progress-values dt { font-size: .77rem; color: var(--ag17-muted); }
+.ag-progress-values dd { margin: 2px 0 0; font-size: 1.03rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.ag-home-offline { margin-top: 13px; color: var(--ag17-muted); font-size: .84rem; }
+.ag-home-offline summary { cursor: pointer; }
+@media (max-width: 760px) {
+  .ag-home .ag-workspace { grid-template-columns: minmax(0, 1fr); }
+  .ag-home .ag-insights .ag-panel { margin-top: 0; }
+  .ag-home .ag-metric { min-width: 0; padding: 9px; }
+}
+@media (max-width: 600px) {
+  .ag-home.ag-welcome-only .ag-welcome-copy::after { display: none; }
+  .ag-home.ag-welcome-only .ag-welcome-visual {
+    display: block; position: absolute; inset: 11px 12px auto auto; width: 48px; height: 48px;
+  }
+  .ag-home.ag-welcome-only .ag-welcome-visual img { width: 100%; border-radius: 8px; }
+  .ag-home.ag-welcome-only .ag-welcome h1 { padding-inline-end: 28px; }
+}

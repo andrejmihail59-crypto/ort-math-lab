@@ -1,1 +1,88 @@
-<!doctype html><html lang="ky"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AGARTUU | Аккаунт</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="ort7.css"><script src="profile12.js"></script><link rel="stylesheet" href="education14.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="premium15.css"></head><body><main class="ort-account"><div class="toolbar"><a class="secondary-btn" href="index.html">← Башкы бет</a><a class="secondary-btn" href="ort-platform.html">Пробный тест</a></div><h1>Жеке кабинет</h1><div class="card"><p id="status" role="status">Сервер текшерилүүдө…</p><div id="auth"><p><a class="primary-btn" href="login14.html">Firebase аркылуу кирүү / катталуу</a></p><div hidden><label for="email">Email</label><input class="field" id="email" type="email" autocomplete="email" maxlength="200"><label for="password">Пароль (кеминде 10 белги)</label><input class="field" id="password" type="password" autocomplete="current-password" maxlength="128"><label><input type="checkbox" id="importGuest"> Бул түзмөктөгү конок маалыматтары меники — жаңы профилге көчүрүү (эгер профилде маалымат жок болсо)</label><div class="toolbar"><button class="primary-btn" id="login">Кирүү</button><button class="secondary-btn" id="register">Катталуу</button></div></div></div><div id="profile" hidden><h2 id="who"></h2><p>Пробный тесттердин баллдары автоматтык түрдө сакталат. Башка түзмөктөн ушул аккаунт менен кирсең, жыйынтыктар кошулат.</p><div class="toolbar"><a class="primary-btn" href="ort-platform.html">Тест жана статистика</a><a class="secondary-btn" href="classroom13.html">Онлайн кабинет</a><button class="secondary-btn" id="syncNow">Баллдарды синхрондоштуруу</button><button class="secondary-btn" id="upload">Толук резерв сактоо</button><button class="secondary-btn" id="download">Толук резервди калыбына келтирүү</button><button class="danger-btn" id="logout">Чыгуу</button></div></div><p id="syncStatus" role="status"></p><p id="storage" class="pt-warning"></p><p class="small muted">Окуу үчүн гана: Firebase аркылуу аккаунт ырасталат. Башкалар менен бир пароль колдонбо. Ортоқ түзмөктө аккаунттан чык. Расмий баа эмес.</p></div><div class="card" style="margin-top:16px"><h2>Резервдик көчүрмө</h2><p>Интернет жок болсо да ушул түзмөктөгү маалыматты файлга сактай аласың.</p><button id="export" class="secondary-btn">JSON резерв жүктөө</button><label for="restore">Өзүңдүн резерв файлыңды тандоо</label><input type="file" id="restore" accept="application/json,.json"></div></main><script src="sync73.js"></script><script src="account.js"></script></body></html>
+<!doctype html><html lang="ky"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Жеке кабинет · AGARTUU 17.0</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="ort7.css"><script src="profile12.js"></script><link rel="stylesheet" href="education14.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="premium15.css"><link rel="stylesheet" href="agartuu16.css"><link rel="stylesheet" href="certificate.css"></head><body class="edu14" data-ag-page="account"><main class="ort-account ag16-dashboard ag-profile-page"><h1 class="ag-profile-page-title">Жеке кабинет</h1><div class="card ag-profile-shell"><p id="status" role="status">Сервер текшерилүүдө…</p><div id="auth"><p><a class="primary-btn" href="login14.html">Firebase аркылуу кирүү / катталуу</a></p></div><div id="profile" hidden><section class="ag-profile-identity"><div class="ag-profile-avatar">
+<img id="accountPhoto" class="ag16-avatar" alt="Профиль сүрөтү" hidden><span id="profileInitials" aria-hidden="true"></span></div>
+<div><p id="accountRole"></p><h2 id="who"></h2><p id="accountEmail"></p></div></section>
+<div class="grid stats" id="profileStats17" hidden>
+  <div><span id="profileTop17Label">Эң жогорку ОРТ машыгуу баллы</span> <strong id="profileTop17">—</strong></div>
+  <div><span id="profileTests17Label">ОРТ тесттери</span> <strong id="profileTests17">—</strong></div>
+  <div><span id="profileCertificates17Label">Сертификаттар</span> <strong id="profileCertificates17">—</strong></div>
+  <div id="profileGoal"><span id="profileGoalLabel">Максаттуу балл</span><strong id="profileGoalValue">—</strong>
+  <progress id="profileGoalProgress" aria-labelledby="profileGoalLabel" max="245" value="0"></progress></div>
+</div>
+<nav class="ag-profile-links" id="accountLinks17" aria-label="Кабинет">
+  <a class="secondary-btn" href="ort-platform.html#home" id="profileResultsLink17">Менин жыйынтыктарым</a>
+  <a class="secondary-btn" href="#myCertificates" id="profileAwardsLink17">Менин сертификаттарым</a>
+  <a class="secondary-btn" href="#savedTopicsPanel" id="profileSavedLink17">Сакталган темалар</a>
+  <a class="secondary-btn" href="classroom13.html" id="profileGroupsLink17">Менин группам</a>
+  <a class="secondary-btn" href="#settings" id="profileSettingsLink17">Орнотуулар</a>
+  <a class="secondary-btn" href="#feedback" id="profileSupportLink17">Жардам жана байланыш</a>
+</nav>
+<dialog id="settings" class="ag-profile-dialog" aria-labelledby="settingsTitle">
+ <header><h2 id="settingsTitle">Аккаунт жөндөөлөрү</h2><button type="button" class="ag-square" id="profileClose" aria-label="Жабуу">×</button></header>
+ <div class="ag-profile-settings-choices" id="profileSettingsMenu">
+  <button type="button" class="ag16-btn ag16-plain" data-profile-tab="identity">Аты-жөнү</button>
+  <button type="button" class="ag16-btn ag16-plain" data-profile-tab="avatar">Профиль сүрөтү</button>
+  <button type="button" class="ag16-btn ag16-plain" data-profile-tab="preferences">Интерфейстин тили</button>
+  <button type="button" class="ag16-btn ag16-plain" data-profile-tab="security">Коопсуздук жана пароль</button>
+ </div>
+ <form id="profileSettings" class="ag16-form ag16-space" hidden>
+   <label data-profile-field="identity">Аты-жөнү <input name="name" maxlength="80" autocomplete="name"></label>
+   <label data-profile-field="preferences">Интерфейстин тили <select name="language"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></label>
+   <label id="targetField" data-profile-field="preferences">Максаттуу балл / 245 <input name="target" type="number" min="1" max="245"></label>
+   <label id="teachingField" data-profile-field="identity" hidden>Окуткан предметтери <input name="teaching" maxlength="120"></label>
+   <label data-profile-field="avatar">Профиль сүрөтү <input id="profilePhoto" type="file" accept="image/png,image/jpeg,image/webp"></label>
+   <button class="ag16-btn ag16-plain" type="button" id="removePhoto" data-profile-field="avatar">Сүрөттү алып салуу</button>
+   <div class="ag16-actions"><button class="ag16-btn" type="submit">Профилди сактоо</button>
+   <button class="ag16-btn ag16-plain" type="button" data-profile-back>Артка</button></div>
+ </form>
+ <div id="profileSecurity" class="ag-profile-settings-choices" hidden>
+   <a class="ag16-btn" href="login14.html?mode=reset">Паролду жаңыртуу</a>
+   <button class="ag16-btn ag16-plain" id="logoutAll" type="button">Бардык түзмөктөрдөн чыгуу</button>
+   <button class="ag16-btn ag16-plain" type="button" data-profile-back>Артка</button>
+ </div>
+ <p id="profileDialogStatus" role="status"></p>
+</dialog>
+<details class="ag16-panel ag16-space"><summary>Синхрондоштуруу жана резервдик көчүрмө</summary><div class="toolbar">
+ <button class="secondary-btn" id="syncNow">Баллдарды синхрондоштуруу</button>
+ <button class="secondary-btn" id="upload">Толук резерв сактоо</button>
+ <button class="secondary-btn" id="download">Толук резервди калыбына келтирүү</button>
+</div></details><button class="danger-btn ag-profile-legacy-logout" id="logout">Чыгуу</button></div><section class="ag16-panel ag16-space" id="savedTopicsPanel" hidden><h3>Сакталган темалар</h3><ul id="savedTopics" class="ag16-dashlist"></ul></section>
+<section class="ag16-panel ag16-space" id="myCertificates" hidden>
+  <h3>Менин сертификаттарым</h3><ul class="ag16-dashlist"></ul><p role="status"></p><button data-more type="button" hidden>Дагы көрсөтүү</button>
+</section>
+<section class="ag16-panel ag16-space" id="organizedCertificates" hidden>
+  <h3>Мен уюштурган таймаштардын сертификаттары</h3><ul class="ag16-dashlist"></ul><p role="status"></p><button data-more type="button" hidden>Дагы көрсөтүү</button>
+</section>
+<section class="ag16-panel ag16-space" id="feedback" hidden><h3>Сунуш же ката билдирүү</h3>
+<form id="feedbackForm" class="ag16-form">
+  <label>Кайсы бөлүм же суроо? <input name="source" maxlength="80"></label>
+  <label>Билдирүү <textarea name="message" minlength="5" maxlength="1500" required></textarea></label>
+  <button class="ag16-btn" type="submit">Жөнөтүү</button><p id="feedbackStatus" role="status"></p>
+</form></section>
+<section class="ag16-panel ag16-space" id="teacherApplication" hidden>
+ <h3>Мугалим болууга өтүнмө</h3>
+ <p id="teacherApplicationStatus" role="status"></p>
+ <form id="teacherApplicationForm" class="ag16-form" hidden>
+  <label>Аты-жөнү <input name="name" maxlength="100" required></label>
+  <label>Окуткан предмети <input name="subject" maxlength="120" required></label>
+  <label>Окуу жайы же окуу борбору <input name="institution" maxlength="160" required></label>
+  <label>Кыскача маалымат <textarea name="note" maxlength="1000" required></textarea></label>
+  <button type="submit" class="ag16-btn">Өтүнмө жөнөтүү</button>
+ </form>
+</section>
+<section class="ag16-panel ag16-space" id="teacherSignature17" hidden></section>
+<section class="ag16-panel ag16-space" id="studentApplication17" hidden>
+  <h3 id="studentApplicationTitle">Окуучу ролуна өтүү</h3>
+  <p id="studentApplicationStatus" role="status"></p>
+  <form id="studentApplicationForm" class="ag16-form">
+    <label><span id="studentApplicationReason">Себеби</span> <textarea name="note" maxlength="1000" required></textarea></label>
+    <button class="ag16-btn" id="studentApplicationSubmit" type="submit">Өтүнмө жөнөтүү</button>
+  </form>
+</section>
+<section id="adminActivation" class="ag16-panel ag16-space" hidden>
+ <h3>Super Admin укугун активдештирүү</h3>
+ <form id="adminActivationForm" class="ag16-form">
+  <label>Бир жолку активдештирүү ачкычы <input type="password" name="key" autocomplete="off" required></label>
+  <button type="submit" class="ag16-btn">Активдештирүү</button>
+ </form>
+</section>
+<p id="syncStatus" role="status"></p><p id="storage" class="pt-warning"></p></div><details class="card" style="margin-top:16px"><summary>Жергиликтүү резервдик көчүрмө</summary><p>Интернет жок болсо да ушул түзмөктөгү маалыматты файлга сактай аласың.</p><button id="export" class="secondary-btn">JSON резерв жүктөө</button><label for="restore">Өзүңдүн резерв файлыңды тандоо</label><input type="file" id="restore" accept="application/json,.json"></details></main><script src="premium15.js"></script><script src="navigation16.js"></script><script src="sync73.js"></script><script src="certificates.js"></script><script src="signature17.js"></script><script src="account.js"></script><script src="/pwa.js" defer></script></body></html>

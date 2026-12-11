@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ky">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AGARTUU CUP · Онлайн олимпиада</title>
+  <link rel="stylesheet" href="education14.css">
+  <link rel="stylesheet" href="premium15.css">
+  <link rel="stylesheet" href="agartuu16.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="profile12.js"></script>
+</head>
+<body class="edu14" data-ag-page="cup">
+  <main class="ag16-dashboard">
+    <div class="ag16-topline"><div><h1>AGARTUU CUP</h1><p>Убактысы белгиленген онлайн олимпиадалар</p></div></div>
+    <p id="cupStatus" role="status">Аккаунт текшерилүүдө…</p>
+    <div class="ag16-stack">
+      <section id="cupDetail" class="ag16-panel" hidden></section>
+      <section id="cupList" class="ag16-panel" hidden><h2>Олимпиадалар</h2><ul id="cupLinks" class="ag16-dashlist"></ul></section>
+      <section id="cupManage" class="ag16-panel" hidden>
+        <h2>Олимпиада түзүү</h2>
+        <form id="cupForm" class="ag16-form">
+          <label>Аталышы <input name="name" maxlength="100" required></label>
+          <label>Сакталган тест <select name="testId" required></select></label>
+          <div class="ag-subject-form">
+            <label>Ачылат <input name="opensAt" type="datetime-local" required></label>
+            <label>Жабылат <input name="closesAt" type="datetime-local" required></label>
+            <label>Катышуучунун убактысы (мүнөт) <input name="duration" type="number" min="1" max="120" value="20" required></label>
+          </div>
+          <label><input name="listed" type="checkbox"> Жалпы олимпиадалар тизмесине чыгаруу</label>
+          <button class="ag16-btn" type="submit">Олимпиаданы түзүү</button>
+        </form>
+        <p class="ag16-space"><a href="test-builder.html">Тест конструкторун ачуу</a></p>
+      </section>
+    </div>
+  </main>
+  <script src="premium15.js"></script>
+  <script src="navigation16.js"></script>
+  <script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="cup.js"></script>
+<script src="/pwa.js" defer></script></body>
+</html>

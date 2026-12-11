@@ -1,6 +1,9 @@
 // Сервер тарапта суроо банкын жүктөйт (браузердик файлдарды vm аркылуу окуйт).
 const fs=require('fs'),path=require('path'),vm=require('vm');
-const FILES=['bank7.js','topics.js','topics14.js'];
+const FILES=['bank7.js','topics.js','topics14.js','curriculum16.js','ru-bank72.js'];
 const sandbox={window:{}};vm.createContext(sandbox);
 for(const f of FILES){const p=path.join(__dirname,f);if(fs.existsSync(p))vm.runInContext(fs.readFileSync(p,'utf8'),sandbox,{filename:f})}
-module.exports=require('./bank_core.js')(sandbox.window);
+const build = require('./bank_core.js');
+const primary = build(sandbox.window);
+const russian = build({ ORT_BANK_V7: sandbox.window.ORT_RU72, ORT_TOPICS: primary.topics }).all;
+module.exports = { ...primary, russian, rawCounts: { ky: sandbox.window.ORT_BANK_V7.length, ru: sandbox.window.ORT_RU72.length } };

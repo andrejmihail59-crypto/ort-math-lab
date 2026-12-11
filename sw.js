@@ -1,11 +1,112 @@
 'use strict';
-// Cache only public static practice assets. Never cache API, auth, account pages or arbitrary responses.
-const CACHE_NAME='ort-math-lab-agartuu-15-beta-2-ui';
-const CORE=['/','/index.html','/education14.css','/premium15.css','/premium15.js','/dashboard14.js','/profile12.js','/sync73.js','/pwa.js','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-192.png','/icons/maskable-512.png','/icons/agartuu-logo.png','/subject15.html','/subject15.js','/subject15-bank.js','/business15.css','/topics.html','/topics.js','/topics-app.js','/role14.js','/topics14.js','/topics.css','/bank7.js','/bank_core.js','/styles.css','/ort7.css','/ort_columns.js','/ort_sections.js','/ort_extra_bank.js','/ort_topic_bank.js','/ort_lang_bank.js','/questions.js','/logic14.html','/logic-page14.js','/logic13.js','/logic-game13.js','/pro13.css','/study-guide.html','/guide12.js'];
-const allowed=new Set(CORE);
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ort-math-lab-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin||!allowed.has(u.pathname)||u.search)return;
- if(r.mode==='navigate'){e.respondWith(fetch(r).catch(async()=>await caches.match(u.pathname)||new Response('Интернет жок. Алгач онлайн ач.',{status:503})));return;}
- e.respondWith(caches.match(u.pathname).then(c=>c||fetch(r)));
+
+const RELEASE = '__AGARTUU_RELEASE__';
+const CACHE = 'ort-math-lab-agartuu-' + RELEASE;
+const PUBLIC = new Set([
+  '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/university.html', '/logic14.html',
+  '/join.html', '/scan-invite17.js', '/certificates.js', '/certificate.css',
+  '/agartuu-theme.css', '/premium-shell17.css', '/classic-home.css', '/education-stage2.css', '/tutor16.css', '/tutor72.js', '/tutor73-core.js', '/smart-study.html', '/smart-study.css', '/smart-study.js', '/smart-study-i18n.js', '/smart-study-core.js', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',
+  '/fonts/manrope-latin-wght-normal.woff2', '/fonts/manrope-cyrillic-wght-normal.woff2', '/fonts/manrope-cyrillic-ext-wght-normal.woff2',
+  '/icons/nexus-agartuu.svg', '/icons/nexus-core.svg', '/icons/nexus-trophy.svg',
+  '/agartuu16.css', '/education14.css', '/premium15.css', '/business15.css', '/styles.css', '/ort7.css', '/pro13.css', '/topics.css',
+  '/premium15.js', '/navigation16.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/profile12.js', '/sync73.js', '/pwa.js', '/role14.js', '/math-render.js', '/assets/katex.js', '/assets/jsqr.js',
+  '/lesson-book.css', '/lesson-book.js', '/subject-chapters-stem.js', '/subject-chapters-humanities.js', '/subject-chapters-languages.js', '/ort-deep-lessons.js',
+  '/subject15.js', '/subject-theory.js', '/subject-lessons-stem.js', '/subject-lessons-humanities.js', '/subject-lessons-languages.js', '/subject-number-practice.js', '/subject-syllabus17.js', '/subject15-bank.js', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
+  '/topics.js', '/topics14.js', '/curriculum16.js', '/bank7.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js', '/platform-upgrade.js', '/legacy-archive17.js', '/managed-practice17.js',
+  '/topics-app.js', '/topic-catalog17.js', '/topic-worked17.js', '/topic-titles-ru17.js', '/topic-catalog17.css', '/guide12.js', '/guide-workshop.js', '/guide-progress17.js', '/catalog16.js', '/university-data17.js', '/university-registry17.js', '/university-verified17.js', '/university.js', '/logic-page14.js', '/logic13.js', '/sudoku17.js',
+  '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-192.png', '/icons/maskable-512.png', '/icons/agartuu-logo.png'
+]);
+
+const DOCUMENTS = new Set([...PUBLIC].filter(path => path === '/' || path.endsWith('.html')));
+const CORE = new Set(['/index.html', '/agartuu-theme.css', '/premium-shell17.css', '/education14.css', '/premium15.css', '/classic-home.css',
+  '/profile12.js', '/sync73.js', '/premium15.js', '/navigation16.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/pwa.js',
+  '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']);
+
+const versioned = path => /\.(css|js)$/.test(path) ? path + '?v=' + RELEASE : path;
+
+function valid(response, path) {
+  if (!response?.ok || response.redirected || response.headers.get('X-AGARTUU-Release') !== RELEASE) return false;
+  const type = response.headers.get('Content-Type') || '';
+  if (DOCUMENTS.has(path)) return type.startsWith('text/html');
+  if (path.endsWith('.css')) return type.startsWith('text/css');
+  if (path.endsWith('.js')) return /^(?:text|application)\/(?:java|ecma)script/i.test(type);
+  if (/\.(png|svg)$/.test(path)) return type.startsWith('image/');
+  if (path.endsWith('.woff2')) return type.startsWith('font/woff2');
+  return type.startsWith('application/manifest+json') || type.startsWith('application/json');
+}
+
+async function preload(cache, path) {
+  const key = versioned(path);
+  const response = await fetch(new Request(key, { credentials: 'omit', cache: 'reload' }));
+  if (!valid(response, path)) throw new Error('AGARTUU cache: ' + path);
+  await cache.put(key, response);
+}
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.all([...CORE].map(path => preload(cache, path)));
+  })());
+});
+self.addEventListener('message', event => {
+  if (event.source?.type === 'window' && event.data?.type === 'AGARTUU_ACTIVATE') event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys =>
+    Promise.all(keys.filter(key => key.startsWith('ort-math-lab-') && key !== CACHE).map(key => caches.delete(key)))
+  ).then(() => self.clients.claim()));
+});
+
+async function navigate(request, path) {
+  const key = path === '/' ? '/index.html' : path;
+  const cache = await caches.open(CACHE);
+  try {
+    // Public page shells are fetched without account cookies. Private pages and APIs bypass the worker.
+    const response = await fetch(new Request(request.url, { credentials:'omit', cache:'no-cache' }));
+    if (valid(response, path)) await cache.put(key, response.clone());
+    if (response.status < 500) return response;
+    return await cache.match(key) || response;
+  } catch {
+    return await cache.match(key) || new Response('Интернет жок. Алгач онлайн ач.', { status: 503 });
+  }
+}
+
+async function asset(request, path, cacheFirst) {
+  const cache = await caches.open(CACHE);
+  const key = versioned(path);
+  if (cacheFirst) {
+    const saved = await cache.match(key);
+    if (valid(saved, path)) return saved;
+  }
+  try {
+    const response = await fetch(request);
+    if (valid(response, path)) {
+      await cache.put(key, response.clone());
+      return response;
+    }
+    // Do not mix old HTML with assets from a newly deploying server when a matching copy exists.
+    const saved = await cache.match(key);
+    return valid(saved, path) ? saved : response;
+  } catch (error) {
+    const saved = await cache.match(key);
+    if (valid(saved, path)) return saved;
+    throw error;
+  }
+}
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (request.method !== 'GET' || url.origin !== self.location.origin || !PUBLIC.has(path)) return;
+  if (request.mode === 'navigate' && DOCUMENTS.has(path)) {
+    const subjectLink = path === '/subject15.html' && /^\?subject=(math|physics|chemistry|biology|history|english|kyrgyz|russian)$/.test(url.search);
+    const roomLink = path === '/join.html' && /^\?room=[A-HJ-NP-Z2-9]{5}$/i.test(url.search);
+    if (!url.search || subjectLink || roomLink) event.respondWith(navigate(request, path));
+    return;
+  }
+  if (DOCUMENTS.has(path)) return;
+  const matchesRelease = url.search === '?v=' + RELEASE && /\.(css|js)$/.test(path);
+  if (!url.search || matchesRelease) event.respondWith(asset(request, path, matchesRelease));
 });

@@ -1,11 +1,195 @@
-(()=>{'use strict';const $=id=>document.getElementById(id),root=$('dashboard14'),P=window.ORT_PROFILE12,icon=window.AG_UI.icon;
-const links={home:['home','Башкы бет','index.html','Кабинет'],exam:['exam','Пробный ОРТ','ort-platform.html','5 бөлүм · болжолдуу 245 балл'],topics:['book','ОРТ темалары','topics.html','Теория жана автордук тапшырмалар'],subjects:['subject','Кошумча предметтер','subject15.html','8 предмет · 660 суроо'],guide:['book','ОРТ колдонмосу','study-guide.html','Эрежелер жана формулалар'],join:['qr','QR таймашка кошулуу','join.html','Мугалим берген код менен'],live:['qr','QR таймаш түзүү','multiplayer.html','Тема жана татаалдыкты тандоо'],logic:['logic','Логикалык табышмактар','logic14.html','1 000 автордук тапшырма'],group:['users','Менин группаларым','classroom13.html','Онлайн кабинет жана группалар'],center:['school','Окуу борборлору','business15.html','Журнал жана борборду башкаруу · Beta'],account:['account','Жеке кабинет','account.html','Синхрондоштуруу жана резерв'],teacher:['board','Сабактар жана такта','teacher14.html','Суроолор банкы, сабак жана формулалар']};
-const navlink=(k,mobile=false)=>{const [i,t,u]=links[k];return `<a href="${u}" ${k==='home'?'aria-current="page"':''} class="${mobile?'':'ag-navlink'}">${icon(i)}<span>${mobile?({home:'Башкы',topics:'Темалар',subjects:'Предмет',exam:'Тест',join:'QR',live:'QR',center:'Борбор',group:'Группа',account:'Кабинет'}[k]||t):t}</span></a>`};
-function nav(role){const teacher=['teacher','admin'].includes(role),guest=role==='guest';const sections=guest?[['ДАЯРДАНУУ',['home','topics','subjects','join']],['ПЛАТФОРМА',['center']]]:teacher?[['БАШКАРУУ',['home','teacher','group','center']],['ТЕСТИРЛӨӨ',['live','exam','topics','subjects','guide']],['АККАУНТ',['account']]]:[['ДАЯРДАНУУ',['home','exam','topics','subjects','guide']],['АКТИВДҮҮЛҮК',['join','logic','group','center']],['АККАУНТ',['account']]];$('agNav').innerHTML=sections.map(([t,ks])=>`<div class="ag-navgroup"><span>${t}</span>${ks.map(k=>navlink(k)).join('')}</div>`).join('');$('agBottom').innerHTML=(guest?['home','topics','subjects','join']:teacher?['home','group','live','center','account']:['home','exam','subjects','join','account']).map(k=>navlink(k,true)).join('');}
-const tile=k=>{const [i,t,u,d]=links[k];return `<a class="ag-tile" data-module="${t}" href="${u}"><span class="ag-tile-icon">${icon(i)}</span><span class="ag-tile-text"><b>${t}</b><small>${d}</small></span><span class="ag-tile-arrow">${icon('chevron')}</span></a>`};
-function guest(offline=false){nav('guest');root.innerHTML=`<section class="ag-welcome"><div class="ag-welcome-copy"><span class="ag-kicker"><span></span> САНАРИПТИК БИЛИМ БЕРҮҮ</span><h1>Билимден башталган <em>келечек.</em></h1><p>Негизги жана кошумча ОРТга даярдануу, интерактивдүү тесттер жана окуу борборлору — бир платформада.</p><div class="ag-welcome-stats"><div><strong>177</strong><small>негизги тема</small></div><div><strong>18 345</strong><small>негизги суроо</small></div><div><strong>8</strong><small>кошумча предмет</small></div></div></div><div class="ag-welcome-visual" aria-hidden="true"><div class="ag-orbit"></div><div class="ag-orbit ag-orbit-two"></div><img src="icons/agartuu-logo.png" alt=""><span class="ag-visual-tag">AGARTUU · EDUCATION</span></div></section><div class="ag-section-title"><div><span class="ag-kicker">БАШТОО</span><h2>Ким катары киресиз?</h2><p>Өзүңүзгө ылайык кабинетти тандаңыз.</p></div></div><div class="ag-roles-grid">${[['teacher','board','Мугалиммин','Сабактарды, группаларды жана QR таймаштарды уюштуруңуз.'],['student','book','Окуучумун','Тест тапшыр, темаларды өздөштүр жана баллдарыңды көзөмөлдө.']].map(([r,i,t,d])=>`<article class="ag-role"><span class="ag-tile-icon">${icon(i)}</span><h3>${t}</h3><p>${d}</p><button class="ed-btn ed-primary" data-role="${r}">Кабинетке кирүү ${icon('arrow')}</button></article>`).join('')}</div>${offline?'<p class="ed-note" role="status">Сервер жеткиликсиз. Аккаунт жана QR үчүн интернет керек; жергиликтүү машыгуу жеткиликтүү.</p>':''}<div class="ag-section-title"><h2>Аккаунтсуз машыгуу</h2></div><div class="ag-modules">${['topics','subjects','join','center'].map(tile).join('')}</div>`;root.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{sessionStorage.setItem('ort14_requested_role',b.dataset.role);location.href='login14.html'});root.querySelector('a[href="topics.html"]').onclick=()=>P.activate('');}
-function chart(scores){const data=scores.slice(-10);if(!data.length)return `<div class="ag-empty">${icon('chart')}<b>Азырынча жыйынтык жок</b><p>Пробный ОРТ тапшырганда график пайда болот.</p><a class="ed-btn" href="ort-platform.html">Пробный ОРТ</a></div>`;const xs=data.map((r,i)=>data.length===1?300:49+i*533/(data.length-1)),ys=data.map(r=>158-Math.max(0,Math.min(245,r.score))/245*136),line=xs.map((x,i)=>`${i?'L':'M'}${x} ${ys[i]}`).join(' ');return `<svg class="ag-chart" viewBox="0 0 620 190" role="img" aria-label="Акыркы ${data.length} пробный тесттин баллдары">${[0,50,100,150,200,245].map(v=>{const y=158-v/245*136;return `<line x1="43" y1="${y}" x2="597" y2="${y}" stroke="var(--ed-line)" stroke-dasharray="4 4"/><text x="33" y="${y+4}" text-anchor="end" fill="var(--ed-sub)" font-size="11">${v}</text>`}).join('')}${data.length>1?`<path d="${line} L${xs.at(-1)} 158 L${xs[0]} 158 Z" fill="#527ddf" opacity=".10"/><path d="${line}" stroke="var(--ag-chart)" stroke-width="3" fill="none" stroke-linejoin="round"/>`:''}${xs.map((x,i)=>`<circle cx="${x}" cy="${ys[i]}" r="4.5" fill="var(--ag-chart)" stroke="var(--ed-card)" stroke-width="2"><title>${data[i].score}/245</title></circle><text x="${x}" y="180" text-anchor="middle" fill="var(--ed-sub)" font-size="10">${scores.length-data.length+i+1}</text>`).join('')}</svg><p class="ed-muted">Акыркы ${data.length} тест · болжолдуу балл /245</p>`}
-function dash(me,rows){const teacher=['teacher','admin'].includes(me.role);nav(me.role);$('account14').hidden=false;$('logout14').hidden=false;$('account14').innerHTML=icon('account');$('logout14').innerHTML=icon('logout');const scores=rows.filter(r=>Number.isFinite(r.score)&&r.maxScore===245&&['full','exam','short-exam'].includes(r.mode)).sort((a,b)=>String(a.day).localeCompare(String(b.day)));const last=scores.at(-1),best=scores.length?Math.max(...scores.map(x=>x.score)):null;const mods=teacher?['teacher','group','live','center','topics','subjects','exam','guide','account']:['exam','topics','subjects','guide','join','logic','group','center','account'];const stat=(i,t,v,d)=>`<article class="ag-metric"><span class="ag-metric-icon">${icon(i)}</span><small>${t}</small><strong>${v}</strong><span>${d}</span></article>`;root.innerHTML=`<section class="ag-hero"><div><span class="ag-kicker"><span></span> ${me.role==='admin'?'АДМИНИСТРАТОР':teacher?'МУГАЛИМ КАБИНЕТИ':'ОКУУЧУ КАБИНЕТИ'}</span><h1>${teacher?'Билим берүүнү уюштуруңуз.':'Бүгүн максатыңа жакында!'}</h1><p>${teacher?'Сабактар, группалар жана тесттер бир жерде.':'Өз темаңды танда, машык жана жыйынтыгыңды көзөмөлдө.'}</p><a class="ag-hero-button" href="${teacher?'multiplayer.html':'ort-platform.html'}">${teacher?'QR таймаш түзүү':'Пробный ОРТ баштоо'} ${icon('arrow')}</a></div><img src="icons/agartuu-logo.png" alt=""></section><div class="ag-metrics">${teacher?stat('book','Негизги темалар','177','Автордук машыгуу')+stat('exam','Негизги банк','18 345','Суроолор')+stat('subject','Кошумча предметтер','8','660 суроо'):stat('exam','Тапшырылган пробный',scores.length,'Сакталган жыйынтыктар')+stat('chart','Акыркы балл',last?`${last.score}<small> /245</small>`:'—','Болжолдуу балл')+stat('chart','Мыкты балл',best??'—','Жеке рекорд')}</div><div class="ag-workspace"><section><div class="ag-section-title"><div><span class="ag-kicker">ИШ МЕЙКИНДИГИ</span><h2>Негизги бөлүмдөр</h2></div><label class="ag-search">${icon('search')}<input id="agSearch" type="search" placeholder="Бөлүм издөө" aria-label="Бөлүм издөө"></label></div><div class="ag-modules" id="agModules">${mods.map(tile).join('')}</div><p id="agNoModules" class="ed-muted" hidden>Бөлүм табылган жок.</p></section><aside class="ag-insights"><div class="ag-section-title"><h2>${teacher?'Тез баштоо':'Баллдардын өсүшү'}</h2></div><section class="ag-panel">${teacher?['live','teacher','group'].map(tile).join(''):chart(scores)}</section><section class="ag-panel ag-tip"><span class="ag-tile-icon">${icon('book')}</span><h3>${teacher?'Кошумча предметтер':'Кийинки кадам'}</h3><p>${teacher?'Предметтик машыгуу жана басып чыгарылуучу тесттер.':'Алсыз темаларыңды кайра карап чык.'}</p><a href="${teacher?'subject15.html':'topics.html'}" class="ed-btn">${teacher?'Предметтерди ачуу':'Темаларды ачуу'} ${icon('arrow')}</a></section></aside></div>${!teacher?'<p class="ed-note">Мугалим укугу керекпи? <button class="ed-btn" id="requestTeacher">Укук сурап алуу</button> Администратор ырастайт.</p>':''}`;
-$('agSearch').addEventListener('input',e=>{let n=0;const q=e.target.value.trim().toLocaleLowerCase();$('agModules').querySelectorAll('a').forEach(a=>{a.hidden=!a.textContent.toLocaleLowerCase().includes(q);if(!a.hidden)n++});$('agNoModules').hidden=!!n});if($('requestTeacher'))$('requestTeacher').onclick=async()=>{try{const r=await fetch('/api/account/classroom',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'request-teacher'})});$('requestTeacher').textContent=r.ok?'Сурам сакталды':'Кайра сына'}catch{$('requestTeacher').textContent='Сервер жеткиликсиз'}};}
-$('logout14').onclick=async()=>{try{await window.ORT_SYNC12?.flush();const r=await fetch('/api/account/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error();P.activate('');location.reload()}catch{alert('Чыгуу ишке ашкан жок. Интернетти текшер.')}};
-(async()=>{try{const r=await fetch('/api/account/me',{cache:'no-store'});if(!r.ok)throw Error();const me=await r.json();if(!me.email){P.activate('');guest();return}if(P.id!==me.profileId){P.activate(me.profileId);location.reload();return}const result=await fetch('/api/account/results',{cache:'no-store'}).then(x=>x.ok?x.json():{results:[]});dash(me,result.results||[])}catch{guest(true)}})();})();
+(() => {
+  'use strict';
+  const root = document.getElementById('dashboard14');
+  const { icon } = window.AG_UI;
+  const profile = window.ORT_PROFILE12;
+  const home = window.AGARTUU16;
+  const t = home.t || (ky => ky);
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, character =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  const api = async url => {
+    const response = await fetch(url, { cache: 'no-store' });
+    return response.ok ? response.json() : null;
+  };
+  const numeral = value => Number.isSafeInteger(value) ? new Intl.NumberFormat('ru-RU').format(value) : '—';
+  const average = values => values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null;
+  const button = (title, path, glyph = 'arrow', plain = false) =>
+    `<a class="ed-btn ${plain ? '' : 'ed-primary'}" href="${path}">${title} ${icon(glyph)}</a>`;
+  const panel = (title, content) => `<section class="ag-panel"><h3>${title}</h3>${content}</section>`;
+  const empty = message => `<p class="ag-home-note">${message}</p>`;
+  const stat = (label, value, glyph) =>
+    `<article class="ag-metric"><span class="ag-metric-icon">${icon(glyph)}</span><small>${label}</small><strong>${numeral(value)}</strong></article>`;
+  const section = (title, content, id = '') =>
+    `<section${id ? ' id="' + id + '"' : ''}><div class="ag-section-title"><h2>${title}</h2></div>${content}</section>`;
+
+  function localState() {
+    try { return JSON.parse(localStorage.getItem(profile.key('ort_platform_6_state')) || '{}'); }
+    catch { return {}; }
+  }
+  function tile(key, title, url) {
+    const entry = home.entry?.(key);
+    if (!entry) return '';
+    return `<a class="ag-tile" href="${url || entry.url}"><span class="ag-tile-icon">${icon(entry.symbol)}</span><span class="ag-tile-text"><b>${title || entry.title}</b></span><span class="ag-tile-arrow">${icon('chevron')}</span></a>`;
+  }
+  function modules(entries) {
+    return `<section><div class="ag-section-title"><h2>${t('Негизги бөлүмдөр', 'Основные разделы')}</h2></div>
+      <div class="ag-modules" id="agModules">${entries.map(entry => Array.isArray(entry) ? tile(...entry) : tile(entry)).join('')}</div></section>`;
+  }
+  function offlineModule(offline) {
+    return section(t('Оффлайн машыгуу', 'Офлайн-практика'),
+      `<div class="ag-panel"><p>${offline ? t('Интернет байланышы жок. Мурда жүктөлгөн бөлүмдөр жеткиликтүү.', 'Нет соединения. Доступны ранее загруженные разделы.')
+        : t('Барактарды алдын ала онлайн ачыңыз. Ошондо сакталган теория менен тапшырмаларды интернетсиз да колдоно аласыз.', 'Откройте нужные страницы онлайн заранее, чтобы пользоваться загруженной теорией и заданиями без интернета.')}</p>
+        <div class="ag-home-actions">${button(t('Темалар', 'Темы'), 'topics.html', 'book', true)}
+        ${button(t('Предметтик машыгуу', 'Предметная практика'), 'subject15.html', 'subject', true)}</div>
+        <p>${t('QR NEXUS жана аккаунтту синхрондоштуруу үчүн интернет керек.', 'Для QR NEXUS и синхронизации аккаунта требуется интернет.')}</p></div>`, 'offline');
+  }
+  function bannerCounts(values) {
+    const counts = [
+      [values.mainTopics, t('негизги тема', 'основные темы')],
+      [values.mainQuestions, t('негизги суроо', 'основные вопросы')],
+      [values.subjects, t('кошумча предмет', 'предметы')]
+    ];
+    return counts.map(([value, name]) => `<div><strong>${numeral(value)}</strong><small>${name}</small></div>`).join('');
+  }
+
+  function banner(values) {
+    return `<section class="ag-welcome"><div class="ag-welcome-copy">
+      <span class="ag-kicker"><span></span>${t('САНАРИПТИК БИЛИМ БЕРҮҮ', 'ЦИФРОВОЕ ОБРАЗОВАНИЕ')}</span>
+      <h1>${t('Билимден башталган', 'Будущее начинается')} <em>${t('келечек.', 'со знаний.')}</em></h1>
+      <p>${t('Негизги жана кошумча ОРТга даярдануу, интерактивдүү тесттер жана темалар бир платформада.',
+        'Подготовка к основному и предметным тестам ОРТ, интерактивные задания и темы в одной платформе.')}</p>
+      <div class="ag-welcome-stats">${bannerCounts(values)}</div></div>
+      <div class="ag-welcome-visual" aria-hidden="true"><img src="icons/icon-512.png" alt="" width="184" height="184" decoding="async"></div></section>`;
+  }
+
+  function roles() {
+    const choices = [
+      ['teacher', 'board', t('Мугалиммин', 'Я учитель'), t('Сабактарды, группаларды жана QR таймаштарды уюштуруңуз.', 'Организуйте занятия, группы и QR-турниры.')],
+      ['student', 'book', t('Окуучумун', 'Я ученик'), t('Тест тапшыр, темаларды өздөштүр жана баллдарыңды көзөмөлдө.', 'Решайте тесты, изучайте темы и следите за баллами.')]
+    ];
+    return `<section id="roleSelection"><header class="ag-entry-heading">
+      <h2>${t('Ким катары киресиз?', 'Как вы хотите войти?')}</h2><p>${t('Өзүңүзгө ылайык кабинетти тандаңыз.', 'Выберите подходящий кабинет.')}</p></header>
+      <div class="ag-roles-grid">${choices.map(([role, glyph, title, detail]) => `<article class="ag-role">
+        <span class="ag-tile-icon">${icon(glyph)}</span><h2>${title}</h2><p>${detail}</p>
+        <a class="ed-btn ed-primary" data-role="${role}" href="login14.html?role=${role}">${t('Кабинетке кирүү', 'Войти в кабинет')} ${icon('arrow')}</a></article>`).join('')}</div>
+      <div class="ag-guest-choice">${button(t('Аккаунтсуз машыгуу', 'Практика без аккаунта'), '#practice', 'arrow', true)}
+      <button class="ed-btn ag18-install" data-ag-install type="button">${icon('download')} ${t('AGARTUU тиркемесин орнотуу','Установить AGARTUU')}</button></div></section>`;
+  }
+
+  const catalogCache = 'agartuu16_public_catalog';
+  async function latestCatalog() {
+    const record = await api('/api/catalog').catch(() => null);
+    if (record && ['mainTopics', 'mainQuestions', 'subjects'].every(key => Number.isSafeInteger(record[key]) && record[key] >= 0)) {
+      try { localStorage.setItem(catalogCache, JSON.stringify(record)); } catch {}
+      return record;
+    }
+    try { return JSON.parse(localStorage.getItem(catalogCache) || 'null'); }
+    catch { return null; }
+  }
+
+  let guestView;
+  function guest(catalog, offline = false) {
+    const values = catalog || {};
+    const practice = Boolean(home.isPractice?.());
+    guestView = { catalog, offline };
+    const note = offline ? `<p class="ed-note" role="status">${t('Сервер жеткиликсиз. Мурда ачылган материалдар менен машыгууга болот.',
+      'Сервер недоступен. Вы можете заниматься по ранее открытым материалам.')}</p>` : '';
+    root.innerHTML = practice
+      ? banner(values) + note + `<div class="ag-home-actions"><button id="agChooseRole" class="ed-btn" type="button">${t('Кирүү жолун тандоо', 'Выбрать способ входа')}</button></div>
+        ${modules(['exam', 'topics', 'subjects', 'guide', 'logic', 'calculator', 'join'])}${offlineModule(offline)}`
+      : banner(values) + roles() + note;
+    root.setAttribute('aria-busy', 'false');
+    const chooser = document.getElementById('agChooseRole');
+    if (chooser) chooser.onclick = () => {
+      try { sessionStorage.removeItem('agartuu16_guest_practice'); } catch {}
+      location.assign('index.html');
+    };
+    if (typeof location !== 'undefined') {
+      if (location.hash === '#offline') document.getElementById('offline')?.scrollIntoView();
+      if (location.hash === '#practice') document.getElementById('agModules')?.scrollIntoView();
+      if (location.hash === '#roleSelection') document.getElementById('roleSelection')?.scrollIntoView();
+    }
+  }
+  if (typeof window.addEventListener === 'function') window.addEventListener('hashchange', () => {
+    if (!guestView) return;
+    if (guestView.offline && location.hash === '#practice' && profile.id) {
+      profile.activate('');
+      location.reload();
+      return;
+    }
+    guest(guestView.catalog, guestView.offline);
+  });
+
+  function greeting(me) {
+    const hour = new Date().getHours();
+    const hello = hour < 12 ? t('Кутман таң', 'Доброе утро') : hour < 18 ? t('Кутман күн', 'Добрый день') : t('Кутман кеч', 'Добрый вечер');
+    return me.profile?.name ? `${hello}, ${escape(me.profile.name)}!` : hello + '!';
+  }
+  function frame(me, kind, metrics, main, aside) {
+    root.innerHTML = `<div class="ag18-layout ag18-teacher"><section class="ag-hero ag18-hero" data-ag-reveal>
+      <div class="ag18-hero-copy"><p class="ag18-date">${kind}</p><h1>${greeting(me)}</h1>
+      <div class="ag-home-actions">${button(t('QR таймаш баштоо','Начать QR-турнир'),'multiplayer.html','qr')}
+        ${button(t('Классты ачуу','Открыть класс'),'classroom13.html','users',true)}</div></div>
+      <div class="ag18-hero-emblem" aria-hidden="true"><span>${icon('board')}</span></div></section>
+      ${metrics ? '<div class="ag-metrics">'+metrics+'</div>' : ''}
+      <div class="ag-workspace"><div>${main}</div><aside class="ag-insights">${aside}</aside></div></div>`;
+    root.setAttribute('aria-busy', 'false');
+  }
+
+  async function student(me) {
+    const model = await api('/api/account/dashboard18').catch(() => null);
+    window.AGARTUU_DASHBOARD.render(root, me, model, { t, icon, escape, numeral, greeting, button }, Boolean(localState().draft));
+    if (typeof location !== 'undefined' && location.hash === '#offline') {
+      const offline = document.getElementById('offline');
+      if (offline) { offline.open = true; offline.scrollIntoView(); }
+    }
+  }
+
+  function teacher(me, classroom) {
+    const groups = (classroom?.groups || []).filter(group => group.owned);
+    const pupils = new Map();
+    for (const group of groups) for (const member of group.members || []) pupils.set(member.id, member);
+    const scores = [...pupils.values()].map(pupil => pupil.average).filter(Number.isFinite);
+    const tasks = groups.reduce((sum, group) => sum + (group.assignments || []).reduce((n, task) => n + (task.submissions || []).filter(s => !s.reviewedAt).length, 0), 0);
+    const classes = groups.length ? `<ul class="ag-home-pairs">${groups.slice(0, 5).map(group =>
+      `<li><span>${escape(group.name)}</span><b>${group.members?.length || 0}</b></li>`).join('')}</ul>` : empty(t('Азырынча группа жок.', 'Групп пока нет.'));
+    frame(me, t('Мугалимдин кабинети', 'Кабинет учителя'),
+      stat(t('Окуучулар', 'Ученики'), classroom ? pupils.size : null, 'account') +
+      stat(t('Группалар', 'Группы'), classroom ? groups.length : null, 'users') +
+      stat(t('Орточо машыгуу баллы', 'Средний тренировочный балл'), average(scores), 'chart'),
+      modules([['live', t('QR таймаш баштоо', 'Начать QR-турнир')], 'teacher', 'classroom', 'bank', 'groupResults']),
+      panel('AGARTUU Classroom', classes + `<p class="ag-home-note">${tasks} ${t('жооп текшерүүнү күтүп жатат.', 'ответов ждут проверки.')}</p>`));
+  }
+  (async () => {
+    if (profile.id) {
+      root.innerHTML = `<div class="ag18-skeleton" aria-hidden="true"><div></div>${Array.from({length:4},()=>'<span></span>').join('')}</div>
+        <span class="ag18-sr" role="status">${t('Кабинет жүктөлүүдө','Загружается кабинет')}</span>`;
+    }
+    try {
+      const me = await home.account;
+      const expected = me.profileId || '';
+      if (profile.id !== expected) { profile.activate(expected); location.reload(); return; }
+      if (!me.email) {
+        guest(null);
+        const record = await latestCatalog();
+        if (record && guestView) {
+          guestView.catalog = record;
+          const counters = root.querySelector?.('.ag-welcome-stats');
+          if (counters) counters.innerHTML = bannerCounts(record);
+        }
+        return;
+      }
+      const view = me.viewMode || me.role;
+      if (view === 'admin' && me.superAdmin && typeof location !== 'undefined') {
+        location.replace('admin16.html');
+        return;
+      }
+      const teaches = ['teacher', 'admin'].includes(view);
+      if (teaches) teacher(me, await api('/api/account/classroom').catch(() => null));
+      else {
+        window.addEventListener?.('ag18:refresh', () => student(me));
+        await student(me);
+      }
+    } catch { guest(await latestCatalog(), true); }
+  })();
+})();

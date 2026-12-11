@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ky">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGARTUU · ЖРТ калькулятору</title>
+<link rel="stylesheet" href="/education14.css">
+<link rel="stylesheet" href="/premium15.css">
+<link rel="stylesheet" href="/agartuu16.css">
+<link rel="stylesheet" href="/smart-study.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="/profile12.js"></script>
+</head>
+<body class="edu14" data-ag-page="smart-study">
+<main class="ag16-dashboard smart-study">
+  <header class="smart-study-header">
+    <h1 data-msg="title">ЖРТ калькулятору</h1>
+    <label><span class="smart-visually-hidden" data-msg="language">Тил</span><select id="smartLanguage"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></label>
+  </header>
+  <div id="smartModules" class="smart-modules" hidden>
+    <section id="diagnostic" class="ag16-panel smart-module" hidden>
+      <h2 data-msg="diagnostic">Диагностикалык тест</h2>
+      <p data-msg="diagnosticIntro">Беш бөлүм боюнча даярдыгыңызды текшерип, жеке окуу планын түзүңүз.</p>
+      <p id="diagnosticStatus" role="status"></p>
+      <a id="smartLogin" href="/login14.html?next=%2Fsmart-study.html" data-msg="signIn" hidden>Аккаунтка кирүү</a>
+      <form id="diagnosticSetup" class="smart-inline" hidden>
+        <label><span data-msg="count">Суроолор</span><select id="diagnosticCount"><option>15</option><option>30</option><option>50</option></select></label>
+        <button class="ag16-btn" data-msg="start" type="submit">Баштоо</button>
+      </form>
+      <form id="diagnosticQuestion" hidden>
+        <div class="smart-inline"><strong id="diagnosticProgress"></strong><span id="diagnosticLevel"></span></div>
+        <progress id="diagnosticRoute" aria-label="Прогресс"></progress>
+        <h3 id="diagnosticPrompt"></h3>
+        <div id="diagnosticPassage" class="smart-passage" hidden></div>
+        <div id="diagnosticDiagram" class="smart-diagram"></div>
+        <fieldset id="diagnosticAnswers"><legend data-msg="selectAnswer">Жооп тандаңыз</legend></fieldset>
+        <div class="smart-inline"><button class="ag16-btn" data-msg="confirm" type="submit">Жоопту бекитүү</button><button class="ag16-btn ag16-plain" id="diagnosticSkip" type="button" data-msg="skip">Өткөрүү</button></div>
+      </form>
+      <div id="diagnosticResult" hidden></div>
+    </section>
+    <section id="calculator" class="ag16-panel smart-module" hidden>
+      <p data-msg="practice">AGARTUU машыгуу баллы. ЦООМОнун расмий шкалаланган баллы өзүнчө эсептелет.</p>
+      <form id="calculatorForm">
+        <label><span data-msg="format">Тесттин түрү</span><select id="calculatorKind"><option value="main" data-msg="main">Негизги</option><option value="subject" data-msg="subject">Предметтик</option></select></label>
+        <div id="calculatorRows"></div>
+        <div class="smart-inline">
+          <button class="ag16-btn" type="submit" data-msg="calculate">Эсептөө</button>
+        </div>
+        <p id="calculatorStatus" role="status"></p>
+      </form>
+      <div id="calculatorResult" aria-live="polite"></div>
+    </section>
+  </div>
+  <p id="smartStatus" role="status"></p>
+</main>
+<script src="/assets/katex.js"></script><script src="/math-render.js"></script>
+<script src="/premium15.js"></script><script src="/navigation16.js"></script>
+<script src="/smart-study-core.js"></script><script src="/smart-study-i18n.js"></script><script src="/smart-study.js"></script><script src="/pwa.js"></script>
+</body></html>

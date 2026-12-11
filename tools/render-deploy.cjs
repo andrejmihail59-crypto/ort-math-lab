@@ -1,0 +1,152 @@
+'use strict';
+
+const { execFileSync } = require('node:child_process');
+const { setTimeout: pause } = require('node:timers/promises');
+
+const destinations = {
+  staging: { branch: 'agartuu-16', url: 'https://agartuu-staging.onrender.com' },
+  production: { branch: 'main', url: 'https://ort-math-lab.onrender.com' }
+};
+const terminal = new Set(['build_failed', 'pre_deploy_failed', 'update_failed', 'canceled', 'deactivated']);
+
+async function deploy(target, env, fetcher = fetch, wait = pause, head = branch => {
+  const stdout = execFileSync('git', ['ls-remote', 'origin', 'refs/heads/' + branch], { encoding: 'utf8', timeout: 15000 });
+  return stdout.trim().split(/\s+/)[0];
+}) {
+  const destination = destinations[target];
+  const { GITHUB_SHA: sha, RENDER_SERVICE_ID: serviceId, RENDER_API_KEY: secret } = env;
+  if (!destination || env.GITHUB_EVENT_NAME !== 'push' || env.GITHUB_REF !== 'refs/heads/' + destination.branch ||
+      (target === 'production' && env.RENDER_PRODUCTION_ENABLED !== 'true'))
+    throw Error('Release target or approval configuration is invalid.');
+  const missing = [];
+  if (!/^srv-[a-z0-9]+$/.test(serviceId || '')) missing.push('RENDER_SERVICE_ID');
+  if (!secret) missing.push('RENDER_API_KEY');
+  if (!/^[a-f0-9]{40}$/.test(sha || '')) missing.push('GITHUB_SHA');
+  if (missing.length) throw Error('Missing or invalid release configuration: ' + missing.join(', ') + '.');
+  if (head(destination.branch) !== sha) throw Error('The tested commit is no longer the branch head.');
+
+  async function resource(url, options = {}) {
+    const controller = AbortSignal.timeout(20000);
+    let response;
+    try { response = await fetcher(url, { ...options, redirect: 'error', signal: controller }); }
+    catch { throw Error('Service connection failed.'); }
+    if (!response.ok) throw Error('Service request failed with HTTP ' + response.status + '.');
+    return response;
+  }
+  async function request(url, options) {
+    const response = await resource(url, options);
+    try { return await response.json(); } catch { throw Error('Service returned an invalid JSON response.'); }
+  }
+  const base = 'https://api.render.com/v1/services/' + serviceId;
+  const api = (path = '', method = 'GET', body) => request(base + path, {
+    method, headers: { Authorization: 'Bearer ' + secret, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body && JSON.stringify(body)
+  });
+  const checkService = service => {
+    if (service.branch !== destination.branch || service.serviceDetails?.url?.replace(/\/$/, '') !== destination.url ||
+        service.repo?.replace(/\.git$/, '') !== 'https://github.com/andrejmihail59-crypto/ort-math-lab')
+      throw Error('Render service does not match the expected branch, URL and repository.');
+  };
+  let service = await api();
+  checkService(service);
+  const autoDeployOff = value => value.autoDeployTrigger ? value.autoDeployTrigger === 'off' : value.autoDeploy === 'no';
+  if (!autoDeployOff(service)) {
+    if (target === 'production') throw Error('Set Render Auto-Deploy to Off before any production merge.');
+    await api('', 'PATCH', { autoDeployTrigger: 'off' });
+    service = await api();
+    checkService(service);
+    if (!autoDeployOff(service)) throw Error('Render Auto-Deploy is still enabled.');
+  }
+
+  async function verifyAssets(release) {
+    if (!/^[a-f0-9]{16}$/.test(release || '')) throw Error('Asset version is missing from /health.');
+    const cssPath = '/classic-home.css?v=' + release;
+    const jsPath = '/navigation16.js?v=' + release;
+    const [home, worker, css, js] = await Promise.all([
+      resource(destination.url + '/'), resource(destination.url + '/sw.js'),
+      resource(destination.url + cssPath, { method: 'HEAD' }), resource(destination.url + jsPath, { method: 'HEAD' })
+    ]);
+    const [html, script] = await Promise.all([home.text(), worker.text()]);
+    if (![home, worker, css, js].every(response => response.headers.get('X-AGARTUU-Release') === release) ||
+      !html.includes(cssPath) || !html.includes(jsPath) || !script.includes(`const RELEASE = '${release}';`) ||
+      !css.headers.get('Content-Type')?.startsWith('text/css') ||
+      !/^(text|application)\/(javascript|ecmascript)/i.test(js.headers.get('Content-Type') || ''))
+      throw Error('HTML, CSS, JavaScript or the PWA worker belongs to a different release.');
+  }
+
+  async function verify(commit, strict) {
+    let reason = 'Health, commit or PostgreSQL write-fence verification failed.';
+    for (let i = 0; i < 6; i++) {
+      try {
+        const [health, db] = await Promise.all(['/health', '/api/account/status'].map(path => request(destination.url + path)));
+        if (health.ok === true && (!strict || health.commit === commit) && (!health.commit || health.commit === commit) &&
+            db.ok === true && db.storage === 'postgres' && db.durable === true && db.writeReady === true) {
+          if (strict) await verifyAssets(health.assetRelease);
+          return;
+        }
+      } catch (error) { reason = error.message; }
+      await wait(10000);
+    }
+    throw Error(reason);
+  }
+  const live = async () => (await api('/deploys?limit=20')).map(item => item.deploy).find(deployment => deployment?.status === 'live');
+  const previous = await live();
+  if (!previous?.id || !/^[a-f0-9]{40}$/.test(previous.commit?.id || ''))
+    throw Error('A live rollback baseline could not be identified.');
+  await verify(previous.commit.id, false);
+  if (head(destination.branch) !== sha) throw Error('Branch head changed during preflight.');
+
+  const pathFor = id => {
+    if (!/^dep-[a-z0-9]+$/.test(id || '')) throw Error('Invalid Render deployment ID.');
+    return '/deploys/' + id;
+  };
+  async function awaitDeploy(id, commit) {
+    for (let i = 0; i < 45; i++) {
+      const build = await api(pathFor(id));
+      if (build.status === 'live') {
+        if (build.commit?.id !== commit) throw Error('Render activated an unexpected commit.');
+        return;
+      }
+      if (terminal.has(build.status)) throw Error('Render deployment failed.');
+      await wait(10000);
+    }
+    throw Error('Timed out waiting for Render deployment.');
+  }
+  const candidate = await api('/deploys', 'POST', { commitId: sha });
+  try {
+    await awaitDeploy(candidate.id, sha);
+    await verify(sha, true);
+  } catch (error) {
+    const candidateState = await api(pathFor(candidate.id));
+    if (candidateState.status !== 'live' && !terminal.has(candidateState.status)) {
+      await api(pathFor(candidate.id) + '/cancel', 'POST');
+      for (let i = 0; i < 10; i++) {
+        const { status } = await api(pathFor(candidate.id));
+        if (status === 'live' || terminal.has(status)) break;
+        if (i === 9) throw Error('Could not confirm cancellation of the failed deployment.');
+        await wait(5000);
+      }
+    }
+    const active = await live();
+    if (active?.id === previous.id) {
+      await verify(previous.commit.id, false);
+      throw Error('Release failed. The previously verified deployment is still live.');
+    }
+    if (active?.id !== candidate.id) throw Error('The live deployment changed outside this workflow. Check Render before rolling back.');
+    const rollback = await api('/rollback', 'POST', { deployId: previous.id });
+    await awaitDeploy(rollback.id, previous.commit.id);
+    await verify(previous.commit.id, false);
+    throw Error('Release failed. Render rolled back to the previous verified deployment. ' + error.message);
+  }
+}
+
+if (require.main === module) {
+  deploy(process.argv[2], process.env).then(() => {
+    console.log('Render deployed the tested commit. Health, PostgreSQL write readiness and web assets passed.');
+  }).catch(error => {
+    const message = String(error.message).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+    console.error(process.env.GITHUB_ACTIONS ? '::error title=Render deployment::' + message : error.message);
+    process.exitCode = 1;
+  });
+}
+module.exports = { deploy };

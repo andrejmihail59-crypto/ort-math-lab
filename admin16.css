@@ -1,0 +1,50 @@
+.admin16 { max-width: 86rem; margin-inline: auto; padding: clamp(.85rem, 2.5vw, 2rem); }
+.admin16 h1 { margin: 0 0 .85rem; font-size: clamp(1.45rem, 3vw, 2rem); }
+#adminMessage:empty { display: none; }
+.admin16-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin-block: 1rem; }
+.admin16-tabs button[aria-current] { background: #234fb2; color: #fff; }
+.admin16-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem; }
+.admin16-grid strong { display: block; margin-top: .3rem; color: var(--ag16-link); font-size: 1.55rem; }
+.admin16 .ag16-panel { margin-bottom: .75rem; min-width: 0; }
+.admin16 .ag16-actions { flex-wrap: wrap; gap: .5rem; }
+.admin16 h2, .admin16 h3 { margin-top: 0; }
+.admin16-list { display: grid; gap: .65rem; padding: 0; list-style: none; }
+.admin16-list li { overflow-wrap: anywhere; }
+.admin16-chart { display: grid; grid-template-columns: repeat(var(--bins), minmax(2.25rem, 1fr)); align-items: end; padding: 0; list-style: none; gap: .15rem; }
+.admin16-chart li { text-align: center; }
+.admin16-chart i { display: block; height: var(--bar); min-height: 2px; border-radius: .25rem .25rem 0 0; background: var(--ag16-link); }
+.admin16-chart small { display: block; white-space: nowrap; }
+.admin16-chart-wrap { overflow-x: auto; }
+.admin16-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin17-overview { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .75rem; }
+.admin17-quick { display: flex; flex-wrap: wrap; gap: .45rem; }
+.admin17-point { min-height: 2rem; width: 100%; border: 0; padding: .3rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.admin17-point:hover, .admin17-point:focus-visible { background: color-mix(in srgb, var(--ag16-link) 14%, transparent); }
+.admin17-service { display: grid; gap: .35rem; margin: 0; }
+.admin17-service dt { color: var(--ag16-muted); font-size: .82rem; }
+.admin17-service dd { margin: 0 0 .55rem; font-weight: 650; }
+.admin17-module { display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: .9rem 0; border-block-end: 1px solid var(--ag16-line); }
+.admin17-module small, .admin17-users small { display: block; color: var(--ag16-muted); }
+.admin17-switch { position: relative; min-width: 3.1rem; height: 1.75rem; border: 1px solid var(--ag16-muted); border-radius: 999px; cursor: pointer; background: var(--ag16-card); }
+.admin17-switch::before { content: ''; position: absolute; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--ag16-muted); inset: .27rem auto auto .27rem; transition: transform .15s ease; }
+.admin17-switch[aria-checked=true] { border-color: var(--ag16-link); background: var(--ag16-link); }
+.admin17-switch[aria-checked=true]::before { background: #fff; transform: translateX(1.32rem); }
+.admin17-switch:disabled { opacity: .55; cursor: not-allowed; }
+.admin17-users { width: 100%; border-collapse: collapse; text-align: start; }
+.admin17-users :is(td,th) { padding: .55rem; text-align: start; border-bottom: 1px solid var(--ag16-line); overflow-wrap: anywhere; }
+.admin17-users th { font-size: .82rem; color: var(--ag16-muted); }
+.admin17-review-row { padding-block: .7rem; border-block-end: 1px solid var(--ag16-line); overflow-wrap: anywhere; }
+.admin17-review-row small { display: block; margin-bottom: .4rem; }
+.admin17-avatar { display: inline-grid; place-items: center; width: 3.35rem; height: 3.35rem; background: var(--ag16-card); border: 1px solid var(--ag16-line); border-radius: 50%; object-fit: cover; margin-bottom: .5rem; }
+.admin16 details { margin-block: .65rem; }
+#ag16Mode { max-width: 10rem; border: 1px solid var(--ag16-line); border-radius: .5rem; color: var(--ag16-ink); background: var(--ag16-card); }
+@media (max-width: 850px) { .admin17-overview { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 650px) {
+  .admin16-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  .admin17-users, .admin17-users tbody { display: block; }
+  .admin17-users thead { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
+  .admin17-users tr { display: grid; gap: .3rem; border: 1px solid var(--ag16-line); border-radius: .8rem; padding: .65rem; margin-bottom: .55rem; }
+  .admin17-users td { display: block; padding: .1rem; border: 0; }
+  .admin17-users td:nth-child(3)::before, .admin17-users td:nth-child(4)::before { content: attr(data-label) ' · '; color: var(--ag16-muted); }
+  #ag16Mode { max-width: 6rem; }
+}
