@@ -41,8 +41,8 @@
 .ag18-hero .ag18-date { margin: 0 0 6px; color: #f6d79f; font-size: .79rem; font-weight: 800; text-transform: capitalize; letter-spacing: .036em; }
 .ag-home .ag18-hero h1 { margin: 0; font-size: clamp(1.42rem,3.3vw,2.37rem); color: #fff; line-height: 1.12; letter-spacing: -.038em; overflow-wrap: anywhere; }
 .ag18-hero .ag-home-actions { align-items: center; gap: 7px 14px; margin-top: 14px; }
-body.ag-home .ag18-hero .ag-home-actions .ed-primary { background: #ffdb9c; color: #1f3047 !important; border-color: #ffdb9c; }
-body.ag-home .ag18-hero .ag-home-actions .ed-primary:hover { background: #ffe8bd; }
+body.ag-home .ag18-hero .ag-home-actions .ed-primary { background: #ffdb9c !important; color: #1f3047 !important; border-color: #ffdb9c !important; }
+body.ag-home .ag18-hero .ag-home-actions .ed-primary:hover { background: #ffe8bd !important; }
 .ag18-hero .ag18-inline { color: #dce9fb; }
 .ag18-hero .ag18-muted { color: #dce9fb; }
 .ag18-hero p.ag18-hero-progress {

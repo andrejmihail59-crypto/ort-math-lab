@@ -98,6 +98,11 @@ async function run() {
     assert.equal(await desktop.locator('.ag18-goal-ring').evaluate(el=>el.style.getPropertyValue('--goal-progress')), '94');
     assert.equal(await desktop.locator('#ag16Nav a[href="admin16.html"]').count(),0);
     assert.equal((await desktop.request.get(base + '/admin16.html')).status(),403);
+    const primary = await desktop.locator('.ag18-hero .ed-primary').evaluate(element => {
+      const style = getComputedStyle(element);
+      return { text:style.color, background:style.backgroundColor };
+    });
+    assert.deepEqual(primary, { text:'rgb(31, 48, 71)', background:'rgb(255, 219, 156)' });
     await desktop.waitForFunction(() => document.querySelector('.ag18-metric strong').textContent === '192');
     await screenshot(desktop, 'dashboard-light-desktop.png');
 
