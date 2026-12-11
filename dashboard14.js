@@ -26,21 +26,6 @@
     try { return JSON.parse(localStorage.getItem(profile.key('ort_platform_6_state')) || '{}'); }
     catch { return {}; }
   }
-  function chart(rows) {
-    const latest = rows.slice(-10);
-    if (!latest.length) return bodyEmpty(t('Тест тапшыргандан кийин баллдар бул жерде көрүнөт.', 'Здесь появятся результаты после прохождения теста.'));
-    const x = i => latest.length === 1 ? 245 : 37 + 418 * i / (latest.length - 1);
-    const y = score => 136 - Math.max(0, Math.min(245, score)) / 245 * 112;
-    const points = latest.map((row, i) => `${x(i)},${y(row.score)}`).join(' ');
-    const label = t('Акыркы ' + latest.length + ' тесттин баллдары', 'Баллы за последние ' + latest.length + ' тестов');
-    return `<svg class="ag-chart" viewBox="0 0 470 153" role="img" aria-label="${label}">
-      ${[0, 60, 120, 180, 245].map(value => `<line x1="36" y1="${y(value)}" x2="459" y2="${y(value)}" stroke="var(--ed-line)" stroke-dasharray="4 4"/><text x="29" y="${y(value) + 4}" text-anchor="end" fill="var(--ed-sub)" font-size="11">${value}</text>`).join('')}
-      <polyline points="${points}" fill="none" stroke="var(--ag-chart)" stroke-linejoin="round" stroke-width="3"/>
-      ${latest.map((row, i) => `<circle cx="${x(i)}" cy="${y(row.score)}" r="5" fill="var(--ag-chart)"><title>${row.score}/245</title></circle>`).join('')}
-    </svg><p class="ag-home-note">${t('Машыгуу баллы / 245', 'Тренировочный балл / 245')}</p>`;
-  }
-  const bodyEmpty = value => `<div class="ag-empty">${icon('chart')}${empty(value)}</div>`;
-
   function tile(key, title, url) {
     const entry = home.entry?.(key);
     if (!entry) return '';
@@ -74,7 +59,7 @@
       <p>${t('Негизги жана кошумча ОРТга даярдануу, интерактивдүү тесттер жана темалар бир платформада.',
         'Подготовка к основному и предметным тестам ОРТ, интерактивные задания и темы в одной платформе.')}</p>
       <div class="ag-welcome-stats">${bannerCounts(values)}</div></div>
-      <div class="ag-welcome-visual" aria-hidden="true"><img src="icons/agartuu-logo.png" alt=""></div></section>`;
+      <div class="ag-welcome-visual" aria-hidden="true"><img src="icons/icon-512.png" alt="" width="184" height="184" decoding="async"></div></section>`;
   }
 
   function roles() {
@@ -87,7 +72,8 @@
       <div class="ag-roles-grid">${choices.map(([role, glyph, title, detail]) => `<article class="ag-role">
         <span class="ag-tile-icon">${icon(glyph)}</span><h2>${title}</h2><p>${detail}</p>
         <a class="ed-btn ed-primary" data-role="${role}" href="login14.html?role=${role}">${t('Кабинетке кирүү', 'Войти в кабинет')} ${icon('arrow')}</a></article>`).join('')}</div>
-      <div class="ag-guest-choice">${button(t('Аккаунтсуз машыгуу', 'Практика без аккаунта'), '#practice', 'arrow', true)}</div></section>`;
+      <div class="ag-guest-choice">${button(t('Аккаунтсуз машыгуу', 'Практика без аккаунта'), '#practice', 'arrow', true)}
+      <button class="ed-btn ag18-install" data-ag-install type="button">${icon('download')} ${t('AGARTUU тиркемесин орнотуу','Установить AGARTUU')}</button></div></section>`;
   }
 
   const catalogCache = 'agartuu16_public_catalog';
@@ -140,38 +126,23 @@
     return me.profile?.name ? `${hello}, ${escape(me.profile.name)}!` : hello + '!';
   }
   function frame(me, kind, metrics, main, aside) {
-    root.innerHTML = `<section class="ag-hero ag-dashboard-head"><div class="ag-identity">
-      ${me.profile?.photo ? `<img src="${escape(me.profile.photo)}" alt="">` : ''}<div>
-      <span class="ag-kicker">${kind}</span><h1>${greeting(me)}</h1></div></div></section>
+    root.innerHTML = `<div class="ag18-layout ag18-teacher"><section class="ag-hero ag18-hero" data-ag-reveal>
+      <div class="ag18-hero-copy"><p class="ag18-date">${kind}</p><h1>${greeting(me)}</h1>
+      <div class="ag-home-actions">${button(t('QR таймаш баштоо','Начать QR-турнир'),'multiplayer.html','qr')}
+        ${button(t('Классты ачуу','Открыть класс'),'classroom13.html','users',true)}</div></div>
+      <div class="ag18-hero-emblem" aria-hidden="true"><span>${icon('board')}</span></div></section>
       ${metrics ? '<div class="ag-metrics">'+metrics+'</div>' : ''}
-      <div class="ag-workspace"><div>${main}</div><aside class="ag-insights">${aside}</aside></div>`;
+      <div class="ag-workspace"><div>${main}</div><aside class="ag-insights">${aside}</aside></div></div>`;
     root.setAttribute('aria-busy', 'false');
+  }
+
+  async function student(me) {
+    const model = await api('/api/account/dashboard18').catch(() => null);
+    window.AGARTUU_DASHBOARD.render(root, me, model, { t, icon, escape, numeral, greeting, button }, Boolean(localState().draft));
     if (typeof location !== 'undefined' && location.hash === '#offline') {
       const offline = document.getElementById('offline');
       if (offline) { offline.open = true; offline.scrollIntoView(); }
     }
-  }
-
-  function student(me, rows) {
-    const state = localState();
-    const history = new Map((state.history || []).map(row => [row.id, row]));
-    for (const row of rows) if (!history.has(row.id)) history.set(row.id, row);
-    const scores = [...history.values()].filter(row => Number.isFinite(row.score) &&
-      (row.maxScore ?? 245) === 245 && ['full', 'exam', 'short-exam'].includes(row.mode))
-      .sort((a, b) => String(a.completedAt || a.day).localeCompare(String(b.completedAt || b.day)));
-    const last = scores.at(-1);
-    const intent = (() => { try { return sessionStorage.getItem('agartuu16_teacher_intent') === 'yes'; } catch { return false; } })();
-    const tasks = [
-      ['exam', state.draft ? t('Тестти улантуу', 'Продолжить тест') : undefined, state.draft ? 'ort-platform.html#resume' : undefined],
-      'topics', 'calculator', 'mistakes', 'results', 'groups'
-    ];
-    frame(me, t('Окуучунун кабинети', 'Кабинет ученика'), '',
-      `${intent ? `<p class="ed-note">${t('Бул аккаунт окуучу катары катталган.', 'Этот аккаунт зарегистрирован как ученический.')} <a href="account.html#teacherApplication">${t('Мугалим укугуна өтүнмө берүңүз', 'Подать заявку на роль учителя')}</a></p>` : ''}
-       ${modules(tasks)}<details class="ag-home-offline" id="offline"><summary>${t('Оффлайн машыгуу', 'Офлайн-практика')}</summary>
-       <p>${t('Интернетсиз окуу үчүн керектүү теманы алдын ала онлайн ачыңыз.', 'Откройте нужные темы заранее для работы без интернета.')}</p></details>`,
-      panel(t('Даярдануунун жүрүшү', 'Прогресс подготовки'), `<dl class="ag-progress-values">
-        <div><dt>${t('Орточо балл', 'Средний балл')}</dt><dd><strong>${numeral(average(scores.map(row => row.score)))}</strong></dd></div>
-        <div><dt>${t('Акыркы тест', 'Последний тест')}</dt><dd>${last ? last.score+' / 245' : '—'}</dd></div></dl>${chart(scores)}`));
   }
 
   function teacher(me, classroom) {
@@ -190,14 +161,17 @@
       panel('AGARTUU Classroom', classes + `<p class="ag-home-note">${tasks} ${t('жооп текшерүүнү күтүп жатат.', 'ответов ждут проверки.')}</p>`));
   }
   (async () => {
-    const catalog = latestCatalog();
+    if (profile.id) {
+      root.innerHTML = `<div class="ag18-skeleton" aria-hidden="true"><div></div>${Array.from({length:4},()=>'<span></span>').join('')}</div>
+        <span class="ag18-sr" role="status">${t('Кабинет жүктөлүүдө','Загружается кабинет')}</span>`;
+    }
     try {
       const me = await home.account;
       const expected = me.profileId || '';
       if (profile.id !== expected) { profile.activate(expected); location.reload(); return; }
       if (!me.email) {
         guest(null);
-        const record = await catalog;
+        const record = await latestCatalog();
         if (record && guestView) {
           guestView.catalog = record;
           const counters = root.querySelector?.('.ag-welcome-stats');
@@ -211,9 +185,11 @@
         return;
       }
       const teaches = ['teacher', 'admin'].includes(view);
-      const data = await api('/api/account/' + (teaches ? 'classroom' : 'results')).catch(() => null);
-      if (teaches) teacher(me, data);
-      else student(me, data?.results || []);
-    } catch { guest(await catalog, true); }
+      if (teaches) teacher(me, await api('/api/account/classroom').catch(() => null));
+      else {
+        window.addEventListener?.('ag18:refresh', () => student(me));
+        await student(me);
+      }
+    } catch { guest(await latestCatalog(), true); }
   })();
 })();

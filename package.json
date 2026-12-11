@@ -1,6 +1,6 @@
 {
   "name": "ort-math-lab-kg",
-  "version": "17.0.0",
+  "version": "18.0.0",
   "private": true,
   "description": "AGARTUU education platform, PWA and subject practice",
   "main": "server.js",
@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "node server.js",
     "test": "node --test tests/*.test.cjs",
-    "test:browser": "node tools/browser16.cjs && node tools/browser-education17.cjs"
+    "test:browser": "node tools/browser16.cjs && node tools/browser-education17.cjs && node tools/browser-dashboard18.cjs"
   },
   "dependencies": {
     "express": "^4.21.2",

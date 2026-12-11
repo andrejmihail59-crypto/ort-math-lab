@@ -257,7 +257,9 @@ function finish(timeout=false){
  if(data.history.length>=5&&!data.achievements.includes('five'))data.achievements.push('five');
  if(percent===100&&!data.achievements.includes('perfect'))data.achievements.push('perfect');
  if(data.streak>=3&&!data.achievements.includes('streak3'))data.achievements.push('streak3');
- data.draft=null;save();showResult(record);window.dispatchEvent(new Event("ort12:finished"));
+ data.draft=null;save();showResult(record);
+ if(percent>=80&&record.total>=5)window.AGARTUU_MOTION?.celebrate(document.getElementById("ptMain"),"practice:"+record.id);
+ window.dispatchEvent(new Event("ort12:finished"));
 }
 function showResult(r){
  document.body.classList.remove('ag17-testing');

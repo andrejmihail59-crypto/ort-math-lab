@@ -190,6 +190,9 @@
       timer = setInterval(updateTime, 250);
     }
     display();
+    if (previous && !record.attempt && record.last?.id === previous.id && record.last.correct / record.last.total >= .8) {
+      window.AGARTUU_MOTION?.celebrate(root, 'exam:' + record.last.id);
+    }
   }
   function updateTime(poll = true) {
     const clock = document.getElementById('assessmentClock');

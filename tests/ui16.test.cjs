@@ -4,14 +4,16 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync(require('node:path').join(__dirname, '../dashboard14.js'), 'utf8');
+const source = ['dashboard18.js', 'dashboard14.js'].map(file =>
+  fs.readFileSync(require('node:path').join(__dirname, '..', file), 'utf8')).join('\n');
 
 async function render(me, resources = {}) {
   const elements = new Map();
   const get = id => {
     if (!elements.has(id)) elements.set(id, {
       innerHTML: '', setAttribute() {},
-      querySelector() {
+      querySelector(selector) {
+        if (selector !== '.ag-welcome-stats') return null;
         const root = this;
         return { set innerHTML(value) {
           root.innerHTML = root.innerHTML.replace(/(<div class="ag-welcome-stats">).*?(<\/div><\/div>\s*<div class="ag-welcome-visual)/s,
@@ -48,14 +50,15 @@ test('guest uses counts from the public catalog and can choose either sign-in fl
   assert.doesNotMatch(html, /business15.html|multiplayer.html/);
 });
 
-test('student dashboard renders six links and one progress panel from saved scores', async () => {
-  const rows = [180, 200].map((score, i) => ({ id: String(i), score, maxScore: 245, mode: 'exam', day: String(i) }));
-  const html = await render({ email: 'sample@example.invalid', profileId: 'a'.repeat(32), role: 'student', profile: { name: 'Окуучу', target: 210 } },
-    { results: { results: rows }, 'subject-results': { results: [] } });
-  assert.match(html, /<strong>190<\/strong>/);
+test('student dashboard uses server scores and does not repeat teacher navigation', async () => {
+  const recent = [180, 200].map((score, i) => ({ score, day: '2026-02-0' + (i + 1) }));
+  const html = await render({ email: 'sample@example.invalid', profileId: 'a'.repeat(32), role: 'student', profile: { name: 'Окуучу' } },
+    { dashboard18: { today:'2026-02-02', average:190, best:200, count:2, xp:30, streak:2, activeDays:2, level:1, target:210,
+      last:{ score:200, maximum:245 }, recent, sections:[], weekly:[], achievements:[], strengths:[], weaknesses:[], mistakes:[], groups:[] } });
+  assert.match(html, /data-ag-count="190"/);
   assert.match(html, /180\/245/);
   assert.match(html, /200\/245/);
-  assert.equal((html.match(/class="ag-tile"/g) || []).length, 6);
+  assert.equal((html.match(/class="ag18-metric"/g) || []).length, 4);
   assert.doesNotMatch(html, /multiplayer.html/);
 });
 

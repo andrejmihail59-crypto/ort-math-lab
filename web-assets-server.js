@@ -35,7 +35,9 @@ function installWebAssets(app, express, directory = __dirname) {
 
   function document(filename) {
     if (!documents.has(filename)) {
-      const html = fs.readFileSync(path.join(directory, filename), 'utf8');
+      const html = fs.readFileSync(path.join(directory, filename), 'utf8')
+        .replace(/(<meta\s+name=["']viewport["']\s+content=["'])([^"']+)(["'])/i,
+          (tag, prefix, value, quote) => value.includes('viewport-fit=') ? tag : prefix + value + ',viewport-fit=cover' + quote);
       const stamped = html.replace(/(<(?:link|script)\b[^>]*?\b(?:href|src)\s*=\s*)(["'])([^"']+)\2/gi,
         (tag, prefix, quote, reference) => {
           if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(reference)) return tag;

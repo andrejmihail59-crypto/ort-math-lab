@@ -110,7 +110,7 @@ async function run() {
     await homeDesktop.locator('.ag-welcome-stats strong').first().filter({ hasText: /\d/ }).waitFor();
     await homeScreenshot(homeDesktop, '01-home-dark-desktop.png');
     await homeDesktop.locator('#ag17ProfileToggle').click();
-    await homeDesktop.locator('#ag16Theme').click();
+    await homeDesktop.locator('#ag16Theme').selectOption('light');
     await homeDesktop.locator('#ag17ProfileToggle').click();
     await homeScreenshot(homeDesktop, '02-home-light-desktop.png');
     await homeDesktop.locator('#ag17ProfileToggle').click();
@@ -127,7 +127,7 @@ async function run() {
     await phone.locator('.ag-welcome-stats strong').first().filter({ hasText: /\d/ }).waitFor();
     await homeScreenshot(phone, '06-home-light-phone.png');
     await phone.locator('#ag17ProfileToggle').click();
-    await phone.locator('#ag16Theme').click();
+    await phone.locator('#ag16Theme').selectOption('dark');
     await phone.reload();
     assert.equal(await phone.locator('body').evaluate(el => el.classList.contains('dark')), true);
 
@@ -167,7 +167,7 @@ async function run() {
     assert.equal((await phone.request.get(base + '/teacher14.html')).status(), 403);
     assert.equal(await phone.locator('#ag17ProfileToggle').getAttribute('aria-label'), 'Профиль менюсу');
     assert.equal(await phone.locator('#ag16Profile').isVisible(), false);
-    assert.equal(await phone.locator('#agModules .ag-tile').count(), 6);
+    assert.equal(await phone.locator('.ag18-metric').count(), 4);
     await homeScreenshot(phone, '04-student-phone.png');
     await phone.locator('#ag17SearchButton').click();
     await phone.locator('.ag17-search input').fill('Митоз');

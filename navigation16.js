@@ -90,7 +90,7 @@
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>17.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 17.0</div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>18.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 18.0</div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';
@@ -101,6 +101,10 @@
     toolbar.innerHTML = '<button class="ag-square" id="ag16Toggle" type="button" aria-controls="ag16Sidebar"></button><span id="ag16Crumb"></span><div class="ag16-toolbar-actions"></div>';
     document.body.classList.add('ag16-shell');
     document.body.prepend(toolbar, sidebar, overlay);
+    const bottom = document.createElement('nav');
+    bottom.id = 'ag16Bottom';
+    bottom.className = 'ag18-bottom';
+    document.body.append(bottom);
   }
 
   const toolbarActions = document.querySelector(classic ? '.ag-top-actions' : '.ag16-toolbar-actions');
@@ -111,7 +115,7 @@
       <a id="ag16Profile" href="account.html" hidden>${icon('account')}<span></span></a>
       <a id="ag17ProfileSettings" href="account.html#settings" hidden>${icon('settings')}<span></span></a>
       <label id="ag17LanguageRow"><span></span><select id="ag16Language"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></label>
-      <button id="ag16Theme" type="button"></button>
+      <label id="ag18ThemeRow"><span></span><select id="ag16Theme"><option value="system"></option><option value="light"></option><option value="dark"></option></select></label>
       <button id="installApp" type="button"></button>
       <label id="ag17ModeRow" hidden><span></span><select id="ag16Mode"></select></label>
       <button id="ag16Logout" type="button" hidden></button></div>`;
@@ -132,13 +136,22 @@
     element.setAttribute('aria-label', text);
     element.title = text;
   }
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  const themeSelect = id('ag16Theme');
   function theme() {
-    const preference = read(localStorage, 'ort14_theme');
-    const dark = preference ? preference === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    const saved = read(localStorage, 'ort14_theme');
+    const preference = ['dark', 'light'].includes(saved) ? saved : 'system';
+    const dark = preference === 'system' ? systemTheme.matches : preference === 'dark';
     document.body.classList.toggle('dark', dark);
-    const caption = dark ? t('Жарык режим', 'Светлая тема') : t('Караңгы режим', 'Тёмная тема');
-    id('ag16Theme').innerHTML = icon(dark ? 'sun' : 'moon') + '<span>' + caption + '</span>';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111b2d' : '#eff3f8');
+    id('ag18ThemeRow').querySelector('span').textContent = t('Түс режими', 'Оформление');
+    themeSelect.options[0].textContent = t('Системалык', 'Системная');
+    themeSelect.options[1].textContent = t('Жарык', 'Светлая');
+    themeSelect.options[2].textContent = t('Караңгы', 'Тёмная');
+    themeSelect.value = preference;
   }
+  systemTheme.addEventListener('change', theme);
+  requestAnimationFrame(() => document.body.classList.add('ag18-theme-ready'));
   function updateSidebar() {
     document.body.classList.toggle('ag16-collapsed', collapsed && !mobile.matches);
     document.body.classList.toggle(classic ? 'ag-menu-open' : 'ag16-open', expanded && mobile.matches);
@@ -156,8 +169,8 @@
     }
     updateSidebar();
   };
-  id('ag16Theme').onclick = () => {
-    save(localStorage, 'ort14_theme', document.body.classList.contains('dark') ? 'light' : 'dark');
+  themeSelect.onchange = () => {
+    save(localStorage, 'ort14_theme', themeSelect.value);
     theme();
   };
   overlay.onclick = () => { close(); toggle.focus(); };
@@ -204,11 +217,11 @@
       return classic ? `<div class="ag-navgroup"><span>${t(...groups[category])}</span>${items}</div>`
         : `<section><h2>${t(...groups[category])}</h2>${items}</section>`;
     }).join('');
-    if (classic) {
-      const keys = role === 'admin' ? ['control', 'adminUsers', 'adminApplications', 'account'] : role === 'teacher' ? ['home', 'classroom', 'live', 'account']
-        : role === 'student' ? ['home', 'exam', 'subjects', 'join', 'account'] : ['home', 'topics', 'subjects', 'join'];
-      id('ag16Bottom').innerHTML = keys.map(key => navLink(key, true)).join('');
-    }
+    const keys = role === 'admin' ? ['control', 'adminUsers', 'adminApplications', 'account'] : role === 'teacher' ? ['home', 'classroom', 'live', 'account']
+      : role === 'student' ? ['home', 'exam', 'subjects', 'join', 'account'] : ['home', 'topics', 'subjects', 'join'];
+    const bottom = id('ag16Bottom');
+    bottom.innerHTML = keys.map(key => navLink(key, true)).join('');
+    bottom.setAttribute('aria-label', t('Тез навигация', 'Быстрая навигация'));
   }
   const searchButton = document.createElement('button');
   searchButton.className = 'ag-square';
@@ -354,7 +367,7 @@
     id('ag17LanguageRow').firstElementChild.textContent = languageLabel;
     id('ag17ModeRow').firstElementChild.textContent = t('Кабинет режими', 'Режим кабинета');
     id('ag16Logout').innerHTML = icon('logout') + '<span>' + t('Аккаунттан чыгуу', 'Выйти из аккаунта') + '</span>';
-    id('installApp').innerHTML = icon('arrow') + '<span>' + t('Тиркемени орнотуу', 'Установить приложение') + '</span>';
+    id('installApp').innerHTML = icon('arrow') + '<span>' + t('AGARTUU тиркемесин орнотуу', 'Установить AGARTUU') + '</span>';
     id('ag16Nav').lang = language;
     id('ag16Nav').setAttribute('aria-label', t('Негизги меню', 'Основное меню'));
     const signedIn = Boolean(currentAccount?.email);
@@ -374,7 +387,6 @@
       id('agHomeMotto').textContent = t('Билимден башталган келечек.', 'Будущее начинается со знаний.');
       id('agHomeCabinet').textContent = 'AGARTUU / ' + t('Кабинет', 'Кабинет');
       id('agHomeFooter').textContent = t('AGARTUU · ОРТга даярдануу платформасы', 'AGARTUU · Платформа для подготовки к ОРТ');
-      id('ag16Bottom').setAttribute('aria-label', t('Тез навигация', 'Быстрая навигация'));
     }
     links();
     theme();

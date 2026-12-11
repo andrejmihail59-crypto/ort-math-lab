@@ -165,6 +165,53 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
     for (const [i, email] of students.entries()) assert.equal((await account(email)).results[0].id, 'member-' + i);
     assert.deepEqual((await next('auto-backup', teacherSession.cookie)).body.payload.results, updated.results);
 
+    // Beta 18 dashboard and daily challenge use the same fenced transaction path as legacy saves.
+    assert.equal((await next('dashboard18')).status, 401);
+    const dashboard = await next('dashboard18', members[0].cookie);
+    assert.equal(dashboard.status, 200);
+    assert.equal(dashboard.body.best, 170);
+    assert.equal(dashboard.body.average, 170);
+    assert.equal(dashboard.body.count, 1);
+    assert.equal(dashboard.body.target, 200);
+    assert.equal(dashboard.body.xp, 0);
+    assert.deepEqual(dashboard.body.groups, []);
+    const payload = { day:dashboard.body.today, profileId:members[0].profileId, language:'ru' };
+    assert.equal((await next('daily18', members[1].cookie, { ...payload, action:'start' })).status, 409);
+    assert.equal((await next('daily18', members[0].cookie, { ...payload, day:'2000-01-01', action:'start' })).status, 409);
+    const [opened, openedAgain] = await Promise.all([
+      first('daily18', members[0].cookie, { ...payload, action:'start' }),
+      next('daily18', members[0].cookie, { ...payload, language:'ky', action:'start' })
+    ]);
+    assert.equal(opened.status, 200);
+    assert.deepEqual(opened.body, openedAgain.body);
+    assert.deepEqual(opened.body.questions.map(row => row.sec), ['A','B','C','D','E']);
+    assert(opened.body.questions.every(row => !('answer' in row) && !('explanation' in row)));
+    const invalid = await first('daily18', members[0].cookie, { ...payload, action:'complete', choices:[0,0,0,0,999] });
+    assert.equal(invalid.status, 400);
+    const complete = choices => ({ ...payload, action:'complete', choices });
+    const [answer, retry] = await Promise.all([
+      first('daily18', members[0].cookie, complete([0,0,0,0,0])),
+      next('daily18', members[0].cookie, complete([1,1,1,1,1]))
+    ]);
+    assert.equal(answer.status, 200);
+    assert.deepEqual(answer.body.result, retry.body.result);
+    assert(answer.body.questions.every(row => Number.isInteger(row.answer)));
+    assert.equal((await next('dashboard18', members[0].cookie)).body.xp, answer.body.result.xp);
+    const ranking = (i, enabled, alias) => next('dashboard18/ranking', members[i].cookie, { profileId:members[i].profileId, enabled, alias });
+    assert.equal((await ranking(0,true,students[0])).status, 400);
+    assert.equal((await ranking(0,true,'North star')).status, 200);
+    const ranked = (await first('dashboard18', members[0].cookie)).body;
+    assert.deepEqual(ranked.groups[0].leaders, [{ place:1, alias:'North star', mine:true, xp:answer.body.result.xp }]);
+    assert(!JSON.stringify(ranked.groups).includes(students[1]));
+    assert.deepEqual((await next('dashboard18', members[1].cookie)).body.groups, []);
+    assert.equal((await ranking(0,false)).status, 200);
+    assert.deepEqual((await first('dashboard18', members[0].cookie)).body.groups, []);
+    const student = await account(students[0]);
+    assert.equal(student.role, 'student');
+    assert.equal(student.profile16.target, 200);
+    assert.equal(student.results[0].id, 'member-0');
+    assert.deepEqual((await account()).groups13, updated.groups13);
+
     // A failure at COMMIT must not acknowledge the profile update.
     await pool.query(`
       CREATE FUNCTION refuse_fixture_profile() RETURNS trigger LANGUAGE plpgsql AS $$

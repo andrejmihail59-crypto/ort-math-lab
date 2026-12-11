@@ -1,5 +1,6 @@
 @import url("/agartuu-theme.css");
 @import url("/premium-shell17.css");
+@import url("/agartuu-motion18.css");
 /* AGARTUU premium UI: navy, warm gold, consistent spacing, accessible contrast. */
 body.edu14, body.edu14.dark {
   --ed-bg: var(--ag17-background);

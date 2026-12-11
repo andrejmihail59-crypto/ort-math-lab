@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "AGARTUU 16.0 — Minimal & Smart Education",
+  "name": "AGARTUU 18.0 — NEXT GENERATION EDUCATION EXPERIENCE",
   "short_name": "AGARTUU",
   "description": "Негизги ОРТ, кошумча предметтер жана AGARTUU LIVE",
   "lang": "ky",
@@ -8,8 +8,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F8FAFC",
-  "theme_color": "#2563EB",
+  "background_color": "#EFF3F8",
+  "theme_color": "#12284A",
   "icons": [
     {
       "src": "/icons/icon-192.png",

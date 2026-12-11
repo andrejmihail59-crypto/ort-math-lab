@@ -5,11 +5,11 @@ const CACHE = 'ort-math-lab-agartuu-' + RELEASE;
 const PUBLIC = new Set([
   '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/university.html', '/logic14.html',
   '/join.html', '/scan-invite17.js', '/certificates.js', '/certificate.css',
-  '/agartuu-theme.css', '/premium-shell17.css', '/classic-home.css', '/education-stage2.css', '/tutor72.html', '/tutor16.css', '/tutor72.js', '/tutor73-core.js', '/smart-study.html', '/smart-study.css', '/smart-study.js', '/smart-study-i18n.js', '/smart-study-core.js', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',
+  '/agartuu-theme.css', '/premium-shell17.css', '/classic-home.css', '/education-stage2.css', '/tutor16.css', '/tutor72.js', '/tutor73-core.js', '/smart-study.html', '/smart-study.css', '/smart-study.js', '/smart-study-i18n.js', '/smart-study-core.js', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',
   '/fonts/manrope-latin-wght-normal.woff2', '/fonts/manrope-cyrillic-wght-normal.woff2', '/fonts/manrope-cyrillic-ext-wght-normal.woff2',
   '/icons/nexus-agartuu.svg', '/icons/nexus-core.svg', '/icons/nexus-trophy.svg',
   '/agartuu16.css', '/education14.css', '/premium15.css', '/business15.css', '/styles.css', '/ort7.css', '/pro13.css', '/topics.css',
-  '/premium15.js', '/navigation16.js', '/dashboard14.js', '/profile12.js', '/sync73.js', '/pwa.js', '/role14.js', '/math-render.js', '/assets/katex.js', '/assets/jsqr.js',
+  '/premium15.js', '/navigation16.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/profile12.js', '/sync73.js', '/pwa.js', '/role14.js', '/math-render.js', '/assets/katex.js', '/assets/jsqr.js',
   '/lesson-book.css', '/lesson-book.js', '/subject-chapters-stem.js', '/subject-chapters-humanities.js', '/subject-chapters-languages.js', '/ort-deep-lessons.js',
   '/subject15.js', '/subject-theory.js', '/subject-lessons-stem.js', '/subject-lessons-humanities.js', '/subject-lessons-languages.js', '/subject-number-practice.js', '/subject-syllabus17.js', '/subject15-bank.js', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
   '/topics.js', '/topics14.js', '/curriculum16.js', '/bank7.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js', '/platform-upgrade.js', '/legacy-archive17.js', '/managed-practice17.js',
@@ -19,8 +19,8 @@ const PUBLIC = new Set([
 
 const DOCUMENTS = new Set([...PUBLIC].filter(path => path === '/' || path.endsWith('.html')));
 const CORE = new Set(['/index.html', '/agartuu-theme.css', '/premium-shell17.css', '/education14.css', '/premium15.css', '/classic-home.css',
-  '/profile12.js', '/sync73.js', '/premium15.js', '/navigation16.js', '/dashboard14.js', '/pwa.js',
-  '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/agartuu-logo.png']);
+  '/profile12.js', '/sync73.js', '/premium15.js', '/navigation16.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/pwa.js',
+  '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']);
 
 const versioned = path => /\.(css|js)$/.test(path) ? path + '?v=' + RELEASE : path;
 
@@ -46,11 +46,12 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await Promise.all([...CORE].map(path => preload(cache, path)));
-    // A temporary error on an optional resource should not leave an old worker in control.
-    await Promise.allSettled([...PUBLIC].filter(path => !CORE.has(path) && path !== '/').map(path => preload(cache, path)));
-    await self.skipWaiting();
   })());
 });
+self.addEventListener('message', event => {
+  if (event.source?.type === 'window' && event.data?.type === 'AGARTUU_ACTIVATE') event.waitUntil(self.skipWaiting());
+});
+
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys =>
     Promise.all(keys.filter(key => key.startsWith('ort-math-lab-') && key !== CACHE).map(key => caches.delete(key)))
@@ -61,7 +62,8 @@ async function navigate(request, path) {
   const key = path === '/' ? '/index.html' : path;
   const cache = await caches.open(CACHE);
   try {
-    const response = await fetch(request);
+    // Public page shells are fetched without account cookies. Private pages and APIs bypass the worker.
+    const response = await fetch(new Request(request.url, { credentials:'omit', cache:'no-cache' }));
     if (valid(response, path)) await cache.put(key, response.clone());
     if (response.status < 500) return response;
     return await cache.match(key) || response;

@@ -1,0 +1,106 @@
+/* Keep page transitions local to each document so reloads and access redirects remain immediate. */
+body.ag16-shell main { animation: ag18-in .19s ease both; }
+
+@keyframes ag18-out { to { opacity: 0; } }
+@keyframes ag18-in { from { opacity: 0; } }
+@keyframes ag18-reveal { from { opacity: 0; transform: translateY(7px); } }
+@keyframes ag18-grow { from { transform: scaleY(.12); } }
+@keyframes ag18-ring { from { stroke-dasharray: 0 100; } }
+@keyframes ag18-line { from { stroke-dasharray: 0 1; } }
+@keyframes ag18-burst {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--ag-x), var(--ag-y)) rotate(var(--ag-rotation)); }
+}
+@keyframes ag18-logo {
+  0% { opacity: 0; transform: translateY(5px) scale(.96); }
+  40% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; }
+}
+
+[data-ag-reveal] { animation: ag18-reveal .28s ease-out calc(var(--ag-order, 0) * 26ms) both; }
+.ag18-week-track i { transform-origin: center bottom; animation: ag18-grow .32s ease-out both; }
+.ag18-goal-ring { animation: ag18-ring .45s ease-out both; }
+.ag18-chart-line { stroke-dasharray: 1 1; animation: ag18-line .6s ease-out both; }
+.ag18-chart-area { animation: ag18-in .48s ease-out both; }
+.ag18-trophies .ag18-earned { animation: ag18-reveal .48s ease-out both; }
+.ag18-dialog[open], .ag18-install-dialog[open], .ag17-profile-menu[open] .ag17-profile-popover,
+.ag17-search[open], .ag18-update, .ag17-notice { animation: ag18-reveal .2s ease-out both; }
+.ag18-confetti { display: block; position: relative; width: 0; height: 0; margin-inline: auto; pointer-events: none; z-index: 1; }
+.ag18-confetti i {
+  position: absolute; width: 5px; height: 8px; border-radius: 2px; background: #dba94a;
+  animation: ag18-burst .64s ease-out both;
+}
+.ag18-confetti i:nth-child(3n+1) { background: #4a95ec; }
+.ag18-confetti i:nth-child(3n+2) { background: #82a9e1; }
+.ag18-splash {
+  position: fixed; inset: 0; display: grid; place-items: center; z-index: 9999; pointer-events: none;
+  background: var(--ed-bg, #eff3f8); animation: ag18-out .32s .09s ease both;
+}
+.ag18-splash img { border-radius: 16px; animation: ag18-logo .4s ease both; }
+
+body.ag18-theme-ready :is(.ag18-card, .ag16-toolbar, .ag-topbar, .ag-top) {
+  transition: background-color .19s ease, border-color .19s ease, color .19s ease;
+}
+@media (max-width: 900px) {
+  body.ag18-theme-ready :is(.ag16-sidebar, .ag-sidebar) { transition: transform .23s ease, visibility .23s; }
+}
+@media (hover: hover) {
+  .ag18-layout :is(.ed-btn, .ag18-metric), .ag-home .ag-role, .ag16-toolbar .ag-square {
+    transition: background-color .15s, border-color .15s, transform .15s;
+  }
+  .ag18-layout :is(.ed-btn, .ag18-metric):hover { transform: translateY(-2px); }
+}
+.ag18-layout :is(.ed-btn, .ag18-metric):active { transform: translateY(0) scale(.99); }
+.ag18-installed :is(#installApp, [data-ag-install]) { display: none !important; }
+
+.ag18-install-dialog {
+  color: var(--ed-ink, #122847); background: var(--ed-card, white); border: 1px solid var(--ed-line, #c9d5e5);
+  border-radius: 16px; padding: 22px; max-width: min(420px, calc(100% - 24px));
+}
+.ag18-install-dialog::backdrop { background: #070e1d80; }
+.ag18-install-dialog h2 { margin-top: 0; font-size: 1.2rem; }
+.ag18-install-dialog ul { padding-inline-start: 22px; line-height: 1.6; }
+.ag18-update {
+  position: fixed; z-index: 900; inset-inline-end: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(340px, calc(100% - 32px)); padding: 14px; color: var(--ed-ink, #122847); background: var(--ed-card, white);
+  border: 1px solid var(--ed-line, #c9d5e5); border-radius: 14px; box-shadow: 0 8px 30px #12284726;
+}
+.ag18-update p { margin: 0 0 8px; }
+.ag18-update div { display: flex; flex-wrap: wrap; gap: 8px; }
+.ag18-update button, .ag18-install-dialog button { min-height: 42px; }
+
+nav.ag18-bottom { display: none; }
+@media (max-width: 900px) {
+  body.ag16-shell nav.ag18-bottom {
+    display: flex; position: fixed; inset-inline: 0; bottom: 0; z-index: 42; justify-content: space-evenly;
+    color: var(--ag17-ink); background: var(--ag17-surface); border-top: 1px solid var(--ag17-border);
+    padding: 6px max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  }
+  .ag18-bottom a {
+    color: inherit; flex: 1; min-width: 0; min-height: 44px; display: grid; align-content: center; justify-items: center;
+    gap: 4px; padding: 2px; text-align: center; font-size: .66rem; line-height: 1.1; text-decoration: none;
+    border-radius: 9px; overflow-wrap: anywhere;
+  }
+  .ag18-bottom a[aria-current] { color: var(--ag17-link); background: var(--ag17-soft); }
+  .ag18-bottom .ag-svg { width: 19px; height: 19px; }
+  .ag18-bottom .ag16-nav-count { display: none; }
+  .ag-home #ag16Bottom { padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+  .ag-home .ag-top, .ag16-shell .ag16-toolbar { padding-top: max(10px, env(safe-area-inset-top)); }
+  .ag-home .ag-main, body.ag16-shell { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  body.ag16-shell:is(.ag17-testing, .ag-study-testing, .ag-studio-projector) { padding-bottom: 0; }
+  body.ag16-shell:is(.ag17-testing, .ag-study-testing, .ag-studio-projector) nav.ag18-bottom { display: none; }
+  .ag18-update { bottom: calc(66px + env(safe-area-inset-bottom)); }
+}
+@media print { body.ag16-shell nav.ag18-bottom { display: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  body.ag16-shell main,
+  body.ag18-theme-ready :is(.ag18-card, .ag16-toolbar, .ag-topbar, .ag-top, .ag16-sidebar, .ag-sidebar),
+  body :is([data-ag-reveal], .ag18-week-track i, .ag18-goal-ring, .ag18-chart-line, .ag18-chart-area, .ag18-trophies li,
+  .ag18-dialog[open], .ag18-install-dialog[open], .ag17-profile-popover, .ag17-search, .ag18-update, .ag17-notice,
+  .ag18-layout .ed-btn, .ag18-layout .ag18-metric, .ag-role, .ag-square, .ag16-sidebar, .ag-sidebar, .ag18-skeleton span, .ag18-skeleton div) {
+    transition: none !important; animation: none !important;
+  }
+  .ag18-hero::after { animation: none; }
+  .ag18-confetti, .ag18-splash { display: none; }
+}

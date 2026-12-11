@@ -159,7 +159,14 @@ module.exports=function(app,express){
  }));
  app.get('/api/account/backup',auth,(req,res)=>res.json({backup:req.account.user.backup||null,updated:req.account.user.updated||null}));
  app.post('/api/account/backup',auth,route(async(req,res)=>{const {email}=req.account,b=req.body?.backup;if(req.body?.expectedEmail&&req.body.expectedEmail!==email)return res.status(409).json({error:'Аккаунт өзгөргөн.'});if(!b||typeof b!=='object'||Array.isArray(b)||!Object.keys(b).every(k=>keys.includes(k))||!Object.values(b).every(v=>typeof v==='string'))return res.status(400).json({error:'Көчүрмө жараксыз.'});try{Object.values(b).forEach(v=>JSON.parse(v))}catch{return res.status(400).json({error:'JSON жараксыз.'})}await write(res,email,async({users,put},res)=>{const u=users[email];if((req.body.expectedUpdated??null)!==(u.updated??null))return res.status(409).json({error:'Сервердеги резерв өзгөргөн. Адегенде жүктөп текшер.'});const updated=new Date().toISOString();await put(email,{...u,backup:b,updated});res.json({ok:true,updated,storage})})}));
- app.get('/api/account/results',auth,(req,res)=>{const u=req.account.user;let legacy=[];try{legacy=JSON.parse(u.backup?.ort_platform_6_state||'{}').history||[]}catch{}const all=new Map();for(const r of [...legacy,...(u.results||[])]){const c=cleanResult(r);if(c)all.set(c.id,c)}res.json({results:[...all.values()],storage,profileId:profileId(req.account.email)})});
+ function resultHistory(user){
+  let legacy=[];
+  try { const rows=JSON.parse(user.backup?.ort_platform_6_state||'{}').history; if(Array.isArray(rows))legacy=rows; }catch{}
+  const all=new Map();
+  for(const row of [...legacy,...(user.results||[])]){const result=cleanResult(row);if(result)all.set(result.id,result);}
+  return [...all.values()];
+ }
+ app.get('/api/account/results',auth,(req,res)=>res.json({results:resultHistory(req.account.user),storage,profileId:profileId(req.account.email)}));
  app.post('/api/account/results',auth,route(async(req,res)=>{const {email}=req.account;if(req.body?.profileId!==profileId(email))return res.status(409).json({error:'Аккаунт өзгөргөн.'});const rows=req.body?.results;if(!Array.isArray(rows)||rows.length>100||rows.some(x=>!cleanResult(x)))return res.status(400).json({error:'Жыйынтыктар жараксыз.'});await write(res,email,async({users,put},res)=>{const u=users[email],m=new Map((u.results||[]).map(x=>[String(x.id),x]));let added=0;for(const r of rows){const c=cleanResult(r);if(!m.has(c.id)){m.set(c.id,c);added++}}if(m.size>10000)return res.status(413).json({error:'Жыйынтыктар чегине жетти. CSV резерв жаса.'});if(added)await put(email,{...u,results:[...m.values()]});res.json({ok:true,added,storage})})})); /* v13: existing account rows and IDs are deliberately retained. */
  const {role}=admin16;
  app.locals.ortCertificateSignatures=async organizer=>{
@@ -185,8 +192,35 @@ module.exports=function(app,express){
  async function snapshot(email,u,client){const day=daily(),payload={results:u.results||[],backup:u.backup||null,updated:new Date().toISOString()};if(cloud){await client.query('INSERT INTO public.ort_backups_v13(email,day,payload) VALUES($1,$2,$3::jsonb) ON CONFLICT(email,day) DO UPDATE SET payload=excluded.payload',[email,day,JSON.stringify(payload)]);await client.query('DELETE FROM public.ort_backups_v13 WHERE email=$1 AND day < CURRENT_DATE - 6',[email]);}else{const file=path.join(dir,'backup-'+profileId(email)+'.json');fs.writeFileSync(file+'.tmp',JSON.stringify(payload),{mode:0o600});fs.renameSync(file+'.tmp',file)}}
  app.post('/api/account/auto-backup',auth,limit,route(async(req,res)=>{const {email}=req.account;await store(email,({users,client})=>snapshot(email,users[email],client));res.json({ok:true})}));
  app.get('/api/account/auto-backup',auth,route(async(req,res)=>{const email=req.account.email;let payload=null;if(cloud){const r=await pool.query('SELECT payload FROM public.ort_backups_v13 WHERE email=$1 ORDER BY day DESC LIMIT 1',[email]);payload=r.rows[0]?.payload||null}else{const f=path.join(dir,'backup-'+profileId(email)+'.json');if(fs.existsSync(f))payload=JSON.parse(fs.readFileSync(f,'utf8'))}res.json({payload})}));
- function summary(u){let all=new Map();try{for(const r of JSON.parse(u.backup?.ort_platform_6_state||'{}').history||[]){const c=cleanResult(r);if(c)all.set(c.id,c)}}catch{}for(const r of u.results||[]){const c=cleanResult(r);if(c)all.set(c.id,c)}const h=[...all.values()].filter(r=>r.maxScore===245&&['full','exam','short-exam'].includes(r.mode));return {count:h.length,best:h.length?Math.max(...h.map(r=>r.score)):null,last:h.length?h.slice().sort((a,b)=>a.day.localeCompare(b.day)).at(-1).score:null,average:h.length?Math.round(h.reduce((sum,x)=>sum+x.score,0)/h.length):null,progress:h.slice().sort((a,b)=>a.day.localeCompare(b.day)).slice(-20).map(x=>({id:x.id,day:x.day,score:x.score}))}}
+ function summary(user){
+  const rows=resultHistory(user).filter(row=>row.maxScore===245&&['full','exam','short-exam'].includes(row.mode))
+   .sort((a,b)=>a.day.localeCompare(b.day));
+  return {count:rows.length,best:rows.length?Math.max(...rows.map(row=>row.score)):null,last:rows.at(-1)?.score??null,
+   average:rows.length?Math.round(rows.reduce((sum,row)=>sum+row.score,0)/rows.length):null,
+   progress:rows.slice(-20).map(({id,day,score})=>({id,day,score}))};
+ }
  function groupsOf(users,email){return Object.entries(users).flatMap(([owner,u])=>(u.groups13||[]).filter(g=>owner===email||(g.members||[]).some(m=>m.email===email)).map(g=>({owner,g})))}
+ async function groupsForDashboard(email){
+  if(!pool){
+   const accounts=await readAll();
+   return groupsOf(accounts,email).filter(({owner,g})=>owner!==email&&!g.archivedAt&&
+    !admin16.blocked(accounts[owner])&&['teacher','admin'].includes(role(owner,accounts[owner]))).slice(0,3).map(({g})=>({group:g}));
+  }
+  const {rows}=await pool.query(`SELECT email AS owner, g AS "group", payload->'role' AS role, payload->'blockedUntil16' AS "blockedUntil16", payload->'firebaseUid' AS "firebaseUid", payload->'verified' AS verified, payload->'adminGranted' AS "adminGranted" FROM public.ort_accounts_v12
+   CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(payload->'groups13')='array' THEN payload->'groups13' ELSE '[]'::jsonb END) AS groups(g)
+   WHERE email<>$1 AND g->>'archivedAt' IS NULL AND g->'members' @> jsonb_build_array(jsonb_build_object('email',$1::text))
+   ORDER BY email,g->>'id' LIMIT 3`,[email]);
+  return rows.filter(({owner, ...account})=>!admin16.blocked(account)&&['teacher','admin'].includes(role(owner,account)));
+ }
+ async function rankingAccounts(emails){
+  const rows=pool?(await pool.query(`SELECT email, jsonb_build_object(
+    'ranking13',payload->'ranking13','assessment17',jsonb_build_object('history',payload#>'{assessment17,history}'),
+    'dailyChallenge18',payload->'dailyChallenge18','blockedUntil16',payload->'blockedUntil16') AS account
+   FROM public.ort_accounts_v12 WHERE email=ANY($1::text[]) AND payload#>>'{ranking13,enabled}'='true'`,[emails])).rows
+   :await Promise.all(emails.map(async email=>({email,account:await read(email)})));
+  return Object.fromEntries(rows.filter(({account})=>account&&!admin16.blocked(account)).map(({email,account})=>[email,account]));
+ }
+ require('./dashboard18-server').install(app,{auth,limit,route,write,bad,resultHistory,groupsForDashboard,rankingAccounts});
  const classroomAction=createActions({role,groupsOf,bad});
  app.get('/api/account/classroom',auth,route(async(req,res)=>{const {email}=req.account,users=await readAll(),u=users[email],r=role(email,u);const groups=groupsOf(users,email).map(({owner,g})=>({id:g.id,name:g.name,owned:owner===email,teacherName:users[owner]?.profile16?.name||'',archivedAt:g.archivedAt||null,...classroomDetails(g,owner===email&&r!=='student',email),code:owner===email&&r!=='student'?g.code:undefined,members:owner===email&&r!=='student'?(g.members||[]).map(m=>({id:profileId(m.email),alias:m.alias,...summary(users[m.email]||{})})):undefined}));res.json({role:r,verified:!!u.verified,groups,roleRequests:r==='admin'?Object.entries(users).filter(([,account])=>account.requestedRole==='teacher'&&account.role!=='teacher').map(([email,account])=>({email,name:account.profile16?.name||''})):undefined,adminStats:r==='admin'?{accounts:Object.keys(users).length,teachers:Object.entries(users).filter(([e,x])=>role(e,x)==='teacher').length,groups:Object.values(users).reduce((n,x)=>n+(x.groups13||[]).length,0)}:undefined})}));
  app.post('/api/account/classroom',auth,limit,route(async(req,res)=>{const email=req.account.email,b=req.body||{};await write(res,null,async({users,put},res)=>{const u=users[email],r=role(email,u),a=b.action;
