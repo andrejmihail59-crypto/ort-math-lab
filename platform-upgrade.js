@@ -212,19 +212,14 @@ function startTest(items,minutes,mode='full',assignment=null){
  data.draft={items,answers:Array(items.length).fill(null),flags:[],index:0,seconds:minutes*60,deadline:mode==='practice'?null:now+minutes*60000,mode,started:now,assignment}; if(['exam','short-exam'].includes(data.draft.mode)){data.draft.part=0;data.draft.deadline=now+(mode==='exam'?30:items.length/5)*60000;}
  save();goto('resume');
 }
-function assemblePractice(pool, count, level, full, seen) {
+function assemblePractice(pool, count, level, full, seen, language) {
  const selected = [];
  const available = [];
  for (const { id } of sections) {
    const rows = pool.filter(q => q.sec === id && (level === 'all' || q.level === level));
-   let part;
-   if (id === 'D') part = quality.reading(rows, count, { full, seen });
-   else if (id === 'C' && full) {
-     const analogies = rows.filter(q => String(q.topicId).startsWith('analogy'));
-     const completions = rows.filter(q => /^(complete|contrast|cause)/.test(q.topicId || ''));
-     const first = quality.select(analogies, 20, { used:selected, seen });
-     part = [...first, ...quality.select(completions, 10, { used:[...selected,...first], seen })];
-   } else part = quality.select(rows, count, { used:selected, seen });
+   const options = { used:selected, full, seen, language, section:id };
+   const part = id==='D' ? quality.reading(rows,count,options) :
+     id==='C' ? quality.verbal(rows,count,options) : quality.select(rows,count,options);
    selected.push(...part);
    available.push(part.length);
  }
@@ -522,7 +517,7 @@ $('#ptMain').addEventListener('click',async e=>{
  const level = full ? 'all' : $('#ptLevel').value;
  const seen = window.AGARTUU_PRACTICE.recent();
  const pool = eligible();
- const { selected, available } = assemblePractice(pool, count, level, full, seen);
+ const { selected, available } = assemblePractice(pool, count, level, full, seen, language);
  const shortage = $('#ptBankShortage');
  shortage.hidden = selected.length === count * 5;
  if (!shortage.hidden) {
@@ -530,7 +525,7 @@ $('#ptMain').addEventListener('click',async e=>{
      available.map((value,index) => sections[index].id + ' ' + value).join(' · ')));
    const maxShort = full ? Math.min(25, ...available.filter((_value,index)=>sections[index].id!=='D')) : count - 1;
    const shorter = Array.from({ length: Math.max(0,maxShort) }, (_,index) => maxShort-index).find(size =>
-     assemblePractice(pool,size,full?'all':level,false,seen).selected.length === size*5);
+     assemblePractice(pool,size,full?'all':level,false,seen,language).selected.length === size*5);
    if (shorter) {
      const button = document.createElement('button');
      button.type = 'button';

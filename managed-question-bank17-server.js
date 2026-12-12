@@ -10,6 +10,10 @@ const firstPilot = require('./ort19-pilot-server').lanes;
 const verbalPilot = require('./ort191-verbal-server').lanes;
 const pilot = { ky:[...firstPilot.ky,...verbalPilot.ky], ru:[...firstPilot.ru,...verbalPilot.ru] };
 const drafts = new Map(Object.entries(pilot).flatMap(([language, rows]) => rows.map(row => [language + ':' + row.id, row])));
+const languageReview = new Set([
+  'ort191-reported-speech-punctuation-ky','ort191-fewer-ambiguities-ky',
+  'ort191-case-after-thanks-ru','ort191-subordinate-boundary-ru'
+]);
 const levels = ['easy','medium','hard'];
 const levelOf = row => ({ 'Жеңил':'easy','Орто':'medium','Орточо':'medium','Кыйын':'hard','Өтө кыйын':'hard','Татаал':'hard' })[row.level] || row.level;
 const archiveSets = Object.fromEntries(Object.entries(sources).map(([language])=>[language,new Set(legacyArchive[language] || [])]));
@@ -39,8 +43,8 @@ function view(entries, language, id) {
   const latest = history.at(-1);
   if (!original && !draft && !latest) return null;
   return { source: original ? fields(original) : null,
-    question: history.findLast(row=>row.question)?.question || draft || fields(original), history,
-    status: archiveSets[language].has(String(id)) ? 'archived' : latest?.status || (draft ? 'draft' : original?.reviewStatus || 'active'),
+    question: history.findLast(row=>row.question)?.question || (draft && languageReview.has(draft.id) ? { ...draft, reviewStatus:'published' } : draft) || fields(original), history,
+    status: archiveSets[language].has(String(id)) ? 'archived' : latest?.status || (draft ? languageReview.has(draft.id) ? 'published' : 'draft' : original?.reviewStatus || 'active'),
     locked: archiveSets[language].has(String(id)), revision: history.length };
 }
 
@@ -116,6 +120,10 @@ function changes(entries, language) {
     }
   }
   const publishedById = new Map(published.map(row=>[row.id,row]));
+  for (const row of pilot[language]) {
+    if (languageReview.has(row.id) && !removed.includes(row.id) && !publishedById.has(row.id))
+      publishedById.set(row.id,{...row, reviewStatus:'published'});
+  }
   const intactPassage = row => {
     const seed = drafts.get(key(language,row.id));
     if (seed?.sec !== 'D') return true;
@@ -125,7 +133,7 @@ function changes(entries, language) {
       return published?.passageId===row.passageId && published.passage===row.passage;
     });
   };
-  return { removed, published:published.filter(intactPassage) };
+  return { removed, published:[...publishedById.values()].filter(intactPassage) };
 }
 
 let archivedPrompts;

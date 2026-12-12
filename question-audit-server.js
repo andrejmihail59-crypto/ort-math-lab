@@ -87,6 +87,7 @@ const diagramRepresentatives = new Set([700006, 700011, 700016, 700031, 700056, 
 function editorialFamily(row, source) {
   if (source !== 'ky') return false;
   const id = Number(row.id);
+  if ([700056,1211231,1211233].includes(id)) return true;
   if (id >= 14900000 && id <= 14900296) return true;
   if (row.topicId === 'case' && /^«[^»]+» кайсы жөндөмөдө\?/u.test(row.question)) return true;
   return row.figure && (row.sec === 'A' || row.sec === 'B') &&

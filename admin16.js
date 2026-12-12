@@ -441,6 +441,49 @@
     panel.append(el('h1', t("Суроолордун сапатын текшерүү", "Проверка качества вопросов")));
     const counts = { ...legacy.counts, archive: legacy.counts.stored - legacy.counts.active + (fresh.counts?.archived || 0), pending: fresh.counts?.pending ?? '—' };
     statsGrid(panel, counts, { stored: t("Сакталган", "Сохранённые"), active: t("Активдүү", "Активные"), repeats: t("Кайталанган", "Повторяющиеся"), reported: t("Ката билдирилген ID", "ID с жалобой на ошибку"), archive: t("Архив", "Архив"), pending: t("Кароодогу жаңы суроолор", "Новые вопросы на рассмотрении") });
+    const coveragePanel = el('details');
+    coveragePanel.append(el('summary',t('Темалардын жетиштүүлүгү','Покрытие тем')));
+    const coverageControls = form(coveragePanel);
+    const coverageLanguage = dropdown(coverageControls,t('Тил','Язык'),[['ky','Кыргызча'],['ru','Русский']], 'ky');
+    const coverageSection = dropdown(coverageControls,t('Бөлүм','Раздел'),
+      [['',t('Баары','Все')],...['A','B','C','D','E'].map(code=>[code,code])]);
+    const coverageOnlyGaps = dropdown(coverageControls,t('Көрсөтүү','Показать'),
+      [['gaps',t('Суроосу жок же бирөө гана бар','Нет заданий или только одно')],['all',t('Бардык темалар','Все темы')]]);
+    const coverageResults = el('div');
+    coveragePanel.append(coverageResults);
+    panel.append(coveragePanel);
+    async function showCoverage() {
+      const data = await api('/question-topic-coverage?language=' + coverageLanguage.value);
+      if (section!=='questions') return;
+      coverageResults.replaceChildren(el('p',t('Уникалдуу тапшырмалар','Уникальные задания')+' · '+
+        Object.entries(data.totals).map(([code,n])=>code+' '+n).join(' · ')));
+      const labels = [t('Тема','Тема'),t('Жалпы','Всего'),t('Жеңил','Лёгкие'),t('Орто','Средние'),
+        t('Татаал','Сложные'),t('Өтө татаал','Повышенные'),t('Белгисиз','Без уровня')];
+      const table = el('table',undefined,'admin17-users');
+      const head = table.createTHead().insertRow();
+      labels.forEach(label=>head.append(el('th',label)));
+      const body = table.createTBody();
+      for (const item of data.topics.filter(row=>(!coverageSection.value || row.section===coverageSection.value) &&
+        (coverageOnlyGaps.value==='all' || row.unique<2))) {
+        const values = [item.section+' · '+item.title,item.unique,...Object.values(item.levels)];
+        const row = body.insertRow();
+        for (const [index,value] of values.entries()) {
+          const cell=row.insertCell();
+          cell.textContent=String(value);
+          cell.dataset.label=labels[index];
+        }
+      }
+      const heading = t('Ачык ЦООМО үлгүлөрүндөгү А жана Б бөлүмдөрү','Разделы А и Б в открытых образцах ЦООМО');
+      const domainNames = { arithmetic:t('Арифметика','Арифметика'),algebra:t('Алгебра','Алгебра'),
+        geometry:t('Геометрия','Геометрия'),trigonometry:t('Тригонометрия','Тригонометрия'),
+        reasoning:t('Логика жана маалымат','Логика и данные') };
+      coverageResults.append(el('h3',heading));
+      for (const [code,weights] of Object.entries(data.evidence))
+        coverageResults.append(el('p',code+' · '+Object.entries(weights).map(([domain,n])=>domainNames[domain]+' '+n).join(' · ')));
+      coverageResults.append(table);
+    }
+    coveragePanel.ontoggle = () => { if (coveragePanel.open) run(showCoverage); };
+    for (const input of [coverageLanguage,coverageSection,coverageOnlyGaps]) input.onchange = () => run(showCoverage);
     const list = card(panel, t("Суроолор", "Вопросы"));
     const filters = form(list);
     const mode = dropdown(filters, t("Банк", "Банк"), [['main', t("Негизги банк", "Основной банк")], ['legacy', t("Автоматтык аудит", "Автоматический аудит")], ['review', t("Мугалимдик кароо", "Проверка учителем")]], 'main');

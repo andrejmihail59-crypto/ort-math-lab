@@ -3,7 +3,7 @@
 
   const registry = new Map();
   const quality = window.AGARTUU_QUESTION_SELECTION;
-  const revision = '19.1';
+  const revision = '19.2';
   const archive = window.AGARTUU_LEGACY_ARCHIVE;
   const historyKey = () => window.ORT_PROFILE12.key('agartuu_question_exposure');
   function exposure() {
@@ -18,12 +18,13 @@
   }
   const archives = (language,id) => archive(language,id) || prepared(language).removed.has(String(id));
   function load(language) {
-    const name = 'agartuu191_published_practice_' + language;
+    const name = 'agartuu192_published_practice_' + language;
     let cached;
     try {
       cached = JSON.parse(localStorage.getItem(name) || 'null');
       if (cached?.revision !== revision) {
-        const previous = JSON.parse(localStorage.getItem('agartuu19_published_practice_' + language) || 'null');
+        const previous = JSON.parse(localStorage.getItem('agartuu191_published_practice_' + language) ||
+          localStorage.getItem('agartuu19_published_practice_' + language) || 'null');
         cached = { removed:previous?.removed || [] };
       }
     } catch {}

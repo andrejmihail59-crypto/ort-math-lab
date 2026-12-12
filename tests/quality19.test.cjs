@@ -17,7 +17,7 @@ test('strict bank keeps archived IDs and original scoring while excluding them f
     const original = bank.find(row => archivedIds.has(String(row.id)));
     const key = managed.key(language, original.id);
     const stale = { [key]: [{ status: 'approved', question: original }] };
-    assert.deepEqual(managed.changes(stale, language).published, []);
+    assert.deepEqual(managed.changes(stale, language).published.some(row=>row.id===original.id), false);
     assert.equal(managed.view(stale, language, original.id).status, 'archived');
     assert.equal(managed.view(stale, language, original.id).source.answer, original.answer);
     const active = managed.teacherRows(stale, language);
@@ -61,7 +61,7 @@ test('original drafts are unique and structurally valid in both languages, and c
     const draft = rows[0];
     assert.equal(managed.view(null, language, draft.id).status, 'draft');
     assert.equal(managed.filtered(null,{language,status:'draft'}).filter(row=>row.id.startsWith('ort19-')).length, rows.length);
-    assert.deepEqual(managed.changes({ [managed.key(language,draft.id)]:[{ status:'approved',question:draft }] }, language).published, []);
+    assert.deepEqual(managed.changes({ [managed.key(language,draft.id)]:[{ status:'approved',question:draft }] }, language).published.some(row=>row.id===draft.id), false);
   }
 });
 

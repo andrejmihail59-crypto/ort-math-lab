@@ -104,7 +104,7 @@ function createAttempt(bank, mode, language, now, seen = []) {
     const select = (subset, amount) => {
       const picks = quality.select(subset.map(row => ({
         ...row, ...row.languages[language], ...(row.diagram && { diagram:{kind:row.diagram} })
-      })), amount, { used, seen });
+      })), amount, { used, seen, language, section });
       used.push(...picks);
       return picks;
     };

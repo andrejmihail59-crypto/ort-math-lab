@@ -120,7 +120,8 @@ async function run() {
       assert(catalog.subjectModules.find(subject => subject.id === 'chemistry').questions < 100);
       const shortage = await page.request.post(base + '/api/account/diagnostic',
         {data:{action:'start',total:15,language:'ru'}});
-      assert.equal(shortage.status(),409);
+      assert.equal(shortage.status(),200);
+      assert.equal((await shortage.json()).attempt.language,'ru');
       await go('logic14.html');
       await shot('14-logic-setup', true);
       await page.locator('#logicCategory').selectOption('sudoku');

@@ -97,8 +97,8 @@ test('new verbal drafts use one complete reading passage per language and a sepa
     const revision = question => [{ workflow:'19.1', status:'published', question }];
     const entries = Object.fromEntries(reading.map(row=>[managed.key(language,row.id), revision(row)]));
     const first = managed.key(language,reading[0].id);
-    assert.equal(managed.changes(entries,language).published.length,10);
+    assert.equal(managed.changes(entries,language).published.filter(row=>row.sec==='D').length,10);
     delete entries[first];
-    assert.deepEqual(managed.changes(entries,language).published,[]);
+    assert.deepEqual(managed.changes(entries,language).published.filter(row=>row.sec==='D'),[]);
   }
 });

@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const bank = require('./bank-server');
 const { sections, reportGroups } = require('./smart-study-core');
 const quality = require('./question-selection19');
+const { byLanguage } = require('./ceatm192');
 const { teacherRows } = require('./managed-question-bank17-server');
 
 const lanes = Object.keys(sections);
@@ -23,13 +24,16 @@ function pickQuestion(attempt, pools = questionPools) {
   const section = lanes[attempt.responses.length % lanes.length];
   const pool = pools[attempt.language][section];
   const target = attempt.difficulty[section] ?? 1;
-  const used = new Set(attempt.responses.map(row => row.canonicalId || row.questionId));
+  const used = new Set(attempt.responses.flatMap(row => [row.canonicalId,row.questionId]).filter(Boolean));
   const families = new Set(attempt.responses.map(row => row.templateFamilyId).filter(Boolean));
   const geometry = attempt.responses.filter(row => row.geometry).length;
-  const limit = Math.floor(attempt.total * 2 / lanes.length * .3);
+  const weights = Object.values(byLanguage[attempt.language]);
+  const geometryShare = weights.reduce((sum,row)=>sum+(row.geometry || 0),0) /
+    weights.reduce((sum,row)=>sum+Object.values(row).reduce((total,n)=>total+n,0),0);
+  const limit = Math.round(attempt.total * 2 / lanes.length * geometryShare);
   const recent = new Set(attempt.recent || []);
   const order = levels.map((_value, index) => index).sort((a, b) => Math.abs(a - target) - Math.abs(b - target));
-  const availableByLevel = order.map(level => pool[level].filter(question => !used.has(quality.canonical(question)) && !families.has(quality.family(question)) &&
+  const availableByLevel = order.map(level => pool[level].filter(question => !used.has(String(question.id)) && !used.has(quality.canonical(question)) && !families.has(quality.family(question)) &&
     (!quality.isGeometry(question) || geometry < limit)));
   const newByLevel = availableByLevel.map(rows => rows.filter(question => !recent.has(quality.canonical(question))));
   const selected = newByLevel.findIndex(rows => rows.length);

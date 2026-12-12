@@ -46,14 +46,16 @@ function build(W){
   function forTopic(id){return topicIndex.get(id)||[]}
   const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   /* Мультиплеер үчүн суроолорду тандоо */
-  function pick({variant,count,topicId,topicIds,difficulty,seen=[]}){
+  function pick({variant,count,topicId,topicIds,difficulty,seen=[],language='ky'}){
     count=Math.max(1,Math.min(30,+count||5));
     const selector = selection || g.AGARTUU_QUESTION_SELECTION;
     if (variant === 'ort') {
       const chosen = [];
       for (const section of ['A','B','C','D','E']) {
         const rows = all.filter(row => row.sec === section);
-        const part = section === 'D' ? selector.reading(rows,count,{seen}) : selector.select(rows,count,{ used:chosen, seen });
+        const options = { used:chosen, seen, language, section };
+        const part = section === 'D' ? selector.reading(rows,count,options) :
+          section === 'C' ? selector.verbal(rows,count,options) : selector.select(rows,count,options);
         if (part.length !== count) return [];
         chosen.push(...part);
       }
