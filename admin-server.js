@@ -343,10 +343,10 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
 
   get('/main-questions', (req, res) => {
     const language = req.query.language === 'ru' ? 'ru' : 'ky';
-    const { status, level, issue } = req.query;
+    const { status, level, issue, section } = req.query;
     const query = text(req.query.q, 100).toLowerCase();
     res.json({ ...boundedPage(req, managed.filtered(req.account.user.mainQuestionHistory17,
-      { language, query, status, level, issue })), issues: questionAudit.issues });
+      { language, query, status, level, issue, section })), issues: questionAudit.issues });
   });
   get('/main-questions/:language/:id', (req, res) => {
     const { language, id } = req.params;

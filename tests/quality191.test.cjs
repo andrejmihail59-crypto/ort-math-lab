@@ -80,3 +80,25 @@ test('offline upgrade ignores stale approved rows while retaining prior removal 
   await window.AGARTUU_PRACTICE.ready('ky');
   assert.equal(window.AGARTUU_PRACTICE.apply(bank.all,'ky').map(row=>row.id).join(), 'good');
 });
+
+test('new verbal drafts use one complete reading passage per language and a separate grammar bank', () => {
+  const verbal = require('../ort191-verbal-server').lanes;
+  const { inspect } = require('../question-audit-server');
+  const canonical = new Set(Object.values(verbal).flat().map(quality.canonical));
+  assert.equal(canonical.size,16);
+  for (const [language,rows] of Object.entries(verbal)) {
+    assert.deepEqual(inspect(rows,language).findings,[]);
+    assert(rows.every(row=>row.license==='AGARTUU original' && row.reviewStatus==='draft'));
+    const reading = rows.filter(row=>row.sec==='D');
+    assert.equal(new Set(reading.map(row=>row.passage)).size,1);
+    assert.deepEqual(reading.map(row=>row.answer),[2,1,3,0,2,1,3,0,2,1]);
+    assert.deepEqual(rows.filter(row=>row.sec==='E').map(row=>row.answer),language==='ky'?[2,1]:[3,0]);
+    assert.equal(managed.filtered(null,{language,status:'draft',section:'D'}).filter(row=>row.id.startsWith('ort191-')).length,10);
+    const revision = question => [{ workflow:'19.1', status:'published', question }];
+    const entries = Object.fromEntries(reading.map(row=>[managed.key(language,row.id), revision(row)]));
+    const first = managed.key(language,reading[0].id);
+    assert.equal(managed.changes(entries,language).published.length,10);
+    delete entries[first];
+    assert.deepEqual(managed.changes(entries,language).published,[]);
+  }
+});

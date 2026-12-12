@@ -6,7 +6,9 @@ const legacyArchive = require('./legacy-archive17');
 const { verifiedAnswer, audit, templateKey, inspect } = require('./question-audit-server');
 
 const sources = { ky: bank.all, ru: bank.russian };
-const pilot = require('./ort19-pilot-server').lanes;
+const firstPilot = require('./ort19-pilot-server').lanes;
+const verbalPilot = require('./ort191-verbal-server').lanes;
+const pilot = { ky:[...firstPilot.ky,...verbalPilot.ky], ru:[...firstPilot.ru,...verbalPilot.ru] };
 const drafts = new Map(Object.entries(pilot).flatMap(([language, rows]) => rows.map(row => [language + ':' + row.id, row])));
 const levels = ['easy','medium','hard'];
 const levelOf = row => ({ 'Жеңил':'easy','Орто':'medium','Орточо':'medium','Кыйын':'hard','Өтө кыйын':'hard','Татаал':'hard' })[row.level] || row.level;
@@ -42,14 +44,14 @@ function view(entries, language, id) {
     locked: archiveSets[language].has(String(id)), revision: history.length };
 }
 
-function filtered(entries, {language, query, status, level, issue}) {
+function filtered(entries, {language, query, status, level, issue, section}) {
   const quality = new Map(audit().findings.filter(row=>row.source === language).map(row=>[row.id,row.codes]));
   const ids = new Set([...pilot[language], ...sources[language]].map(row=>String(row.id)));
   for (const row of Object.keys(entries || {})) if (row.startsWith(language+':')) ids.add(row.slice(3));
   return [...ids].flatMap(id=>{
     const item = view(entries,language,id), question = item.question;
     const codes = quality.get(id) || [];
-    if ((status && item.status!==status) || (level && levelOf(question)!==level) || (issue && !codes.includes(issue)) ||
+    if ((section && question.sec!==section) || (status && item.status!==status) || (level && levelOf(question)!==level) || (issue && !codes.includes(issue)) ||
       (query && ![id,question.question,question.topicId].some(value=>String(value||'').toLowerCase().includes(query)))) return [];
     return [{ id, status:item.status, revision:item.revision, prompt:question.question, section:question.sec, topic:question.topicId,
       difficulty:levelOf(question), codes }];
@@ -113,7 +115,17 @@ function changes(entries, language) {
       if (row) published.push(fields(row));
     }
   }
-  return { removed, published };
+  const publishedById = new Map(published.map(row=>[row.id,row]));
+  const intactPassage = row => {
+    const seed = drafts.get(key(language,row.id));
+    if (seed?.sec !== 'D') return true;
+    const cohort = pilot[language].filter(item=>item.sec==='D' && item.passageId===seed.passageId);
+    return cohort.every(item=> {
+      const published = publishedById.get(item.id);
+      return published?.passageId===row.passageId && published.passage===row.passage;
+    });
+  };
+  return { removed, published:published.filter(intactPassage) };
 }
 
 let archivedPrompts;

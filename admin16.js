@@ -462,7 +462,6 @@
       reviewStatus.replaceChildren(new Option(t("Баары", "Всего"),''), ...Object.entries(mode.value==='main'
         ? {active:t("Түп нускасы активдүү", "Активен оригинал"),draft:t('Долбоор','Черновик'),published:t("Жарыяланды","Опубликовано"),...reviewLabels} : reviewLabels).map(([value,title])=>new Option(title,value)));
       reviewStatus.disabled = mode.value === 'legacy';
-      scope.disabled = mode.value === 'main';
       issue.disabled = mode.value !== 'main';
       add.hidden = mode.value !== 'main';
     };
@@ -518,6 +517,10 @@
       const explanation = field(edit, t("Чыгарылышы", "Решение"), 'textarea', question.explanation || '');
       const seconds = field(edit,t('Болжолдуу убакыт, секунда','Ориентировочное время, секунды'),'input',question.seconds || (question.sec==='B'?120:60));
       seconds.type='number'; seconds.min=15; seconds.max=600;
+      if (question.sec==='D' && String(question.id || '').startsWith('ort19')) {
+        info.append(el('p',t('Окуп түшүнүү топтому бардык суроолору бир текст менен жарыяланганда ачылат.',
+          'Материал по чтению откроется, когда опубликованы все вопросы к одному и тому же тексту.')));
+      }
       if (question.source || question.origin) info.append(el('p', [question.source || question.origin, question.license || 'AGARTUU'].join(' · ')));
       const split = control => control.value.split('\n').map(line=>line.trim()).filter(Boolean);
       const draft = () => ({ sec:sec.value, topicId:topic.value.trim(), difficulty:tier.value,
@@ -630,7 +633,8 @@
     const doSearch = () => {
       editor.replaceChildren();
       const bank = mode.value === 'review';
-      args.set(bank ? 'section' : 'source', scope.value);
+      args.set('section', mode.value==='legacy' ? '' : scope.value);
+      args.set('source', mode.value==='legacy' ? scope.value : '');
       args.set(bank ? 'difficulty' : 'level', difficulty.value);
       args.set('status', reviewStatus.value);
       args.set('issue', mode.value==='main' ? issue.value : '');
