@@ -19,6 +19,7 @@ delete process.env.DATABASE_URL;
 delete process.env.RENDER;
 delete process.env.ORT_HTTPS;
 process.env.ORT_DATA_DIR = data;
+process.env.ORT_FEATURE_DIAGNOSTIC = 'on';
 process.env.AGARTUU_ASSESSMENT_BANK_FILE = newFile;
 require(root + '/firebase-server').verify = async token => ({
   email: token + '@example.invalid', sub: token, exp: Math.floor(Date.now() / 1000) + 3600
