@@ -214,10 +214,13 @@ function topic(id){
 }
 function startPractice(t,test=false){
   const level=$('#topicLevel').value;
-  const pool=poolFor(t.id).filter(q=>!level||levelOf(q)===level);
+  const available=poolFor(t.id);
+  const pool=available.filter(q=>!level||levelOf(q)===level);
   if(!pool.length){
     session={test};
-    $('#practice').textContent=translate('Бул деңгээлде суроо жок. Башка деңгээлди тандаңыз.','Нет заданий этого уровня. Выберите другой уровень.');
+    $('#practice').textContent=available.length
+      ? translate('Бул деңгээлде суроо жок. Башка деңгээлди тандаңыз.','Нет заданий этого уровня. Выберите другой уровень.')
+      : translate('Бул темада активдүү суроо жок.','Для этой темы пока нет активных заданий.');
     return;
   }
   const n=Math.min(10,pool.length);

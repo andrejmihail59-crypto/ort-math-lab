@@ -38,8 +38,9 @@ test('all legacy topic IDs remain reachable and have bilingual catalog labels', 
   }
   const archived = new Set(archive.ky);
   const archivedRussian = new Set(archive.ru);
-  assert.equal(all.filter(row=>!archived.has(String(row.id))).length +
-    russian.filter(row=>!archivedRussian.has(String(row.id))).length,17956);
+  const managed = require('../managed-question-bank17-server');
+  assert.deepEqual(managed.teacherRows(null,'ky'),all.filter(row=>!archived.has(String(row.id))));
+  assert.deepEqual(managed.teacherRows(null,'ru'),russian.filter(row=>!archivedRussian.has(String(row.id))));
 });
 
 test('University records preserve existing IDs and distinguish verified facts from the 2025 register', () => {

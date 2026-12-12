@@ -4,7 +4,7 @@
   const registry = new Map();
   const archives = window.AGARTUU_LEGACY_ARCHIVE;
   function load(language) {
-    const name = 'agartuu17_published_practice_' + language;
+    const name = 'agartuu19_published_practice_' + language;
     let cached;
     try { cached = JSON.parse(localStorage.getItem(name) || 'null'); } catch {}
     const state = { cached };
@@ -26,7 +26,7 @@
     const stored = state.cached;
     const raw = Array.isArray(stored?.published) ? stored.published : [];
     const removed = new Set(Array.isArray(stored?.removed) ? stored.removed : []);
-    const published = new Map(window.ORT_buildBank({ ORT_BANK_V7:raw.map(row=>({ ...row, topic:row.topicId })),
+    const published = new Map(window.ORT_buildBank({ ORT_BANK_V7:raw.filter(row=>!archives(language,row.id)).map(row=>({ ...row, topic:row.topicId })),
       ORT_TOPICS:window.ORT_TOPICS }).all.map(row=>[String(row.id),row]));
     state.processed = { removed, published };
     return state.processed;
@@ -40,6 +40,7 @@
 
   window.AGARTUU_PRACTICE = {
     apply,
+    isArchived: archives,
     ready: language=>(registry.get(language)||load(language)).ready
   };
   load('ky');

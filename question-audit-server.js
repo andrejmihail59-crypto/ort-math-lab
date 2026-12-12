@@ -8,6 +8,8 @@ const issues = {
   prompt: 'Суроонун шарты бош', options: 'Жооп варианттары толук эмес', answer: 'Туура жооптун индекси жараксыз',
   sameOption: 'Бирдей жооп варианттары', duplicate: 'Кайталанган тапшырма', markup: 'Формуланын чек аралары дал келбейт',
   numericAnswer: 'Так сандык эсеп жооптун индексине дал келбейт', id: 'Бирдей суроо ID',
+  ortFormat: 'ОРТ бөлүмүнүн түзүлүшүнө туура келбейт',
+  templateVariant: 'Шаблондун сандары гана өзгөргөн',
   answerConflict: 'Кайталанган суроолордо туура жооптор айырмаланат'
 };
 
@@ -54,20 +56,28 @@ function verifiedAnswer(item) {
     if (!value[1]) return null;
     const matches = item.options.map(literal).flatMap((candidate, index) =>
       candidate && candidate[0] * value[1] === candidate[1] * value[0] ? [index] : []);
-    return matches.length === 1 ? matches[0] : null;
+    return matches.length === 1 ? matches[0] : -1;
   }
   return null;
+}
+
+function templateKey(item) {
+  const parts = [item.question, ...(item.columns || [])];
+  const scope = item.sec || item.topicId;
+  if (!scope || item.sec && !['A','B'].includes(item.sec) || item.figure || item.passage ||
+      !parts.some(part => typeof part === 'string' && /\d/u.test(part))) return null;
+  const shape = part => text(part).replace(/[−–]/gu, '-').replace(/[×·]/gu, '*')
+    .replace(/\d+(?:[.,]\d+)?/gu, '#').replace(/\s*([+*=/<>−-])\s*/gu, '$1');
+  return [scope, ...parts.map(shape)].join(' | ');
 }
 
 function templateGroups(items) {
   const shapes = new Map();
   for (const item of items) {
-    const parts = [item.question, ...(item.columns || [])];
-    if (!parts.some(part => /\d/u.test(part)) || item.figure || item.passage) continue;
-    const key = [item.sec, ...parts.map(part => text(part).replace(/\d+/gu, '#'))].join(' | ');
-    shapes.set(key, (shapes.get(key) || 0) + 1);
+    const key = templateKey(item);
+    if (key) shapes.set(key, (shapes.get(key) || 0) + 1);
   }
-  return [...shapes].filter(([, count]) => count >= 20).sort((left, right) => right[1] - left[1]);
+  return [...shapes].filter(([, count]) => count >= 2).sort((left, right) => right[1] - left[1]);
 }
 
 function inspect(items, source) {
@@ -76,6 +86,8 @@ function inspect(items, source) {
   const ids = new Set();
   const levels = {};
   let exactMath = 0;
+  const main = source === 'ky' || source === 'ru';
+  const templates = new Set(templateGroups(items).map(([key])=>key));
   for (const item of items) {
     const codes = [];
     const id = String(item.id);
@@ -86,6 +98,10 @@ function inspect(items, source) {
     if (!text(item.question)) codes.push('prompt');
     // Case can change the answer in grammar and genetics (for example AA and aa).
     const options = Array.isArray(item.options) ? item.options.map(displayText) : [];
+    if (main && (options.length !== (item.sec==='B'?5:4) || !text(item.explanation) ||
+        (item.sec==='A' && (item.columns?.length !== 2 || item.columns.some(column=>!text(column)))) ||
+        (item.sec==='D' && (!text(item.passage) || !item.passageId)))) codes.push('ortFormat');
+    if (templates.has(templateKey(item))) codes.push('templateVariant');
     if (options.length < 2 || options.length > 5 || options.some(option => !option)) codes.push('options');
     if (!Number.isInteger(item.answer) || item.answer < 0 || item.answer >= options.length) codes.push('answer');
     if (new Set(options).size !== options.length) codes.push('sameOption');
@@ -133,4 +149,4 @@ function audit() {
   return cached;
 }
 
-module.exports = { audit, inspect, issues, verifiedAnswer, templateGroups };
+module.exports = { audit, inspect, issues, verifiedAnswer, templateGroups, templateKey };

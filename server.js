@@ -6,6 +6,14 @@ const os = require('os');
 const { Server } = require('socket.io');
 const bank = require('./bank-server.js');
 const subjects = require('./subjects-server');
+const managed = require('./managed-question-bank17-server');
+const buildBank = require('./bank_core');
+const buildActiveMainBank = history => buildBank({
+  ORT_BANK_V7: managed.teacherRows(history, 'ky').map(row => ({ ...row, topic: row.topicId })),
+  ORT_TOPICS: bank.topics
+});
+const activeMainBank = buildActiveMainBank(null);
+const activeMainQuestions = { ky: activeMainBank.all.length, ru: managed.teacherRows(null, 'ru').length };
 const QRCode = require('qrcode');
 const crypto = require('crypto');
 const { theme: nexusTheme } = require('./nexus');
@@ -76,7 +84,7 @@ app.get('/api/qr', async (req, res) => {
   } catch (error) { res.status(500).json({ ok: false, error: 'QR түзүлбөй калды' }); }
 });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 18.1.1', rooms: rooms.size, questions: bank.all.length, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 18.1.1', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
 
 const searchIndex = [
   ...bank.topics.map(({ id, title, summary }) => ({ area: 'topics', title, summary, url: 'topics.html#' + encodeURIComponent(id) })),
@@ -89,14 +97,9 @@ const searchIndex = [
 ];
 app.get('/api/search-index', (_req, res) => res.set('Cache-Control', 'public, max-age=300').json({ items: searchIndex }));
 
-const legacyArchive = require('./legacy-archive17');
-const activeMainQuestions = {
-  ky: bank.all.length - (legacyArchive.ky?.length || 0),
-  ru: bank.russian.length - (legacyArchive.ru?.length || 0)
-};
 app.get('/api/catalog', (_req, res) => {
   const modules = Object.entries(subjects).map(([id, subject]) => ({
-    id, name: subject.name, questions: subject.rows.length, topics: new Set(subject.rows.map(row => row[0])).size
+    id, name: subject.name, questions: subject.activeRows.length, topics: new Set(subject.rows.map(row => row[0])).size
   }));
   res.json({
     mainQuestions: activeMainQuestions.ky + activeMainQuestions.ru,
@@ -114,7 +117,7 @@ app.get('/api/info', (_req, res) => {
   const port = server.address()?.port ?? PORT;
   if(process.env.ORT_HTTPS!=='1') for (const list of Object.values(os.networkInterfaces()))
     for (const i of list || []) if (i.family === 'IPv4' && !i.internal) lan.push(`http://${i.address}:${port}`);
-  res.json({ ok: true, port, lan, topics: bank.topics.map(t => ({ id: t.id, title: t.title, sec: t.sec, count: bank.forTopic(t.id).length })) });
+  res.json({ ok: true, port, lan, topics: bank.topics.map(t => ({ id: t.id, title: t.title, sec: t.sec, count: activeMainBank.forTopic(t.id).length })) });
 });
 
 /* ---------- Бөлмөлөр ---------- */
@@ -345,14 +348,20 @@ io.on('connection', socket => {
         const subject = Object.hasOwn(subjects, opts?.subject) && subjects[opts.subject];
         if (!subject) return cb?.({ ok: false, error: 'Предметти танда.' });
         const wanted = new Set(topicIds.length ? topicIds : typeof opts?.topicId === 'string' ? [opts.topicId] : []);
-        questions = bank.shuffle(subject.rows.filter(row => !wanted.size || wanted.has(row[0])))
+        questions = bank.shuffle(subject.activeRows.filter(row => !wanted.size || wanted.has(row[0])))
           .slice(0, Math.max(1, Math.min(30, Number(opts?.count) || 5)))
           .map(([topic, question, options, answer, explanation]) => ({ category: topic, question, options, answer, explanation }));
       } else if(variant==='custom'){
         const list=opts?.custom;if(!Array.isArray(list)||list.length<1||list.length>30)return cb?.({ok:false,error:'1–30 суроо керек'});
         if(list.some(q=>!q||typeof q.question!=='string'||!q.question.trim()||q.question.length>500||!Array.isArray(q.options)||q.options.length!==4||q.options.some(o=>typeof o!=='string'||!o.trim()||o.length>200)||new Set(q.options).size!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))return cb?.({ok:false,error:'Суроонун форматы туура эмес'});
         questions=list.map((q,i)=>({id:'custom-'+i,sec:'B',category:'Мугалимдин суроосу',question:q.question,options:q.options,answer:q.answer,explanation:String(q.explanation||'').slice(0,500)}));
-      }else questions = bank.pick({ variant, count: opts?.count, topicId: opts?.topicId, topicIds, difficulty:opts?.difficulty });
+      } else {
+        const count = Math.max(1, Math.min(30, Math.trunc(Number(opts?.count) || 5)));
+        const history = await app.locals.ortManagedQuestionHistory();
+        const currentBank = history ? buildActiveMainBank(history) : activeMainBank;
+        questions = currentBank.pick({ variant, count, topicId: opts?.topicId, topicIds, difficulty:opts?.difficulty });
+        if (questions.length !== (variant === 'ort' ? 5 * count : count)) questions = [];
+      }
       const playMode=['solo','teams'].includes(opts?.playMode)?opts.playMode:'solo';
       if(rooms.size>=150)return cb?.({ok:false,error:'Серверде бөлмөлөр көп. Кийин кайра сына.'});
       if (!questions.length) return cb?.({ ok: false, error: 'Бул тема жана деңгээл боюнча жетиштүү суроо жок. Суроо санын азайт же деңгээлди өзгөрт.' });

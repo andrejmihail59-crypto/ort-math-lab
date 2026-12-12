@@ -151,6 +151,10 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   assert.ok((await account('admin/audit', me)).data.items.some(row => row.action === 'question.approved'));
   const draft = { sec:'B', topicId:'percent', difficulty:'hard', question:'Сынамык жаңы тапшырма. 80 санынын 25 пайызы?',
     explanation:'80 × 0,25 = 20.', options:['12','20','24','40','60'], answer:1 };
+  const pilotRoute = 'admin/main-questions/ky/ort19-ky-joined-ribbons';
+  assert.equal((await account(pilotRoute, student)).status, 403);
+  assert.equal((await account(pilotRoute, me)).data.status, 'draft');
+  assert.equal((await account(pilotRoute, me, {action:'archive',revision:0,confirmation})).status, 409);
   const newRoute = 'admin/main-questions/ky/new';
   assert.equal((await account(newRoute, student, {action:'edit',draft,revision:0,confirmation})).status,403);
   const added = await account(newRoute, me, {action:'edit',draft,revision:0,confirmation});

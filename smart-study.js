@@ -131,6 +131,7 @@
     result.replaceChildren(score, element('p', t('level') + ' · ' + t(tier)),
       ...[areas('strong', row => row.percent >= 80), areas('weak', row => row.percent !== null && row.percent < 55)].filter(Boolean),
       table(headings, rows(report.sections)));
+    if (report.incomplete) result.prepend(element('p', t('partialBank')));
     if (report.topics.length) result.append(details(t('topics'), table(headings, rows(report.topics))));
     const older = history.filter(row => row.id !== report.id && row.language === report.language);
     if (older.length) {
@@ -163,7 +164,7 @@
     const response = await fetch('/api/account/diagnostic', {
       cache: 'no-store', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
     });
-    if (!response.ok) throw Error();
+    if (!response.ok) throw Error(response.status === 409 && body?.action === 'start' ? 'insufficientBank' : 'error');
     return response.json();
   }
   async function submit(body) {
@@ -181,7 +182,7 @@
         last = { report: data.report, review: data.review };
         drawReport();
       }
-    } catch { notice($('diagnosticStatus'), t('error')); }
+    } catch (error) { notice($('diagnosticStatus'), t(error.message === 'insufficientBank' ? 'insufficientBank' : 'error')); }
     finally { controls.forEach(button => { button.disabled = false; }); locked = false; }
   }
   $('diagnosticSetup').onsubmit = event => {
@@ -258,7 +259,7 @@
   window.addEventListener('ag:language', event => language(event.detail));
   async function start() {
     const configuration = await fetch('/api/smart-study').then(response => {
-      if (!response.ok) throw Error();
+      if (!response.ok) throw Error(response.status === 409 && body?.action === 'start' ? 'insufficientBank' : 'error');
       return response.json();
     });
     me = await window.AGARTUU16.account.catch(() => null);

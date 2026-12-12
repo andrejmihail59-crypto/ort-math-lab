@@ -460,7 +460,7 @@
       const sources = mode.value === 'legacy' ? legacy.sources.map(row => row.source) : ['A', 'B', 'C', 'D', 'E'];
       for (const name of ['', ...sources]) scope.append(new Option(name || t("Баары", "Всего"), name));
       reviewStatus.replaceChildren(new Option(t("Баары", "Всего"),''), ...Object.entries(mode.value==='main'
-        ? {active:t("Түп нускасы активдүү", "Активен оригинал"),...reviewLabels} : reviewLabels).map(([value,title])=>new Option(title,value)));
+        ? {active:t("Түп нускасы активдүү", "Активен оригинал"),draft:t('Долбоор','Черновик'),...reviewLabels} : reviewLabels).map(([value,title])=>new Option(title,value)));
       reviewStatus.disabled = mode.value === 'legacy';
       scope.disabled = mode.value === 'main';
       issue.disabled = mode.value !== 'main';
@@ -482,7 +482,7 @@
         const item = el('article', undefined, 'admin17-review-row');
         item.append(el('strong', `#${row.id} · ${row.topic || row.section || ''}`), el('p', isReview || isMain ? row.prompt : row.question));
         if (isMain) {
-          item.append(el('small', [row.section,reviewLabels[row.status]||t("Активдүү", "Активные"),...row.codes.map(code=>data.issues[code])].join(' · ')));
+          item.append(el('small', [row.section,reviewLabels[row.status]||(row.status==='draft'?t('Долбоор','Черновик'):t("Активдүү", "Активные")),...row.codes.map(code=>data.issues[code])].join(' · ')));
           button(item, t("Суроону ачуу", "Открыть вопрос"), () => openMain(row.id, args.get('language')||'ky'));
         } else if (isReview) {
           item.append(el('small', `${row.section} · ${reviewLabels[row.status]} · ${row.difficulty}`));
@@ -498,11 +498,11 @@
     async function openMain(id, locale) {
       const route = '/main-questions/' + locale + '/' + encodeURIComponent(id);
       const creating = id==='new';
-      const { question, status:current, revision, source, history } = creating
+      const { question, status:current, revision, source, history, locked } = creating
         ? {question:{sec:'B',options:[]},status:'pending',revision:0,history:[]} : await api(route);
       if (section!=='questions') return;
       editor.replaceChildren();
-      const info = card(editor, creating ? t("Жаңы суроо", "Новый вопрос") : '#' + id + ' · ' + (reviewLabels[current] || t("Активдүү", "Активные")));
+      const info = card(editor, creating ? t("Жаңы суроо", "Новый вопрос") : '#' + id + ' · ' + (reviewLabels[current] || (current==='draft'?t('Долбоор','Черновик'):t("Активдүү", "Активные"))));
       const edit = form(info);
       const sec = dropdown(edit, t("Бөлүм", "Раздел"), [...'ABCDE'].map(code=>[code,code]), question.sec);
       sec.disabled = !creating;
@@ -524,18 +524,29 @@
       button(edit,t("Алдын ала көрүү", "Предпросмотр"),()=>{
         const next=draft();
         preview.replaceChildren(el('h3',t("Алдын ала көрүү", "Предпросмотр")),el('p',next.question));
+        if (question.figure?.startsWith('<svg')) {
+          const figure = el('img');
+          figure.src = 'data:image/svg+xml,' + encodeURIComponent(question.figure);
+          figure.alt = t('Тапшырманын чиймеси','Чертёж задания');
+          figure.width = 270;
+          preview.append(figure);
+        }
         if(next.columns.length)preview.append(el('p',next.columns.join(' · ')));
         if(next.passage)preview.append(el('p',next.passage));
         preview.append(el('p',next.options.map((label,i)=>(i+1)+'. '+label+(i===next.answer?' ✓':'')).join('\n')),
           el('p',next.explanation));
       });
       edit.append(preview);
-      submit(edit,t("Өзгөртүүнү кароого сактоо", "Сохранить изменение на проверку"),async()=>{
+      if (locked) {
+        for (const control of [sec, topic, tier, prompt, columns, passage, options, answer, explanation]) control.disabled = true;
+        info.append(el('p', current==='draft' ? t('Көз карандысыз текшерүүдөн өтө элек.', 'Ожидает независимой проверки.') : t('Архивдеги түп нуска тарых үчүн сакталат.', 'Архивный оригинал сохранён для истории.')));
+      }
+      if (!locked) submit(edit,t("Өзгөртүүнү кароого сактоо", "Сохранить изменение на проверку"),async()=>{
         if(!window.confirm(t("Бул версияны кароого сактайсызбы?", "Сохранить эту версию на проверку?")))return;
         const data=await api(route,{action:'edit',draft:draft(),revision,confirmation:'ЫРАСТАЙМ'});
         await Promise.all([openMain(String(data.id),locale),renderList(Number(args.get('offset')))]);
       });
-      if(!creating){
+      if(!creating && !locked){
         const actions=el('div',undefined,'ag16-actions');
         info.append(actions);
         const action = (name,label)=>button(actions,label,async()=>{

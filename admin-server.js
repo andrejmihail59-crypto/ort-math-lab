@@ -48,6 +48,10 @@ function pendingApplication(email, user) {
 }
 
 function install(app, { auth, route, write, read, readAll, directory, limit, bad, profileId, summary, groupsOf, cleanResult, sessions, health }) {
+  app.locals.ortManagedQuestionHistory = async () => {
+    const owner = ownerEmail();
+    return owner ? (await read(owner))?.mainQuestionHistory17 : null;
+  };
   const invalid = (res, message = 'Маалымат жараксыз.') => bad(res, message);
   const forbid = res => bad(res, 'Super Admin укугу керек.', 403);
   const adminOnly = (req, res, next) => role(req.account.email, req.account.user) === 'admin' ? next() : forbid(res);
@@ -288,7 +292,8 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
       (!language || (row.source === 'ru' ? 'ru' : 'ky') === language) &&
       (!query || row.id === query || row.question.toLowerCase().includes(query) || row.topic.toLowerCase().includes(query)));
     const reported = new Set(Object.values(await readAll()).flatMap(user => (user.feedback16 || []).map(row => row.source).filter(Boolean)));
-    const counts = { stored: sources.reduce((sum, row) => sum + row.stored, 0), active: sources.reduce((sum, row) => sum + row.checked, 0),
+    const counts = { stored: sources.reduce((sum, row) => sum + row.stored, 0), active: sources.reduce((sum, row) => sum + (['ky','ru'].includes(row.source)
+      ? managed.teacherRows(req.account.user.mainQuestionHistory17, row.source).length : row.checked - row.findings), 0),
       repeats: findings.filter(row => row.codes.includes('duplicate')).length, reported: reported.size };
     res.json({ ...boundedPage(req, rows), sources, counts, issueLabels: questionAudit.issues, recurringTemplates });
   });
@@ -358,6 +363,7 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     const current = create ? null : managed.view(entries,language,id);
     const { action, draft, revision } = req.body;
     if (!create && !current) return bad(res, 'Суроо табылган жок.', 404);
+    if (current?.locked) return bad(res, 'Бул суроо корголгон. Архивдеги түп нуска өзгөртүлбөйт, ал эми долбоор өзүнчө текшерилет.', 409);
     if (revision !== (current?.revision || 0)) return bad(res, 'Версия өзгөрдү. Суроону кайра ачыңыз.', 409);
     if (!['edit','approve','archive','restore'].includes(action) || (create && action!=='edit') ||
         (action==='approve' && current.status!=='pending') || (action==='restore' && current.status!=='archived') ||
@@ -377,9 +383,8 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
   });
   app.get('/api/question-bank17/practice', route(async (req,res) => {
     const language = req.query.language === 'ru' ? 'ru' : 'ky';
-    const owner = ownerEmail();
-    const state = owner ? await read(owner) : null;
-    res.set('Cache-Control','no-store').json(managed.changes(state?.mainQuestionHistory17,language));
+    const history = await app.locals.ortManagedQuestionHistory();
+    res.set('Cache-Control','no-store').json(managed.changes(history,language));
   }));
 
 

@@ -55,8 +55,10 @@
   const actions = el('div', undefined, 'ag16-actions');
   actions.append(button(t("Машыгууну баштоо","Начать практику"), () => start()), button(t("Алсыз темалар","Слабые темы"), () => start(true)), button(t("PDF тест жана жооп барагы","Тест и бланк ответов PDF"), printTest));
 
+  const activeEntries = subjectId => bank[subjectId].rows.map((question, index) => ({ question, index }))
+    .filter(({ index }) => !window.AGARTUU_LEGACY_ARCHIVE(subjectId, index));
   function pool() {
-    return bank[subjects.value].rows.map((question, index) => ({ question, index }))
+    return activeEntries(subjects.value)
       .filter(({ question }) => (topics.value === 'all' || question[0] === topics.value) &&
         (level.value === 'all' || (question[5] || 'medium') === level.value));
   }
@@ -80,7 +82,7 @@
     mark.innerHTML = window.AG_UI.icon(['chart','board','subject','logic','school','users','book','exam'][index]);
     const topics = new Set(value.rows.map(row=>row[0])).size;
     pick.append(mark, el('b', t(value.name, subjectTitle[key])), el('small',
-      topics + t(' тема · ',' тем · ') + value.rows.length + t(' суроо',' заданий')));
+      topics + t(' тема · ',' тем · ') + activeEntries(key).length + t(' суроо',' заданий')));
     const arrow=el('span',undefined,'ag-catalog-arrow');
     arrow.innerHTML=window.AG_UI.icon('chevron');
     pick.append(arrow);
@@ -148,7 +150,7 @@
     const subject = bank[selectedSubject];
     choices(topics, [['all', t("Бардык темалар","Все темы")], ...[...new Set(subject.rows.map(row => row[0]))].map(topic => [topic, topic])]);
     picks.forEach(([key, pick]) => pick.setAttribute('aria-pressed', String(selectedSubject === key)));
-    const size = Math.min(30, subject.rows.length);
+    const size = Math.min(30, activeEntries(selectedSubject).length);
     mockSummary.textContent = t(
       `${size} суроо · ${size} мүнөт. Убакыт бүткөндө жооптор текшерилип, балл AGARTUU шкаласы менен эсептелет.`,
       `${size} заданий · ${size} минут. Когда время истечёт, ответы будут проверены по шкале AGARTUU.`);
@@ -264,7 +266,7 @@
 
   function mockQuestions(rows) {
     const groups = new Map();
-    rows.forEach((question, index) => {
+    rows.forEach(({ question, index }) => {
       if (!groups.has(question[0])) groups.set(question[0], []);
       groups.get(question[0]).push({ question, index });
     });
@@ -284,7 +286,7 @@
   function start(adaptive = false, mode = 'practice') {
     const selected = selectedSubject;
     const timed = mode === 'mock';
-    const entries = timed ? mockQuestions(bank[selected].rows) : selectQuestions(adaptive);
+    const entries = timed ? mockQuestions(activeEntries(selected)) : selectQuestions(adaptive);
     if (!entries.length || !clearAttempt()) return;
     print.replaceChildren();
     const started = Date.now();

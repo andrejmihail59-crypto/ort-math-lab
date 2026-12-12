@@ -71,6 +71,10 @@ async function run() {
       await page.locator('#list a[href="#percent"]').click();
       await shot('13-topic-lesson', true);
       await page.locator('#topicTest').click();
+      await page.getByText('Бул темада активдүү суроо жок.', {exact:true}).waitFor();
+      assert.equal(await page.locator('#practice .op').count(), 0);
+      await go('topics.html#plane');
+      await page.locator('#topicTest').click();
       await page.locator('#practice .op').first().click();
       assert.equal(await page.locator('#practice .ok').count(),0);
       await page.getByRole('button',{name:'Тестти текшерүү'}).click();
@@ -96,6 +100,12 @@ async function run() {
       await page.getByRole('tab',{name:'Сынамык тест'}).click();
       await page.getByText('Расмий предметтик тест: 40 суроо, 60 мүнөт.').waitFor();
       await shot('07-subject-workspace',true);
+      const catalog = await page.request.get(base + '/api/catalog').then(res => res.json());
+      assert(catalog.mainLanguages.ru > 0);
+      assert(catalog.subjectModules.find(subject => subject.id === 'chemistry').questions < 100);
+      const shortage = await page.request.post(base + '/api/account/diagnostic',
+        {data:{action:'start',total:15,language:'ru'}});
+      assert.equal(shortage.status(),409);
       await go('logic14.html');
       await shot('14-logic-setup', true);
       await page.locator('#logicCategory').selectOption('sudoku');

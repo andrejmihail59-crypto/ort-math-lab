@@ -162,8 +162,9 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
   app.get('/api/account/test-pool', auth, (req, res) => {
     if (!canTeach(req.account.email, req.account.user)) return bad(res, 'Мугалим укугу керек.', 403);
     const bank = require('./bank-server');
+    const activeTopics = new Set(require('./managed-question-bank17-server').teacherRows(null, 'ky').map(row => row.topicId));
     res.json({ subjects: [
-      { id: 'main', name: 'Негизги ОРТ', topics: bank.topics.filter(topic => bank.forTopic(topic.id).length).map(topic => ({ id: topic.id, name: topic.title })) },
+      { id: 'main', name: 'Негизги ОРТ', topics: bank.topics.filter(topic => activeTopics.has(topic.id)).map(topic => ({ id: topic.id, name: topic.title })) },
       ...Object.entries(subjects).map(([id, subject]) => ({
         id, name: subject.name, topics: [...new Set(subject.rows.map(row => row[0]))].map(name => ({ id: name, name }))
       }))
@@ -190,7 +191,7 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
             options, answer: Math.min(row.answer, 3), explanation: row.explanation || '' };
         });
     } else if (typeof subject === 'string' && own(subjects, subject)) {
-      pool = subjects[subject].rows.filter(row => (!wanted.size || wanted.has(row[0])) && (level === 'all' || (row[5] || 'medium') === level))
+      pool = subjects[subject].activeRows.filter(row => (!wanted.size || wanted.has(row[0])) && (level === 'all' || (row[5] || 'medium') === level))
         .map(([, question, options, answer, explanation]) => ({ question, options, answer, explanation }));
     } else return void bad(res, 'Предмет табылган жок.');
     if (availabilityOnly) return { available:pool.length };

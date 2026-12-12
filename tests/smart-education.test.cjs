@@ -39,8 +39,9 @@ test('diagnostics rotate sections, adapt when the bank supports it, and never re
   assert.equal(makePlan(groups, 7).length, 7);
   assert.equal(makePlan(groups, 14).length, 14);
   assert.equal(makePlan(groups, 30).length, 30);
-  const ru = pickQuestion({ ...attempt, responses: [], language: 'ru' });
-  assert.equal(ru.difficulty, 1);
+  assert.equal(pickQuestion({ ...attempt, responses: [], language: 'ru' }), null);
+  const ru = pickQuestion({ ...attempt, responses: attempt.responses.slice(0, 2), language: 'ru' });
+  assert.equal(ru.section, 'C');
 });
 
 test('question auditing detects structural mistakes without claiming specialist validation', () => {
