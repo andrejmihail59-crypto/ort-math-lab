@@ -54,8 +54,22 @@ async function run() {
       await go('ort-platform.html#setup');
       await page.getByRole('heading',{name:'Сынамык ОРТ'}).waitFor();
       await shot('01-ort-setup',true);
-      await page.locator('[data-action=start]').click();
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+      await page.evaluate(() => localStorage.setItem('agartuu19_published_practice_ky',
+        JSON.stringify({removed:[],published:[{id:14900001,question:'Stale bank fixture'}]})));
+      await page.locator('label').filter({has:page.locator('input[value="full"]')}).click();
+      await page.locator('[data-action=start]').press('Enter');
+      const shorter = page.locator('#ptBankShortage button');
+      await shorter.waitFor({timeout:5000});
+      await shorter.press('Enter');
       await page.locator('[data-answer]').first().click();
+      const chosen = await page.locator('.pt-option.selected').first().innerText();
+      await page.context().setOffline(true);
+      await page.reload();
+      assert.equal(await page.locator('.pt-option.selected').first().innerText(), chosen);
+      assert.equal(await page.evaluate(() => window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
+        .some(row => [14900001,710280].includes(row.id))),false);
+      await page.context().setOffline(false);
       if(mobile) await page.locator('[data-ag-exam-map]').click();
       await page.locator('[data-action=submit]').click();
       await page.locator('.pt-result').waitFor();

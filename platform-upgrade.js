@@ -528,7 +528,7 @@ $('#ptMain').addEventListener('click',async e=>{
  if (!shortage.hidden) {
    shortage.replaceChildren(document.createTextNode(translate('Жеткиликтүү суроолор · ', 'Доступные задания · ') +
      available.map((value,index) => sections[index].id + ' ' + value).join(' · ')));
-   const maxShort = full ? 25 : count - 1;
+   const maxShort = full ? Math.min(25, ...available.filter((_value,index)=>sections[index].id!=='D')) : count - 1;
    const shorter = Array.from({ length: Math.max(0,maxShort) }, (_,index) => maxShort-index).find(size =>
      assemblePractice(pool,size,full?'all':level,false,seen).selected.length === size*5);
    if (shorter) {

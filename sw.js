@@ -21,7 +21,13 @@ const DOCUMENTS = new Set([...PUBLIC].filter(path => path === '/' || path.endsWi
 const CORE = new Set(['/index.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/agartuu-theme.css', '/premium-shell17.css', '/education14.css', '/premium15.css', '/classic-home.css',
   '/profile12.js', '/sync73.js', '/premium15.js', '/navigation16.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/pwa.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png',
-  '/legacy-archive17.js', '/managed-practice17.js', '/ort191-math.js', '/question-selection19.js']);
+  // The first ORT visit can load before this worker controls the page.
+  // Preload its shell and dependencies so an in-progress test can still reopen offline.
+  '/ort-platform.html', '/agartuu16.css', '/education-stage2.css', '/ort7.css', '/pro13.css', '/styles.css',
+  '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
+  '/topics.js', '/bank7.js', '/topics14.js', '/curriculum16.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js',
+  '/legacy-archive17.js', '/managed-practice17.js', '/ort191-math.js', '/question-selection19.js',
+  '/smart-study-core.js', '/assets/katex.js', '/math-render.js', '/platform-upgrade.js', '/role14.js']);
 
 const versioned = path => /\.(css|js)$/.test(path) ? path + '?v=' + RELEASE : path;
 

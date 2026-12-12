@@ -23,25 +23,44 @@
   }
 
   function select(rows, count, { used = [], seen = [], topicMode = false, random = Math.random } = {}) {
-    const chosen = [];
     const recent = new Set(seen.map(String));
-    const limit = topicMode ? Infinity : Math.floor(count * 0.3);
+    const ids = new Set(), signatures = new Set(), families = new Set();
+    const topics = new Map(), methods = new Map(), levels = new Map();
+    const chosen = [];
     let geometryCount = 0;
-    const pool = rows.map(row => ({ row, tie: random() }));
-    function rank({ row, tie }) {
-      const repeatedTopic = [...used, ...chosen].filter(item => topicOf(item) === topicOf(row)).length;
-      const repeatedLevel = chosen.filter(item => levelOf(item) === levelOf(row)).length;
-      const repeatedMethod = row.solutionPatternId
-        ? [...used, ...chosen].filter(item => item.solutionPatternId === row.solutionPatternId).length : 0;
-      return Number(recent.has(canonical(row))) * 10000 + repeatedMethod * 35 + repeatedTopic * 10 + repeatedLevel * 2 + tie;
+    const limit = topicMode ? Infinity : Math.floor(count * 0.3);
+    const describe = row => ({
+      row, id:canonical(row), signature:signature(row), family:family(row),
+      topic:topicOf(row), method:row.solutionPatternId, level:levelOf(row), geometry:isGeometry(row)
+    });
+    const increment = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+    function track(candidate) {
+      ids.add(candidate.id);
+      signatures.add(candidate.signature);
+      if (candidate.family) families.add(candidate.family);
+      increment(topics,candidate.topic);
+      if (candidate.method) increment(methods,candidate.method);
     }
+    used.map(describe).forEach(track);
+    const pool = rows.map(row => ({ ...describe(row), tie:random() }));
     while (chosen.length < count) {
-      const available = pool.filter(({ row }) =>
-        (!isGeometry(row) || geometryCount < limit) && !conflicts(row, used) && !conflicts(row, chosen));
-      if (!available.length) break;
-      const best = available.reduce((a, b) => rank(a) <= rank(b) ? a : b);
+      let best;
+      let bestRank = Infinity;
+      for (const candidate of pool) {
+        if (ids.has(candidate.id) || signatures.has(candidate.signature) || families.has(candidate.family) ||
+          (candidate.geometry && geometryCount >= limit)) continue;
+        const rank = Number(recent.has(candidate.id)) * 10000 + (methods.get(candidate.method) || 0) * 35 +
+          (topics.get(candidate.topic) || 0) * 10 + (levels.get(candidate.level) || 0) * 2 + candidate.tie;
+        if (rank < bestRank) {
+          bestRank = rank;
+          best = candidate;
+        }
+      }
+      if (!best) break;
       chosen.push(best.row);
-      geometryCount += Number(isGeometry(best.row));
+      track(best);
+      increment(levels,best.level);
+      geometryCount += Number(best.geometry);
     }
     return chosen;
   }
