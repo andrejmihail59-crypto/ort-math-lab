@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0c1d">
-<title>AGARTUU NEXUS · Таймашка кошулуу</title>
+<title data-ky="AGARTUU NEXUS · Таймашка кошулуу" data-ru="AGARTUU NEXUS · Вход в турнир">AGARTUU NEXUS · Таймашка кошулуу</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="live16.css"><link rel="stylesheet" href="certificate.css">
@@ -17,30 +17,30 @@
       <span class="nexus-brand-mark" aria-hidden="true">N</span>
       <h1><small>AGARTUU</small>NEXUS</h1>
     </div>
-    <a class="nexus-back" href="index.html">← Башкы бет</a>
-    <span class="pill warn" id="conn" role="status">Туташууда…</span>
+    <a class="nexus-back" href="index.html"><span data-ky="← Башкы бет" data-ru="← Главная">← Башкы бет</span></a>
+    <span class="pill warn" id="conn" role="status"><span data-ky="Туташууда…" data-ru="Подключение…">Туташууда…</span></span>
   </header>
   <main>
   <section class="screen on" id="s-join">
     <div class="nexus-join-grid">
       <div class="nexus-stage">
-        <div class="nexus-stage-intro"><span class="nexus-eyebrow">QR LIVE</span><h2>Таймашка<br>кошулуу</h2></div>
+        <div class="nexus-stage-intro"><span class="nexus-eyebrow">QR LIVE</span><h2><span data-ky="Таймашка" data-ru="Войти">Таймашка</span><br><span data-ky="кошулуу" data-ru="в турнир">кошулуу</span></h2></div>
         <div class="nexus-visual" aria-hidden="true"><div class="nexus-art"></div><span class="nexus-core-logo"></span></div>
       </div>
       <form class="card nexus-join-form" id="joinForm">
         <div id="qrJoinCamera" class="nexus-join-camera"></div>
         <details id="manualRoom">
-          <summary>Бөлмө коду менен кошулуу</summary>
-          <label class="lbl" for="code">Бөлмө коду</label>
+          <summary><span data-ky="Бөлмө коду менен кошулуу" data-ru="Вход по коду комнаты">Бөлмө коду менен кошулуу</span></summary>
+          <label class="lbl" for="code"><span data-ky="Бөлмө коду" data-ru="Код комнаты">Бөлмө коду</span></label>
           <input id="code" class="field nexus-code-input" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="A7K2P">
         </details>
-        <label class="lbl" for="name">Псевдоним</label>
-        <input id="name" class="field" maxlength="20" autocomplete="off" placeholder="Мисалы, Ак илбирс" required>
-        <label id="certificateNameLabel" class="lbl" for="certificateName">Сертификат үчүн аты-жөнү (каалоо боюнча)</label>
+        <label class="lbl" for="name"><span data-ky="Псевдоним" data-ru="Псевдоним">Псевдоним</span></label>
+        <input id="name" class="field" maxlength="20" autocomplete="off" placeholder="Мисалы, Ак илбирс" data-placeholder-ky="Мисалы, Ак илбирс" data-placeholder-ru="Например, Снежный барс" required>
+        <label id="certificateNameLabel" class="lbl" for="certificateName"><span data-ky="Сертификат үчүн аты-жөнү (каалоо боюнча)" data-ru="Имя для сертификата (необязательно)">Сертификат үчүн аты-жөнү (каалоо боюнча)</span></label>
         <input id="certificateName" class="field" maxlength="80" autocomplete="name" aria-describedby="certificatePrivacy">
-        <p id="certificatePrivacy" class="muted">Бул ат жеңүүчүнүн сертификатында жана уюштуруучуда гана көрүнөт.</p>
-        <label class="nexus-consent"><input id="shareName" type="checkbox"> Псевдонимимди финалдык сахнада жана катышуучулардын рейтингинде көрсөтүүгө макулмун.</label>
-        <button class="btn big" id="join" type="submit">Кошулуу <span aria-hidden="true">→</span></button>
+        <p id="certificatePrivacy" class="muted"><span data-ky="Бул ат жеңүүчүнүн сертификатында жана уюштуруучуда гана көрүнөт." data-ru="Имя увидит только организатор, и оно будет указано на сертификате победителя.">Бул ат жеңүүчүнүн сертификатында жана уюштуруучуда гана көрүнөт.</span></p>
+        <label class="nexus-consent"><input id="shareName" type="checkbox"> <span data-ky="Псевдонимимди финалдык сахнада жана катышуучулардын рейтингинде көрсөтүүгө макулмун." data-ru="Разрешаю показывать мой псевдоним на финальном экране и в таблице участников.">Псевдонимимди финалдык сахнада жана катышуучулардын рейтингинде көрсөтүүгө макулмун.</span></label>
+        <button class="btn big" id="join" type="submit"><span data-ky="Кошулуу" data-ru="Войти">Кошулуу</span> <span aria-hidden="true">→</span></button>
         <p id="err" class="nexus-error nexus-empty" role="alert"></p>
       </form>
     </div>
@@ -55,16 +55,16 @@
           <span class="nexus-core-logo" aria-hidden="true"></span>
           <div class="nexus-countdown" id="joinCountdown" role="status"></div>
         </div>
-      <div class="nexus-stage-foot"><span class="nexus-stage-count"><strong id="pCount">0</strong><span>катышуучу</span></span><span class="nexus-stage-status"><i></i> Күтүүдө</span></div>
+      <div class="nexus-stage-foot"><span class="nexus-stage-count"><strong id="pCount">0</strong><span><span data-ky="катышуучу" data-ru="участников">катышуучу</span></span></span><span class="nexus-stage-status"><i></i> <span data-ky="Күтүүдө" data-ru="Ожидание">Күтүүдө</span></span></div>
     </div>
-    <div class="card nexus-wait-message"><h3 id="hello">Сен кирдиң!</h3><p class="muted">Таймашты мугалим баштайт.</p></div>
+    <div class="card nexus-wait-message"><h3 id="hello"><span data-ky="Сен кирдиң!" data-ru="Вы вошли!">Сен кирдиң!</span></h3><p class="muted"><span data-ky="Таймашты мугалим баштайт." data-ru="Турнир начнёт учитель.">Таймашты мугалим баштайт.</span></p></div>
   </section>
 
   <section class="screen" id="s-q">
     <div class="nexus-question-nav">
       <div><span class="nexus-eyebrow" id="qCount"></span><div id="qRoute" role="img"></div></div>
-      <div class="nexus-timer" aria-label="Таймер">
-        <span id="qTimer">0</span><small id="timerStatus">Секунд</small>
+      <div class="nexus-timer" aria-label="Таймер" data-aria-label-ky="Таймер" data-aria-label-ru="Таймер">
+        <span id="qTimer">0</span><small id="timerStatus"><span data-ky="Секунд" data-ru="Секунд">Секунд</span></small>
       </div>
     </div>
     <div class="nexus-question">
@@ -87,12 +87,12 @@
       <div class="podium" id="podium"></div>
     </div>
     <div class="card nexus-final-details">
-      <h3>Менин жетишкендигим</h3>
+      <h3><span data-ky="Менин жетишкендигим" data-ru="Моё достижение">Менин жетишкендигим</span></h3>
       <p id="endMe"></p>
-      <button class="btn alt" id="diplomaButton" type="button" hidden>Сертификатты көрүү</button>
+      <button class="btn alt" id="diplomaButton" type="button" hidden><span data-ky="Сертификатты көрүү" data-ru="Посмотреть сертификат">Сертификатты көрүү</span></button>
       <p id="certificateStatus" role="status"></p>
       <div id="endBoard"></div>
-      <a class="btn alt" href="join.html">Башка таймашка кошулуу</a>
+      <a class="btn alt" href="join.html"><span data-ky="Башка таймашка кошулуу" data-ru="Войти в другой турнир">Башка таймашка кошулуу</span></a>
     </div>
   </section>
   </main>

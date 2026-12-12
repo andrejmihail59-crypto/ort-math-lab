@@ -175,6 +175,17 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   assert.equal((await account('classroom', teacher)).data.groups[0].name, 'Жаңы ат');
   assert.equal((await account('admin/feedback/feedback', me, { confirmation })).status, 200);
   assert.equal((await account('admin/feedback', me)).data.items[0].reviewed, true);
+  const mine = await account('feedback/mine', student);
+  assert.equal(mine.status, 200);
+  assert.equal(mine.data.items.some(item => item.id === 'feedback' && item.reviewed), true);
+  assert.deepEqual((await account('feedback/mine', other)).data.items, []);
+  assert.equal((await account('feedback/mine', null)).status, 401);
+  const { profileId: reporterId } = (await account('me', student)).data;
+  assert.equal((await account('feedback', other, { profileId: reporterId, kind:'issue', message:'other account' })).status,409);
+  assert.equal((await account('language', other, { profileId: reporterId, language:'ru' })).status,409);
+  assert.equal((await account('language', student, { profileId: reporterId, language:'ru' })).status,200);
+  assert.equal((await account('me', student)).data.profile.language,'ru');
+
   const demotion = { note: 'Сыноо: окуучу кабинети керек.' };
   assert.equal((await account('student-application', other, demotion)).status, 403);
   assert.equal((await account('student-application', student, demotion)).status, 200);

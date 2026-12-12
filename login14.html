@@ -25,7 +25,7 @@
         <p id="authArtText">Пробный ОРТнын баллдары, группалар жана даярдануу планы бир аккаунтта.</p>
       </aside>
       <section class="ed-card ed-auth">
-        <h1 id="roleTitle">Аккаунтка кирүү</h1>
+        <h1 id="roleTitle"><span data-ky="Аккаунтка кирүү" data-ru="Войти в аккаунт">Аккаунтка кирүү</span></h1>
         <form id="loginForm">
           <label for="email">Email</label>
           <input id="email" type="email" autocomplete="email" maxlength="200" required>
@@ -36,7 +36,7 @@
               <button class="ag-square" type="button" id="togglePassword" aria-label="Паролду көрсөтүү" aria-pressed="false"></button>
             </div>
             <div id="confirmFields" hidden>
-              <label for="strength">Паролдун күчү <span id="strengthText"></span></label>
+              <label for="strength"><span data-ky="Паролдун күчү" data-ru="Надёжность пароля">Паролдун күчү</span> <span id="strengthText"></span></label>
               <meter id="strength" min="0" max="4" value="0"></meter>
               <label for="confirmPassword" id="confirmLabel">Паролду кайтала</label>
               <input id="confirmPassword" type="password" autocomplete="new-password" maxlength="128">
@@ -54,7 +54,7 @@
           <button type="button" class="ed-btn ed-primary" id="verifyCheck">Ырастоону текшер</button>
         </div>
         <div id="legacyBox" hidden>
-          <label for="legacyPassword">Мурдагы аккаунттун паролу</label>
+          <label for="legacyPassword"><span data-ky="Мурдагы аккаунттун паролу" data-ru="Пароль прежнего аккаунта">Мурдагы аккаунттун паролу</span></label>
           <input id="legacyPassword" type="password" autocomplete="current-password" maxlength="128">
           <button type="button" class="ed-btn ed-primary" id="linkOld">Мурдагы маалыматтарды бириктирүү</button>
         </div>

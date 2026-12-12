@@ -56,9 +56,7 @@ let resultDays = 'all';
 const resultDate = row => new Date(row.completedAt || row.day);
 function resultDateText(row) {
  const date = resultDate(row);
- const formatter = new Intl.DateTimeFormat(document.documentElement.lang==='ru'?'ru-RU':'ky-KG',
-   { timeZone:'Asia/Bishkek', dateStyle:'medium' });
- return Number.isFinite(date.getTime()) ? formatter.format(date) : row.date || '—';
+ return Number.isFinite(date.getTime()) ? window.AGARTUU_I18N.date(date) : row.date || '—';
 }
 function stat(label,value,detail=''){
  return `<article class="ag-result-metric"><span>${label}</span><strong>${value}</strong>${detail?'<small>'+detail+'</small>':''}</article>`;
@@ -119,7 +117,7 @@ function home(){
  }).join('');
  const recent=history.slice(-10).reverse().map(row=>`<div class="list-row"><button class="secondary-btn" data-result-id="${esc(row.id)}">${esc(resultDateText(row))}</button>
  <b>${esc(row.score)} / ${esc(row.maxScore??245)}</b></div>`).join('');
- $('#ptMain').innerHTML=`<header class="ag-exam-intro"><div><h1>${translate('Менин жыйынтыктарым','Мои результаты')}</h1></div><button class="primary-btn" data-go="setup">Пробный ОРТ</button></header>
+ $('#ptMain').innerHTML=`<header class="ag-exam-intro"><div><h1>${translate('Менин жыйынтыктарым','Мои результаты')}</h1></div><button class="primary-btn" data-go="setup">${translate('Сынамык ОРТ','Пробный ОРТ')}</button></header>
  <div class="ag-result-metrics">${stat(translate('Тесттер','Тесты'),history.length)}${stat(translate('Эң жогорку балл','Лучший балл'),scores.length?Math.max(...scores)+' / 245':'—')}
  ${stat(translate('Орточо балл','Средний балл'),scores.length?Math.round(scores.reduce((sum,n)=>sum+n,0)/scores.length)+' / 245':'—')}
  ${stat(translate('Акыркы жыйынтык','Последний результат'),last?esc(last.score)+' / '+esc(last.maxScore??245):'—')}
@@ -145,8 +143,9 @@ function exportCSV(){const cell=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").re
 const translate = (ky, ru) => window.AGARTUU16?.t(ky, ru) || ky;
 const examIcons = { A: 'board', B: 'chart', C: 'logic', D: 'book', E: 'exam' };
 const examNames = { A:'Сравнения',B:'Математика',C:'Аналогии и дополнение предложений',D:'Чтение и понимание',E:'Практическая грамматика' };
+const sectionName = part => part ? translate(part.name.replace(/^\d+\. /,''),examNames[part.id]) : translate('Бөлүм','Раздел');
 const examModes = [
- ['short','exam','Кыска пробный тест','Короткий пробный тест','Ар бир бөлүмдөн 5–25 суроо','По 5–25 заданий из каждого раздела'],
+ ['short','exam','Кыска сынамык тест','Короткий пробный тест','Ар бир бөлүмдөн 5–25 суроо','По 5–25 заданий из каждого раздела'],
  ['full','board','Толук сынамык тест','Полный пробный тест','150 суроо · 215 мүнөт','150 заданий · 215 минут'],
  ['practice','book','Убакытсыз машыгуу','Практика без таймера','Өз ыргагыңыз менен','В своём темпе']
 ];
@@ -155,7 +154,7 @@ function setup(){
  const active = data.draft;
  const { icon } = window.AG_UI;
  $('#ptMain').innerHTML=`<div class="ag-exam-center"><header class="ag-exam-intro">
-   <div><h1>Пробный ОРТ</h1><p>${translate('Беш бөлүм боюнча машыгуу', 'Подготовка по пяти разделам')}</p></div>
+   <div><h1>${translate('Сынамык ОРТ','Пробный ОРТ')}</h1><p>${translate('Беш бөлүм боюнча машыгуу', 'Подготовка по пяти разделам')}</p></div>
    <a class="ag16-btn ag16-plain" href="study-guide.html#official">${translate('Расмий формат', 'Официальный формат')}</a></header>
    <fieldset class="ag-exam-mode-grid"><legend>${translate('Тест режими', 'Режим теста')}</legend>
    ${examModes.map(([value,symbol,ky,ru,detailKy,detailRu])=>`<label class="ag-exam-mode">
@@ -209,7 +208,7 @@ function startTest(items,minutes,mode='full',assignment=null){
  data.student=accountName||$('#ptStudent')?.value.trim()||data.student||'Окуучу';
  const now=Date.now();
  data.draft={items,answers:Array(items.length).fill(null),flags:[],index:0,seconds:minutes*60,deadline:mode==='practice'?null:now+minutes*60000,mode,started:now,assignment}; if(['exam','short-exam'].includes(data.draft.mode)){data.draft.part=0;data.draft.deadline=now+(mode==='exam'?30:items.length/5)*60000;}
- save();beginClock();renderTest();
+ save();goto('resume');
 }
 function readingSet(pool,n){
  const groups=new Map();
@@ -228,9 +227,52 @@ const isExam=d=>d&&['exam','short-exam'].includes(d.mode);const partStarts=new P
 function advancePart(timeout=false){let d=data.draft;if(!d)return;if(d.part>=4){finish(timeout);return}d.part++;d.index=partStarts[d.part];d.deadline=(timeout?d.deadline:Date.now())+partMinutes[d.part]*60000;save();renderTest()}
 function renderTest(){
  let d=data.draft;if(!d)return;document.body.classList.add('ag17-testing');let i=d.index,q=d.items[i],sec=sections.find(s=>s.id===sectionOf(q));
- $('#ptMain').innerHTML=`<div class="pt-layout"><div class="pt-workspace"><div class="card"><div class="pt-meta"><span class="pill">${sec?.name||'Бөлүм'}</span><span class="pill">СУРОО ${i+1} / ${d.items.length}</span><span class="pt-clock" id="ptClock" role="timer">${d.deadline===null?'Машыгуу':fmt(Math.max(0,Math.ceil((d.deadline-Date.now())/1000)))}</span></div><div class="progress" style="margin:14px 0"><span style="width:${d.answers.filter(answer=>answer!==null).length/d.items.length*100}%"></span></div>${q.passage?`<div class="card" style="margin:12px 0"><b>${esc(q.passageTitle||'Текст')}</b><p class="ort-passage">${esc(q.passage)}</p></div>`:''}<div class="pt-question">${esc(q.question)}</div>${q.diagram||''}<div class="pt-options ${q.columns?'ort-letters':''}">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" data-answer="${j}">${q.columns?'АБВГ'[j] + '. ' + [['А чоң','А больше'],['Б чоң','Б больше'],['Экөө барабар','Равны'],['Маалымат жетишсиз','Недостаточно данных']].map(item=>translate(...item))[j]:'АБВГД'[j]+'. '+esc(o)}</button>`).join('')}</div><div class="toolbar" style="margin-top:18px"><button class="secondary-btn" data-action="prev" ${(isExam(d)?i===partStarts[d.part]:i===0)?'disabled':''}>← Мурунку</button><button class="secondary-btn" data-action="flag">${d.flags.includes(i)?'★ Белгини алуу':'☆ Белгилөө'}</button><button class="primary-btn" data-action="next">${isExam(d)&&i===partStarts[d.part+1]-1?'Бөлүмдү аяктоо':i===d.items.length-1?'Аяктоо':'Кийинки →'}</button></div></div><section id="scratch13" class="scratch-panel"></section></div>
- <aside class="card"><div class="section-head"><h2>Суроолор картасы</h2><span class="pill">${d.answers.filter(x=>x!==null).length} жооп</span></div><div class="pt-numbers">${d.items.map((x,j)=>isExam(d)&&(j<partStarts[d.part]||j>=partStarts[d.part+1])?'':`<button class="pt-num ${j===i?'current':''} ${d.answers[j]!==null?'answered':''} ${d.flags.includes(j)?'flagged':''}" data-jump="${j}">${j+1}</button>`).join('')}</div><div class="list small" style="margin-top:15px"><div class="list-row">Жооп берилген <b>${d.answers.filter(x=>x!==null).length}</b></div><div class="list-row">Жооп жок <b>${d.answers.filter(x=>x===null).length}</b></div><div class="list-row">★ Белгиленген <b>${d.flags.length}</b></div></div><button class="danger-btn" style="width:100%;margin-top:14px" data-action="submit">Тестти бүтүрүү</button><button class="secondary-btn" data-go="setup">Сактап чыгуу</button></aside></div>`;
+ const answered = d.answers.filter(answer=>answer!==null).length;
+ const total = d.items.length;
+ const first = isExam(d) ? partStarts[d.part] : 0;
+ const last = isExam(d) ? partStarts[d.part+1] : total;
+ const heading = translate('Суроолор картасы','Карта вопросов');
+ const next = i === last-1
+   ? isExam(d) ? translate('Бөлүмдү аяктоо','Завершить раздел') : translate('Аяктоо','Завершить')
+   : translate('Кийинки →','Далее →');
+ $('#ptMain').innerHTML = `<div class="pt-layout"><div class="pt-workspace"><div class="card">
+   <div class="pt-meta"><div><small>${sectionName(sec)}</small>
+     <div class="ag181-question-count">${translate('Суроо','Вопрос')} <b>${i+1} / ${total}</b></div></div>
+     <span class="pt-clock" id="ptClock" role="timer">${d.deadline===null?translate('Машыгуу','Практика'):fmt(Math.max(0,Math.ceil((d.deadline-Date.now())/1000)))}</span></div>
+   <progress class="ag181-exam-progress" max="${total}" value="${answered}" aria-label="${translate('Жооп берилген суроолор','Вопросы с ответом')}"></progress>
+   ${q.passage?`<details class="ag-exam-passage"><summary>${esc(q.passageTitle||translate('Текстти окуу','Открыть текст'))}</summary><p class="ort-passage">${esc(q.passage)}</p></details>`:''}
+   <div class="pt-question" tabindex="-1">${esc(q.question)}</div>${q.diagram||''}
+   <div class="pt-options ${q.columns?'ort-letters':''}">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" aria-pressed="${d.answers[i]===j}" data-answer="${j}">${q.columns?'АБВГ'[j]+'. '+translate(...[['А чоң','А больше'],['Б чоң','Б больше'],['Экөө барабар','Равны'],['Маалымат жетишсиз','Недостаточно данных']][j]):'АБВГД'[j]+'. '+esc(o)}</button>`).join('')}</div>
+   <div class="toolbar ag181-exam-actions" style="margin-top:18px">
+     <button class="secondary-btn" data-action="prev" ${i===first?'disabled':''}>${translate('← Мурунку','← Назад')}</button>
+     <button class="secondary-btn" data-ag-exam-map aria-expanded="false">${translate('Суроолор','Вопросы')}</button>
+     <button class="secondary-btn ag181-exam-flag" data-action="flag" aria-pressed="${d.flags.includes(i)}" aria-label="${translate('Суроону белгилөө','Отметить вопрос')}">${d.flags.includes(i)?'★':'☆'}</button>
+     <button class="primary-btn" data-action="next">${next}</button></div></div><section id="scratch13" class="scratch-panel"></section></div>
+   <aside class="card" data-ag-exam-questions><div class="section-head"><h2>${heading}</h2><span class="pill">${answered} / ${total}</span></div>
+   <div class="pt-numbers">${d.items.slice(first,last).map((_,n)=>{
+     const j=first+n, seen=d.answers[j]!==null;
+     return `<button class="pt-num ${j===i?'current':''} ${seen?'answered':''} ${d.flags.includes(j)?'flagged':''}"
+       aria-label="${j+1} · ${seen?translate('Жооп берилген','Есть ответ'):translate('Жооп жок','Без ответа')}" ${j===i?'aria-current="step"':''} data-jump="${j}">${j+1}</button>`;
+   }).join('')}</div>
+   <div class="list small" style="margin-top:15px"><div class="list-row">${translate('Жооп берилген','Есть ответ')} <b>${answered}</b></div>
+   <div class="list-row">${translate('Жооп жок','Без ответа')} <b>${total-answered}</b></div></div>
+   <button class="danger-btn" style="width:100%;margin-top:14px" data-action="submit">${translate('Тестти бүтүрүү','Завершить тест')}</button>
+   <button class="secondary-btn" data-go="setup">${translate('Сактап чыгуу','Сохранить и выйти')}</button></aside></div>`;
  window.AGARTUU_MATH.text($('.pt-question'), q.question);
+ if (q.columns && q.columns.length === 2 && !q.diagram) {
+   const columns = document.createElement('div');
+   columns.className = 'ag-compare';
+   for (const [index, value] of q.columns.entries()) {
+     const column = document.createElement('div');
+     const heading = document.createElement('b');
+     heading.textContent = translate('Колонка','Колонка') + ' ' + 'АБ'[index];
+     const expression = document.createElement('span');
+     window.AGARTUU_MATH.text(expression, value);
+     column.append(heading, expression);
+     columns.append(column);
+   }
+   $('.pt-question').after(columns);
+ }
  if (!q.columns) document.querySelectorAll('.pt-option').forEach((button, option) =>
    window.AGARTUU_MATH.text(button, 'АБВГД'[option]+'. '+q.options[option]));
  window.ORTScratch13?.mount($('#scratch13'),d,save);
@@ -257,14 +299,55 @@ function finish(timeout=false){
  if(data.history.length>=5&&!data.achievements.includes('five'))data.achievements.push('five');
  if(percent===100&&!data.achievements.includes('perfect'))data.achievements.push('perfect');
  if(data.streak>=3&&!data.achievements.includes('streak3'))data.achievements.push('streak3');
- data.draft=null;save();showResult(record);
+ data.draft=null;save();
+ if(location.hash==='#resume')history.replaceState(null,'','#setup');
+ showResult(record);
  if(percent>=80&&record.total>=5)window.AGARTUU_MOTION?.celebrate(document.getElementById("ptMain"),"practice:"+record.id);
  window.dispatchEvent(new Event("ort12:finished"));
 }
 function showResult(r){
  document.body.classList.remove('ag17-testing');
- $('#ptMain').innerHTML=`<div class="card"><div class="eyebrow">ТЕСТ ЖЫЙЫНТЫГЫ</div><h2>${r.timeout?'Убакыт аяктады':'Тест ийгиликтүү аяктады!'}</h2><div class="pt-result">${r.score} / ${r.maxScore??245}</div>
- <p>${esc(resultDateText(r))} · ${esc({exam:'Толук сынамык', 'short-exam':'Кыска сынамык',practice:'Машыгуу',mistakes:'Каталарды кайталоо'}[r.mode]||'ОРТ')} · ${Number.isFinite(r.elapsed)?fmt(r.elapsed):'—'} · ${r.percent??'—'}%</p><p class="muted">${['mistakes','assignment','coach','practice'].includes(r.mode)?'Машыгуу / тапшырма':'AGARTUU машыгуу баллы'} · ${r.correct}/${r.total} туура · ${r.total-r.correct-(r.unanswered||0)} ката · ${r.unanswered??'—'} жоопсуз · ${r.elapsed??'—'} сек · ${r.percent}% · ${r.timeout?'Убакыт менен аяктады':'Толук тапшырылды'}</p><div class="pt-bar"><span style="width:${r.percent}%"></span></div><div class="section-head"><h2>Бөлүмдөр боюнча балл</h2></div>${r.breakdown.map(s=>`<div class="list-row"><span>${s.name}<small class="muted" style="display:block">${s.correct}/${s.total} туура · ${s.percent}%</small></span><b>${['mistakes','assignment','coach','practice'].includes(r.mode)?s.percent+'%':Math.round(s.score)+' / '+s.max}</b></div>`).join('')}<div class="pt-warning" style="margin-top:15px">${['mistakes','assignment','coach','practice'].includes(r.mode)?'Бул машыгуу тестинин жыйынтыгы, ОРТнын 245 баллдык шкаласына кирбейт.':'Бул 245 баллдык машыгуу баасы: ар бир бөлүмдүн өз максималдуу салмагы колдонулду. Расмий ЦООМО баллын толук так алдын ала аныктоого болбойт.'}</div><div class="section-head"><h2>Каталар жана түшүндүрмөлөр</h2><span class="pill">${r.items.filter(q=>q.chosen!==q.answer).length} ката</span></div>${r.items.map((q,i)=>{let ok=q.chosen===q.answer;return `<div class="pt-review ${ok?'good':'bad'}"><b>${i+1}. ${esc(q.question)}</b>${q.diagram||''}<div class="small" style="margin-top:7px">Сенин жообуң: ${q.chosen===null?'Жооп жок':esc(q.options[q.chosen])} ${ok?'✓':'✗'}</div><div class="small">Туура жооп: <b>${q.columns?'АБВГ'[q.answer]:'АБВГД'[q.answer]+'. '+esc(q.options[q.answer])}</b></div><p class="small muted">${esc(q.explanation||'Түшүндүрмө берилген эмес.')}</p><p class="small muted">${esc(q.origin||'')} · ${esc(q.source||'')}</p></div>`}).join('')}<div class="toolbar" style="margin-top:18px"><button class="primary-btn" data-go="setup">Жаңы тест</button><button class="secondary-btn" data-go="mistakes">Каталарды кайталоо</button><button class="secondary-btn" data-go="home">Башкы бет</button></div></div>`;
+ const practice = ['mistakes','assignment','coach','practice'].includes(r.mode);
+ const mode = {exam:translate('Толук сынамык','Полный пробный тест'), 'short-exam':translate('Кыска сынамык','Короткий пробный тест'),
+   practice:translate('Машыгуу','Практика'), mistakes:translate('Каталарды кайталоо','Повторение ошибок')}[r.mode]||'ОРТ';
+ const parts = r.breakdown.map(row=>{
+   const label = sectionName(sections.find(section=>section.id===row.id));
+   const points = practice ? row.percent+'%' : Math.round(row.score)+' / '+row.max;
+   return `<div class="list-row"><span>${label}<small class="muted" style="display:block">
+     ${row.correct}/${row.total} ${translate('туура','верных')} · ${row.percent}%</small></span><b>${points}</b></div>`;
+ }).join('');
+ const errors = r.items.filter(question=>question.chosen!==question.answer).length;
+ $('#ptMain').innerHTML = `<div class="card"><div class="eyebrow">${translate('Тест жыйынтыгы','Результат теста')}</div>
+   <h2>${r.timeout?translate('Убакыт аяктады','Время вышло'):translate('Тест ийгиликтүү аяктады!','Тест завершён!')}</h2>
+   <div class="pt-result">${r.score} / ${r.maxScore??245}</div>
+   <p>${esc(resultDateText(r))} · ${mode} · ${Number.isFinite(r.elapsed)?fmt(r.elapsed):'—'} · ${r.percent??'—'}%</p>
+   <p class="muted">${practice?translate('Машыгуу / тапшырма','Практика / задание'):translate('AGARTUU машыгуу баллы','Тренировочный балл AGARTUU')}
+     · ${r.correct}/${r.total} ${translate('туура','верных')} · ${r.total-r.correct-(r.unanswered||0)} ${translate('ката','ошибок')}
+     · ${r.unanswered??'—'} ${translate('жоопсуз','без ответа')}</p>
+   <div class="pt-bar"><span style="width:${r.percent}%"></span></div>
+   <div class="section-head"><h2>${translate('Бөлүмдөр боюнча балл','Баллы по разделам')}</h2></div>${parts}
+   <div class="pt-warning" style="margin-top:15px">${practice?translate(
+     'Бул машыгуу тестинин жыйынтыгы, ОРТнын 245 баллдык шкаласына кирбейт.',
+     'Это результат практики, он рассчитывается вне шкалы ОРТ на 245 баллов.'
+   ):translate(
+     'Бул 245 баллдык машыгуу баасы. Ар бир бөлүмдүн өз максималдуу салмагы колдонулду.',
+     'Это тренировочная оценка по шкале 245 баллов с учётом максимального веса каждого раздела.'
+   )}</div>
+   <div class="section-head"><h2>${translate('Каталар жана түшүндүрмөлөр','Ошибки и объяснения')}</h2>
+     <span class="pill">${errors} ${translate('ката','ошибок')}</span></div>${r.items.map((q,i)=>{
+     const ok = q.chosen === q.answer;
+     const choice = q.chosen===null?translate('Жооп жок','Без ответа'):esc(q.options[q.chosen]);
+     const answer = q.columns?'АБВГ'[q.answer]:'АБВГД'[q.answer]+'. '+esc(q.options[q.answer]);
+     return `<div class="pt-review ${ok?'good':'bad'}"><b>${i+1}. ${esc(q.question)}</b>${q.diagram||''}
+       <div class="small">${translate('Сиздин жообуңуз','Ваш ответ')} · ${choice} ${ok?'✓':'✗'}</div>
+       <div class="small">${translate('Туура жооп','Правильный ответ')} · <b>${answer}</b></div>
+       <p class="small muted">${esc(q.explanation||translate('Түшүндүрмө берилген эмес.','Объяснения нет.'))}</p>
+       <p class="small muted">${esc(q.origin||'')} · ${esc(q.source||'')}</p></div>`;
+   }).join('')}
+   <div class="toolbar" style="margin-top:18px"><button class="primary-btn" data-go="setup">${translate('Жаңы тест','Новый тест')}</button>
+     <button class="secondary-btn" data-go="mistakes">${translate('Каталарды кайталоо','Повторить ошибки')}</button>
+     <button class="secondary-btn" data-go="home">${translate('Жыйынтыктар','Результаты')}</button></div></div>`;
+
 }
 let syncingMistakes=false, syncAgain=false;
 let knownQuestions;
@@ -397,13 +480,13 @@ function downloadJSON(name,obj){let u=URL.createObjectURL(new Blob([JSON.stringi
 function coach(){const topics=window.ORT_buildBank(window).topics;$('#ptMain').innerHTML=`<div class="card"><h2>Түшүндүрмөчү машыктыруучу</h2><p class="small muted">AI эмес: суроолордун даяр текшериле турган түшүндүрмөлөрү. Тема тандап машык.</p><label>Тема</label><select id="coachTopic">${topics.map(t=>`<option value="${esc(t.id)}">${esc(t.title)} (${bank().filter(q=>q.topicId===t.id).length})</option>`).join('')}</select><div class="toolbar"><button class="primary-btn" data-action="coachStart">10 суроо менен машыгуу</button><a class="secondary-btn" href="topics.html">Теория жана формулалар</a></div><p>Тест аяктаганда туура жооп жана чыгарылыш көрсөтүлөт.</p></div>`;}
 
 $('#ptMain').addEventListener('click',async e=>{
- let b=e.target.closest('button');if(!b)return;
+ let b=e.target.closest('button');if(!b||b.hasAttribute('data-ag-exam-map'))return;
  if(b.dataset.resultDays){resultDays=b.dataset.resultDays;home();document.querySelector('[data-result-days][aria-pressed=true]')?.focus();return;}
  if(b.dataset.resultId){const row=data.history.find(item=>String(item.id)===b.dataset.resultId);if(row)showResult(row);return;}
  if(b.dataset.groupAdd){let g=(data.teacherGroups||[]).find(x=>x.id===b.dataset.groupAdd);let n=prompt('Окуучунун аты же псевдоними');if(g&&n?.trim()&&n.length<=80&&!g.students.includes(n.trim())){g.students.push(n.trim());save();teacher()}return}
  if(b.dataset.go){goto(b.dataset.go);return}
  if(b.dataset.answer!==undefined){chooseAnswer(+b.dataset.answer);return}
- if(b.dataset.jump!==undefined){let j=+b.dataset.jump;if(isExam(data.draft)&&(j<partStarts[data.draft.part]||j>=partStarts[data.draft.part+1]))return;data.draft.index=j;save();renderTest();return}
+ if(b.dataset.jump!==undefined){let j=+b.dataset.jump;if(isExam(data.draft)&&(j<partStarts[data.draft.part]||j>=partStarts[data.draft.part+1]))return;data.draft.index=j;save();renderTest();$('.pt-question').focus();return}
  if(b.dataset.showQ){let q=bank().find(x=>String(x.id)===b.dataset.showQ);if(q)alert(`${q.question}\n${q.columns?q.columns.join(' | '):''}\n\n${q.options.map((x,i)=>'АБВГД'[i]+'. '+x).join('\n')}\n\nТуура жооп: ${'АБВГД'[q.answer]}\n${q.explanation||''}\n${q.source||''}`);return}
  if(b.dataset.editQ){editingId=b.dataset.editQ;editingSource=String(editingId).startsWith('custom-')?'custom':'base';goto('admin');return}
  if(b.dataset.deleteQ){if(confirm('Бул суроону өчүрөсүзбү?')){if(String(b.dataset.deleteQ).startsWith('custom-'))data.customQuestions=data.customQuestions.filter(q=>String(q.id)!==b.dataset.deleteQ);else{data.deletedQuestionIds=data.deletedQuestionIds||[];if(!data.deletedQuestionIds.includes(b.dataset.deleteQ))data.deletedQuestionIds.push(b.dataset.deleteQ);delete data.questionOverrides[b.dataset.deleteQ]}save();render()}return}
@@ -425,12 +508,12 @@ $('#ptMain').addEventListener('click',async e=>{
  if(!selection?.isConnected)return;
  if(examState.mode==='full'){if(data.draft&&!confirm('Сакталган тесттин ордуна жаңы тестпи?'))return;const pool=eligible(), shuffle=window.ORT_buildBank(window).shuffle;const items=[...shuffle(pool.filter(q=>q.sec==='A')).slice(0,30),...shuffle(pool.filter(q=>q.sec==='B')).slice(0,30),...shuffle(pool.filter(q=>(q.topicId==='analogy'||String(q.topicId).startsWith('analogy_')))).slice(0,20),...shuffle(pool.filter(q=>(q.topicId==='complete'||String(q.topicId).startsWith('complete_')))).slice(0,10),...readingSet(pool,30),...shuffle(pool.filter(q=>q.sec==='E')).slice(0,30)];if(items.length!==150){toast('Толук тест үчүн суроо жетишсиз.');return}startTest(items,215,'exam');break}
  const practice=examState.mode==='practice';if(data.draft&&!confirm('Мурунку сакталган тесттин ордуна жаңы тест баштайсызбы?'))return;let n=+$('#ptCount').value,level=$('#ptLevel').value,items=[],bad=[];const activePool=eligible();for(const s of sections){let pool=activePool.filter(q=>sectionOf(q)===s.id&&(level==='all'||q.level===level));if(pool.length<n){bad.push(`${s.name}: ${pool.length}`);continue}pool=s.id==='D'?readingSet(pool,n):window.ORT_buildBank(window).shuffle(pool).slice(0,n);if(pool.length<n){bad.push(s.name+': тексттер жетишсиз');continue}items.push(...pool)}if(bad.length){toast('Суроолор жетишсиз: '+bad.join('; '));return}items.sort((a,b)=>sections.findIndex(s=>s.id===sectionOf(a))-sections.findIndex(s=>s.id===sectionOf(b)));startTest(items,n*9,practice?'practice':'short-exam');break}
- case'resume':if(data.draft){goto('setup');renderTest();beginClock()}break;
+ case'resume':if(data.draft)goto('resume');break;
  case'discard':if(confirm('Сакталган тест өчүрүлсүнбү?')){data.draft=null;save();render()}break;
- case'prev':if(data.draft.index>(isExam(data.draft)?partStarts[data.draft.part]:0)){data.draft.index--;save();renderTest()}break;
- case'next':if(isExam(data.draft)&&data.draft.index===partStarts[data.draft.part+1]-1){if(confirm('Бөлүмдү аяктайсызбы? Кайра кайтууга болбойт.'))advancePart();break}if(data.draft.index===data.draft.items.length-1){let unanswered=data.draft.answers.filter(x=>x===null).length;if(unanswered&&!confirm(`${unanswered} суроо жоопсуз. Тестти бүтүрөсүзбү?`))return;finish(false)}else{data.draft.index++;save();renderTest()}break;
+ case'prev':if(data.draft.index>(isExam(data.draft)?partStarts[data.draft.part]:0)){data.draft.index--;save();renderTest();$('.pt-question').focus()}break;
+ case'next':if(isExam(data.draft)&&data.draft.index===partStarts[data.draft.part+1]-1){if(confirm(translate('Бөлүмдү аяктайсызбы? Кайра кайтууга болбойт.','Завершить раздел? Вернуться к нему уже нельзя.')))advancePart();break}if(data.draft.index===data.draft.items.length-1){let unanswered=data.draft.answers.filter(x=>x===null).length;if(unanswered&&!confirm(translate(`${unanswered} суроо жоопсуз. Тестти бүтүрөсүзбү?`, `Без ответа: ${unanswered}. Завершить тест?`)))return;finish(false)}else{data.draft.index++;save();renderTest();$('.pt-question').focus()}break;
  case'flag':{let i=data.draft.index,arr=data.draft.flags;data.draft.flags=arr.includes(i)?arr.filter(x=>x!==i):[...arr,i];save();renderTest();break}
- case'submit':{let u=data.draft.answers.filter(x=>x===null).length;if(!confirm(`Тестти бүтүрөсүзбү? Жоопсуз суроо: ${u}.`))return;finish(false);break}
+ case'submit':{let u=data.draft.answers.filter(x=>x===null).length;if(!confirm(translate(`Тестти бүтүрөсүзбү? Жоопсуз суроо: ${u}.`, `Завершить тест? Без ответа: ${u}.`)))return;finish(false);break}
  case'retryMistakes':{if(data.draft&&!confirm('Сакталган тестти алмаштырасызбы?'))return;let items=data.mistakes.map(q=>{let x=bank().find(b=>String(b.id)===String(q.id));return x||q});if(!items.length)return;startTest(items,Math.max(10,Math.ceil(items.length*1.2)),'mistakes');break}
  case'rename':{let n=prompt('Окуучунун аты:',data.student);if(n&&n.trim()){data.student=n.trim();save();render()}break}
  case'saveQuestion':saveQuestion();break;
@@ -443,7 +526,11 @@ function boot(){
  save();
  if(data.draft){let d=data.draft;d.answers=d.answers||Array(d.items.length).fill(null);d.flags=d.flags||[]}
  openView(location.hash.slice(1)||'setup');
- if(data.draft&&view!=='resume'){const resume=document.createElement('div');resume.className='pt-warning';resume.style.marginBottom='12px';resume.textContent='Сакталган тест бар. «Пробный тест» бөлүмүнөн уланта аласың.';$('#ptMain').prepend(resume)}
+ if(data.draft&&view!=='resume'){const resume=document.createElement('div');resume.className='pt-warning';resume.style.marginBottom='12px';resume.textContent=translate('Сакталган тест бар. «Сынамык ОРТ» бөлүмүнөн уланта аласыз.','Есть сохранённый тест. Продолжите его в разделе «Пробный ОРТ».');$('#ptMain').prepend(resume)}
 }
 boot();
+window.addEventListener('ag:language', () => {
+ if(document.body.classList.contains('ag17-testing')) renderTest();
+ else render();
+});
 })();

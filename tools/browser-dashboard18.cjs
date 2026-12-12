@@ -176,7 +176,7 @@ async function run() {
     await tablet.locator('.ag18-metric').first().waitFor();
     assert(await tablet.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await tablet.goto(base + '/topics.html');
-    await tablet.locator('nav.ag18-bottom').getByRole('link', {name:'Кабинет'}).waitFor();
+    await tablet.locator('nav.ag18-bottom').getByRole('link', {name:'Профиль'}).waitFor();
     assert(await tablet.locator('meta[name=viewport]').getAttribute('content').then(value=>value.includes('viewport-fit=cover')));
 
     assert.equal((await desktop.goto(base + '/tutor72.html')).status(), 200);

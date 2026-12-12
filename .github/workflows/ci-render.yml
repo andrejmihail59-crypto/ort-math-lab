@@ -31,13 +31,15 @@ jobs:
           test -x "$(pg_config --bindir)/initdb"
           echo "AGARTUU_TEST_PG_BIN=$(pg_config --bindir)" >> "$GITHUB_ENV"
       - run: npm test
-      - name: Install Chromium for the browser suite
+      - name: Install Chromium and WebKit for the browser suite
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright-core@1.65.2
-          "$RUNNER_TEMP/pw/node_modules/.bin/playwright-core" install --with-deps chromium
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright-core" install --with-deps chromium webkit
           echo "PLAYWRIGHT_MODULE=$RUNNER_TEMP/pw/node_modules/playwright-core" >> "$GITHUB_ENV"
           echo "CHROMIUM_PATH=$(node -p 'require(process.argv[1]).chromium.executablePath()' "$RUNNER_TEMP/pw/node_modules/playwright-core")" >> "$GITHUB_ENV"
       - run: npm run test:browser
+        env:
+          AGARTUU_WEBKIT: '1'
 
   staging:
     if: github.event_name == 'push' && github.ref == 'refs/heads/agartuu-16'

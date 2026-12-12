@@ -1,3 +1,4 @@
+const t = window.AGARTUU_I18N.t;
 (() => {
   'use strict';
   const container = document.getElementById('onlineContent');
@@ -23,13 +24,13 @@
   function results(result) {
     clearInterval(tick);
     time.textContent = '';
-    status.textContent = result.expired ? 'Тесттин убактысы бүттү.' : 'Жыйынтык сакталды.';
+    status.textContent = result.expired ? t("Тесттин убактысы бүттү.","Время теста вышло.") : t("Жыйынтык сакталды.","Результат сохранён.");
     container.replaceChildren(create('h2', `${result.correct}/${result.total} туура · ${result.percent}%`));
     result.review.forEach(row => {
       const item = create('details');
       item.append(create('summary', row.question),
-        create('p', 'Сенин жообуң: ' + (row.selected === null ? 'Жоопсуз' : row.options[row.selected])),
-        create('p', 'Туура жооп: ' + row.options[row.correct]), create('p', row.explanation));
+        create('p', t("Сенин жообуң: ","Ваш ответ: ") + (row.selected === null ? t("Жоопсуз","Без ответа") : row.options[row.selected])),
+        create('p', t("Туура жооп: ","Правильный ответ: ") + row.options[row.correct]), create('p', row.explanation));
       container.append(item);
     });
   }
@@ -51,7 +52,7 @@
         const img = create('img');
         img.className = 'ag16-test-image';
         img.src = question.image;
-        img.alt = 'Суроого тиркелген сүрөт';
+        img.alt = t("Суроого тиркелген сүрөт","Изображение к вопросу");
         field.append(img);
       }
       question.options.forEach((option, j) => {
@@ -71,7 +72,7 @@
       });
       form.append(field);
     });
-    const finish = create('button', 'Тестти бүтүрүү');
+    const finish = create('button', t("Тестти бүтүрүү","Завершить тест"));
     finish.className = 'ag16-btn';
     form.append(finish);
     async function submit() {
@@ -83,13 +84,13 @@
         try { localStorage.removeItem(key); } catch {}
         results(result);
       } catch (error) {
-        status.textContent = error.message || 'Жооп жөнөтүлгөн жок. Кайра сына.';
+        status.textContent = error.message || t("Жооп жөнөтүлгөн жок. Кайра сына.","Не удалось отправить ответ. Попробуйте снова.");
         finish.disabled = false;
       } finally { submitting = false; }
     }
     form.onsubmit = event => {
       event.preventDefault();
-      if (!answers.includes(null) || confirm('Жоопсуз суроолор бар. Тестти бүтүрөсүңбү?')) submit();
+      if (!answers.includes(null) || confirm(t("Жоопсуз суроолор бар. Тестти бүтүрөсүңбү?","Есть вопросы без ответов. Завершить тест?"))) submit();
     };
     container.replaceChildren(form);
     const offset = data.serverNow - Date.now();
@@ -106,17 +107,17 @@
     clock();
   }
   window.AGARTUU16.account.then(account => {
-    if (!shareId) { status.textContent = 'Тесттин шилтемесин текшер.'; return; }
+    if (!shareId) { status.textContent = t("Тесттин шилтемесин текшер.","Проверьте ссылку на тест."); return; }
     if (!account.email) {
-      status.textContent = 'Тестке катышуу үчүн аккаунтка кир.';
-      const link = create('a', 'Кирүү');
+      status.textContent = t("Тестке катышуу үчүн аккаунтка кир.","Войдите в аккаунт, чтобы пройти тест.");
+      const link = create('a', t("Кирүү","Войти"));
       link.className = 'ag16-btn';
       link.href = 'login14.html?next=' + encodeURIComponent(location.pathname + location.search);
       container.append(link);
       return;
     }
-    status.textContent = 'Таймер тестти ачкандан кийин иштей баштайт.';
-    const start = create('button', 'Тестти ачуу / улантуу');
+    status.textContent = t("Таймер тестти ачкандан кийин иштей баштайт.","Таймер запустится при открытии теста.");
+    const start = create('button', t("Тестти ачуу / улантуу","Открыть / продолжить тест"));
     start.className = 'ag16-btn';
     container.append(start);
     start.onclick = async () => {

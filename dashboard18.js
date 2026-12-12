@@ -17,6 +17,7 @@
     const { t, icon, escape:esc, numeral:num, greeting, button } = ui;
     const sectionName = code => labels[code] ? t(...labels[code]) : '';
     const dateLabel = day => {
+      if (window.AGARTUU_I18N) return window.AGARTUU_I18N.date(day && day + 'T00:00:00Z', { year:false });
       if (!day) return '—';
       const time = new Date(day + 'T00:00:00Z');
       if (!Number.isFinite(time.getTime())) return '—';
@@ -24,7 +25,7 @@
         new Intl.DateTimeFormat('ru-RU', { day:'numeric', month:'short', timeZone:'UTC' }).format(time));
     };
     const number = value => Number.isSafeInteger(value) ? '<strong data-ag-count="'+value+'" aria-label="'+num(value)+'">'+num(value)+'</strong>' : '<strong>—</strong>';
-    const card = (id, symbol, title, action, content) => `<section class="ag18-card ag18-${id}" data-ag-reveal>
+    const card = (id, symbol, title, action, content) => `<section class="ag18-card ag18-${id}" id="${id==='ranking'?'ranking':'ag18-'+id}" data-ag-reveal>
       <header><span class="ag18-icon" aria-hidden="true">${icon(symbol)}</span><h2>${title}</h2>${action||''}</header>${content}</section>`;
     const link = (text, url) => `<a class="ag18-inline" href="${url}">${text} ${icon('chevron')}</a>`;
     const empty = text => `<p class="ag18-muted">${text}</p>`;
@@ -140,7 +141,7 @@
           <p class="ag18-date">${esc(dateLabel(model.today))}</p>
           <h1>${greeting(me)}</h1>
           <div class="ag-home-actions">${button(resumePath?t('Тестти улантуу','Продолжить тест'):startLabel,resumePath || startLink)}
-            ${resumePath ? button(startLabel,startLink,'book',true) : link(t('ОРТ темалары','Темы ОРТ'),'topics.html')}</div>
+            ${resumePath ? button(startLabel,startLink,'book',true) : ''}</div>
           <p class="ag18-hero-progress"><span class="ag18-spark" aria-hidden="true">${icon('chart')}</span>
             ${t('Деңгээл','Уровень')} ${model.level} <i></i> <strong>${num(model.xp)} XP</strong>
             <i></i> ${num(model.activeDays)} ${t('активдүү күн','активных дней')}</p>

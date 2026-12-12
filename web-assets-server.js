@@ -38,7 +38,14 @@ function installWebAssets(app, express, directory = __dirname) {
       const html = fs.readFileSync(path.join(directory, filename), 'utf8')
         .replace(/(<meta\s+name=["']viewport["']\s+content=["'])([^"']+)(["'])/i,
           (tag, prefix, value, quote) => value.includes('viewport-fit=') ? tag : prefix + value + ',viewport-fit=cover' + quote);
-      const stamped = html.replace(/(<(?:link|script)\b[^>]*?\b(?:href|src)\s*=\s*)(["'])([^"']+)\2/gi,
+      const sharedShell = /data-ag-page=|id=["'](?:authStatus|joinStage)["']/.test(html) ||
+        ['login14.html','join.html','multiplayer.html','certificate.html'].includes(filename);
+      const prepared = sharedShell && assetFiles.has('i18n181.js')
+        ? html.replace(/<head>/i, '<head><script src="/i18n181.js"></script>')
+          .replace(/<\/head>/i, '<link rel="stylesheet" href="/mobile181.css"></head>')
+          .replace(/<\/body>/i, '<script defer src="/mobile181.js"></script></body>')
+        : html;
+      const stamped = prepared.replace(/(<(?:link|script)\b[^>]*?\b(?:href|src)\s*=\s*)(["'])([^"']+)\2/gi,
         (tag, prefix, quote, reference) => {
           if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(reference)) return tag;
           const url = new URL(reference, 'https://assets.invalid/');

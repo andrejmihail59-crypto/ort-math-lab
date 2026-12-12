@@ -1,13 +1,15 @@
+const locale181=window.AGARTUU_I18N;
 const $=id=>document.getElementById(id),P=window.ORT_PROFILE12;let revision=null,me=null;
 const msg=s=>$(settings.open?'profileDialogStatus':'status').textContent=s;
-async function api(action,body){const r=await fetch('/api/account/'+action,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'Сервер катасы');return j}
-async function run(fn){try{await fn()}catch(e){msg(e.message||'Сервер жеткиликсиз. Жергиликтүү резервди сакта.')}}
+async function api(action,body){const r=await fetch('/api/account/'+action,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(locale181.error(j.error));return j}
+async function run(fn){try{await fn()}catch(e){msg(e.message||locale181.t("Сервер жеткиликсиз. Жергиликтүү резервди сакта.", "Сервер недоступен. Сохраните локальную копию."))}}
 const form=$('profileSettings');
 const settings=$('settings');
 function profileTab(tab=''){
  $('profileSettingsMenu').hidden=Boolean(tab);
  $('profileSecurity').hidden=tab!=='security';
- form.hidden=!tab||tab==='security';
+ $('profilePrivacy181').hidden=tab!=='privacy';
+ form.hidden=!tab||['security','privacy'].includes(tab);
  for(const field of form.querySelectorAll('[data-profile-field]')){
   const mode=me?.viewMode||me?.role;
   const allowed=field.id==='targetField'?mode==='student':field.id==='teachingField'?['teacher','admin'].includes(mode):true;
@@ -15,9 +17,9 @@ function profileTab(tab=''){
  }
  $('profileDialogStatus').textContent='';
 }
-function openSettings(){
+function openSettings(tab=''){
  if(!me?.email)return;
- profileTab();
+ profileTab(tab);
  if(!settings.open)settings.showModal();
 }
 $('profileClose').onclick=()=>settings.close();
@@ -28,11 +30,11 @@ settings.addEventListener('click',event=>{
  if(event.target.closest('[data-profile-back]'))profileTab();
 });
 settings.addEventListener('close',()=>{
- if(location.hash==='#settings')history.replaceState(null,'',location.pathname+location.search);
+ if(['#settings','#edit','#privacy'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
  photo=undefined;
  if(me)draw(me);
 });
-window.addEventListener('hashchange',()=>{if(location.hash==='#settings')openSettings();});
+window.addEventListener('hashchange',()=>{if(location.hash==='#settings')openSettings(); else if(location.hash==='#edit')openSettings('identity'); else if(location.hash==='#privacy')openSettings('privacy');});
 const feedback=$('feedbackForm');
 feedback.elements.source.value=new URLSearchParams(location.search).get('question')?.slice(0,80)||'';
 feedback.onsubmit=async e=>{
@@ -41,7 +43,7 @@ feedback.onsubmit=async e=>{
  submit.disabled=true;
  try{
   await api('feedback',{source:feedback.elements.source.value,message:feedback.elements.message.value});
-  feedback.reset();status.textContent='Билдирүү жөнөтүлдү.';
+  feedback.reset();status.textContent=locale181.t("Билдирүү жөнөтүлдү.", "Обращение отправлено.");
  }catch(error){status.textContent=error.message;}finally{submit.disabled=false;}
 };
 function loadCertificates(me){
@@ -82,7 +84,7 @@ async function profileSummary(me) {
   profileCertificates17Label:['Сертификаттар','Сертификаты'],profileResultsLink17:['Менин жыйынтыктарым','Мои результаты'],
   profileAwardsLink17:['Менин сертификаттарым','Мои сертификаты'],profileSavedLink17:['Сакталган темалар','Сохранённые темы'],
   profileGroupsLink17:me.role==='teacher'?['Менин группаларым','Мои группы']:['Менин группам','Моя группа'],
-  profileSettingsLink17:['Орнотуулар','Настройки'],profileSupportLink17:['Жардам жана байланыш','Помощь и обратная связь']};
+  profileSettingsLink17:['Жөндөөлөр','Настройки'],profileSupportLink17:['Жардам жана байланыш','Помощь и обратная связь']};
  for(const [id,label] of Object.entries(labels))$(id).textContent=t(...label);
  $('profileStats17').hidden=false;
  try{
@@ -113,14 +115,14 @@ async function loadPanels(me){
    const item=document.createElement('li'),link=document.createElement('a');
    link.href='topics.html#'+encodeURIComponent(topic.id);link.textContent=topic.title;item.append(link);return item;
   }));
-  if(!topics.length){const item=document.createElement('li');item.textContent='Сакталган тема жок.';list.append(item);}
+  if(!topics.length){const item=document.createElement('li');item.textContent=locale181.t("Сакталган тема жок.", "Сохранённых тем пока нет.");list.append(item);}
  }catch{}
  if(me.role==='student'){
   const section=$('teacherApplication'), f=$('teacherApplicationForm'), result=$('teacherApplicationStatus');
   section.hidden=false;
   try{
    const {application}=await api('teacher-application');
-   result.textContent=application?.status==='pending'?'Өтүнмө кароодо.':application?.status==='rejected'?'Мурунку өтүнмө четке кагылган. Кайра тапшырсаңыз болот.':'';
+   result.textContent=application?.status==='pending'?'Өтүнмө кароодо.':application?.status==='rejected'?locale181.t("Мурунку өтүнмө четке кагылган. Кайра тапшырсаңыз болот.", "Прежняя заявка отклонена. Вы можете отправить новую."):'';
    f.hidden=application?.status==='pending';
    f.elements.name.value=me.profile?.name||'';
    const approval = setInterval(async ()=>{
@@ -129,7 +131,7 @@ async function loadPanels(me){
      if(current.application?.status==='approved'&&(await api('me')).role==='teacher'){
       clearInterval(approval);location.replace('index.html');
      }else if(current.application?.status==='rejected'){
-      result.textContent='Өтүнмө четке кагылды. Кайра тапшырсаңыз болот.';f.hidden=false;
+      result.textContent=locale181.t("Өтүнмө четке кагылды. Кайра тапшырсаңыз болот.", "Заявка отклонена. Вы можете отправить новую.");f.hidden=false;
      }
     }catch{}
    },15000);
@@ -137,7 +139,7 @@ async function loadPanels(me){
     event.preventDefault();
     run(async()=>{
      await api('teacher-application',Object.fromEntries(new FormData(f)));
-     f.hidden=true;result.textContent='Өтүнмө кароого жөнөтүлдү.';
+     f.hidden=true;result.textContent=locale181.t("Өтүнмө кароого жөнөтүлдү.", "Заявка отправлена на рассмотрение.");
     });
    };
   }catch(error){result.textContent=error.message;}
@@ -149,13 +151,14 @@ async function loadPanels(me){
    event.preventDefault();
    const key=f.elements.key.value;
    f.reset();
-   if(!confirm('Бул аккаунтка Super Admin укугун активдештиресизби?'))return;
+   if(!confirm(locale181.t("Бул аккаунтка Super Admin укугун активдештиресизби?", "Активировать права супер-администратора для этого аккаунта?")))return;
    run(async()=>{await api('admin/activate',{key});location.replace('admin16.html');});
   };
  }
 }
 
 let photo;
+function roleLabel(role) { return ({student:locale181.t('Окуучу','Ученик'),teacher:locale181.t('Мугалим','Учитель'),admin:locale181.t('Администратор','Администратор')})[role]||''; }
 function draw(j){
  me=j;revision=j.updated??null;$('auth').hidden=!!j.email;$('profile').hidden=!j.email;
  $('who').textContent=j.profile?.name||j.email||'';
@@ -165,18 +168,17 @@ function draw(j){
  $('profileInitials').textContent=(j.profile?.name||j.email||'?').trim().split(/\s+/u).slice(0,2).map(word=>[...word][0]).join('').toLocaleUpperCase();
  if(j.profile?.photo)image.src=j.profile.photo;else image.removeAttribute('src');
  $('accountEmail').textContent=j.email||'';
- $('accountRole').textContent=({student:'Окуучу',teacher:'Мугалим',admin:'Администратор'})[j.role]||'';
+ $('accountRole').textContent=roleLabel(j.role);
  form.elements.language.value=j.profile?.language==='ru'?'ru':'ky';
- if(j.email)try{localStorage.setItem('agartuu_language_v16',form.elements.language.value)}catch{}
  form.elements.name.value=j.profile?.name||'';form.elements.target.value=j.profile?.target??'';form.elements.teaching.value=j.profile?.teaching||'';
- $('storage').textContent=j.storage==='postgres'?'Туруктуу PostgreSQL сактагычы туташкан.':j.storage==='ephemeral'?'Render сактагычы убактылуу. Сервер кайра иштегенде маалымат жоголушу мүмкүн.':'Ноутбуктагы жергиликтүү сактагыч.';
- msg(j.email?'':'Аккаунтка кир же каттал.');
+ $('storage').textContent=j.storage==='postgres'?locale181.t("Туруктуу PostgreSQL сактагычы туташкан.", "Подключено постоянное хранилище PostgreSQL."):j.storage==='ephemeral'?locale181.t("Render сактагычы убактылуу. Сервер кайра иштегенде маалымат жоголушу мүмкүн.", "Хранилище Render временное. При перезапуске данные могут быть потеряны."):locale181.t("Ноутбуктагы жергиликтүү сактагыч.", "Используется локальное хранилище сервера.");
+ msg(j.email?'':locale181.t("Аккаунтка кир же каттал.", "Войдите в аккаунт или зарегистрируйтесь."));
 }
 $('profilePhoto').onchange=()=>{
  const file=$('profilePhoto').files[0];
  if(!file)return;
  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>110000){
-  msg('PNG, JPEG же WebP · 110 КБга чейин.');$('profilePhoto').value='';return;
+  msg(locale181.t("PNG, JPEG же WebP · 110 КБга чейин.", "PNG, JPEG или WebP · до 110 КБ."));$('profilePhoto').value='';return;
  }
  const reader=new FileReader();
  reader.onload=()=>{photo=reader.result;$('accountPhoto').src=photo;$('accountPhoto').hidden=false;$('profileInitials').hidden=true;};
@@ -184,7 +186,7 @@ $('profilePhoto').onchange=()=>{
 };
 $('removePhoto').onclick=()=>{photo='';$('accountPhoto').hidden=true;$('profileInitials').hidden=false;$('profilePhoto').value='';};
 $('logoutAll').onclick=()=>run(async()=>{
- if(!confirm('Бул аккаунттан бардык түзмөктөрдө чыгасыңбы?'))return;
+ if(!confirm(locale181.t("Бул аккаунттан бардык түзмөктөрдө чыгасыңбы?", "Выйти из этого аккаунта на всех устройствах?")))return;
  await window.ORT_SYNC12?.flush();await api('logout-all',{});P.activate('');location.replace('index.html');
 });
 form.onsubmit=e=>{
@@ -192,15 +194,23 @@ form.onsubmit=e=>{
  run(async()=>{
   const data=await api('profile',{photo,name:form.elements.name.value,target:form.elements.target.value?Number(form.elements.target.value):null,teaching:form.elements.teaching.value,language:form.elements.language.value});
   photo=undefined;
+  if (data.profile?.language) locale181.activate(data.profile.language);
   draw({...me,profile:data.profile});
   profileSummary(me);
-  msg('Профиль сакталды.');
+  msg(locale181.t("Профиль сакталды.", "Профиль сохранён."));
  });
 };
 $('logout').onclick=()=>run(async()=>{await window.ORT_SYNC12?.flush();await api('logout',{});P.activate('');location.reload()});
-$('upload').onclick=()=>run(async()=>{if(!me?.email||me.profileId!==P.id)throw Error('Аккаунтка кайра кир.');const r=await api('backup',{backup:P.collect(),expectedUpdated:revision,expectedEmail:me.email});revision=r.updated;msg('Толук резерв серверге сакталды.');await window.ORT_SYNC12?.flush()});
-$('download').onclick=()=>run(async()=>{if(!me?.email||me.profileId!==P.id)throw Error('Аккаунтка кайра кир.');const r=await api('backup');revision=r.updated;if(!r.backup)return msg('Толук резерв жок. Баллдар өзүнчө автоматтык синхрондолот.');if(!confirm('Бул аккаунттагы жергиликтүү маалымат резерв менен алмашат. Адегенде JSON резерв сактап ал. Улантасызбы?'))return;P.restore(r.backup);await window.ORT_SYNC12?.flush();msg('Резерв калыбына келтирилди.')});
+$('upload').onclick=()=>run(async()=>{if(!me?.email||me.profileId!==P.id)throw Error(locale181.t("Аккаунтка кайра кир.", "Войдите в аккаунт повторно."));const r=await api('backup',{backup:P.collect(),expectedUpdated:revision,expectedEmail:me.email});revision=r.updated;msg(locale181.t("Толук резерв серверге сакталды.", "Полная копия сохранена на сервере."));await window.ORT_SYNC12?.flush()});
+$('download').onclick=()=>run(async()=>{if(!me?.email||me.profileId!==P.id)throw Error(locale181.t("Аккаунтка кайра кир.", "Войдите в аккаунт повторно."));const r=await api('backup');revision=r.updated;if(!r.backup)return msg(locale181.t("Толук резерв жок. Баллдар өзүнчө автоматтык синхрондолот.", "Полной копии нет. Баллы синхронизируются отдельно."));if(!confirm(locale181.t("Бул аккаунттагы жергиликтүү маалымат резерв менен алмашат. Адегенде JSON резерв сактап ал. Улантасызбы?", "Локальные данные аккаунта будут заменены копией. Сначала сохраните резервный JSON. Продолжить?")))return;P.restore(r.backup);await window.ORT_SYNC12?.flush();msg(locale181.t("Резерв калыбына келтирилди.", "Копия восстановлена."))});
 $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(P.collect())],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='ORT-progress-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-$('restore').onchange=()=>run(async()=>{const f=$('restore').files[0];if(f&&confirm('Учурдагы профилдеги маалымат алмашат. Бул файл өзүңдүкүбү?')){P.restore(JSON.parse(await f.text()));await window.ORT_SYNC12?.flush();msg('Жергиликтүү резерв калыбына келди.')}});
+$('restore').onchange=()=>run(async()=>{const f=$('restore').files[0];if(f&&confirm(locale181.t("Учурдагы профилдеги маалымат алмашат. Бул файл өзүңдүкүбү?", "Данные текущего профиля будут заменены. Это ваш файл?"))){P.restore(JSON.parse(await f.text()));await window.ORT_SYNC12?.flush();msg(locale181.t("Жергиликтүү резерв калыбына келди.", "Локальная копия восстановлена."))}});
 $('syncNow').onclick=()=>window.ORT_SYNC12?.flush();
-run(async()=>{const j=await window.AGARTUU16.account;if((j.profileId||'')!==P.id){P.activate(j.profileId||'');location.reload();return}draw(j);if(location.hash==='#settings')openSettings();await loadPanels(j);await window.ORT_SYNC12?.flush()});
+window.addEventListener('ag:language', () => {
+ if(!me) return;
+ const roleBefore = $('accountRole').textContent;
+ if(roleBefore) $('accountRole').textContent=roleLabel(me.role);
+ if(me.email) profileSummary(me);
+ form.elements.language.value=locale181.language;
+});
+run(async()=>{const j=await window.AGARTUU16.account;if((j.profileId||'')!==P.id){P.activate(j.profileId||'');location.reload();return}draw(j);if(location.hash==='#settings')openSettings(); else if(location.hash==='#edit')openSettings('identity'); else if(location.hash==='#privacy')openSettings('privacy');await loadPanels(j);await window.ORT_SYNC12?.flush()});

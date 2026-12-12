@@ -51,10 +51,11 @@ async function run() {
        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,name+' '+screen);
       }
       await go('ort-platform.html#setup');
-      await page.getByRole('heading',{name:'Пробный ОРТ'}).waitFor();
+      await page.getByRole('heading',{name:'Сынамык ОРТ'}).waitFor();
       await shot('01-ort-setup',true);
       await page.locator('[data-action=start]').click();
       await page.locator('[data-answer]').first().click();
+      if(mobile) await page.locator('[data-ag-exam-map]').click();
       await page.locator('[data-action=submit]').click();
       await page.locator('.pt-result').waitFor();
       await shot('02-ort-result',true);
@@ -92,7 +93,7 @@ async function run() {
       assert.equal(await page.locator('.ag-subject-choice').count(),8);
       await shot('06-subjects',true);
       await page.locator('.ag-subject-choice[href*="biology"]').click();
-      await page.getByRole('tab',{name:'Пробный тест'}).click();
+      await page.getByRole('tab',{name:'Сынамык тест'}).click();
       await page.getByText('Расмий предметтик тест: 40 суроо, 60 мүнөт.').waitFor();
       await shot('07-subject-workspace',true);
       await go('logic14.html');
@@ -119,20 +120,23 @@ async function run() {
       assert.equal(response.attempt.questions.some(q=>Object.hasOwn(q,'answer')),false);
       let index=response.attempt.questions.findIndex(q=>q.diagram);
       if(index<0)index=response.attempt.questions.findIndex(q=>q.columns.some(x=>x.includes('\\frac')));
-      if(index>=0) await page.locator('[data-index="'+index+'"]').click();
+      const openQuestionMap = async () => { if(mobile) await page.locator('[data-ag-exam-map]').click(); };
+      if(index>=0) { await openQuestionMap(); await page.locator('[data-index="'+index+'"]').click(); }
       await page.locator('.ag-compare').waitFor();
       await shot('11-comparisons',true);
       await page.locator('[data-choice="0"]').click();
       await page.locator('[data-choice="0"][aria-pressed="true"]').waitFor();
       await page.getByRole('button',{name:'Белгилөө',exact:true}).click();
-      await page.locator('.ag-exam-numbers .flagged').waitFor();
+      await page.locator('.ag-exam-numbers .flagged').waitFor({state:'attached'});
       await page.reload();
-      await page.locator('.ag-exam-numbers').waitFor();
+      await page.locator('.ag-exam-numbers').waitFor({state:'attached'});
       assert.equal(await page.locator('.ag-exam-numbers .flagged').count(),1);
+      await openQuestionMap();
       await page.locator('[data-action=advance]').click();
       await page.getByText('Математика',{exact:true}).first().waitFor();
       assert.equal(await page.locator('[data-choice]').count(),5);
       await shot('12-mathematics',true);
+      await openQuestionMap();
       await page.locator('[data-action=advance]').click();
       await page.locator('#assessmentResult').waitFor();
       assert.equal(await page.locator('.ag-exam-review').count(),60);

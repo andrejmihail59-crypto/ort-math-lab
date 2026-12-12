@@ -1,3 +1,4 @@
+const t = window.AGARTUU_I18N?.t || (ky => ky);
 /* NEXUS participant flow: join by code, answer and resume from the server state. */
 const $ = selector => document.querySelector(selector);
 const nexus = window.AGARTUU_NEXUS;
@@ -28,13 +29,14 @@ try {
 let signedIn = false;
 fetch('/api/account/me', { cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(account => {
   if (!account?.email) return;
+  window.AGARTUU_I18N?.activate(account.profile?.language);
   signedIn = true;
   $('#name').required = false;
-  $('#name').placeholder = 'Окуучу';
+  $('#name').placeholder = t("Окуучу","Ученик");
   if (account.profile?.name) {
     $('#certificateNameLabel').hidden = true;
     $('#certificateName').hidden = true;
-    $('#certificatePrivacy').textContent = 'Сертификатта профилдеги атың колдонулат. Ал рейтингде көрүнбөйт.';
+    $('#certificatePrivacy').textContent = t("Сертификатта профилдеги атың колдонулат. Ал рейтингде көрүнбөйт.","Для сертификата используется имя из профиля. В рейтинге оно не отображается.");
   }
 }).catch(() => {});
 if (codeFromUrl) $('#manualRoom').open = true;
@@ -50,7 +52,7 @@ const roomCamera = window.AGARTUU_SCAN_INVITE.mount($('#qrJoinCamera'), {
 });
 
 function setConnection(online) {
-  $('#conn').textContent = online ? 'Туташты' : 'Кайра туташууда…';
+  $('#conn').textContent = online ? t("Туташты","Подключено") : t("Кайра туташууда…","Переподключение…");
   $('#conn').className = 'pill ' + (online ? 'ok' : 'warn');
   $('#join').disabled = joining || !online;
   updateAnswers();
@@ -81,7 +83,7 @@ function join(resuming) {
   if (joining || !socket?.connected) return;
   if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code) || (!name && !signedIn)) {
     $('#manualRoom').open = true;
-    $('#err').textContent = 'Кодду жана псевдонимди жазыңыз.';
+    $('#err').textContent = t("Кодду жана псевдонимди жазыңыз.","Введите код и псевдоним.");
     return;
   }
   joining = true;
@@ -93,11 +95,11 @@ function join(resuming) {
     joining = false;
     setConnection(socket.connected);
     if (error) {
-      if (!resuming || socket.connected) $('#err').textContent = 'Туташуу үзүлдү. Кайра аракет кылыңыз.';
+      if (!resuming || socket.connected) $('#err').textContent = t("Туташуу үзүлдү. Кайра аракет кылыңыз.","Соединение прервано. Попробуйте снова.");
       return;
     }
     if (!response?.ok) {
-      reset(response?.error || 'Бөлмөгө кошулуу мүмкүн болгон жок.');
+      reset(response?.error || t("Бөлмөгө кошулуу мүмкүн болгон жок.","Не удалось войти в комнату."));
       return;
     }
     roomCamera.close();
@@ -107,7 +109,7 @@ function join(resuming) {
     history.replaceState(null, '', url);
     try { localStorage.setItem('ort_player', JSON.stringify(me)); } catch {}
     $('#err').textContent = '';
-    $('#hello').textContent = 'Кош келдиң, ' + response.name + '!';
+    $('#hello').textContent = t("Кош келдиң, ","Добро пожаловать, ") + response.name + '!';
     $('#name').value = response.name;
     $('#shareName').checked = response.shareName === true;
     nexus.setTheme(response.theme);
@@ -128,7 +130,7 @@ $('#joinForm').onsubmit = event => {
   join(false);
 };
 setConnection(false);
-if (!socket) $('#err').textContent = 'Мугалим берген интернет даректи же QR кодду колдонуңуз.';
+if (!socket) $('#err').textContent = t("Мугалим берген интернет даректи же QR кодду колдонуңуз.","Используйте ссылку или QR-код от учителя.");
 socket?.on('connect', () => {
   setConnection(true);
   if (me.playerId && me.code) join(true);
@@ -178,12 +180,12 @@ function showQuestion(data, already = false, selected = null) {
   nexus.setTheme(data.theme);
   nexus.renderQuestion(data.question, true);
   nexus.show('s-q');
-  $('#qCount').textContent = 'Суроо ' + data.index + ' / ' + data.total;
+  $('#qCount').textContent = t("Суроо ","Вопрос ") + data.index + ' / ' + data.total;
   nexus.route(data.index, data.total);
   const options = $('#qOpts').querySelectorAll('button');
   options.forEach((button, index) => button.onclick = () => answer(index, button));
   if (answered && selected !== null) options[selected]?.classList.add('selected');
-  showStatus(answered ? '✓ Жооп бекитилди' : '');
+  showStatus(answered ? t("✓ Жооп бекитилди","✓ Ответ принят") : '');
   updateAnswers();
   if (paused) pauseClock(data.remaining);
   else { sound?.scene('question'); startClock(data.endsAt); }
@@ -199,10 +201,10 @@ function answer(index, button) {
     if (activeQuestion?.index !== questionIndex || document.body.dataset.screen !== 'q') return;
     pending = false;
     answered = !!response?.ok;
-    if (answered) showStatus('✓ Жооп бекитилди');
+    if (answered) showStatus(t("✓ Жооп бекитилди","✓ Ответ принят"));
     else {
       button.classList.remove('selected');
-      showStatus(response?.error || 'Жоопту ырастоо мүмкүн болгон жок.', true);
+      showStatus(response?.error || t("Жоопту ырастоо мүмкүн болгон жок.","Не удалось подтвердить ответ."), true);
       if (error && socket.connected) join(true);
     }
     updateAnswers();
@@ -238,12 +240,12 @@ function showResult(data) {
   const heading = document.createElement('h2');
   const points = document.createElement('strong');
   const stats = document.createElement('div');
-  heading.textContent = data.correct ? 'Туура жооп!' : data.answered ? 'Жооп каралды' : 'Убакыт бүттү';
+  heading.textContent = data.correct ? t("Туура жооп!","Верно!") : data.answered ? t("Жооп каралды","Ответ проверен") : t("Убакыт бүттү","Время вышло");
   points.className = 'award-points';
-  points.textContent = '+' + data.points + ' упай';
+  points.textContent = '+' + data.points + t(" упай"," баллов");
   stats.className = 'stat3';
-  const metrics = ['Жалпы ' + data.score + ' упай', data.rank + '-орун / ' + data.of];
-  if (data.streak > 1) metrics.push(data.streak + ' туура жооп катары менен');
+  const metrics = [t("Жалпы ","Всего ") + data.score + t(" упай"," баллов"), data.rank + t("-орун / "," место из ") + data.of];
+  if (data.streak > 1) metrics.push(data.streak + t(" туура жооп катары менен"," правильных ответов подряд"));
   stats.replaceChildren(...metrics.map(value => {
     const metric = document.createElement('span');
     metric.textContent = value;
@@ -253,7 +255,7 @@ function showResult(data) {
   const correct = document.createElement('div');
   const question = activeQuestion?.question;
   const right = question?.options[data.correctIndex] || '';
-  window.AGARTUU_MATH.text(correct, 'Туура жооп · ' + right);
+  window.AGARTUU_MATH.text(correct, t("Туура жооп · ","Правильный ответ · ") + right);
   const explanation = document.createElement('div');
   explanation.className = 'expl';
   window.AGARTUU_MATH.text(explanation, data.explanation || '');
@@ -278,7 +280,7 @@ function showFinal(data) {
   nexus.animateStage($('#gloryStage'));
   const self = data.me;
   $('#endMe').textContent = self
-    ? self.rank + '-орун · ' + self.score + ' упай · ' + self.correct + '/' + data.total + ' туура жооп'
+    ? self.rank + t("-орун · "," место · ") + self.score + t(" упай · "," баллов · ") + self.correct + '/' + data.total + t(" туура жооп"," правильных ответов")
     : '';
   $('#endBoard').replaceChildren(...data.leaderboard.map(player => {
     const row = document.createElement('div');
@@ -286,7 +288,7 @@ function showFinal(data) {
     const name = document.createElement('span');
     const score = document.createElement('span');
     name.textContent = '#' + player.rank + ' ' + player.name;
-    score.textContent = player.score + ' упай';
+    score.textContent = player.score + t(" упай"," баллов");
     row.append(name, score);
     return row;
   }));
@@ -295,7 +297,7 @@ socket?.on('game:finished', showFinal);
 socket?.on('certificate:issued', data => {
   if (finalGame !== data.gameId) return;
   const status = $('#certificateStatus');
-  status.textContent = data.ready ? '' : 'Сертификат сакталууда. Баракты жаңыртып кайра текшериңиз.';
+  status.textContent = data.ready ? '' : t("Сертификат сакталууда. Баракты жаңыртып кайра текшериңиз.","Сертификат сохраняется. Обновите страницу и проверьте снова.");
   if (!data.id) return;
   setTimeout(() => {
     if (finalGame !== data.gameId || document.body.dataset.screen !== 'end') return;
@@ -305,5 +307,5 @@ socket?.on('certificate:issued', data => {
   }, Math.max(0, ceremonyEnds - Date.now()));
 });
 
-socket?.on('player:kicked', () => reset('Мугалим сени бөлмөдөн чыгарды.'));
-socket?.on('host:left', () => reset('Мугалим бөлмөнү жапты.'));
+socket?.on('player:kicked', () => reset(t("Мугалим сени бөлмөдөн чыгарды.","Учитель удалил вас из комнаты.")));
+socket?.on('host:left', () => reset(t("Мугалим бөлмөнү жапты.","Учитель закрыл комнату.")));

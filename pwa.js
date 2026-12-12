@@ -3,7 +3,7 @@
 
   const display = matchMedia('(display-mode: standalone)');
   let installPrompt, updateNotice, requestedUpdate = false;
-  const t = (ky, ru) => document.documentElement.lang === 'ru' ? ru : ky;
+  const t = window.AGARTUU_I18N?.t || ((ky, ru) => document.documentElement.lang === 'ru' ? ru : ky);
   const installed = () => display.matches || navigator.standalone === true;
 
   function sync() { document.documentElement.classList.toggle('ag18-installed', installed()); }

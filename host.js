@@ -1,3 +1,4 @@
+const t = window.AGARTUU_I18N?.t || (ky => ky);
 /* Мугалим экраны: бөлмө ачат, QR/код көрсөтөт, суроолорду башкарат. */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,7 +10,7 @@ const socket=window.io?io():null;
 let variant='ort',info={lan:[],topics:[]},room={code:'',hostKey:''},clock=null,clockOffset=0,joinBase=location.origin;
 
 const show=nexus.show;
-function setConn(ok){const c=$('#conn');c.textContent=ok?'Серверге туташты ✓':'Туташкан жок…';c.className='pill '+(ok?'ok':'warn')}
+function setConn(ok){const c=$('#conn');c.textContent=ok?t("Серверге туташты ✓","Подключено к серверу ✓"):t("Туташкан жок…","Нет подключения…");c.className='pill '+(ok?'ok':'warn')}
 
 if(!socket||location.protocol==='file:'){ $('#noServer').classList.remove('hide'); $('#create').disabled=true; setConn(false); }
 else{
@@ -17,6 +18,7 @@ else{
   socket.on('disconnect',()=>setConn(false));
   socket.on('connect_error',()=>setConn(false));
   fetch('/api/account/me',{cache:'no-store'}).then(r=>r.json()).then(j=>{
+    if (j.email) window.AGARTUU_I18N?.activate(j.profile?.language);
     if(!$('#organizerName').value&&j.profile?.name)$('#organizerName').value=j.profile.name;
   }).catch(()=>{});
   fetch('/api/info').then(r=>r.json()).then(j=>{info=j;fillTopics();preselectTopic()}).catch(()=>{});
@@ -24,7 +26,7 @@ else{
 
 function preselectTopic(){const t=new URLSearchParams(location.search).get('topic');if(!t||!info.topics.some(x=>x.id===t))return;document.querySelector('.variant[data-v="topic"]').click();$('#topic').value=t}
 function fillTopics(){
-  const groups={A:'1. Колонкалар',B:'2. Математика',C:'3. Аналогия жана сүйлөм толуктоо',D:'4. Окуп түшүнүү',E:'5. Грамматика'};
+  const groups={A:t("1. Колонкалар","1. Сравнения"),B:t("2. Математика","2. Математика"),C:t("3. Аналогия жана сүйлөм толуктоо","3. Аналогии и дополнение предложений"),D:t("4. Окуп түшүнүү","4. Чтение и понимание"),E:t("5. Грамматика","5. Грамматика")};
   $('#topic').innerHTML=Object.entries(groups).map(([k,l])=>`<optgroup label="${l}">${info.topics.filter(t=>t.sec===k&&t.count>0).map(t=>`<option value="${t.id}">${esc(t.title)} (${t.count})</option>`).join('')}</optgroup>`).join('');
 }
 
@@ -36,7 +38,7 @@ document.querySelectorAll('.variant').forEach(v=>v.onclick=()=>{
   $('#savedLabel').classList.toggle('hide',variant!=='saved');
   $('#count').disabled=$('#seconds').disabled=variant==='saved'||variant==='custom';
   $('#seconds').disabled=variant==='saved';
-  $('#countHint').textContent=variant==='ort'?'ОРТ: ар бир бөлүмдөн ушунча суроо (жалпы ×5).':'Бардыгы болуп ушунча суроо.';
+  $('#countHint').textContent=variant==='ort'?t("ОРТ: ар бир бөлүмдөн ушунча суроо (жалпы ×5).","ОРТ: столько вопросов в каждом разделе (всего ×5)."):t("Бардыгы болуп ушунча суроо.","Общее количество вопросов.");
 });
 
 const subjectBank=window.ORT15_SUBJECTS;
@@ -48,10 +50,10 @@ function subjectTopics(){
 $('#liveSubject').onchange=subjectTopics;subjectTopics();
 if(savedId)fetch('/api/account/tests',{cache:'no-store'}).then(response=>response.json()).then(data=>{
   const test=data.tests?.find(row=>row.id===savedId);
-  if(!test){$('#setupErr').textContent='Сакталган тест табылган жок.';return}
+  if(!test){$('#setupErr').textContent=t("Сакталган тест табылган жок.","Сохранённый тест не найден.");return}
   $('#savedVariant').classList.remove('hide');$('#savedVariant').click();
-  $('#savedLabel').textContent=test.name+' · '+test.questions.length+' суроо · '+test.seconds+' сек';
-}).catch(()=>{$('#setupErr').textContent='Сакталган тест жүктөлгөн жок.'});
+  $('#savedLabel').textContent=test.name+' · '+test.questions.length+t(" суроо · "," заданий · ")+test.seconds+t(" сек"," сек");
+}).catch(()=>{$('#setupErr').textContent=t("Сакталган тест жүктөлгөн жок.","Не удалось загрузить сохранённый тест.")});
 
  /* ---- QR ---- */
 async function makeQR(el,text){
@@ -61,7 +63,7 @@ async function makeQR(el,text){
     if(!response.ok) throw new Error('QR API error');
     const data=await response.json();
     if(!data.ok||!data.dataUrl) throw new Error('QR data missing');
-    const img=new Image();img.width=img.height=230;img.alt='Таймашка кошулуу QR коду';img.src=data.dataUrl;
+    const img=new Image();img.width=img.height=230;img.alt=t("Таймашка кошулуу QR коду","QR-код для входа в турнир");img.src=data.dataUrl;
     el.replaceChildren(img);
   } catch(e) {
     el.innerHTML='<div style="background:#fff;color:#18233b;border-radius:14px;padding:16px;font-size:14px">QR түзүлбөй калды. Кодду колдонуңуз: <b>'+esc(room.code)+'</b></div>';
@@ -73,24 +75,24 @@ const modeEl=$('#networkMode');modeEl.value=onlineHere?'online':'lan';
 // Hosted and local rooms are separate. The host must actually navigate to the public server.
 if(onlineHere){modeEl.querySelector('option[value="lan"]').disabled=true;}
 try{$('#publicURL').value=localStorage.getItem('ort_public_host_v1')||'';}catch{}
-function modeStatus(){const online=modeEl.value==='online';$('#publicSetup').classList.toggle('hide',!online||onlineHere);$('#networkStatus').textContent=online?(onlineHere?'Коомдук HTTPS дарек: '+location.origin+' — QR ушул серверде ачылат.':'Онлайн серверге адегенде өт. Бул түзмөктөгү локалдык бөлмө интернеттен ачылбайт.'):'Окуучулар мугалим менен бир Wi-Fi тармагында болушу керек.';}
+function modeStatus(){const online=modeEl.value==='online';$('#publicSetup').classList.toggle('hide',!online||onlineHere);$('#networkStatus').textContent=online?(onlineHere?t("Коомдук HTTPS дарек: ","Публичный HTTPS-адрес: ")+location.origin+t(" — QR ушул серверде ачылат."," — QR-код ведёт на этот сервер."):t("Онлайн серверге адегенде өт. Бул түзмөктөгү локалдык бөлмө интернеттен ачылбайт.","Сначала откройте онлайн-сервер. Локальная комната недоступна через интернет.")):t("Окуучулар мугалим менен бир Wi-Fi тармагында болушу керек.","Ученики и учитель должны быть в одной сети Wi-Fi.");}
 modeEl.onchange=modeStatus;modeStatus();
-$('#openPublic').onclick=()=>{const base=QR.publicOrigin($('#publicURL').value.trim());if(!base){$('#networkStatus').textContent='Коомдук HTTPS доменин туура жаз. localhost жана жергиликтүү IP жарабайт.';return;}try{localStorage.setItem('ort_public_host_v1',base)}catch{}location.assign(QR.hostLink(base,variant==='topic'?$('#topic').value:new URLSearchParams(location.search).get('topic')));};
+$('#openPublic').onclick=()=>{const base=QR.publicOrigin($('#publicURL').value.trim());if(!base){$('#networkStatus').textContent=t("Коомдук HTTPS доменин туура жаз. localhost жана жергиликтүү IP жарабайт.","Укажите общедоступный HTTPS-домен. localhost и локальные IP не подходят.");return;}try{localStorage.setItem('ort_public_host_v1',base)}catch{}location.assign(QR.hostLink(base,variant==='topic'?$('#topic').value:new URLSearchParams(location.search).get('topic')));};
 function joinUrl(){return QR.roomLink(joinBase,room.code)}
 function drawJoin(){
   const u=joinUrl();$('#code').textContent=room.code;$('#joinUrl').textContent=u;$('#joinUrl').href=u;
   $('#joinHost').textContent=joinBase.replace(/^https?:\/\//,'')+'/join.html';makeQR($('#qr'),u);
 }
-$('#copyJoin').onclick=async()=>{try{await navigator.clipboard.writeText(joinUrl());$('#copyStatus').textContent='Шилтеме көчүрүлдү.'}catch{$('#copyStatus').textContent='Жогорудагы шилтемени кол менен көчүр.'}};
+$('#copyJoin').onclick=async()=>{try{await navigator.clipboard.writeText(joinUrl());$('#copyStatus').textContent=t("Шилтеме көчүрүлдү.","Ссылка скопирована.")}catch{$('#copyStatus').textContent=t("Жогорудагы шилтемени кол менен көчүр.","Скопируйте ссылку выше вручную.")}};
 function pickJoinBase(){
   $('#lanRow').classList.add('hide');
-  if(onlineHere){joinBase=location.origin;$('#lobbyInfo').textContent='Интернет режими: окуучулар өзүнүн мобилдик интернети же башка Wi-Fi аркылуу кошула алат. Сервер иштеп турушу керек.';return;}
+  if(onlineHere){joinBase=location.origin;$('#lobbyInfo').textContent=t("Интернет режими: окуучулар өзүнүн мобилдик интернети же башка Wi-Fi аркылуу кошула алат. Сервер иштеп турушу керек.","Ученики могут подключиться через мобильную сеть или другой Wi-Fi, пока сервер работает.");return;}
   const h=location.hostname;
   if((h==='localhost'||h==='127.0.0.1'||h==='[::1]')&&info.lan?.length){
     joinBase=info.lan[0];
     if(info.lan.length>1){$('#lanRow').classList.remove('hide');$('#lanSel').innerHTML=info.lan.map(x=>`<option>${esc(x)}</option>`).join('');$('#lanSel').onchange=e=>{joinBase=e.target.value;drawJoin()}}
   }else joinBase=location.origin;
-  $('#lobbyInfo').textContent='Жергиликтүү режим: бир Wi-Fi керек. Эгер QR localhost болуп калса, тармак дарегин текшер. Өз интернетинен кошулуу үчүн коомдук HTTPS серверин ач.';
+  $('#lobbyInfo').textContent=t("Жергиликтүү режим: бир Wi-Fi керек. Эгер QR localhost болуп калса, тармак дарегин текшер. Өз интернетинен кошулуу үчүн коомдук HTTPS серверин ач.","В локальном режиме нужна общая сеть Wi-Fi. Если QR-код указывает на localhost, проверьте сетевой адрес. Для подключения через интернет откройте публичный HTTPS-сервер.");
 }
 
 /* ---- Бөлмө ачуу ---- */
@@ -99,7 +101,7 @@ for(const button of document.querySelectorAll('[data-theme-choice]')){
 }
 function timerOptions(select, seconds){
   const values=[...new Set([5,10,15,20,30,45,60,90,120,180,seconds])].sort((a,b)=>a-b);
-  select.replaceChildren(...values.map(value=>new Option(value+' сек',value)));
+  select.replaceChildren(...values.map(value=>new Option(value+t(" сек"," сек"),value)));
   select.value=seconds;
 }
 for(const id of ['#lobbySeconds','#nextSeconds']){
@@ -119,13 +121,13 @@ function setTimer(select, seconds){
 
 $('#create').onclick=()=>{
   $('#setupErr').textContent='';
-  if(modeEl.value==='online'&&!onlineHere){$('#setupErr').textContent='Адегенде онлайн HTTPS серверди ач. Локалдык бөлмө башка интернеттен жеткиликсиз.';return;}
-  if(!socket||!socket.connected){$('#setupErr').textContent='Серверге туташкан жок. Бир аз күтүп кайра бас.';return}
-  let custom=null;if(variant==='custom'){custom=$('#customQuestions').value.trim().split(/\n/).filter(Boolean).map(line=>{const a=line.split('|').map(x=>x.trim());return {question:a[0],options:a.slice(1,5),answer:Number(a[5])-1}});if(!custom.length||custom.length>30||custom.some(q=>!q.question||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)){$('#setupErr').textContent='Ар бир саптагы 6 бөлүктү жана жооптун 1–4 номерин текшер.';return}}
+  if(modeEl.value==='online'&&!onlineHere){$('#setupErr').textContent=t("Адегенде онлайн HTTPS серверди ач. Локалдык бөлмө башка интернеттен жеткиликсиз.","Сначала откройте HTTPS-сервер. Локальная комната недоступна из другой сети.");return;}
+  if(!socket||!socket.connected){$('#setupErr').textContent=t("Серверге туташкан жок. Бир аз күтүп кайра бас.","Нет подключения к серверу. Повторите через несколько секунд.");return}
+  let custom=null;if(variant==='custom'){custom=$('#customQuestions').value.trim().split(/\n/).filter(Boolean).map(line=>{const a=line.split('|').map(x=>x.trim());return {question:a[0],options:a.slice(1,5),answer:Number(a[5])-1}});if(!custom.length||custom.length>30||custom.some(q=>!q.question||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)){$('#setupErr').textContent=t("Ар бир саптагы 6 бөлүктү жана жооптун 1–4 номерин текшер.","Проверьте шесть полей в каждой строке и номер ответа от 1 до 4.");return}}
   $('#create').disabled=true;
   socket.timeout(10000).emit('host:create',{variant,custom,contest:$('#contestName').value,organizer:$('#organizerName').value,theme:document.body.dataset.theme,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,difficulty:$('#difficulty14').value,topicId:variant==='topic'?$('#topic').value||null:null,topicIds:variant==='topic'||variant==='subject'?[...(variant==='topic'?$('#topic'):$('#liveSubjectTopic')).selectedOptions].map(option=>option.value):[],subject:$('#liveSubject').value,testId:savedId},(error,res)=>{
     $('#create').disabled=false;
-    if(error||!res?.ok){$('#setupErr').textContent=res?.error||'Бөлмө ачылган жок';return}
+    if(error||!res?.ok){$('#setupErr').textContent=res?.error||t("Бөлмө ачылган жок","Комната не открылась");return}
     room={code:res.code,hostKey:res.hostKey,total:res.total};
     sessionStorage.setItem('ort_host',JSON.stringify(room));
     pickJoinBase();drawJoin();renderLobby(res.state);show('s-lobby');sound?.scene('lobby');
@@ -144,20 +146,20 @@ function renderLobby(state){
     const kick=document.createElement('button');
     kick.type='button';
     kick.textContent='×';
-    kick.setAttribute('aria-label',player.name+' — бөлмөдөн чыгаруу');
-    kick.onclick=()=>{if(socket.connected&&confirm(player.name+' бөлмөдөн чыгарылсынбы?'))socket.emit('host:kick',{id:player.id})};
+    kick.setAttribute('aria-label',player.name+t(" — бөлмөдөн чыгаруу"," — удалить из комнаты"));
+    kick.onclick=()=>{if(socket.connected&&confirm(player.name+t(" бөлмөдөн чыгарылсынбы?"," — удалить из комнаты?")))socket.emit('host:kick',{id:player.id})};
     item.append(nexus.avatar(player.seat??index),document.createTextNode(player.name+(player.team?' · '+player.team:'')),kick);
     return item;
   }));
-  if(!players.length)list.textContent='Окуучуларды күтүүдө…';
+  if(!players.length)list.textContent=t("Окуучуларды күтүүдө…","Ожидание учеников…");
   const starting=state.status==='countdown';
   $('#start').disabled=starting||players.length<(state.variant?.playMode==='teams'?2:1);
   $('#cancel').disabled=$('#lobbySeconds').disabled=starting;
 }
 socket?.on('lobby:update',state=>{if(state.code===room.code)renderLobby(state)});
-$('#start').onclick=()=>{if(socket.connected)socket.emit('host:start',res=>{if(!res?.ok)alert(res?.error||'Баштоо мүмкүн болгон жок')})};
+$('#start').onclick=()=>{if(socket.connected)socket.emit('host:start',res=>{if(!res?.ok)alert(res?.error||t("Баштоо мүмкүн болгон жок","Не удалось начать"))})};
 $('#cancel').onclick=()=>{
-  if(!socket.connected||!confirm('Бөлмө жабылсынбы?'))return;
+  if(!socket.connected||!confirm(t("Бөлмө жабылсынбы?","Закрыть комнату?")))return;
   socket.emit('host:cancel',res=>{if(res?.ok){sessionStorage.removeItem('ort_host');location.reload()}});
 };
 function launch(data){
@@ -202,9 +204,9 @@ function showQuestion(data){
   $('#qSec').classList.toggle('hide',!$('#qSec').textContent);
   $('#revealBox').classList.add('hide');
   $('#pause').hidden=false;
-  $('#pause').textContent='Тыныгуу';
+  $('#pause').textContent=t("Тыныгуу","Пауза");
   $('#nextTimerLabel').hidden=true;
-  $('#next').textContent='Жоопту көрсөтүү';
+  $('#next').textContent=t("Жоопту көрсөтүү","Показать ответ");
   $('#next').disabled=false;
   $('#commandError').textContent='';
   updateProgress({answered:0,players:Number($('#pCount').textContent)||0});
@@ -215,32 +217,32 @@ socket?.on('question:new',showQuestion);
 function pauseClock(remaining){
   paused=true;
   clearInterval(clock);sound?.scene(null);
-  $('#pause').textContent='Улантуу';
+  $('#pause').textContent=t("Улантуу","Продолжить");
   $('#next').disabled=true;
   nexus.timer(remaining,questionSeconds,true);
 }
 socket?.on('question:pause',data=>pauseClock(data.remaining));
 socket?.on('question:continue',data=>{
-  paused=false;$('#pause').textContent='Тыныгуу';$('#next').disabled=false;
+  paused=false;$('#pause').textContent=t("Тыныгуу","Пауза");$('#next').disabled=false;
   clockOffset=data.serverNow-Date.now();sound?.scene('question');startClock(data.endsAt);
 });
 function command(event){
-  if(!socket?.connected){$('#commandError').textContent='Серверге туташкан жок.';return}
+  if(!socket?.connected){$('#commandError').textContent=t("Серверге туташкан жок.","Нет связи с сервером.");return}
   socket.timeout(6000).emit(event,(error,result)=>{
-    $('#commandError').textContent=error||!result?.ok?'Аракет аткарылган жок. Кайра аракет кылыңыз.':'';
+    $('#commandError').textContent=error||!result?.ok?t("Аракет аткарылган жок. Кайра аракет кылыңыз.","Действие не выполнено. Попробуйте снова."):'';
   });
 }
 $('#pause').onclick=()=>command(paused?'host:continue':'host:pause');
-$('#finishLive').onclick=()=>{if(confirm('Таймашты аяктайсыңбы?'))command('host:finish')};
+$('#finishLive').onclick=()=>{if(confirm(t("Таймашты аяктайсыңбы?","Завершить турнир?")))command('host:finish')};
 socket?.on('question:progress',updateProgress);
 function rowName(player){
-  return `<span data-private-name><span class="private-name">${esc(player.name)}</span><span class="stage-name">${esc(player.stageName??('Катышуучу '+player.rank))}</span></span>`;
+  return `<span data-private-name><span class="private-name">${esc(player.name)}</span><span class="stage-name">${esc(player.stageName??(t("Катышуучу ","Участник ")+player.rank))}</span></span>`;
 }
 function showReveal(data){
   clearInterval(clock);sound?.scene(null);sound?.effect('ranking');
   $('#pause').hidden=true;
   $('#qTimer').textContent='✓';
-  $('#timerStatus').textContent='Жыйынтык';
+  $('#timerStatus').textContent=t("Жыйынтык","Результат");
   $('#qOpts').querySelectorAll('.opt').forEach((element,index)=>{
     element.classList.toggle('dim',index!==data.correctIndex);
     element.classList.toggle('right',index===data.correctIndex);
@@ -254,7 +256,7 @@ function showReveal(data){
   $('#expl').classList.toggle('hide',!data.explanation);
   $('#top5').innerHTML=data.top.map(p=>`<div class="row"><span>#${p.rank} ${rowName(p)}</span><span>${p.score} упай</span></div>`).join('');
   $('#revealBox').classList.remove('hide');
-  $('#next').textContent=data.last?'Жыйынтыкты көрсөтүү':'Кийинки суроо →';
+  $('#next').textContent=data.last?t("Жыйынтыкты көрсөтүү","Показать результаты"):t("Кийинки суроо →","Следующий вопрос →");
   $('#nextTimerLabel').hidden=data.last;
   setTimer($('#nextSeconds'),questionSeconds);
 }
@@ -280,11 +282,11 @@ function showFinal(data){
   $('#teamBoard12').innerHTML=(data.teams||[]).map(team=>`<div class="row"><b>${esc(team.name)} · ${team.members} катышуучу</b><span>${team.score} орточо упай</span></div>`).join('');
   $('#exportQR12').onclick=()=>{
     const cell=value=>'"'+String(value??'').replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
-    const rows=[['Орун','Псевдоним','Команда','Упай','Туура','Жалпы'],...data.leaderboard.map(p=>[p.rank,p.stageName??('Катышуучу '+p.rank),p.team,p.score,p.correct,data.total])];
+    const rows=[[t("Орун","Место"),t("Псевдоним","Псевдоним"),t("Команда","Команда"),t("Упай","Баллы"),t("Туура","Верных"),t("Жалпы","Всего")],...data.leaderboard.map(p=>[p.rank,p.stageName??(t("Катышуучу ","Участник ")+p.rank),p.team,p.score,p.correct,data.total])];
     const csv=rows.map(line=>line.map(cell).join(';')).join('\r\n');
     nexus.download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'AGARTUU-NEXUS.csv');
   };
-  nexus.podium(data.leaderboard.map(p=>({...p,stageName:p.stageName??('Катышуучу '+p.rank)})));
+  nexus.podium(data.leaderboard.map(p=>({...p,stageName:p.stageName??(t("Катышуучу ","Участник ")+p.rank)})));
   $('#replay').onclick=()=>{sound?.effect('finale');nexus.animateStage($('#gloryStage'))};
   $('#replay').click();
   $('#liveReview').innerHTML=(data.review||[]).slice().sort((a,b)=>(b.total-b.correct)-(a.total-a.correct)).map(q=>
@@ -296,10 +298,10 @@ socket?.on('certificate:issued', data=>{
   if(data.gameId!==finalGame)return;
   const {certificates}=data;
   const status=$('#certificateStatus');
-  status.textContent=data.ready?'':'Сертификат сакталууда. Баракты жаңыртып кайра текшериңиз.';
+  status.textContent=data.ready?'':t("Сертификат сакталууда. Баракты жаңыртып кайра текшериңиз.","Сохраняем сертификат. Обновите страницу и проверьте снова.");
   const selected=$('#diplomaSelect').value;
   $('#diplomaButton').hidden=$('#diplomaChoice').hidden=!certificates.length;
-  $('#diplomaSelect').replaceChildren(...certificates.map(award=>new Option(award.place+'-орун',award.id)));
+  $('#diplomaSelect').replaceChildren(...certificates.map(award=>new Option(award.place+t("-орун"," место"),award.id)));
   if(certificates.some(award=>award.id===selected))$('#diplomaSelect').value=selected;
   $('#diplomaButton').onclick=()=>window.AGARTUU_CERTIFICATES.view($('#diplomaSelect').value,room.hostKey,status);
 });
@@ -328,7 +330,7 @@ const projector=$('#fs');
 const setProjector=enabled=>{
   document.body.classList.toggle('projecting',enabled);
   projector.setAttribute('aria-pressed',String(enabled));
-  projector.textContent=enabled?'⛶ Проектордон чыгуу':'⛶ Проектор';
+  projector.textContent=enabled?t("⛶ Проектордон чыгуу","⛶ Выйти из режима проектора"):t("⛶ Проектор","⛶ Проектор");
 };
 projector.onclick=async()=>{
   const root=document.documentElement;

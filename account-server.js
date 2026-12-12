@@ -132,9 +132,9 @@ module.exports=function(app,express){
     // Keep profile ID, backups, roles, scores, groups and history unchanged. Remove old credential.
     const {salt,hash:oldHash,...rest}=u;u={...rest,firebaseUid:uid,verified:true};await put(email,u);
     await sessions.revokeAccount(email,client);
-   }else if(!u){u={firebaseUid:uid,verified:true,role:'student',registeredAt:new Date().toISOString(),backup:null,updated:null,results:[]};if(!await put(email,u,true))return res.status(409).json({error:'Кайра кир.'})}
+   }else if(!u){u={firebaseUid:uid,verified:true,role:'student',profile16:{language:'ky'},registeredAt:new Date().toISOString(),backup:null,updated:null,results:[]};if(!await put(email,u,true))return res.status(409).json({error:'Кайра кир.'})}
    u={...u,lastActiveAt:new Date().toISOString()};await put(email,u);
-   await sessions.issue(req,res,email,req.body?.remember===true,client);res.json({ok:true,email,profileId:profileId(email),storage,role:role(email,u),verified:true});
+   await sessions.issue(req,res,email,req.body?.remember===true,client);res.json({ok:true,email,profileId:profileId(email),storage,role:role(email,u),language:u.profile16?.language==='ru'?'ru':'ky',verified:true});
   });
  }));
  app.get('/api/account/me',route(async(req,res)=>{
@@ -148,7 +148,7 @@ module.exports=function(app,express){
   }
   res.json({email:a?.email||null,profileId:a?.profileId||null,updated:a?.user.updated||null,role:a?role(a.email,a.user):null,
    superAdmin:!!a&&role(a.email,a.user)==='admin',canActivateAdmin:!!a&&admin16.eligible(a.email,a.user)&&a.user.adminGranted!==true,
-   verified:!!a?.user.verified,profile:a?.user.profile16||null,storage,firebaseEnabled:true});
+   verified:!!a?.user.verified,profile:a?{...a.user.profile16,language:a.user.profile16?.language==='ru'?'ru':'ky'}:null,storage,firebaseEnabled:true});
  }));
 
  app.post('/api/account/logout',route(async(req,res)=>{await sessions.revoke(req);sessions.clear(req,res);res.json({ok:true})}));
@@ -245,6 +245,7 @@ module.exports=function(app,express){
   health:async()=>({server:'ok',render:Boolean(process.env.RENDER),storage,writeReady:!cloud||await accountWritesEnabled(pool),lastFirebaseVerification})});
  app.post('/api/account/language',auth,route(async(req,res)=>{
   const language=req.body?.language;
+  if(req.body?.profileId!==undefined&&req.body.profileId!==req.account.profileId)return bad(res,'Аккаунт өзгөргөн.',409);
   if(!['ky','ru'].includes(language))return bad(res,'Тил жараксыз.');
   const {email}=req.account;
   await write(res,email,async({users,put},res)=>{

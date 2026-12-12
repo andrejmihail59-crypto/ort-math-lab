@@ -408,7 +408,7 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     const entries = Object.entries(await readAll());
     const reviewed = new Set(req.account.user.adminReviewed16 || []);
     const reports = entries.flatMap(([email, user]) => (user.feedback16 || []).map(item => ({
-      id: item.id, reporter: profileId(email), source: item.source, message: item.message, date: item.date, reviewed: reviewed.has(item.id)
+      id: item.id, reporter: profileId(email), kind:item.kind, source: item.source, message: item.message, date: item.date, reviewed: reviewed.has(item.id)
     })));
     res.json(boundedPage(req, reports.sort((a, b) => Number(a.reviewed) - Number(b.reviewed) || dateMs(b.date) - dateMs(a.date))));
   });

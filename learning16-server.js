@@ -93,8 +93,23 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
     });
   }));
 
+  const supportKinds = new Set(['issue','question','suggestion','support']);
+  app.get('/api/account/feedback/mine', auth, route(async (req, res) => {
+    const { user } = req.account;
+    const admin = (process.env.ORT_ADMIN_EMAIL || '').trim().toLowerCase();
+    const reviewer = admin && await read(admin);
+    const reviewed = new Set(reviewer && role(admin, reviewer) === 'admin' ? reviewer.adminReviewed16 || [] : []);
+    const items = (user.feedback16 || []).slice(-100).reverse().map(({id, kind, source, message, date}) => ({
+      id, kind, source, message, date, reviewed:reviewed.has(id)
+    }));
+    res.json({ items });
+  }));
+
   app.post('/api/account/feedback', auth, route(async (req, res) => {
     const { email } = req.account;
+    const { kind, profileId } = req.body || {};
+    if (kind !== undefined && (!supportKinds.has(kind) || profileId !== req.account.profileId))
+      return bad(res, profileId !== req.account.profileId ? 'Аккаунт өзгөргөн.' : 'Кайрылуунун түрү жараксыз.', profileId !== req.account.profileId ? 409 : 400);
     const message = tidy(req.body?.message, 1500);
     const source = tidy(req.body?.source, 80);
     if (message.length < 5) return bad(res, 'Сунушту же катаны түшүндүрүп жаз.');
@@ -102,9 +117,9 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
       const user = users[email];
       const all = user.feedback16 || [];
       if (all.length >= 100) return bad(res, 'Кайрылуулардын чегине жетти.', 413);
-      const item = { id: crypto.randomUUID(), source, message, date: new Date().toISOString() };
+      const item = { id: crypto.randomUUID(), source, message, date: new Date().toISOString(), ...(kind && { kind }) };
       await put(email, { ...user, feedback16: [...all, item] });
-      res.json({ ok: true });
+      res.json({ ok: true, ...(kind && { item }) });
     });
   }));
   app.get('/api/account/feedback', auth, route(async (req, res) => {

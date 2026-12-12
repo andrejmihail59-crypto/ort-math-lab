@@ -47,7 +47,7 @@
   function language(value) {
     lang = value === 'ru' ? 'ru' : 'ky';
     $('smartLanguage').value = lang;
-    document.documentElement.lang = lang;
+
     document.querySelectorAll('[data-msg]').forEach(node => { node.textContent = t(node.dataset.msg); });
     $('diagnosticRoute').setAttribute('aria-label', t('question'));
     if (attempt) drawQuestion();
@@ -245,26 +245,24 @@
     displayCalculator(result);
   };
   $('smartLanguage').onchange = async () => {
-    language($('smartLanguage').value);
+    const select = $('smartLanguage');
+    select.disabled = true;
     try {
-      localStorage.setItem('agartuu_language_v16', lang);
-      if (!me?.email) return;
-      const response = await fetch('/api/account/language', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: lang })
-      });
-      if (!response.ok) throw Error();
+      await window.AGARTUU16.setLanguage(select.value);
       notice($('smartStatus'), '');
-    } catch { notice($('smartStatus'), t('error')); }
+    } catch {
+      select.value = lang;
+      notice($('smartStatus'), t('error'));
+    } finally { select.disabled = false; }
   };
+  window.addEventListener('ag:language', event => language(event.detail));
   async function start() {
     const configuration = await fetch('/api/smart-study').then(response => {
       if (!response.ok) throw Error();
       return response.json();
     });
     me = await window.AGARTUU16.account.catch(() => null);
-    let saved;
-    try { saved = localStorage.getItem('agartuu_language_v16'); } catch {}
-    language(me?.profile?.language || saved);
+    language(window.AGARTUU_I18N.language);
     diagnostic.hidden = !configuration.diagnostic;
     calculator.hidden = !configuration.calculator;
     $('smartModules').hidden = false;

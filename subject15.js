@@ -1,5 +1,6 @@
-(() => {
+(async () => {
   'use strict';
+  await window.AGARTUU16.account.catch(() => null);
   const bank = window.ORT15_SUBJECTS;
   const setup = document.getElementById('setup');
   const quiz = document.createElement('section');
@@ -22,7 +23,7 @@
     math: 'Математика', physics: 'Физика', chemistry: 'Химия', biology: 'Биология',
     history: 'История', english: 'Английский язык', kyrgyz: 'Кыргызский язык и литература', russian: 'Русский язык и литература'
   };
-  const modes = { practice: t('Машыгуу','Практика'), mock: 'Пробный тест' };
+  const modes = { practice: t('Машыгуу','Практика'), mock: t('Сынамык тест','Пробный тест') };
   let selectedSubject;
   let attempt;
   let syncing = false;
@@ -47,12 +48,12 @@
   const notice = el('p', '', 'ag16-muted');
   const status = el('p', '', 'ag16-muted');
   status.setAttribute('role', 'status');
-  choices(subjects, Object.entries(bank).map(([key, value]) => [key, value.name]));
+  choices(subjects, Object.entries(bank).map(([key, value]) => [key, t(value.name,subjectTitle[key])]));
   const initial = new URLSearchParams(location.search).get('subject');
   if (Object.hasOwn(bank, initial)) subjects.value = initial;
-  choices(level, [['all', 'Бардык деңгээлдер'], ['easy', 'Жеңил'], ['medium', 'Орточо'], ['hard', 'Кыйын']]);
+  choices(level, [['all', t("Бардык деңгээлдер","Все уровни")], ['easy', t("Жеңил","Лёгкий")], ['medium', t("Орточо","Средний")], ['hard', t("Кыйын","Сложный")]]);
   const actions = el('div', undefined, 'ag16-actions');
-  actions.append(button('Машыгууну баштоо', () => start()), button('Алсыз темалар', () => start(true)), button('PDF тест жана жооп барагы', printTest));
+  actions.append(button(t("Машыгууну баштоо","Начать практику"), () => start()), button(t("Алсыз темалар","Слабые темы"), () => start(true)), button(t("PDF тест жана жооп барагы","Тест и бланк ответов PDF"), printTest));
 
   function pool() {
     return bank[subjects.value].rows.map((question, index) => ({ question, index }))
@@ -63,7 +64,7 @@
     const available = Math.min(100, pool().length);
     choices(count, Array.from({ length: available }, (_, i) => [i + 1, String(i + 1)]));
     count.value = String(Math.min(available, 20));
-    notice.textContent = available ? `Тандоого ${pool().length} суроо туура келет.` : 'Бул тема менен деңгээлде суроо жок.';
+    notice.textContent = available ? t(`Тандоого ${pool().length} суроо туура келет.`,`Подходящих вопросов: ${pool().length}.`) : t("Бул тема менен деңгээлде суроо жок.","Нет вопросов для выбранной темы и уровня.");
     count.disabled = !available;
     for (const action of actions.querySelectorAll('button')) action.disabled = !available;
   }
@@ -127,7 +128,7 @@
   });
 
   function clearAttempt() {
-    if (attempt && !confirm('Учурдагы тест бүтө элек. Андан чыгасыңбы?')) return false;
+    if (attempt && !confirm(t("Учурдагы тест бүтө элек. Андан чыгасыңбы?","Тест ещё не завершён. Выйти?"))) return false;
     clearInterval(attempt?.timer);
     attempt = null;
     quiz.hidden = true;
@@ -136,19 +137,21 @@
   }
 
   const mockSummary = el('p');
-  const mockStart = button('Пробный тестти баштоо', () => start(false, 'mock'));
+  const mockStart = button(t("Сынамык тестти баштоо","Начать пробный тест"), () => start(false, 'mock'));
   const officialNote = el('p', '', 'ag16-muted');
   const officialLink = el('a', t('ЦООМОнун 2026-жылкы брошюрасы','Брошюра ЦООМО за 2026 год'));
   officialLink.href = 'https://testing.kg/media/uploads/2026/06/01/brosh_rus_2026.pdf';
-  mock.append(el('h2', 'Пробный тест'), mockSummary, mockStart, officialNote, officialLink);
+  mock.append(el('h2', modes.mock), mockSummary, mockStart, officialNote, officialLink);
 
   function refresh() {
     selectedSubject = subjects.value;
     const subject = bank[selectedSubject];
-    choices(topics, [['all', 'Бардык темалар'], ...[...new Set(subject.rows.map(row => row[0]))].map(topic => [topic, topic])]);
+    choices(topics, [['all', t("Бардык темалар","Все темы")], ...[...new Set(subject.rows.map(row => row[0]))].map(topic => [topic, topic])]);
     picks.forEach(([key, pick]) => pick.setAttribute('aria-pressed', String(selectedSubject === key)));
     const size = Math.min(30, subject.rows.length);
-    mockSummary.textContent = `${size} суроо · ${size} мүнөт. Суроолор ар башка темалардан тандалат. Убакыт бүткөндө жооптор автоматтык текшерилет. Балл AGARTUU шкаласы менен эсептелет.`;
+    mockSummary.textContent = t(
+      `${size} суроо · ${size} мүнөт. Убакыт бүткөндө жооптор текшерилип, балл AGARTUU шкаласы менен эсептелет.`,
+      `${size} заданий · ${size} минут. Когда время истечёт, ответы будут проверены по шкале AGARTUU.`);
     const [officialCount, minutes] = officialSpecs[selectedSubject];
     officialNote.textContent = t(`Расмий предметтик тест: ${officialCount} суроо, ${minutes} мүнөт.`,
       `Официальный предметный тест: ${officialCount} заданий, ${minutes} минут.`);
@@ -161,7 +164,7 @@
   function showTheory(subject) {
     const lessons = window.AGARTUU_SUBJECT_THEORY[selectedSubject];
     const expanded = lessons.filter(lesson => lesson.chapter).length;
-    theory.replaceChildren(el('h2', subject.name + ' · Теория'),
+    theory.replaceChildren(el('h2', t(subject.name,subjectTitle[selectedSubject]) + ' · Теория'),
       el('p', t(`${lessons.length} сабак · ${expanded} кеңейтилген бөлүм`,`${lessons.length} уроков · ${expanded} расширенных разделов`), 'ag16-muted'));
     const scope = window.AGARTUU_SUBJECT_STANDARDS[selectedSubject];
     if(scope)theory.append(el('p', t(...scope.focus)),el('small',t('ЦООМО 2026, б. ','ЦООМО 2026, с. ')+scope.pages,'ag16-muted'));
@@ -178,7 +181,7 @@
           section.append(el('h3', t('Чыгарылган мисал','Разобранный пример')),
             el('p', t(prompt,lesson.translation?.worked[0]||prompt)), el('p', t(solution,lesson.translation?.worked[1]||solution)));
         }
-        section.append(button('Ушул темадан машыгуу', () => {
+        section.append(button(t("Ушул темадан машыгуу","Практиковаться по этой теме"), () => {
           selectTab('practice', true);
           topics.value = lesson.topic;
           level.value = 'all';
@@ -192,34 +195,34 @@
   const subjectHeading = document.getElementById('subjectHeading');
   if (Object.hasOwn(bank, initial)) {
     subjectHeading.querySelector('h1').textContent = t(bank[initial].name, subjectTitle[initial]);
-    const catalogLink = el('a', 'Бардык предметтер', 'ag16-btn ag16-plain');
+    const catalogLink = el('a', t("Бардык предметтер","Все предметы"), 'ag16-btn ag16-plain');
     catalogLink.href = 'subject15.html';
     catalogLink.onclick = event => { if (!clearAttempt()) event.preventDefault(); };
     const review = el('p', t('Бул материалдардын расмий программага шайкештиги толук ырастала элек.',
       'Соответствие всех материалов официальной программе ещё проверяется.'), 'ag16-muted');
     setup.append(catalogLink, review, status);
-  } else setup.append(el('h2', 'Предметти танда'), picker, status);
+  } else setup.append(el('h2', t("Предметти танда","Выберите предмет")), picker, status);
   const form = el('div', undefined, 'ag-subject-form ag16-form');
-  for (const [id, label, control] of [['agTopic', 'Тема', topics], ['agDifficulty', 'Татаалдык', level], ['agCount', 'Суроолордун саны', count]]) {
+  for (const [id, label, control] of [['agTopic', t("Тема","Тема"), topics], ['agDifficulty', t("Татаалдык","Сложность"), level], ['agCount', t("Суроолордун саны","Количество вопросов"), count]]) {
     control.id = id;
     const field = el('label', label);
     field.append(control);
     form.append(field);
   }
-  practice.append(el('h2', 'Тема боюнча машыгуу'), form, notice, actions);
+  practice.append(el('h2', t("Тема боюнча машыгуу","Практика по теме")), form, notice, actions);
   topics.onchange = level.onchange = refreshCount;
 
   function showHistory() {
     const rows = read(resultKey).filter(row => row.subject === selectedSubject);
-    history.replaceChildren(el('h2', 'Предметтик жыйынтыктар'));
+    history.replaceChildren(el('h2', t("Предметтик жыйынтыктар","Предметные результаты")));
     if (!rows.length) {
-      history.append(el('p', 'Бул предметтен сакталган тест жок.', 'ag16-empty'));
+      history.append(el('p', t("Бул предметтен сакталган тест жок.","По этому предмету пока нет сохранённых тестов."), 'ag16-empty'));
       return;
     }
     const mocks = rows.filter(row => row.mode === 'mock');
     const best = mocks.reduce((highest, row) => Math.max(highest, row.score), 0);
-    history.append(el('p', `Аракеттер: ${rows.length} · Пробный тест: ${mocks.length}` +
-      (mocks.length ? ` · Эң жогорку балл: ${best}/150` : '')));
+    history.append(el('p', t(`Аракеттер: ${rows.length} · Сынамык тест: ${mocks.length}`,`Попытки: ${rows.length} · Пробный тест: ${mocks.length}`) +
+      (mocks.length ? t(` · Эң жогорку балл: ${best}/150`,` · Лучший балл: ${best}/150`) : '')));
     const list = el('ul', undefined, 'ag16-dashlist');
     for (const row of rows.slice(-12).reverse()) {
       const item = el('li');
@@ -227,11 +230,11 @@
       graph.min = 0;
       graph.max = 150;
       graph.value = row.score;
-      graph.setAttribute('aria-label', 'Машыгуу баллы ' + row.score + ' / 150');
-      item.append(el('span', `${modes[row.mode] || modes.practice} · ${new Date(row.date).toLocaleDateString('ky-KG')}`), graph, el('b', `${row.score} / 150 · ${row.percent}%`));
+      graph.setAttribute('aria-label', t("Машыгуу баллы ","Тренировочный балл ") + row.score + ' / 150');
+      item.append(el('span', `${modes[row.mode] || modes.practice} · ${window.AGARTUU_I18N.date(row.date)}`), graph, el('b', `${row.score} / 150 · ${row.percent}%`));
       list.append(item);
     }
-    history.append(el('h3', 'Акыркы жыйынтыктар'), list);
+    history.append(el('h3', t("Акыркы жыйынтыктар","Последние результаты")), list);
     const totals = new Map();
     for (const row of rows) for (const [name, result] of Object.entries(row.topics || {})) {
       const topic = totals.get(name) || { correct: 0, total: 0 };
@@ -242,9 +245,9 @@
     if (totals.size) {
       const topicsList = el('ul', undefined, 'ag16-dashlist');
       for (const [name, result] of [...totals].sort((a, b) => a[1].correct / a[1].total - b[1].correct / b[1].total)) {
-        topicsList.append(el('li', `${name} · ${result.correct}/${result.total} туура`));
+        topicsList.append(el('li', `${name} · ${result.correct}/${result.total} ${t('туура','верных')}`));
       }
-      history.append(el('h3', 'Темалар боюнча тактык'), topicsList);
+      history.append(el('h3', t("Темалар боюнча тактык","Точность по темам")), topicsList);
     }
   }
 
@@ -312,12 +315,12 @@
       });
       form.append(fieldset);
     });
-    form.append(el('button', 'Текшерүү', 'ag16-btn'));
+    form.append(el('button', t("Текшерүү","Проверить"), 'ag16-btn'));
     function finish(expired) {
       if (attempt !== current) return;
       const formData = new FormData(form);
       const answers = entries.map((_, i) => formData.has('q' + i) ? Number(formData.get('q' + i)) : null);
-      if (!expired && answers.includes(null) && !confirm('Жоопсуз суроолор бар. Тестти бүтүрөсүңбү?')) return;
+      if (!expired && answers.includes(null) && !confirm(t("Жоопсуз суроолор бар. Тестти бүтүрөсүңбү?","Есть вопросы без ответов. Завершить тест?"))) return;
       clearInterval(current.timer);
       attempt = null;
       const elapsed = Math.max(0, Math.round((Math.min(Date.now(), timed ? deadline : Infinity) - started) / 1000));
@@ -356,27 +359,27 @@
       if (ok) topic.correct++;
       byTopic.set(question[0], topic);
       const detail = el('details');
-      detail.append(el('summary', `${i + 1}. ${ok ? 'Туура' : answers[i] === null ? 'Жоопсуз' : 'Ката'}. ${question[1]}`),
-        el('p', 'Туура жооп: ' + question[2][question[3]]), el('p', question[4]));
+      detail.append(el('summary', `${i + 1}. ${ok ? t("Туура","Верно") : answers[i] === null ? t("Жоопсуз","Без ответа") : t("Ката","Ошибка")}. ${question[1]}`),
+        el('p', t("Туура жооп: ","Правильный ответ: ") + question[2][question[3]]), el('p', question[4]));
       review.append(detail);
     });
     const unanswered = answers.filter(answer => answer === null).length;
     const total = entries.length;
     const score = Math.round(150 * correct / total);
     const percent = Math.round(100 * correct / total);
-    quiz.replaceChildren(el('h2', `${score} / 150 · ${percent}%`), el('p', 'AGARTUU машыгуу баллы'),
+    quiz.replaceChildren(el('h2', `${score} / 150 · ${percent}%`), el('p', t("AGARTUU машыгуу баллы","Тренировочный балл AGARTUU")),
       el('p', `Туура: ${correct} · Ката: ${total - correct - unanswered} · Жоопсуз: ${unanswered} · ${item.elapsed} сек`));
-    if (expired) quiz.append(el('p', 'Убакыт бүттү. Тест автоматтык түрдө аяктады.'));
+    if (expired) quiz.append(el('p', t("Убакыт бүттү. Тест автоматтык түрдө аяктады.","Время вышло. Тест завершён автоматически.")));
     for (const [topic, result] of byTopic) quiz.append(el('p', `${topic} · ${result.correct}/${result.total}`));
-    quiz.append(review, button('Кайра машыгуу', () => start(true)),
-      button('Статистиканы көрүү', () => selectTab('statistics', true)));
+    quiz.append(review, button(t("Кайра машыгуу","Повторить практику"), () => start(true)),
+      button(t("Статистиканы көрүү","Посмотреть статистику"), () => selectTab('statistics', true)));
     try {
       store(resultKey, [...read(resultKey), { id: item.id, subject: item.subject, mode: item.mode, score, percent, mistakes, topics: Object.fromEntries(byTopic), date: new Date().toISOString() }]);
       if (profile.id) store(pendingKey, [...read(pendingKey), item]);
-      status.textContent = 'Жыйынтык ушул түзмөккө сакталды.';
+      status.textContent = t("Жыйынтык ушул түзмөккө сакталды.","Результат сохранён на этом устройстве.");
       showHistory();
       sync();
-    } catch { status.textContent = 'Браузерде жыйынтыкты сактоого орун жетишсиз.'; }
+    } catch { status.textContent = t("Браузерде жыйынтыкты сактоого орун жетишсиз.","В браузере не хватает места для сохранения результата."); }
   }
 
   async function sync() {
@@ -403,7 +406,7 @@
       store(resultKey, [...rows.values()].sort((a, b) => a.date.localeCompare(b.date)));
       showHistory();
       status.textContent = '';
-    } catch { status.textContent = 'Байланыш калыбына келгенде жыйынтык кайра жөнөтүлөт.'; }
+    } catch { status.textContent = t("Байланыш калыбына келгенде жыйынтык кайра жөнөтүлөт.","Результат отправится после восстановления связи."); }
     finally { syncing = false; }
   }
 
@@ -411,7 +414,7 @@
     const entries = selectQuestions(false);
     if (!entries.length) return;
     const name = bank[subjects.value].name;
-    print.replaceChildren(el('h1', 'AGARTUU · ' + name), el('p', 'Машыгуу варианты: ' + Date.now().toString(36)));
+    print.replaceChildren(el('h1', 'AGARTUU · ' + name), el('p', t("Машыгуу варианты: ","Тренировочный вариант: ") + Date.now().toString(36)));
     entries.forEach(({ question }, i) => {
       const block = el('div', undefined, 'b15-q');
       block.append(el('b', `${i + 1}. ${question[1]}`));
@@ -420,9 +423,9 @@
     });
     const answerSheet = el('section'), key = el('section');
     answerSheet.style.breakBefore = key.style.breakBefore = 'page';
-    answerSheet.append(el('h2', 'Жооп баракчасы'));
+    answerSheet.append(el('h2', t("Жооп баракчасы","Бланк ответов")));
     entries.forEach((_, i) => answerSheet.append(el('p', `${i + 1}.  ○ А     ○ Б     ○ В     ○ Г`)));
-    key.append(el('h2', 'Мугалим үчүн жооп ачкычы'), el('p', entries.map(({ question }, i) => `${i + 1}. ${labels[question[3]]}`).join('   ')));
+    key.append(el('h2', t("Мугалим үчүн жооп ачкычы","Ключ ответов для учителя")), el('p', entries.map(({ question }, i) => `${i + 1}. ${labels[question[3]]}`).join('   ')));
     print.append(answerSheet, key);
     window.print();
   }

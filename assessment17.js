@@ -14,9 +14,9 @@
     lines: '<svg viewBox="0 0 190 150" role="img"><path d="M20 125H168M40 10V138 M40 111L91 9 M40 27L152 139"/><circle cx="68" cy="55" r="3"/><text x="165" y="142">x</text><text x="26" y="14">y</text></svg>',
     'right-distance': '<svg viewBox="0 0 245 125" role="img"><path d="M55 14V102H197Z M55 89H68V102"/><text x="104" y="53">13</text><text x="111" y="120">5</text></svg>'
   };
-  let current, settings, me, index = 0, timer, serverTime, sending = false, status = '', language;
+  let current, settings, me, index = 0, timer, serverTime, sending = false, status = '', questionLanguage;
 
-  const t = (ky, ru) => language === 'ru' ? ru : ky;
+  const { t, date:dateText } = window.AGARTUU_I18N;
   const partName = code => t(...sections[code]);
   async function api(path, payload) {
     const response = await fetch(path, { cache: 'no-store', ...(payload && {
@@ -26,23 +26,27 @@
     return response.json();
   }
   const accountPath = '/api/account/assessment17';
+  const positionKey = attempt => 'ag181:assessment:' + me?.profileId + ':' + attempt.id;
+  function position(attempt) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(positionKey(attempt)) || 'null');
+      if (saved?.part === attempt.part && Number.isInteger(saved.index) && saved.index >= 0 && saved.index < attempt.questions.length)
+        return saved.index;
+    } catch {}
+    return 0;
+  }
   const query = new URLSearchParams(location.search);
   let historyPage = null, selected = null;
   const historyOpen = query.has('history') || query.has('result');
   const elapsed = seconds => Number.isInteger(seconds) ? (Math.floor(seconds / 60) + ' ' +
     t('мүн', 'мин') + ' ' + seconds % 60 + ' ' + t('сек', 'с')) : '—';
-  const dateText = date => {
-    const value = new Date(date);
-    return Number.isFinite(value.getTime()) ? new Intl.DateTimeFormat(language === 'ru' ? 'ru-RU' : 'ky-KG',
-      { timeZone: 'Asia/Bishkek', dateStyle: 'medium', timeStyle: 'short' }).format(value) : '—';
-  };
   const modeName = mode => mode === 'full' ? t('Толук сынак', 'Полный экзамен') : t('Математика I–II', 'Математика I–II');
   const paperLink = id => 'assessment17.html?history=1&result=' + encodeURIComponent(id);
   const btn = (label, action, kind = 'ag16-plain') =>
     `<button type="button" class="ag16-btn ${kind}" data-action="${action}">${label}</button>`;
   const math = (selector, value) => { const target = root.querySelector(selector); if (target) window.AGARTUU_MATH.text(target, value); };
   function tools() {
-    return `<a class="ag16-btn ag16-plain" href="ort-platform.html#setup">${t('Пробный ОРТ', 'Пробный ОРТ')}</a>`;
+    return `<a class="ag16-btn ag16-plain" href="ort-platform.html#setup">${t('Сынамык ОРТ', 'Пробный ОРТ')}</a>`;
   }
   function setup() {
     const modes = settings?.modes || {};
@@ -78,13 +82,14 @@
           <div><b>${t('Колонка Б', 'Колонка Б')}</b><span id="assessmentColB"></span></div></div>` : ''}
         <div class="ag-exam-choices">${question.options.map((_, i) => `<button type="button" data-choice="${i}" aria-pressed="${question.choice === i}">
           <b>${'АБВГД'[i]}</b><span id="assessmentChoice${i}"></span></button>`).join('')}</div>
-        <div class="ag16-actions">${index ? btn(t('Мурунку', 'Назад'), 'previous') : ''}
+        <div class="ag16-actions ag181-exam-actions">${index ? btn(t('Мурунку', 'Назад'), 'previous') : ''}
+        <button type="button" class="ag16-btn ag16-plain" data-ag-exam-map aria-expanded="false">${t('Суроолор','Вопросы')}</button>
         ${btn(question.flagged ? t('Белгини алып салуу', 'Снять отметку') : t('Белгилөө', 'Отметить'), 'flag')}
         ${index + 1 < attempt.questions.length ? btn(t('Кийинки', 'Далее'), 'next', 'ag16-primary') : ''}</div>
       </section>
-      <aside class="ag16-panel ag-exam-map"><h2>${t('Суроолор', 'Вопросы')}</h2>
+      <aside class="ag16-panel ag-exam-map" data-ag-exam-questions><h2>${t('Суроолор', 'Вопросы')}</h2>
       <div class="ag-exam-numbers">${attempt.questions.map((row, i) => `<button type="button" data-index="${i}"
-          class="${row.choice === null ? '' : 'answered'}${row.flagged ? ' flagged' : ''}" ${i === index ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('')}</div>
+          class="${row.choice === null ? '' : 'answered'}${row.flagged ? ' flagged' : ''}" aria-label="${i+1} · ${row.choice === null ? t('Жооп жок','Без ответа') : t('Жооп берилген','Есть ответ')}" ${i === index ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('')}</div>
       ${btn(attempt.part + 1 === attempt.sections.length ? t('Тестти аяктоо', 'Завершить тест') :
         t('Бөлүмдү аяктоо', 'Завершить раздел'), 'advance')}</aside></div>`;
   }
@@ -94,7 +99,7 @@
       <h2>${t('Сервердик сынактардын тарыхы', 'История серверных экзаменов')}</h2>
       ${rows.length ? `<ol class="ag-assessment-history">${rows.map(row => `<li><a href="${paperLink(row.id)}">
         <strong>${modeName(row.mode)} · ${esc(row.score)} / ${esc(row.maximum)}</strong>
-        <span>${esc(dateText(row.date))} · ${elapsed(row.elapsed)}</span></a></li>`).join('')}</ol>
+        <span>${esc(dateText(row.date,{time:true}))} · ${elapsed(row.elapsed)}</span></a></li>`).join('')}</ol>
         <div class="ag16-actions">
           ${page.offset > 0 ? btn(t('Мурунку барак', 'Предыдущая страница'), 'history-prev') : ''}
           ${page.offset + rows.length < page.total ? btn(t('Кийинки барак', 'Следующая страница'), 'history-next') : ''}
@@ -127,7 +132,7 @@
     const detail = record.review;
     return `<section class="ag16-panel ag-study-panel" id="assessmentResult">
       <h1>${t('Тесттин жыйынтыгы', 'Результат теста')} · ${record.score} / ${record.maximum}</h1>
-      <p>${modeName(record.mode)} · ${esc(dateText(record.date))} · ${elapsed(record.elapsed)}</p>
+      <p>${modeName(record.mode)} · ${esc(dateText(record.date,{time:true}))} · ${elapsed(record.elapsed)}</p>
       ${record.mode === 'full' ? `<p>${t('AGARTUU машыгуу баллы','Тренировочная шкала AGARTUU')}</p>` : ''}
       <ul>${record.breakdown.map(row => `<li>${partName(row.section)} · ${row.correct} ${t('туура','верных')}
         · ${row.answered - row.correct} ${t('туура эмес','ошибок')} · ${row.total - row.answered} ${t('жоопсуз','пропущено')}
@@ -160,14 +165,17 @@
     const attempt = current?.attempt;
     const last = selected || (!historyOpen && current?.last);
     document.body.classList.toggle('ag-study-testing', Boolean(attempt));
-    root.lang = language;
+    root.lang = window.AGARTUU_I18N.language;
     root.setAttribute('aria-busy', String(sending));
     root.innerHTML = attempt ? questionMarkup(attempt) : setup() + (last ? review(last) : '') +
       (historyOpen && me?.email ? historyMarkup(historyPage) : me?.email ? `<p><a class="ag16-btn ag16-plain" href="?history=1">${t(
         'Сынактардын тарыхы','История экзаменов')}</a></p>` : '');
-    root.insertAdjacentHTML('beforeend', `<p role="status" class="ag-study-status">${esc(status)}</p>`);
+    const state = `<p role="status" class="ag-study-status">${esc(status)}</p>`;
+    if (attempt) root.querySelector('.ag-exam-heading').insertAdjacentHTML('afterend', state);
+    else root.insertAdjacentHTML('beforeend', state);
     if (attempt) {
       const question = attempt.questions[index];
+      for (const element of root.querySelectorAll('#assessmentPrompt,#assessmentPassage,.ag-compare,.ag-exam-choices')) element.lang = attempt.language;
       math('#assessmentPrompt', question.prompt);
       math('#assessmentPassage', question.passage);
       question.columns?.forEach((text, i) => math(i ? '#assessmentColB' : '#assessmentColA', text));
@@ -175,7 +183,7 @@
       updateTime(false);
     } else {
       const select = document.getElementById('assessmentLanguage');
-      if (select) select.value = language;
+      if (select) select.value = questionLanguage || window.AGARTUU_I18N.language;
       root.querySelectorAll('[data-assessment-math]').forEach(element=>window.AGARTUU_MATH.text(element,element.textContent));
     }
   }
@@ -184,11 +192,12 @@
     current = record;
     clearInterval(timer);
     if (record.attempt) {
-      if (previous?.id !== record.attempt.id || previous?.part !== record.attempt.part) index = 0;
-      language = record.attempt.language;
+      if (previous?.id !== record.attempt.id || previous?.part !== record.attempt.part) index = position(record.attempt);
+      questionLanguage = record.attempt.language;
       serverTime = performance.now() + record.attempt.seconds * 1000;
       timer = setInterval(updateTime, 250);
     }
+    if (previous && !record.attempt) try { sessionStorage.removeItem(positionKey(previous)); } catch {}
     display();
     if (previous && !record.attempt && record.last?.id === previous.id && record.last.correct / record.last.total >= .8) {
       window.AGARTUU_MOTION?.celebrate(root, 'exam:' + record.last.id);
@@ -218,7 +227,7 @@
   }
   root.addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (!button || sending) return;
+    if (!button || button.hasAttribute('data-ag-exam-map') || sending) return;
     const { action, choice, index: jump } = button.dataset;
     const attempt = current?.attempt;
     if (action === 'history-prev' || action === 'history-next') {
@@ -232,6 +241,7 @@
     if (!attempt) return;
     if (jump !== undefined || action === 'next' || action === 'previous') {
       index = jump === undefined ? index + (action === 'next' ? 1 : -1) : Number(jump);
+      try { sessionStorage.setItem(positionKey(attempt), JSON.stringify({ part:attempt.part,index })); } catch {}
       display();
       root.querySelector('#assessmentPrompt').tabIndex = -1;
       root.querySelector('#assessmentPrompt').focus();
@@ -242,11 +252,11 @@
     if (action === 'flag') send({ id, part, action, key, flagged: !flagged });
     if (action === 'advance' && window.confirm(t('Бөлүмдү аяктайсызбы?', 'Завершить раздел?'))) send({ id, part, action });
   });
-  language = window.AGARTUU16?.t('ky', 'ru') || 'ky';
+  window.addEventListener('ag:language', () => { if (settings) display(); });
+  root.addEventListener('change', event => { if (event.target.id === 'assessmentLanguage') questionLanguage = event.target.value; });
   Promise.all([api('/api/assessment17/status'), window.AGARTUU16.account]).then(async ([config, account]) => {
     settings = config;
     me = account;
-    language = window.AGARTUU16.t('ky', 'ru');
     if (account.email) {
       await send();
       if (historyOpen) await openHistory();

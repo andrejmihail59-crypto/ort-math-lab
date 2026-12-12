@@ -3,11 +3,9 @@ const status = message => { $('authStatus').textContent = message; };
 const parameters = new URLSearchParams(location.search);
 const roleChoice = parameters.get('role') || sessionStorage.getItem('ort14_requested_role');
 const requestedRole = roleChoice === 'teacher' ? 'teacher' : 'student';
-let russian = false;
-try { russian = localStorage.getItem('agartuu_language_v16') === 'ru'; } catch {}
-const t = (ky, ru) => russian ? ru : ky;
-document.documentElement.lang = t('ky', 'ru');
-document.title = 'AGARTUU 16.0 · ' + t('Кирүү', 'Вход');
+const { t, activate, error:localError } = window.AGARTUU_I18N;
+const russian = t(false, true);
+document.title = 'AGARTUU 18.1 · ' + t('Кирүү', 'Вход');
 for (const [id, ky, ru] of [
   ['authBack', '← Кирүү жолун тандоо', '← Выбрать способ входа'],
   ['authArtTitle', 'Даярданууңду улант', 'Продолжите подготовку'],
@@ -31,7 +29,7 @@ let auth, sdk, pendingUser, busy = false, mode = 'login';
 let destination = 'index.html';
 try {
   const next = new URL(parameters.get('next') || '/', location.origin);
-  if (next.origin === location.origin && ['/classroom13.html', '/online-test.html', '/cup.html', '/scan.html', '/smart-study.html', '/assessment17.html', '/account.html', '/teacher14.html', '/formula.html', '/question-bank17.html', '/test-builder.html', '/multiplayer.html', '/admin16.html'].includes(next.pathname)) destination = next.pathname + next.search + next.hash;
+  if (next.origin === location.origin && ['/classroom13.html', '/online-test.html', '/cup.html', '/scan.html', '/smart-study.html', '/assessment17.html', '/account.html', '/teacher14.html', '/formula.html', '/question-bank17.html', '/test-builder.html', '/multiplayer.html', '/admin16.html', '/support181.html'].includes(next.pathname)) destination = next.pathname + next.search + next.hash;
 } catch {}
 const resetMode = parameters.get('mode') === 'reset';
 const permittedDestination = account => {
@@ -42,6 +40,7 @@ const permittedDestination = account => {
   return destination;
 };
 function selectCabinet(account) {
+  activate(account.language);
   sessionStorage.removeItem('agartuu16_guest_practice');
   if (roleChoice === 'teacher' && account.role === 'student') sessionStorage.setItem('agartuu16_teacher_intent', 'yes');
   else sessionStorage.removeItem('agartuu16_teacher_intent');
@@ -87,17 +86,25 @@ $('password').addEventListener('input', () => {
 });
 
 function readable(error) {
-  return ({
-    'auth/invalid-credential': 'Email же пароль туура эмес.',
-    'auth/email-already-in-use': 'Бул email катталган. Аккаунтка кирип көр.',
-    'auth/weak-password': 'Паролду узунураак кыл.',
-    'auth/invalid-email': 'Email дарегин туура жаз.',
-    'auth/too-many-requests': 'Аракеттер көп болду. Кийин кайра сына.',
-    'auth/popup-blocked': 'Google терезесин ачууга браузерден уруксат бер.',
-    'auth/popup-closed-by-user': 'Google терезеси жабылды.',
-    'auth/unauthorized-domain': 'Бул домен Firebase жөндөөлөрүнө кошула элек.',
-    'auth/network-request-failed': 'Интернет байланышын текшер.'
-  })[error.code] || (error.code ? 'Кирүү ишке ашкан жок. Кийин кайра сына.' : error.message);
+  const messages = {
+    'auth/invalid-credential': ['Email же пароль туура эмес.','Неверный email или пароль.'],
+    'auth/email-already-in-use': ['Бул email катталган. Аккаунтка кирип көр.','Этот email уже зарегистрирован. Войдите в аккаунт.'],
+    'auth/weak-password': ['Паролду узунураак кыл.','Придумайте более длинный пароль.'],
+    'auth/invalid-email': ['Email дарегин туура жаз.','Введите корректный email.'],
+    'auth/too-many-requests': ['Аракеттер көп болду. Кийин кайра сына.','Слишком много попыток. Повторите позже.'],
+    'auth/popup-blocked': ['Google терезесин ачууга браузерден уруксат бер.','Разрешите браузеру открыть окно Google.'],
+    'auth/popup-closed-by-user': ['Google терезеси жабылды.','Окно Google было закрыто.'],
+    'auth/unauthorized-domain': ['Бул домен Firebase жөндөөлөрүнө кошула элек.','Этот домен ещё не добавлен в настройки Firebase.'],
+    'auth/network-request-failed': ['Интернет байланышын текшер.','Проверьте подключение к интернету.']
+  };
+  if (error.name === 'FormValidationError') return error.message;
+  return t(...(messages[error.code] || ['Кирүү ишке ашкан жок. Кийин кайра сына.','Не удалось войти. Попробуйте позже.']));
+}
+
+function invalidForm(message) {
+  const error = new Error(message);
+  error.name = 'FormValidationError';
+  return error;
 }
 
 async function run(action) {
@@ -129,7 +136,7 @@ async function finish(user, legacyPassword) {
   const data = await response.json();
   $('legacyBox').hidden = data.code !== 'LEGACY';
   if (!response.ok) {
-    status(data.error || 'Серверге кирүү ишке ашкан жок.');
+    status(localError(data.error, t('Серверге кирүү ишке ашкан жок.','Не удалось войти на сервер.')));
     return;
   }
   await sdk.signOut(auth).catch(() => {});
@@ -151,8 +158,8 @@ $('loginForm').onsubmit = event => {
       return;
     }
     if (mode === 'register') {
-      if (password.length < 10) throw Error(t('Пароль кеминде 10 белгиден турсун.', 'Пароль должен содержать не менее 10 символов.'));
-      if (password !== $('confirmPassword').value) throw Error(t('Паролдор дал келген жок.', 'Пароли не совпадают.'));
+      if (password.length < 10) throw invalidForm(t('Пароль кеминде 10 белгиден турсун.', 'Пароль должен содержать не менее 10 символов.'));
+      if (password !== $('confirmPassword').value) throw invalidForm(t('Паролдор дал келген жок.', 'Пароли не совпадают.'));
       pendingUser = (await sdk.createUserWithEmailAndPassword(auth, email, password)).user;
       $('verifyBox').hidden = $('cancelAuth').hidden = false;
       await sdk.sendEmailVerification(pendingUser, actionSettings);

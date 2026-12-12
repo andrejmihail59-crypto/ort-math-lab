@@ -119,6 +119,7 @@
     }
     guest(guestView.catalog, guestView.offline);
   });
+  window.addEventListener?.('ag:language', () => { if (guestView) guest(guestView.catalog, guestView.offline); });
 
   function greeting(me) {
     const hour = new Date().getHours();
@@ -139,6 +140,11 @@
   async function student(me) {
     const model = await api('/api/account/dashboard18').catch(() => null);
     window.AGARTUU_DASHBOARD.render(root, me, model, { t, icon, escape, numeral, greeting, button }, Boolean(localState().draft));
+    if (typeof location !== 'undefined' && location.hash === '#ranking') {
+      const ranking = document.getElementById('ranking');
+      const settings = ranking?.querySelector('details');
+      if (settings) { settings.open = true; ranking.scrollIntoView({ block:'center' }); }
+    }
     if (typeof location !== 'undefined' && location.hash === '#offline') {
       const offline = document.getElementById('offline');
       if (offline) { offline.open = true; offline.scrollIntoView(); }
@@ -185,9 +191,14 @@
         return;
       }
       const teaches = ['teacher', 'admin'].includes(view);
-      if (teaches) teacher(me, await api('/api/account/classroom').catch(() => null));
+      if (teaches) {
+        const classroom = await api('/api/account/classroom').catch(() => null);
+        teacher(me, classroom);
+        window.addEventListener?.('ag:language', () => teacher(me, classroom));
+      }
       else {
         window.addEventListener?.('ag18:refresh', () => student(me));
+        window.addEventListener?.('ag:language', () => student(me));
         await student(me);
       }
     } catch { guest(await latestCatalog(), true); }

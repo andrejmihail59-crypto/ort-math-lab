@@ -7,7 +7,7 @@
   const id = name => document.getElementById(name);
   const classic = page === 'home' && document.body.classList.contains('ag-home');
   document.body.classList.add('ag17-premium');
-  const languageKey = 'agartuu_language_v16';
+  const locale = window.AGARTUU_I18N;
   const practiceKey = 'agartuu16_guest_practice';
   const read = (storage, key) => { try { return storage.getItem(key); } catch { return null; } };
   const save = (storage, key, value) => { try { storage.setItem(key, value); } catch {} };
@@ -15,11 +15,12 @@
   const isPractice = () => location.hash !== '#roleSelection' &&
     (['#practice', '#offline'].includes(location.hash) || read(sessionStorage, practiceKey) === 'yes');
 
-  let language = read(localStorage, languageKey) === 'ru' ? 'ru' : 'ky';
-  const t = (ky, ru) => language === 'ru' ? ru : ky;
+  const { t } = locale;
   const entries = {
+    support: ['logic', 'support181.html', 'Жардам борбору', 'Центр помощи'],
+    legal: ['shield', 'legal181.html', 'AGARTUU жөнүндө', 'О платформе'],
     home: ['home', 'index.html', 'Башкы бет', 'Главная'],
-    exam: ['exam', 'ort-platform.html#setup', 'Пробный ОРТ', 'Пробный ОРТ'],
+    exam: ['exam', 'ort-platform.html#setup', 'Сынамык ОРТ', 'Пробный ОРТ'],
     topics: ['book', 'topics.html', 'ОРТ темалары', 'Темы ОРТ'],
     guide: ['book', 'study-guide.html', 'ОРТ колдонмосу', 'Руководство по ОРТ'],
     subjects: ['subject', 'subject15.html', 'Кошумча предметтер', 'Предметные тесты'],
@@ -37,7 +38,7 @@
     classroom: ['users', 'classroom13.html', 'Менин группаларым', 'Мои группы'],
     groupResults: ['chart', 'classroom13.html#groupResults', 'Группалардын жыйынтыктары', 'Результаты групп'],
     account: ['account', 'account.html', 'Жеке кабинет', 'Личный кабинет'],
-    settings: ['account', 'account.html#settings', 'Орнотуулар', 'Настройки'],
+    settings: ['account', 'account.html#settings', 'Жөндөөлөр', 'Настройки'],
     control: ['chart', 'admin16.html', 'Жалпы маалымат', 'Обзор'],
     adminUsers: ['users', 'admin16.html#users', 'Колдонуучулар', 'Пользователи'],
     adminApplications: ['account', 'admin16.html#applications', 'Роль өтүнмөлөрү', 'Заявки на роли'],
@@ -90,7 +91,7 @@
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>18.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 18.0</div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>18.1</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 18.1</div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';
@@ -107,15 +108,24 @@
     document.body.append(bottom);
   }
 
+  const brand = document.createElement('a');
+  brand.className = 'ag181-mobile-brand';
+  brand.href = 'index.html';
+  brand.innerHTML = '<img src="icons/icon-192.png" width="27" height="27" alt=""><b>AGARTUU</b>';
+  id('ag16Toggle').after(brand);
   const toolbarActions = document.querySelector(classic ? '.ag-top-actions' : '.ag16-toolbar-actions');
   const profileMenu = document.createElement('details');
   profileMenu.className = 'ag17-profile-menu';
   profileMenu.innerHTML = `<summary class="ag-square" id="ag17ProfileToggle"><span id="ag17Avatar">${icon('account')}</span></summary>
     <div class="ag17-profile-popover"><header id="ag17ProfileIdentity" hidden><strong></strong><small></small></header>
       <a id="ag16Profile" href="account.html" hidden>${icon('account')}<span></span></a>
+      <a id="ag181ProfileEdit" href="account.html#edit" hidden>${icon('edit')}<span></span></a>
       <a id="ag17ProfileSettings" href="account.html#settings" hidden>${icon('settings')}<span></span></a>
       <label id="ag17LanguageRow"><span></span><select id="ag16Language"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></label>
       <label id="ag18ThemeRow"><span></span><select id="ag16Theme"><option value="system"></option><option value="light"></option><option value="dark"></option></select></label>
+      <button id="ag181ProfileNotifications" type="button" hidden></button>
+      <a id="ag181ProfilePrivacy" href="account.html#privacy" hidden>${icon('shield')}<span></span></a>
+      <a id="ag181ProfileSupport" href="support181.html">${icon('logic')}<span></span></a>
       <button id="installApp" type="button"></button>
       <label id="ag17ModeRow" hidden><span></span><select id="ag16Mode"></select></label>
       <button id="ag16Logout" type="button" hidden></button></div>`;
@@ -124,6 +134,18 @@
   profileMenu.addEventListener('keydown', event => {
     if (event.key === 'Escape') { profileMenu.open = false; id('ag17ProfileToggle').focus(); }
   });
+
+  const profilePanel = profileMenu.querySelector('.ag17-profile-popover');
+  const profileToggle = id('ag17ProfileToggle');
+  let profileSheet;
+  profileToggle.addEventListener('click', event => {
+    if (!matchMedia('(max-width: 900px)').matches || !window.AGARTUU_SHEET) return;
+    event.preventDefault();
+    profileMenu.open = false;
+    profileSheet = window.AGARTUU_SHEET(profilePanel, t('Профиль жана жөндөөлөр','Профиль и настройки'), profileToggle);
+  });
+  profileToggle.setAttribute('aria-haspopup','dialog');
+  profileToggle.setAttribute('aria-expanded','false');
 
   const sidebar = id('ag16Sidebar');
   const overlay = id('ag16Overlay');
@@ -200,9 +222,10 @@
   }
   function navLink(key, footer = false) {
     const { symbol, url, title } = entry(key);
-    const short = { home: t('Башкы', 'Главная'), subjects: t('Предмет', 'Предметы'), exam: t('Тест', 'Тест'),
-      live: 'QR', join: 'QR', classroom: t('Группа', 'Группы'), account: t('Кабинет', 'Кабинет') };
-    return `<a href="${url}" data-menu-key="${key}" title="${title}"${key === selected() ? ' aria-current="page"' : ''}${classic && !footer ? ' class="ag-navlink"' : ''}>${icon(symbol)}<span>${footer && short[key] ? short[key] : title}</span>${key === 'adminApplications' && adminPending ? `<span class="ag16-nav-count">${adminPending}</span>` : ''}</a>`;
+    const short = { home: t('Башкы бет', 'Главная'), topics: t('Темалар', 'Темы'), exam: t('Тесттер','Тесты'), subjects: t('Предметтер','Предметы'),
+      live: t('QR таймаш','QR-турнир'), join: t('QR таймаш','QR-турнир'), classroom: t('Группалар','Группы'),
+      account: t('Профиль','Профиль'), adminUsers:t('Аккаунттар','Аккаунты'), adminApplications:t('Өтүнмөлөр','Заявки') };
+    return `<a href="${url}" data-menu-key="${key}" title="${title}"${(key === selected() || (footer && ((key === 'exam' && page === 'exam') || (key === 'account' && page === 'account')))) ? ' aria-current="page"' : ''}${classic && !footer ? ' class="ag-navlink"' : ''}>${icon(symbol)}<span>${footer && short[key] ? short[key] : title}</span>${key === 'adminApplications' && adminPending ? `<span class="ag16-nav-count">${adminPending}</span>` : ''}</a>`;
   }
   function links() {
     if (classic) document.body.classList.toggle('ag-welcome-only', !role && !isPractice());
@@ -217,8 +240,8 @@
       return classic ? `<div class="ag-navgroup"><span>${t(...groups[category])}</span>${items}</div>`
         : `<section><h2>${t(...groups[category])}</h2>${items}</section>`;
     }).join('');
-    const keys = role === 'admin' ? ['control', 'adminUsers', 'adminApplications', 'account'] : role === 'teacher' ? ['home', 'classroom', 'live', 'account']
-      : role === 'student' ? ['home', 'exam', 'subjects', 'join', 'account'] : ['home', 'topics', 'subjects', 'join'];
+    const keys = role === 'admin' ? ['control', 'adminUsers', 'adminApplications', 'account'] : role === 'teacher' ? ['home', 'exam', 'topics', 'live', 'account']
+      : ['home', 'exam', 'topics', 'join', 'account'];
     const bottom = id('ag16Bottom');
     bottom.innerHTML = keys.map(key => navLink(key, true)).join('');
     bottom.setAttribute('aria-label', t('Тез навигация', 'Быстрая навигация'));
@@ -336,7 +359,7 @@
       if (!dialog.open) return;
       notice.textContent = items.length ? '' : t('Билдирүү жок.', 'Уведомлений пока нет.');
       const unread = items.filter(item => !item.read).map(item => item.id);
-      const formatter = new Intl.DateTimeFormat(language === 'ru' ? 'ru-RU' : 'ky-KG', { dateStyle: 'medium', timeZone: 'Asia/Bishkek' });
+
       for (const item of items) {
         const row = document.createElement('li');
         const link = document.createElement('a');
@@ -344,7 +367,7 @@
         const heading = document.createElement(item.read ? 'span' : 'strong');
         heading.textContent = t(...labels[item.type]);
         const description = document.createElement('small');
-        description.textContent = [item.title, formatter.format(new Date(item.date))].filter(Boolean).join(' · ');
+        description.textContent = [item.title, locale.date(item.date)].filter(Boolean).join(' · ');
         link.append(heading, description);
         link.onclick = () => dialog.close();
         row.append(link);
@@ -355,20 +378,19 @@
     } catch { notice.textContent = t('Билдирүүлөр жүктөлгөн жок.', 'Не удалось загрузить уведомления.'); }
   };
   function chrome() {
-    document.documentElement.lang = language;
     label(searchButton, t('Платформа боюнча издөө', 'Поиск по платформе'));
     label(bell, t('Билдирүүлөр', 'Уведомления'));
     bell.hidden = !currentAccount?.email;
     label(toggle, t('Менюну ачуу же жыйноо', 'Открыть или свернуть меню'));
     label(overlay, t('Менюну жабуу', 'Закрыть меню'));
-    const languageLabel = t('Интерфейс тили', 'Язык интерфейса');
+    const languageLabel = t('Интерфейстин тили', 'Язык интерфейса');
     label(lang, languageLabel);
-    lang.value = language;
+    lang.value = locale.language;
     id('ag17LanguageRow').firstElementChild.textContent = languageLabel;
-    id('ag17ModeRow').firstElementChild.textContent = t('Кабинет режими', 'Режим кабинета');
-    id('ag16Logout').innerHTML = icon('logout') + '<span>' + t('Аккаунттан чыгуу', 'Выйти из аккаунта') + '</span>';
+    id('ag17ModeRow').firstElementChild.textContent = t('Кабинеттин режими', 'Режим кабинета');
+    id('ag16Logout').innerHTML = icon('logout') + '<span>' + t('Чыгуу', 'Выйти') + '</span>';
     id('installApp').innerHTML = icon('arrow') + '<span>' + t('AGARTUU тиркемесин орнотуу', 'Установить AGARTUU') + '</span>';
-    id('ag16Nav').lang = language;
+    id('ag16Nav').lang = locale.language;
     id('ag16Nav').setAttribute('aria-label', t('Негизги меню', 'Основное меню'));
     const signedIn = Boolean(currentAccount?.email);
     const profileName = currentAccount?.profile?.name || currentAccount?.email || '';
@@ -382,12 +404,21 @@
     if (signedIn) avatar.textContent = profileName.trim().split(/\s+/u).slice(0, 2).map(word => [...word][0]).join('').toLocaleUpperCase();
     id('ag16Profile').hidden = id('ag17ProfileSettings').hidden = id('ag16Logout').hidden = !signedIn;
     id('ag16Profile').lastElementChild.textContent = t('Жеке кабинет', 'Личный кабинет');
-    id('ag17ProfileSettings').lastElementChild.textContent = t('Орнотуулар', 'Настройки');
+    id('ag17ProfileSettings').lastElementChild.textContent = t('Жөндөөлөр', 'Настройки');
     if (classic) {
       id('agHomeMotto').textContent = t('Билимден башталган келечек.', 'Будущее начинается со знаний.');
       id('agHomeCabinet').textContent = 'AGARTUU / ' + t('Кабинет', 'Кабинет');
-      id('agHomeFooter').textContent = t('AGARTUU · ОРТга даярдануу платформасы', 'AGARTUU · Платформа для подготовки к ОРТ');
     }
+    for (const [idValue, ky, ru] of [
+      ['ag181ProfileEdit','Профилди өзгөртүү','Редактировать профиль'],
+      ['ag181ProfilePrivacy','Купуялык жөндөөлөрү','Настройки конфиденциальности'],
+      ['ag181ProfileSupport','Техникалык колдоо','Техническая поддержка']
+    ]) id(idValue).lastElementChild.textContent = t(ky,ru);
+    id('ag181ProfileEdit').hidden = id('ag181ProfilePrivacy').hidden = id('ag181ProfileNotifications').hidden = !signedIn;
+    id('ag181ProfileNotifications').innerHTML = icon('bell') + '<span>' + t('Билдирүүлөр','Уведомления') + '</span>';
+    id('ag181ProfileNotifications').onclick = () => { if (profileSheet?.open) profileSheet.close(); profileMenu.open=false; bell.click(); };
+    const modeNames = {admin:t('Администратор','Администратор'),teacher:t('Мугалим','Учитель'),student:t('Окуучу','Ученик')};
+    for (const option of mode.options) option.textContent = modeNames[option.value];
     links();
     theme();
   }
@@ -402,16 +433,13 @@
     if (!response.ok) throw Error('Account unavailable');
     const me = await response.json();
     const actual = ['admin', 'teacher', 'student'].includes(me.role) ? me.role : null;
-    const modes = me.superAdmin && actual === 'admin' ? ['admin', 'teacher', 'student'] : [];
+    const modes = me.superAdmin && actual === 'admin' ? ['admin', 'teacher', 'student'] : actual === 'teacher' ? ['teacher','student'] : [];
     const modeKey = 'agartuu16_mode_' + (me.profileId || '');
     const saved = read(localStorage, modeKey);
     role = page !== 'control' && modes.includes(saved) ? saved : actual;
     me.viewMode = role;
     currentAccount = me;
-    if (me.profile?.language === 'ru' || me.profile?.language === 'ky') {
-      language = me.profile.language;
-      save(localStorage, languageKey, language);
-    }
+    if (me.email) locale.activate(me.profile?.language);
     const labels = {
       admin: t('Администратор режими', 'Режим администратора'), teacher: t('Мугалим режими', 'Режим учителя'),
       student: t('Окуучу режими', 'Режим ученика')
@@ -434,24 +462,32 @@
     return me;
   });
   account.catch(() => {});
-  if (lang) lang.onchange = async () => {
-    const value = lang.value === 'ru' ? 'ru' : 'ky';
+  async function setLanguage(value) {
+    const selected = value === 'ru' ? 'ru' : 'ky';
+    const me = await account.catch(() => null);
+    if (!me && window.ORT_PROFILE12?.id) throw Error('Account unavailable');
+    if (me?.email) {
+      const result = await fetch('/api/account/language', {
+        method:'POST', headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ language:selected, profileId:me.profileId })
+      });
+      if (!result.ok) throw Error('Language not saved');
+      if (me.profile) me.profile.language = selected;
+    }
+    locale.activate(selected);
+    chrome();
+  }
+  lang.onchange = async () => {
+    const value = lang.value;
     lang.disabled = true;
     try {
-      const me = await account.catch(() => null);
-      if (me?.email) {
-        const result = await fetch('/api/account/language', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language: value })
-        });
-        if (!result.ok) throw Error();
-      }
-      save(localStorage, languageKey, value);
-      location.reload();
+      await setLanguage(value);
+      if (!['home','support','legal','exam','control','account','smart-study'].includes(page) ||
+          (page==='exam' && !document.getElementById('ptMain') && !document.getElementById('assessment17'))) location.reload();
     } catch {
-      lang.value = language;
+      lang.value = locale.language;
       alert(t('Тилди сактоо мүмкүн болгон жок.', 'Не удалось сохранить язык.'));
-      lang.disabled = false;
-    }
+    } finally { lang.disabled = false; }
   };
   id('ag16Logout').onclick = async function () {
     this.disabled = true;
@@ -473,5 +509,6 @@
     adminPending = next;
     links();
   }
-  window.AGARTUU16 = { account, t, entry, isPractice, setAdminPending };
+  window.addEventListener('ag:language', chrome);
+  window.AGARTUU16 = { account, t, entry, isPractice, setAdminPending, setLanguage };
 })();

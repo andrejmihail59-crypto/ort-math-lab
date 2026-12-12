@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  const { t, date:localDate, error:localError } = window.AGARTUU_I18N;
+  const date = value => localDate(value,{time:true});
   const panel = document.getElementById('adminPanel');
   const status = document.getElementById('adminMessage');
   let section = 'overview';
@@ -10,9 +12,8 @@
     if (klass) element.className = klass;
     return element;
   };
-  const date = value => value ? new Intl.DateTimeFormat('ky-KG', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
-  const roles = { admin: 'Super Admin', teacher: 'Мугалим', student: 'Окуучу' };
-  const kinds = { subject: 'Предмет', topic: 'Тема жана теория', question: 'Суроо', video: 'Видеосабак', announcement: 'Жарыя' };
+  const roles = () => ({ admin: 'Super Admin', teacher: t("Мугалим", "Учитель"), student: t("Окуучу", "Ученик") });
+  const kinds = () => ({ subject: t("Предмет", "Предмет"), topic: t("Тема жана теория", "Тема и теория"), question: t("Суроо", "Вопрос"), video: t("Видеосабак", "Видеоурок"), announcement: t("Жарыя", "Объявление") });
   const run = async fn => {
     status.textContent = '';
     try { await fn(); }
@@ -70,7 +71,7 @@
       ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
     });
     const data = await response.json();
-    if (!response.ok) throw Error(data.error || 'Сервер жеткиликсиз.');
+    if (!response.ok) throw Error(localError(data.error));
     return data;
   }
   async function change(path, body, title) {
@@ -80,13 +81,13 @@
   }
   function paging(parent, data, render) {
     const row = el('div', undefined, 'ag16-actions');
-    if (data.offset) button(row, 'Мурунку', () => render(Math.max(0, data.offset - 25)));
-    if (data.offset + data.items.length < data.total) button(row, 'Кийинки', () => render(data.offset + 25));
+    if (data.offset) button(row, t("Мурунку", "Назад"), () => render(Math.max(0, data.offset - 25)));
+    if (data.offset + data.items.length < data.total) button(row, t("Кийинки", "Далее"), () => render(data.offset + 25));
     if (data.total) row.append(el('span', `${data.offset + 1}–${data.offset + data.items.length} / ${data.total}`));
     parent.append(row);
   }
   function empty(parent, items) {
-    if (!items.length) parent.append(el('p', 'Маалымат жок.', 'ag16-muted'));
+    if (!items.length) parent.append(el('p', t("Маалымат жок.", "Нет данных."), 'ag16-muted'));
   }
   function showPending(count) {
     window.AGARTUU16.setAdminPending(count);
@@ -107,15 +108,15 @@
     panel.replaceChildren();
     showPending(stats.pending);
     panel.append(el('h1', 'Super Admin'));
-    statsGrid(panel, stats, { accounts: 'Катталган аккаунттар', students: 'Окуучулар', teachers: 'Мугалимдер', superAdmins: 'Super Admin',
-      active: 'Активдүү · 24 саат', groups: 'Группалар', tests: 'Тапшырылган тесттер', live: 'Аяктаган QR LIVE',
-      pending: 'Кароодогу өтүнмөлөр' });
+    statsGrid(panel, stats, { accounts: t("Катталган аккаунттар", "Зарегистрированные аккаунты"), students: t("Окуучулар", "Ученики"), teachers: t("Мугалимдер", "Учителя"), superAdmins: 'Super Admin',
+      active: t("Активдүү · 24 саат", "Активные · 24 часа"), groups: t("Группалар", "Группы"), tests: t("Тапшырылган тесттер", "Завершённые тесты"), live: t("Аяктаган QR LIVE", "Завершённые QR LIVE"),
+      pending: t("Кароодогу өтүнмөлөр", "Заявки на рассмотрении") });
     const dashboard = el('div', undefined, 'admin17-overview');
     panel.append(dashboard);
-    const chart = card(dashboard, 'Платформанын статистикасы');
+    const chart = card(dashboard, t("Платформанын статистикасы", "Статистика платформы"));
     const filters = form(chart);
-    const metric = dropdown(filters, 'Көрсөткүч', [['registrations', 'Катталуулар'], ['active', 'Акыркы активдүүлүк'], ['tests', 'Тесттер'], ['live', 'QR таймаштары']]);
-    const period = dropdown(filters, 'Мезгил', [['7', '7 күн'], ['14', '14 күн'], ['30', '30 күн']], '14');
+    const metric = dropdown(filters, t("Көрсөткүч", "Показатель"), [['registrations', t("Катталуулар", "Регистрации")], ['active', t("Акыркы активдүүлүк", "Последняя активность")], ['tests', t("Тесттер", "Тесты")], ['live', t("QR таймаштары", "QR-турниры")]]);
+    const period = dropdown(filters, t("Мезгил", "Период"), [['7', t("7 күн", "7 дней")], ['14', t("14 күн", "14 дней")], ['30', t("30 күн", "30 дней")]], '14');
     const wrap = el('div', undefined, 'admin16-chart-wrap');
     const bars = el('ul', undefined, 'admin16-chart');
     const selected = el('output', undefined, 'ag16-muted');
@@ -140,35 +141,35 @@
         bars.append(item);
       }
       selected.textContent = key === 'registrations' ? `Катталган күнү белгисиз · ${stats.unknownRegistration}` : key === 'active'
-        ? 'Ар бир аккаунт акыркы активдүү болгон күн боюнча бир жолу саналат.' : 'Даталар UTC боюнча көрсөтүлөт.';
+        ? t("Ар бир аккаунт акыркы активдүү болгон күн боюнча бир жолу саналат.", "Каждый аккаунт считается один раз за день последней активности.") : t("Даталар UTC боюнча көрсөтүлөт.", "Даты указаны по UTC.");
     }
     filters.onchange = draw;
     wrap.append(bars);
     chart.append(wrap, selected);
     draw();
-    const service = card(dashboard, 'Системанын абалы');
+    const service = card(dashboard, t("Системанын абалы", "Состояние системы"));
     service.id = 'system-status';
     const system = el('dl', undefined, 'admin17-service');
     for (const [label, value] of [
-      ['Сервер', health.server === 'ok' ? (health.render ? 'Render жооп берди' : 'Жергиликтүү сервер жооп берди') : 'Жеткиликсиз'],
-      ['Маалымат базасы', health.storage === 'postgres' ? 'PostgreSQL' : health.storage === 'local' ? 'Жергиликтүү сактагыч' : 'Убактылуу сактагыч'],
-      ['Жазууга даяр', health.writeReady ? 'Ооба' : 'Жок'],
-      ['Firebase · акыркы токен текшерүүсү', health.lastFirebaseVerification ? date(health.lastFirebaseVerification) : 'Бул серверде азырынча каттала элек']
+      [t("Сервер", "Сервер"), health.server === 'ok' ? (health.render ? t("Render жооп берди", "Render отвечает") : t("Жергиликтүү сервер жооп берди", "Локальный сервер отвечает")) : t("Жеткиликсиз", "Недоступно")],
+      [t("Маалымат базасы", "База данных"), health.storage === 'postgres' ? 'PostgreSQL' : health.storage === 'local' ? t("Жергиликтүү сактагыч", "Локальное хранилище") : t("Убактылуу сактагыч", "Временное хранилище")],
+      [t("Жазууга даяр", "Готово к записи"), health.writeReady ? t("Ооба", "Да") : t("Жок", "Нет")],
+      [t("Firebase · акыркы токен текшерүүсү", "Firebase · последняя проверка токена"), health.lastFirebaseVerification ? date(health.lastFirebaseVerification) : t("Бул серверде азырынча каттала элек", "На этом сервере пока не зафиксирована")]
     ]) system.append(el('dt', label), el('dd', value));
     service.append(system);
     const checkResult = el('p');
     checkResult.setAttribute('role','status');
     service.append(checkResult);
-    button(service, 'Firebase ачкычтарын текшерүү', async()=>{
+    button(service, t("Firebase ачкычтарын текшерүү", "Проверить ключи Firebase"), async()=>{
       const result=await api('/service-health');
-      checkResult.textContent=(result.firebaseSigningKeys ? 'Firebase кол коюу ачкычтары жеткиликтүү.' :
-        'Firebase кол коюу ачкычтары азыр жеткиликсиз.')+' · '+date(result.checkedAt);
+      checkResult.textContent=(result.firebaseSigningKeys ? t("Firebase кол коюу ачкычтары жеткиликтүү.", "Ключи подписи Firebase доступны.") :
+        t("Firebase кол коюу ачкычтары азыр жеткиликсиз.", "Ключи подписи Firebase сейчас недоступны."))+' · '+date(result.checkedAt);
     });
-    const quick = card(panel, 'Тез башкаруу');
+    const quick = card(panel, t("Тез башкаруу", "Быстрый доступ"));
     const links = el('div', undefined, 'admin17-quick');
-    for (const [label, href] of [ ['Колдонуучулар', '#users'], ['Роль өтүнмөлөрү', '#applications'], ['Суроолор банкы', '#questions'],
-      ['Сертификаттар', '#signatures'], ['QR LIVE', 'multiplayer.html'], ['Classroom', 'classroom13.html'], ['Модулдар', '#smart'],
-      ['Коопсуздук', 'account.html#settings'], ['Audit Log', '#audit'] ]) {
+    for (const [label, href] of [ [t("Колдонуучулар", "Пользователи"), '#users'], [t("Роль өтүнмөлөрү", "Заявки на роли"), '#applications'], [t("Суроолор банкы", "Банк вопросов"), '#questions'],
+      [t("Сертификаттар", "Сертификаты"), '#signatures'], ['QR LIVE', 'multiplayer.html'], ['Classroom', 'classroom13.html'], [t("Модулдар", "Модули"), '#smart'],
+      [t("Коопсуздук", "Безопасность"), 'account.html#settings'], ['Audit Log', '#audit'] ]) {
       const link = el('a', label, 'ag16-btn ag16-plain');
       link.href = href;
       links.append(link);
@@ -179,39 +180,39 @@
   async function users(directId) {
     panel.replaceChildren();
     if (directId) return detail(directId);
-    panel.append(el('h1', 'Колдонуучулар'));
+    panel.append(el('h1', t("Колдонуучулар", "Пользователи")));
     const totals = el('div');
     panel.append(totals);
-    const search = form(card(panel, 'Издөө жана чыпкалар'));
-    const q = field(search, 'Аты же email');
+    const search = form(card(panel, t("Издөө жана чыпкалар", "Поиск и фильтры")));
+    const q = field(search, t("Аты же email", "Имя или email"));
     q.type = 'search';
-    const role = dropdown(search, 'Роль', [['', 'Бардыгы'], ...Object.entries(roles)]);
-    const state = dropdown(search, 'Абалы', [['', 'Бардыгы'], ['enabled', 'Ачык'], ['blocked', 'Бөгөттөлгөн']]);
-    const registered = field(search, 'Катталуу · күндөн тартып');
-    const active = field(search, 'Активдүүлүк · күндөн тартып');
+    const role = dropdown(search, t("Роль", "Роль"), [['', t("Бардыгы", "Все")], ...Object.entries(roles())]);
+    const state = dropdown(search, t("Абалы", "Статус"), [['', t("Бардыгы", "Все")], ['enabled', t("Ачык", "Активен")], ['blocked', t("Бөгөттөлгөн", "Заблокирован")]]);
+    const registered = field(search, t("Катталуу · күндөн тартып", "Дата регистрации с"));
+    const active = field(search, t("Активдүүлүк · күндөн тартып", "Активность с"));
     registered.type = active.type = 'date';
-    const rows = card(panel, 'Колдонуучулар');
+    const rows = card(panel, t("Колдонуучулар", "Пользователи"));
     let filters = {};
     async function list(offset = 0) {
       const data = await api('/users?' + new URLSearchParams({ ...filters, offset }));
       if (section !== 'users' || location.hash.includes('/')) return;
       totals.replaceChildren();
-      statsGrid(totals, data.stats, { all: 'Баары', student: 'Окуучулар', teacher: 'Мугалимдер', admin: 'Super Admin', blocked: 'Бөгөттөлгөн' });
-      rows.replaceChildren(el('h2', 'Колдонуучулар'));
+      statsGrid(totals, data.stats, { all: t("Баары", "Всего"), student: t("Окуучулар", "Ученики"), teacher: t("Мугалимдер", "Учителя"), admin: 'Super Admin', blocked: t("Бөгөттөлгөн", "Заблокирован") });
+      rows.replaceChildren(el('h2', t("Колдонуучулар", "Пользователи")));
       empty(rows, data.items);
       const table = el('table', undefined, 'admin17-users');
       const head = table.createTHead().insertRow();
-      const labels = ['Аккаунт', 'Роль жана абал', 'Катталуу', 'Акыркы активдүүлүк', 'Аракет'];
+      const labels = [t("Аккаунт", "Аккаунт"), t("Роль жана абал", "Роль и статус"), t("Катталуу", "Регистрация"), t("Акыркы активдүүлүк", "Последняя активность"), t("Аракет", "Действие")];
       labels.forEach(label => head.append(el('th', label)));
       const body = table.createTBody();
       for (const user of data.items) {
         const row = body.insertRow();
         const identity = row.insertCell();
         identity.append(el('strong', user.name || user.email), user.name ? el('small', user.email) : document.createTextNode(''));
-        row.insertCell().append(el('strong', roles[user.role]), el('small', user.blockedUntil ? 'Бөгөттөлгөн' : 'Ачык'));
+        row.insertCell().append(el('strong', roles()[user.role]), el('small', user.blockedUntil ? t("Бөгөттөлгөн", "Заблокирован") : t("Ачык", "Активен")));
         row.insertCell().textContent = date(user.registeredAt);
         row.insertCell().textContent = date(user.lastActiveAt);
-        const link = el('a', 'Аккаунтту ачуу', 'ag16-btn ag16-plain');
+        const link = el('a', t("Аккаунтту ачуу", "Открыть аккаунт"), 'ag16-btn ag16-plain');
         link.href = '#users/' + encodeURIComponent(user.id);
         row.insertCell().append(link);
         Array.from(row.cells).forEach((cell, index) => { cell.dataset.label = labels[index]; });
@@ -219,7 +220,7 @@
       if (data.items.length) rows.append(table);
       paging(rows, data, list);
     }
-    submit(search, 'Издөө', () => {
+    submit(search, t("Издөө", "Поиск"), () => {
       filters = { q: q.value, role: role.value, state: state.value, registered: registered.value, active: active.value };
       return list();
     });
@@ -230,7 +231,7 @@
       const data = await api('/users/' + encodeURIComponent(id) + '?offset=' + offset);
       if (section !== 'users' || location.hash.split('/')[1] !== id) return;
       const { user, groups, application } = data;
-      const back = el('a', 'Колдонуучуларга кайтуу', 'ag16-btn ag16-plain');
+      const back = el('a', t("Колдонуучуларга кайтуу", "К пользователям"), 'ag16-btn ag16-plain');
       back.href = '#users';
       panel.replaceChildren(back);
       const info = card(panel, user.name || user.email);
@@ -240,60 +241,60 @@
         avatar.src = user.photo;
         info.prepend(avatar);
       } else info.prepend(el('span', (user.name || user.email).trim().slice(0, 2).toUpperCase(), 'admin17-avatar'));
-      info.append(el('p', `${user.email} · ${roles[user.role]} · Катталган күнү ${date(user.registeredAt)} · Акыркы активдүүлүк ${date(user.lastActiveAt)}`));
-      if (user.blockedUntil) info.append(el('p', 'Бөгөттөлгөн мөөнөт · ' + date(user.blockedUntil)));
+      info.append(el('p', `${user.email} · ${roles()[user.role]} · ${t("Катталган күнү","Дата регистрации")} ${date(user.registeredAt)} · ${t("Акыркы активдүүлүк","Последняя активность")} ${date(user.lastActiveAt)}`));
+      if (user.blockedUntil) info.append(el('p', t("Бөгөттөлгөн мөөнөт · ", "Заблокирован до · ") + date(user.blockedUntil)));
       async function update(action, label, params = {}) {
         if (await change('/users/' + id, { action, ...params }, label + '?')) {
           await detail(id);
-          status.textContent = 'Өзгөртүү сакталды.';
+          status.textContent = t("Өзгөртүү сакталды.", "Изменение сохранено.");
         }
       }
       if (user.role !== 'admin') {
         const actions = el('div', undefined, 'ag16-actions');
         info.append(actions);
         const teacher = user.role === 'teacher';
-        button(actions, teacher ? 'Мугалим укугун алып салуу' : 'Мугалим укугун берүү',
-          () => update(teacher ? 'revoke' : 'grant', teacher ? 'Мугалим укугун алып саласызбы' : 'Мугалим укугун бересизби'));
-        if (user.blockedUntil) button(actions, 'Блоктон чыгаруу', () => update('unblock', 'Аккаунтту блоктон чыгаруу'));
+        button(actions, teacher ? t("Мугалим укугун алып салуу", "Отозвать права учителя") : t("Мугалим укугун берүү", "Выдать права учителя"),
+          () => update(teacher ? 'revoke' : 'grant', teacher ? t("Мугалим укугун алып саласызбы", "Отозвать права учителя") : t("Мугалим укугун бересизби", "Выдать права учителя")));
+        if (user.blockedUntil) button(actions, t("Блоктон чыгаруу", "Разблокировать"), () => update('unblock', t("Аккаунтту блоктон чыгаруу", "Разблокировать аккаунт")));
         else {
-          const hours = field(actions, 'Бөгөттөө мөөнөтү · саат', 'input', '24');
+          const hours = field(actions, t("Бөгөттөө мөөнөтү · саат", "Срок блокировки в часах"), 'input', '24');
           hours.type = 'number'; hours.min = 1; hours.max = 720;
-          button(actions, 'Убактылуу бөгөттөө', () => update('block', 'Аккаунтту бөгөттөө', { hours: Number(hours.value) }));
+          button(actions, t("Убактылуу бөгөттөө", "Временно заблокировать"), () => update('block', t("Аккаунтту бөгөттөө", "Заблокировать аккаунт"), { hours: Number(hours.value) }));
         }
       }
-      const requests = card(panel, 'Роль өтүнмөлөрү');
+      const requests = card(panel, t("Роль өтүнмөлөрү", "Заявки на роли"));
       empty(requests, data.applications);
-      const applicationStates = { pending: 'Кароодо', approved: 'Кабыл алынды', rejected: 'Четке кагылды' };
-      for (const entry of data.applications) requests.append(el('p', `${roles[entry.requestedRole]} · ${applicationStates[entry.status] || entry.status} · ${date(entry.submittedAt)}`));
+      const applicationStates = { pending: t("Кароодо", "На рассмотрении"), approved: t("Кабыл алынды", "Одобрена"), rejected: t("Четке кагылды", "Отклонена") };
+      for (const entry of data.applications) requests.append(el('p', `${roles()[entry.requestedRole]} · ${applicationStates[entry.status] || entry.status} · ${date(entry.submittedAt)}`));
       if (application) {
         const suffix = application.requestedRole === 'student' ? '-student' : '';
         const controls = el('div', undefined, 'ag16-actions');
         requests.append(el('p', [application.subject, application.institution, application.note].filter(Boolean).join(' · ')), controls);
-        button(controls, 'Кабыл алуу', () => update('approve' + suffix, 'Өтүнмөнү кабыл алуу'));
-        button(controls, 'Четке кагуу', () => update('reject' + suffix, 'Өтүнмөнү четке кагуу'));
+        button(controls, t("Кабыл алуу", "Одобрить"), () => update('approve' + suffix, t("Өтүнмөнү кабыл алуу", "Одобрить заявку")));
+        button(controls, t("Четке кагуу", "Отклонить"), () => update('reject' + suffix, t("Өтүнмөнү четке кагуу", "Отклонить заявку")));
       }
       const grades = card(panel, `Тест жыйынтыктары · ${data.scores.total}`);
       empty(grades, data.scores.items);
       for (const item of data.scores.items)
         grades.append(el('p', `${item.type} · ${date(item.date)} · ${item.score ?? '—'}/${item.maximum ?? '—'}`));
       paging(grades, data.scores, next => detail(id, next));
-      const membership = card(panel, 'Группалар');
+      const membership = card(panel, t("Группалар", "Группы"));
       empty(membership, groups);
       for (const group of groups) {
         const controls = el('div', undefined, 'ag16-actions');
         controls.append(el('span', `${group.name} · ${group.members} мүчө`));
         membership.append(controls);
-        const name = field(controls, 'Группанын аты', 'input', group.name);
-        button(controls, 'Аталышын сактоо', async () => {
-          if (await change('/groups', { action: 'rename', owner: group.owner, group: group.id, name: name.value }, 'Группанын атын өзгөртүү?'))
+        const name = field(controls, t("Группанын аты", "Название группы"), 'input', group.name);
+        button(controls, t("Аталышын сактоо", "Сохранить название"), async () => {
+          if (await change('/groups', { action: 'rename', owner: group.owner, group: group.id, name: name.value }, t("Группанын атын өзгөртүү?", "Переименовать группу?")))
             await detail(id);
         });
-        if (!group.owned) button(controls, 'Мүчөлүктү алып салуу', async () => {
-          if (await change('/groups', { action: 'remove-member', owner: group.owner, group: group.id, member: id }, 'Группадан бул мүчөнү чыгаруу?'))
+        if (!group.owned) button(controls, t("Мүчөлүктү алып салуу", "Удалить участника"), async () => {
+          if (await change('/groups', { action: 'remove-member', owner: group.owner, group: group.id, member: id }, t("Группадан бул мүчөнү чыгаруу?", "Удалить этого участника из группы?")))
             await detail(id);
         });
       }
-      const actions = card(panel, 'Административдик аракеттер');
+      const actions = card(panel, t("Административдик аракеттер", "Действия администратора"));
       empty(actions, data.actions);
       for (const entry of data.actions) actions.append(el('p', `${date(entry.date)} · ${entry.action}`));
     }
@@ -307,11 +308,11 @@
     for (const row of data.items) {
       const node = card(panel, row.application.name || row.email);
       const student = row.application.requestedRole === 'student';
-      node.append(el('p', [row.email, student ? 'Окуучу ролуна өтүү' : 'Мугалим ролуна өтүү', row.application.subject,
+      node.append(el('p', [row.email, student ? t("Окуучу ролуна өтүү", "Перейти на роль ученика") : t("Мугалим ролуна өтүү", "Перейти на роль учителя"), row.application.subject,
         row.application.institution, date(row.application.submittedAt)].filter(Boolean).join(' · ')),
         el('p', row.application.note, 'admin16-copy'));
-      const decisions = student ? [['approve-student', 'Кабыл алуу'], ['reject-student', 'Четке кагуу']]
-        : [['approve', 'Кабыл алуу'], ['reject', 'Четке кагуу']];
+      const decisions = student ? [['approve-student', t("Кабыл алуу", "Одобрить")], ['reject-student', t("Четке кагуу", "Отклонить")]]
+        : [['approve', t("Кабыл алуу", "Одобрить")], ['reject', t("Четке кагуу", "Отклонить")]];
       for (const [action, label] of decisions) {
         button(node, label, async () => {
           if (await change('/users/' + row.id, { action }, label + '?')) await applications(offset);
@@ -325,26 +326,26 @@
     const { items } = await api('/content');
     if (section !== 'content') return;
     panel.replaceChildren();
-    const editor = card(panel, 'Контент редактору');
-    const list = card(panel, 'Материалдар');
+    const editor = card(panel, t("Контент редактору", "Редактор материалов"));
+    const list = card(panel, t("Материалдар", "Материалы"));
     function edit(item) {
-      editor.replaceChildren(el('h2', item ? 'Материалды оңдоо' : 'Жаңы материал'));
+      editor.replaceChildren(el('h2', item ? t("Материалды оңдоо", "Редактировать материал") : t("Жаңы материал", "Новый материал")));
       const fields = form(editor);
-      const kind = dropdown(fields, 'Түрү', Object.entries(kinds), item?.kind);
+      const kind = dropdown(fields, t("Түрү", "Тип"), Object.entries(kinds()), item?.kind);
       kind.disabled = Boolean(item);
-      const title = field(fields, 'Аталышы же суроо', 'input', item?.title);
+      const title = field(fields, t("Аталышы же суроо", "Название или вопрос"), 'input', item?.title);
       title.required = true;
-      const body = field(fields, 'Теория, түшүндүрмө же жарыянын тексти', 'textarea', item?.description);
+      const body = field(fields, t("Теория, түшүндүрмө же жарыянын тексти", "Теория, объяснение или текст объявления"), 'textarea', item?.description);
       body.required = true;
-      const parent = dropdown(fields, 'Тиешелүү предмет же тема', [], '');
-      const video = field(fields, 'YouTube же Vimeo шилтемеси', 'input', item?.url);
+      const parent = dropdown(fields, t("Тиешелүү предмет же тема", "Связанный предмет или тема"), [], '');
+      const video = field(fields, t("YouTube же Vimeo шилтемеси", "Ссылка YouTube или Vimeo"), 'input', item?.url);
       video.type = 'url';
-      const published = field(fields, 'Жарыялоо');
+      const published = field(fields, t("Жарыялоо", "Опубликовать"));
       published.type = 'checkbox'; published.checked = item?.published || false;
       const options = el('section');
       fields.append(options);
       const values = Array.from({ length: 4 }, (_, i) => field(options, `Жооп ${i + 1}`, 'input', item?.options?.[i]));
-      const answer = dropdown(options, 'Туура жооп', values.map((_, i) => [String(i), String(i + 1)]), String(item?.answer || 0));
+      const answer = dropdown(options, t("Туура жооп", "Правильный ответ"), values.map((_, i) => [String(i), String(i + 1)]), String(item?.answer || 0));
       function update() {
         const type = kind.value;
         options.hidden = type !== 'question';
@@ -352,27 +353,27 @@
         video.required = type === 'video';
         video.disabled = type !== 'video';
         parent.parentElement.hidden = !['topic', 'question'].includes(type);
-        parent.replaceChildren(new Option('Тандаңыз', ''), ...items
+        parent.replaceChildren(new Option(t("Тандаңыз", "Выберите"), ''), ...items
           .filter(row => row.kind === (type === 'topic' ? 'subject' : 'topic'))
           .map(row => new Option(row.title, row.id)));
         parent.value = item?.parent || '';
       }
       kind.onchange = update;
       update();
-      submit(fields, 'Сактоо', async () => {
+      submit(fields, t("Сактоо", "Сохранить"), async () => {
         if (await change('/content', { id: item?.id, revision: item?.revision, kind: kind.value, title: title.value,
           description: body.value, published: published.checked, parent: parent.value, url: video.value,
-          options: values.map(input => input.value), answer: Number(answer.value) }, 'Материалды сактоо?')) {
+          options: values.map(input => input.value), answer: Number(answer.value) }, t("Материалды сактоо?", "Сохранить материал?"))) {
           await content();
-          status.textContent = 'Материал сакталды.';
+          status.textContent = t("Материал сакталды.", "Материал сохранён.");
         }
       });
     }
-    button(list, 'Жаңы материал', () => edit());
+    button(list, t("Жаңы материал", "Новый материал"), () => edit());
     for (const item of items) {
       const node = el('div', undefined, 'ag16-actions');
-      node.append(el('span', `${kinds[item.kind]} · ${item.title} · ${item.published ? 'Жарыяланган' : 'Черновик'}`));
-      button(node, 'Оңдоо', () => edit(item));
+      node.append(el('span', `${kinds()[item.kind]} · ${item.title} · ${item.published ? t("Жарыяланган", "Опубликован") : t("Черновик", "Черновик")}`));
+      button(node, t("Оңдоо", "Редактировать"), () => edit(item));
       list.append(node);
     }
     edit();
@@ -384,11 +385,12 @@
     panel.replaceChildren();
     empty(panel, data.items);
     for (const row of data.items) {
-      const node = card(panel, row.source || 'Кайрылуу');
+      const supportKinds={issue:t('Көйгөй','Проблема'),question:t('Тесттеги ката','Ошибка в тесте'),suggestion:t('Сунуш','Предложение'),support:t('Техникалык колдоо','Техническая поддержка')};
+      const node = card(panel, [supportKinds[row.kind], row.source].filter(Boolean).join(' · ') || t("Кайрылуу", "Обращение"));
       node.append(el('p', date(row.date)), el('p', row.message, 'admin16-copy'));
-      if (row.reviewed) node.append(el('p', 'Каралды.'));
-      else button(node, 'Каралды деп белгилөө', async () => {
-        if (await change('/feedback/' + row.id, {}, 'Билдирүүнү каралды деп белгилөө?')) await feedback(offset);
+      if (row.reviewed) node.append(el('p', t("Каралды.", "Просмотрено.")));
+      else button(node, t("Каралды деп белгилөө", "Отметить как просмотренное"), async () => {
+        if (await change('/feedback/' + row.id, {}, t("Билдирүүнү каралды деп белгилөө?", "Отметить обращение как просмотренное?"))) await feedback(offset);
       });
     }
     paging(panel, data, feedback);
@@ -398,11 +400,11 @@
     const data = await api('/audit?offset=' + offset);
     if (section !== 'audit') return;
     panel.replaceChildren();
-    const list = card(panel, 'Аракеттердин журналы');
+    const list = card(panel, t("Аракеттердин журналы", "Журнал действий"));
     empty(list, data.items);
     for (const row of data.items)
       list.append(el('p', [date(row.date), row.action, row.actor, row.target,
-        row.before && roles[row.before] + ' → ' + roles[row.after], row.blockedUntil && date(row.blockedUntil)].filter(Boolean).join(' · ')));
+        row.before && roles()[row.before] + ' → ' + roles()[row.after], row.blockedUntil && date(row.blockedUntil)].filter(Boolean).join(' · ')));
     paging(panel, data, audit);
   }
 
@@ -410,16 +412,16 @@
     const settings = await api('/smart-flags');
     if (section !== 'smart') return;
     panel.replaceChildren();
-    const modules = card(panel, 'Модулдарды башкаруу');
-    const labels = { certificates: 'Сертификаттар', diagnostic: 'Диагностикалык тест', calculator: 'Балл калькулятору', cup: 'AGARTUU CUP (архив)', paperScan: 'Кагаз Scan (архив)', legacyBuilder: 'Test Builder (архив)' };
+    const modules = card(panel, t("Модулдарды башкаруу", "Управление модулями"));
+    const labels = { certificates: t("Сертификаттар", "Сертификаты"), diagnostic: t("Диагностикалык тест", "Диагностический тест"), calculator: t("Балл калькулятору", "Калькулятор баллов"), cup: t("AGARTUU CUP (архив)", "AGARTUU CUP (архив)"), paperScan: t("Кагаз Scan (архив)", "Сканирование бланков (архив)"), legacyBuilder: t("Test Builder (архив)", "Конструктор тестов (архив)") };
     for (const [key, enabled] of Object.entries(settings.flags)) {
       const row = el('div', undefined, 'admin17-module');
       const info = el('div');
       const locked = settings.locked.includes(key);
-      info.append(el('strong', labels[key] || key), el('small', locked ? 'Сервердин конфигурациясында өчүрүлгөн' : enabled ? 'Иштеп жатат' : 'Өчүрүлгөн'));
+      info.append(el('strong', labels[key] || key), el('small', locked ? t("Сервердин конфигурациясында өчүрүлгөн", "Выключен в конфигурации сервера") : enabled ? t("Иштеп жатат", "Включён") : t("Өчүрүлгөн", "Выключен")));
       row.append(info);
       const toggle = button(row, '', async () => {
-        if (await change('/smart-flags', { key, enabled: !enabled }, (labels[key] || key) + ' жөндөөсүн өзгөртүү?')) await smart();
+        if (await change('/smart-flags', { key, enabled: !enabled }, (labels[key] || key) + t(" жөндөөсүн өзгөртүү?", " — изменить настройку?"))) await smart();
       });
       toggle.className = 'admin17-switch';
       toggle.setAttribute('role', 'switch');
@@ -430,25 +432,25 @@
     }
   }
 
-  const difficultyLabels = [['easy', 'Жеңил'], ['medium', 'Орто'], ['hard', 'Татаал']];
-  const reviewLabels = { pending: 'Кароодо', approved: 'Каралып ырасталды', archived: 'Архивде' };
+  const difficultyLabels = [['easy', t("Жеңил", "Лёгкий")], ['medium', t("Орто", "Средний")], ['hard', t("Татаал", "Сложный")]];
+  const reviewLabels = { pending: t("Кароодо", "На рассмотрении"), approved: t("Каралып ырасталды", "Проверен"), archived: t("Архивде", "В архиве") };
   async function questions() {
     const args = new URLSearchParams();
     const [legacy, fresh] = await Promise.all([api('/question-audit'), api('/question-review')]);
     if (section !== 'questions') return;
-    panel.append(el('h1', 'Суроолордун сапатын текшерүү'));
+    panel.append(el('h1', t("Суроолордун сапатын текшерүү", "Проверка качества вопросов")));
     const counts = { ...legacy.counts, archive: legacy.counts.stored - legacy.counts.active + (fresh.counts?.archived || 0), pending: fresh.counts?.pending ?? '—' };
-    statsGrid(panel, counts, { stored: 'Сакталган', active: 'Активдүү', repeats: 'Кайталанган', reported: 'Ката билдирилген ID', archive: 'Архив', pending: 'Кароодогу жаңы суроолор' });
-    const list = card(panel, 'Суроолор');
+    statsGrid(panel, counts, { stored: t("Сакталган", "Сохранённые"), active: t("Активдүү", "Активные"), repeats: t("Кайталанган", "Повторяющиеся"), reported: t("Ката билдирилген ID", "ID с жалобой на ошибку"), archive: t("Архив", "Архив"), pending: t("Кароодогу жаңы суроолор", "Новые вопросы на рассмотрении") });
+    const list = card(panel, t("Суроолор", "Вопросы"));
     const filters = form(list);
-    const mode = dropdown(filters, 'Банк', [['main', 'Негизги банк'], ['legacy', 'Автоматтык аудит'], ['review', 'Мугалимдик кароо']], 'main');
-    const add = button(filters, 'Негизги банкка суроо кошуу', () => openMain('new', language.value||'ky'));
-    const scope = dropdown(filters, 'Предмет же бөлүм', [['', 'Баары'], ...legacy.sources.map(row => [row.source, row.source])]);
-    const language = dropdown(filters, 'Тил', [['', 'Баары'], ['ky', 'Кыргызча'], ['ru', 'Орусча']]);
-    const difficulty = dropdown(filters, 'Татаалдык', [['', 'Баары'], ...difficultyLabels]);
-    const reviewStatus = dropdown(filters, 'Кароо абалы', [['', 'Баары'], ...Object.entries(reviewLabels)]);
-    const issue = dropdown(filters, 'Сапат белгиси', [['', 'Баары'], ...Object.entries(legacy.issueLabels)]);
-    const search = field(filters, 'ID, суроо же тема');
+    const mode = dropdown(filters, t("Банк", "Банк"), [['main', t("Негизги банк", "Основной банк")], ['legacy', t("Автоматтык аудит", "Автоматический аудит")], ['review', t("Мугалимдик кароо", "Проверка учителем")]], 'main');
+    const add = button(filters, t("Негизги банкка суроо кошуу", "Добавить вопрос в основной банк"), () => openMain('new', language.value||'ky'));
+    const scope = dropdown(filters, t("Предмет же бөлүм", "Предмет или раздел"), [['', t("Баары", "Всего")], ...legacy.sources.map(row => [row.source, row.source])]);
+    const language = dropdown(filters, t("Тил", "Язык"), [['', t("Баары", "Всего")], ['ky', t("Кыргызча", "Кыргызский")], ['ru', t("Орусча", "Русский")]]);
+    const difficulty = dropdown(filters, t("Татаалдык", "Сложность"), [['', t("Баары", "Всего")], ...difficultyLabels]);
+    const reviewStatus = dropdown(filters, t("Кароо абалы", "Статус проверки"), [['', t("Баары", "Всего")], ...Object.entries(reviewLabels)]);
+    const issue = dropdown(filters, t("Сапат белгиси", "Отметка качества"), [['', t("Баары", "Всего")], ...Object.entries(legacy.issueLabels)]);
+    const search = field(filters, t("ID, суроо же тема", "ID, вопрос или тема"));
     const results = el('div');
     const editor = el('div');
     list.append(results);
@@ -456,9 +458,9 @@
     const setScope = () => {
       scope.replaceChildren();
       const sources = mode.value === 'legacy' ? legacy.sources.map(row => row.source) : ['A', 'B', 'C', 'D', 'E'];
-      for (const name of ['', ...sources]) scope.append(new Option(name || 'Баары', name));
-      reviewStatus.replaceChildren(new Option('Баары',''), ...Object.entries(mode.value==='main'
-        ? {active:'Түп нускасы активдүү',...reviewLabels} : reviewLabels).map(([value,title])=>new Option(title,value)));
+      for (const name of ['', ...sources]) scope.append(new Option(name || t("Баары", "Всего"), name));
+      reviewStatus.replaceChildren(new Option(t("Баары", "Всего"),''), ...Object.entries(mode.value==='main'
+        ? {active:t("Түп нускасы активдүү", "Активен оригинал"),...reviewLabels} : reviewLabels).map(([value,title])=>new Option(title,value)));
       reviewStatus.disabled = mode.value === 'legacy';
       scope.disabled = mode.value === 'main';
       issue.disabled = mode.value !== 'main';
@@ -472,7 +474,7 @@
       if (section !== 'questions') return;
       results.replaceChildren();
       if (isReview && data.state !== 'ready') {
-        results.append(el('p', data.state === 'invalid' ? 'Жеке банк текшерүүдөн өтпөдү.' : 'Мугалимдик кароо банкы серверде туташтырыла элек.'));
+        results.append(el('p', data.state === 'invalid' ? t("Жеке банк текшерүүдөн өтпөдү.", "Закрытый банк не прошёл проверку.") : t("Мугалимдик кароо банкы серверде туташтырыла элек.", "Банк для проверки учителями ещё не подключён.")));
         return;
       }
       empty(results, data.items);
@@ -480,14 +482,14 @@
         const item = el('article', undefined, 'admin17-review-row');
         item.append(el('strong', `#${row.id} · ${row.topic || row.section || ''}`), el('p', isReview || isMain ? row.prompt : row.question));
         if (isMain) {
-          item.append(el('small', [row.section,reviewLabels[row.status]||'Активдүү',...row.codes.map(code=>data.issues[code])].join(' · ')));
-          button(item, 'Суроону ачуу', () => openMain(row.id, args.get('language')||'ky'));
+          item.append(el('small', [row.section,reviewLabels[row.status]||t("Активдүү", "Активные"),...row.codes.map(code=>data.issues[code])].join(' · ')));
+          button(item, t("Суроону ачуу", "Открыть вопрос"), () => openMain(row.id, args.get('language')||'ky'));
         } else if (isReview) {
           item.append(el('small', `${row.section} · ${reviewLabels[row.status]} · ${row.difficulty}`));
-          button(item, 'Суроону ачуу', () => open(row.id));
+          button(item, t("Суроону ачуу", "Открыть вопрос"), () => open(row.id));
         } else {
           item.append(el('small', row.codes.map(code => data.issueLabels[code]).join(' · ')));
-          if (row.duplicateOf) item.append(el('small', 'Окшош тапшырма #' + row.duplicateOf));
+          if (row.duplicateOf) item.append(el('small', t("Окшош тапшырма #", "Похожее задание №") + row.duplicateOf));
         }
         results.append(item);
       }
@@ -500,36 +502,36 @@
         ? {question:{sec:'B',options:[]},status:'pending',revision:0,history:[]} : await api(route);
       if (section!=='questions') return;
       editor.replaceChildren();
-      const info = card(editor, creating ? 'Жаңы суроо' : '#' + id + ' · ' + (reviewLabels[current] || 'Активдүү'));
+      const info = card(editor, creating ? t("Жаңы суроо", "Новый вопрос") : '#' + id + ' · ' + (reviewLabels[current] || t("Активдүү", "Активные")));
       const edit = form(info);
-      const sec = dropdown(edit, 'Бөлүм', [...'ABCDE'].map(code=>[code,code]), question.sec);
+      const sec = dropdown(edit, t("Бөлүм", "Раздел"), [...'ABCDE'].map(code=>[code,code]), question.sec);
       sec.disabled = !creating;
-      const topic = field(edit, 'Теманын ID', 'input', question.topicId || '');
-      const tier = dropdown(edit, 'Татаалдык', difficultyLabels,
+      const topic = field(edit, t("Теманын ID", "ID темы"), 'input', question.topicId || '');
+      const tier = dropdown(edit, t("Татаалдык", "Сложность"), difficultyLabels,
         ({'Жеңил':'easy','Орто':'medium','Орточо':'medium','Кыйын':'hard','Өтө кыйын':'hard'})[question.level] || 'medium');
-      const prompt = field(edit, 'Суроонун шарты', 'textarea', question.question || '');
-      const columns = field(edit, 'А жана Б колонкалары · эки сап', 'textarea', (question.columns || []).join('\n'));
-      const passage = field(edit, 'Окула турган текст', 'textarea', question.passage || '');
-      const options = field(edit, 'Жооп варианттары · ар бири өзүнчө сапта', 'textarea', question.options.join('\n'));
-      const answer = field(edit, 'Туура жооптун номери', 'input', question.answer===undefined?'':String(question.answer+1));
+      const prompt = field(edit, t("Суроонун шарты", "Условие задачи"), 'textarea', question.question || '');
+      const columns = field(edit, t("А жана Б колонкалары · эки сап", "Колонки А и Б, две строки"), 'textarea', (question.columns || []).join('\n'));
+      const passage = field(edit, t("Окула турган текст", "Текст для чтения"), 'textarea', question.passage || '');
+      const options = field(edit, t("Жооп варианттары · ар бири өзүнчө сапта", "Варианты ответов, по одному в строке"), 'textarea', question.options.join('\n'));
+      const answer = field(edit, t("Туура жооптун номери", "Номер правильного ответа"), 'input', question.answer===undefined?'':String(question.answer+1));
       answer.type='number'; answer.min=1; answer.max=5;
-      const explanation = field(edit, 'Чыгарылышы', 'textarea', question.explanation || '');
+      const explanation = field(edit, t("Чыгарылышы", "Решение"), 'textarea', question.explanation || '');
       const split = control => control.value.split('\n').map(line=>line.trim()).filter(Boolean);
       const draft = () => ({ sec:sec.value, topicId:topic.value.trim(), difficulty:tier.value,
         question:prompt.value, options:split(options), columns:split(columns), passage:passage.value,
         explanation:explanation.value, answer:answer.valueAsNumber-1 });
       const preview = el('div',undefined,'admin16-copy');
-      button(edit,'Алдын ала көрүү',()=>{
+      button(edit,t("Алдын ала көрүү", "Предпросмотр"),()=>{
         const next=draft();
-        preview.replaceChildren(el('h3','Алдын ала көрүү'),el('p',next.question));
+        preview.replaceChildren(el('h3',t("Алдын ала көрүү", "Предпросмотр")),el('p',next.question));
         if(next.columns.length)preview.append(el('p',next.columns.join(' · ')));
         if(next.passage)preview.append(el('p',next.passage));
         preview.append(el('p',next.options.map((label,i)=>(i+1)+'. '+label+(i===next.answer?' ✓':'')).join('\n')),
           el('p',next.explanation));
       });
       edit.append(preview);
-      submit(edit,'Өзгөртүүнү кароого сактоо',async()=>{
-        if(!window.confirm('Бул версияны кароого сактайсызбы?'))return;
+      submit(edit,t("Өзгөртүүнү кароого сактоо", "Сохранить изменение на проверку"),async()=>{
+        if(!window.confirm(t("Бул версияны кароого сактайсызбы?", "Сохранить эту версию на проверку?")))return;
         const data=await api(route,{action:'edit',draft:draft(),revision,confirmation:'ЫРАСТАЙМ'});
         await Promise.all([openMain(String(data.id),locale),renderList(Number(args.get('offset')))]);
       });
@@ -541,15 +543,15 @@
             await Promise.all([openMain(id,locale),renderList(Number(args.get('offset')))]);
           }
         });
-        if(current==='pending')action('approve','Ырастоо жана жарыялоо');
-        if(current==='archived')action('restore','Кароого кайтаруу');
-        else action('archive','Архивдөө');
+        if(current==='pending')action('approve',t("Ырастоо жана жарыялоо", "Подтвердить и опубликовать"));
+        if(current==='archived')action('restore',t("Кароого кайтаруу", "Вернуть на проверку"));
+        else action('archive',t("Архивдөө", "Архивировать"));
       }
       const timeline=el('details');
-      timeline.append(el('summary','Версиялардын тарыхы'));
+      timeline.append(el('summary',t("Версиялардын тарыхы", "История версий")));
       for(const entry of [...(source?[{status:'active',question:source}]:[]),...history]){
         const version=el('details');
-        version.append(el('summary',entry.date?date(entry.date)+' · '+reviewLabels[entry.status]:'Түп нуска'),
+        version.append(el('summary',entry.date?date(entry.date)+' · '+reviewLabels[entry.status]:t("Түп нуска", "Оригинал")),
           el('p',entry.question.question),el('p',entry.question.options.map((label,i)=>(
             (i+1)+'. '+label+(i===entry.question.answer?' ✓':''))).join('\n'),'admin16-copy'),
           el('p',entry.question.explanation));
@@ -565,23 +567,23 @@
       editor.replaceChildren();
       const info = card(editor, `#${id} · ${reviewLabels[current]}`);
       const edit = form(info);
-      const topic = field(edit, 'Тема', 'input', question.topic);
-      const tier = dropdown(edit, 'Татаалдык', difficultyLabels, question.difficulty);
-      const answer = field(edit, 'Туура жооп · варианттын номери', 'input', question.answer + 1);
+      const topic = field(edit, t("Тема", "Тема"), 'input', question.topic);
+      const tier = dropdown(edit, t("Татаалдык", "Сложность"), difficultyLabels, question.difficulty);
+      const answer = field(edit, t("Туура жооп · варианттын номери", "Номер правильного ответа"), 'input', question.answer + 1);
       answer.type = 'number'; answer.min = 1; answer.max = question.section === 'B' ? 5 : 4;
       const fields = {};
-      for (const [key, label] of [['ky', 'Кыргызча'], ['ru', 'Орусча']]) {
+      for (const [key, label] of [['ky', t("Кыргызча", "Кыргызский")], ['ru', t("Орусча", "Русский")]]) {
         const lang = question.languages[key];
         if (lang.passage) edit.append(el('p', lang.passage, 'admin16-copy'));
         const type = question.section === 'A' ? 'columns' : 'options';
         fields[key] = { prompt: field(edit, `${label} · Шарт`, 'textarea', lang.prompt),
           explanation: field(edit, `${label} · Чыгарылыш`, 'textarea', lang.explanation),
-          [type]: field(edit, `${label} · ${type === 'columns' ? 'Колонкалар' : 'Варианттар'} · ар бири өзүнчө сапта`, 'textarea', lang[type].join('\n')) };
+          [type]: field(edit, `${label} · ${type === 'columns' ? t("Колонкалар", "Колонки") : t("Варианттар", "Варианты")} · ар бири өзүнчө сапта`, 'textarea', lang[type].join('\n')) };
       }
       async function save(status, message, fields) {
         if (await change(route, { status, version, revision, fields }, message)) await Promise.all([open(id), renderList(Number(args.get('offset')))]);
       }
-      submit(edit, 'Түзөтүүнү сактоо', () => save('pending', 'Оңдолгон суроону кайра кароого жөнөтүү?', {
+      submit(edit, t("Түзөтүүнү сактоо", "Сохранить правку"), () => save('pending', t("Оңдолгон суроону кайра кароого жөнөтүү?", "Отправить исправленный вопрос на повторную проверку?"), {
         topic: topic.value.trim(), difficulty: tier.value, answer: Number(answer.value) - 1,
         languages: Object.fromEntries(Object.entries(fields).map(([key, controls]) => [key,
           Object.fromEntries(Object.entries(controls).map(([name, control]) => [name,
@@ -589,11 +591,11 @@
       }));
       const actions = el('div', undefined, 'ag16-actions');
       info.append(actions);
-      if (current === 'pending') button(actions, 'Кароо жыйынтыгын ырастоо', () => save('approved', 'Суроонун тууралыгын ырастайсызбы?'));
-      if (current !== 'archived') button(actions, 'Архивге өткөрүү', () => save('archived', 'Суроону архивге өткөрөсүзбү?'));
-      else button(actions, 'Кароого кайтаруу', () => save('pending', 'Суроону кайра кароого кайтарасызбы?'));
+      if (current === 'pending') button(actions, t("Кароо жыйынтыгын ырастоо", "Подтвердить проверку"), () => save('approved', t("Суроонун тууралыгын ырастайсызбы?", "Подтвердить правильность вопроса?")));
+      if (current !== 'archived') button(actions, t("Архивге өткөрүү", "Переместить в архив"), () => save('archived', t("Суроону архивге өткөрөсүзбү?", "Переместить вопрос в архив?")));
+      else button(actions, t("Кароого кайтаруу", "Вернуть на проверку"), () => save('pending', t("Суроону кайра кароого кайтарасызбы?", "Вернуть вопрос на проверку?")));
       const timeline = el('details');
-      timeline.append(el('summary', 'Версиялардын тарыхы'));
+      timeline.append(el('summary', t("Версиялардын тарыхы", "История версий")));
       function snapshot(label, item) {
         const row = el('details');
         row.append(el('summary', label));
@@ -601,7 +603,7 @@
         row.append(el('p', `Туура жооп · ${item.answer + 1}`));
         timeline.append(row);
       }
-      snapshot('Түп нуска', source);
+      snapshot(t("Түп нуска", "Оригинал"), source);
       for (const entry of history) {
         const label = `${date(entry.date)} · ${reviewLabels[entry.status]}`;
         if (entry.question) snapshot(label, entry.question);
@@ -622,7 +624,7 @@
       return renderList();
     };
     mode.onchange = () => run(() => { setScope(); return doSearch(); });
-    submit(filters, 'Издөө', doSearch);
+    submit(filters, t("Издөө", "Поиск"), doSearch);
     setScope();
     await doSearch();
   }
@@ -641,14 +643,15 @@
   }
   run(async () => {
     const me = await window.AGARTUU16.account;
-    if (!me.superAdmin) throw Error('Бул панелге Super Admin гана кире алат.');
+    if (!me.superAdmin) throw Error(t("Бул панелге Super Admin гана кире алат.", "Эта панель доступна только супер-администратору."));
     window.addEventListener('hashchange', () => run(select));
+    window.addEventListener('ag:language', () => run(select));
     await select();
     let lastPending;
     setInterval(async () => {
       try {
         const { count } = await api('/notifications');
-        if (lastPending !== undefined && count > lastPending) status.textContent = 'Жаңы роль өтүнмөсү бар.';
+        if (lastPending !== undefined && count > lastPending) status.textContent = t("Жаңы роль өтүнмөсү бар.", "Есть новая заявка на роль.");
         lastPending = count;
         showPending(count);
       } catch { /* The next protected action reports session errors. */ }
