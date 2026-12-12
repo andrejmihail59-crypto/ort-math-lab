@@ -71,7 +71,7 @@
       ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
     });
     const data = await response.json();
-    if (!response.ok) throw Error(localError(data.error));
+    if (!response.ok) throw Object.assign(Error(localError(data.error)), { code:data.code, channel:data.channel });
     return data;
   }
   async function change(path, body, title) {
@@ -634,7 +634,80 @@
     if (section !== 'signatures') return;
     await window.AGARTUU_SIGNATURE17.mount(card(panel), me);
   }
-  const render = { overview, users, applications, content, smart, questions, signatures, feedback, audit };
+  async function contacts() {
+    let state = await api('/footer-contacts');
+    if (section !== 'contacts') return;
+    panel.append(el('h1', t('Байланыш маалыматтары','Контактные данные')));
+    const layout = el('div',undefined,'ag181-contact-editor');
+    panel.append(layout);
+    const fields = card(layout, t('Кызматтык байланыштар','Служебные контакты'));
+    fields.append(el('p',t('Сакталган байланыштар футерде жалпыга көрүнөт. Бош талаалар көрсөтүлбөйт.',
+      'Сохранённые контакты видны всем посетителям в футере. Пустые поля скрыты.')));
+    const editor = form(fields);
+    const entries = [
+      ['instagram','Instagram','@agartuu','text'],
+      ['whatsapp','WhatsApp',t('Эл аралык форматтагы номер','Номер в международном формате'),'tel'],
+      ['telegram','Telegram','@agartuu','text'],
+      ['email',t('Кызматтык email','Служебный email'),t('Кызматтык email дарек','Служебный email-адрес'),'email']
+    ];
+    const inputs = new Map(entries.map(([channel,label,example,inputMode]) => {
+      const input = field(editor,label,'input',state.contacts[channel] || '');
+      input.name = channel;
+      input.placeholder = example;
+      input.inputMode = inputMode;
+      input.maxLength = 254;
+      input.autocomplete = 'off';
+      return [channel,input];
+    }));
+    const result = el('p',undefined,'ag16-muted');
+    result.setAttribute('role','status');
+    const preview = card(layout,t('Алдын ала көрүнүш','Предпросмотр'));
+    const view = dropdown(preview,t('Футердин түрү','Вид футера'),[
+      ['public',t('Коомдук барак','Публичная страница')],
+      ['cabinet',t('Жеке кабинет','Личный кабинет')]
+    ]);
+    const surface = el('div',undefined,'ag181-contact-preview');
+    const draft = () => Object.fromEntries([...inputs].map(([channel,input]) => [channel,input.value]));
+    function drawPreview() {
+      window.AGARTUU_FOOTER?.preview(surface,draft(),view.value === 'cabinet');
+    }
+    preview.append(surface);
+    editor.addEventListener('input', event => {
+      const input = event.target;
+      input.removeAttribute('aria-invalid');
+      result.textContent = '';
+      drawPreview();
+    });
+    view.onchange = drawPreview;
+    submit(editor,t('Байланыштарды сактоо','Сохранить контакты'),async () => {
+      result.textContent = '';
+      if (!confirm(t('Бул байланыштар футерде жарыялансынбы?','Опубликовать эти контакты в футере?'))) return;
+      try {
+        state = await api('/footer-contacts', { contacts:draft(), revision:state.revision, confirmation:'ЫРАСТАЙМ' });
+        for (const [channel,input] of inputs) input.value = state.contacts[channel] || '';
+        drawPreview();
+        window.dispatchEvent(new CustomEvent('ag:footer-contacts',{ detail:state.contacts }));
+        result.textContent = t('Байланыштар сакталды.','Контакты сохранены.');
+      } catch (error) {
+        const input = inputs.get(error.channel);
+        if (input) {
+          input.setAttribute('aria-invalid','true');
+          input.focus();
+        }
+        result.textContent = error.code === 'CONTACT_CONFLICT'
+          ? t('Байланыштар башка терезеде өзгөрдү. Сактоодон мурун баракты жаңылаңыз.',
+            'Контакты изменились в другом окне. Обновите страницу перед сохранением.')
+          : error.code === 'CONTACT_INVALID'
+            ? t('Байланыштын форматын текшериңиз.','Проверьте формат контакта.')
+            : error.message;
+      }
+    });
+    editor.append(result);
+    if (window.AGARTUU_FOOTER) drawPreview();
+    else window.addEventListener('DOMContentLoaded',drawPreview,{ once:true });
+  }
+
+  const render = { overview, users, applications, content, smart, questions, signatures, contacts, feedback, audit };
   function select() {
     const [hash, id] = location.hash.slice(1).split('/');
     section = Object.hasOwn(render, hash) ? hash : 'overview';

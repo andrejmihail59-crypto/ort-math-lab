@@ -83,6 +83,29 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   assert.equal((await account('admin/activate', me, { key })).status, 200);
   assert.equal((await account('me', me)).data.role, 'admin');
   assert.equal((await account('results', me)).data.results[0].id, 'owner-result');
+  const publicFooter = () => app.request('/api/footer-contacts');
+  const contactPath = 'admin/footer-contacts';
+  assert.deepEqual((await publicFooter()).data,{contacts:{}});
+  assert.equal((await account(contactPath, teacher)).status,403);
+  assert.equal((await account(contactPath, student,{confirmation,revision:0,contacts:{}})).status,403);
+  assert.equal((await account(contactPath, me,{revision:0,contacts:{}})).status,400);
+  for (const value of ['javascript:alert(1)','https://instagram.com.example.invalid/agartuu','https://instagram.com/p/abc']) {
+    const badContact = await account(contactPath, me,{confirmation,revision:0,contacts:{instagram:value}});
+    assert.equal(badContact.status,400);
+    assert.equal(badContact.data.channel,'instagram');
+  }
+  const savedContacts = await account(contactPath, me,{
+    confirmation, revision:0, contacts:{
+      instagram:'https://instagram.com/agartuu/', whatsapp:'+996 (555) 000-000', telegram:'', email:'help@example.invalid'
+    }
+  });
+  assert.deepEqual(savedContacts.data,{revision:1,contacts:{instagram:'agartuu',whatsapp:'996555000000',email:'help@example.invalid'}});
+  assert.equal((await account(contactPath, me,{confirmation,revision:0,contacts:{}})).status,409);
+  assert.deepEqual((await publicFooter()).data,{contacts:savedContacts.data.contacts});
+  assert.deepEqual((await account(contactPath, me,{confirmation,revision:1,contacts:{}})).data,{contacts:{},revision:2});
+  assert.deepEqual((await publicFooter()).data,{contacts:{}});
+  assert.equal((await account('results', me)).data.results[0].id,'owner-result');
+
   const signature = { action: 'save', name: 'Директор Өмүр', title: '', authorized: true, strokes: [[[25, 10], [55, 85], [300, 145]]] };
   assert.equal((await account('certificate-signature', student, signature)).status, 403);
   assert.equal((await account('certificate-signature', student)).status, 403);

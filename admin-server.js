@@ -8,6 +8,7 @@ const { names: flagNames, resolveFlags } = require('./smart-flags-server');
 const questionAudit = require('./question-audit-server');
 const review = require('./admin-review17-server');
 const managed = require('./managed-question-bank17-server');
+const { channels, normalize } = require('./footer-contacts');
 
 const ownerEmail = () => String(process.env.ORT_ADMIN_EMAIL || '').trim().toLowerCase();
 const text = (value, max) => typeof value === 'string' ? value.normalize('NFC').trim().slice(0, max) : '';
@@ -63,6 +64,43 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
       });
     }));
   }
+
+  function footerContacts(user) {
+    const state = user?.footerContacts181;
+    const contacts = Object.fromEntries(channels
+      .map(channel => [channel, normalize(channel, state?.contacts?.[channel])])
+      .filter(([, value]) => value));
+    return { contacts, revision: state?.revision || 0 };
+  }
+
+  app.get('/api/footer-contacts', route(async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const owner = ownerEmail();
+    const user = owner ? await read(owner) : null;
+    res.json({ contacts: footerContacts(user).contacts });
+  }));
+  get('/footer-contacts', (req, res) => res.json(footerContacts(req.account.user)));
+  change('/footer-contacts', async (req, res, { users, put, actor }) => {
+    const { contacts, revision } = req.body;
+    if (!contacts || typeof contacts !== 'object' || Array.isArray(contacts) ||
+        Object.keys(contacts).some(key => !channels.includes(key))) return res.status(400).json({ code:'CONTACT_INVALID' });
+
+    const clean = {};
+    for (const channel of channels) {
+      const value = normalize(channel, Object.hasOwn(contacts, channel) ? contacts[channel] : '');
+      if (value === null) return res.status(400).json({ code:'CONTACT_INVALID', channel });
+      if (value) clean[channel] = value;
+    }
+
+    const user = users[actor];
+    const saved = footerContacts(user);
+    if (revision !== saved.revision) return res.status(409).json({ code:'CONTACT_CONFLICT' });
+    if (isDeepStrictEqual(saved.contacts, clean)) return res.json(saved);
+    const next = { contacts:clean, revision:revision + 1 };
+    const updated = { ...user, footerContacts181:next };
+    await put(actor, audit(updated, profileId(actor), 'footer-contacts.update', 'footer', { channels:Object.keys(clean) }));
+    res.json(next);
+  });
 
   app.post(paths + '/activate', auth, limit, route(async (req, res) => {
     const email = req.account.email;
