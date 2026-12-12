@@ -159,6 +159,9 @@ async function loadPanels(me){
 
 let photo;
 function roleLabel(role) { return ({student:locale181.t('Окуучу','Ученик'),teacher:locale181.t('Мугалим','Учитель'),admin:locale181.t('Администратор','Администратор')})[role]||''; }
+function drawStorage(storage){
+ $('storage').textContent=storage==='postgres'?locale181.t("Туруктуу PostgreSQL сактагычы туташкан.", "Подключено постоянное хранилище PostgreSQL."):storage==='ephemeral'?locale181.t("Render сактагычы убактылуу. Сервер кайра иштегенде маалымат жоголушу мүмкүн.", "Хранилище Render временное. При перезапуске данные могут быть потеряны."):locale181.t("Ноутбуктагы жергиликтүү сактагыч.", "Используется локальное хранилище сервера.");
+}
 function draw(j){
  me=j;revision=j.updated??null;$('auth').hidden=!!j.email;$('profile').hidden=!j.email;
  $('who').textContent=j.profile?.name||j.email||'';
@@ -171,7 +174,7 @@ function draw(j){
  $('accountRole').textContent=roleLabel(j.role);
  form.elements.language.value=locale181.language;
  form.elements.name.value=j.profile?.name||'';form.elements.target.value=j.profile?.target??'';form.elements.teaching.value=j.profile?.teaching||'';
- $('storage').textContent=j.storage==='postgres'?locale181.t("Туруктуу PostgreSQL сактагычы туташкан.", "Подключено постоянное хранилище PostgreSQL."):j.storage==='ephemeral'?locale181.t("Render сактагычы убактылуу. Сервер кайра иштегенде маалымат жоголушу мүмкүн.", "Хранилище Render временное. При перезапуске данные могут быть потеряны."):locale181.t("Ноутбуктагы жергиликтүү сактагыч.", "Используется локальное хранилище сервера.");
+ drawStorage(j.storage);
  msg(j.email?'':locale181.t("Аккаунтка кир же каттал.", "Войдите в аккаунт или зарегистрируйтесь."));
 }
 $('profilePhoto').onchange=()=>{
@@ -221,6 +224,7 @@ window.addEventListener('ag:language', () => {
  if(!me) return;
  const roleBefore = $('accountRole').textContent;
  if(roleBefore) $('accountRole').textContent=roleLabel(me.role);
+ drawStorage(me.storage);
  if(me.email) { profileSummary(me); loadCertificates(me); }
  form.elements.language.value=locale181.language;
 });

@@ -140,6 +140,7 @@ async function run() {
     await page.locator('[data-profile-tab=preferences]').click();
     await page.locator('#profileSettings select[name=language]').selectOption('ru');
     await page.waitForFunction(()=>document.documentElement.lang==='ru');
+    await page.locator('#storage').getByText('Используется локальное хранилище сервера.',{exact:true}).waitFor({state:'attached'});
     const me=await (await page.request.get(base+'/api/account/me')).json();
     assert.equal(me.profile.language,'ru');
     await page.reload();
