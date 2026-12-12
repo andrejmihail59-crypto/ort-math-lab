@@ -449,6 +449,12 @@
       [['',t('Баары','Все')],...['A','B','C','D','E'].map(code=>[code,code])]);
     const coverageOnlyGaps = dropdown(coverageControls,t('Көрсөтүү','Показать'),
       [['gaps',t('Суроосу жок же бирөө гана бар','Нет заданий или только одно')],['all',t('Бардык темалар','Все темы')]]);
+    coverageLanguage.id = 'coverageLanguage';
+    coverageSection.id = 'coverageSection';
+    coverageOnlyGaps.id = 'coverageItems';
+    coverageLanguage.setAttribute('aria-label',t('Тил','Язык'));
+    coverageSection.setAttribute('aria-label',t('Бөлүм','Раздел'));
+    coverageOnlyGaps.setAttribute('aria-label',t('Көрсөтүү','Показать'));
     const coverageResults = el('div');
     coveragePanel.append(coverageResults);
     panel.append(coveragePanel);
