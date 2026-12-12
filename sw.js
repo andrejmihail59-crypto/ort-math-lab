@@ -63,7 +63,7 @@ async function navigate(request, path) {
   const cache = await caches.open(CACHE);
   try {
     // Public page shells are fetched without account cookies. Private pages and APIs bypass the worker.
-    const response = await fetch(new Request(request.url, { credentials:'omit', cache:'no-cache' }));
+    const response = await fetch(new Request(request.url, { credentials:'omit', cache:'no-store' }));
     if (valid(response, path)) await cache.put(key, response.clone());
     if (response.status < 500) return response;
     return await cache.match(key) || response;

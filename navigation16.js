@@ -16,6 +16,7 @@
     (['#practice', '#offline'].includes(location.hash) || read(sessionStorage, practiceKey) === 'yes');
 
   const { t } = locale;
+  let languageWrites = Promise.resolve();
   const entries = {
     support: ['logic', 'support181.html', 'Жардам борбору', 'Центр помощи'],
     legal: ['shield', 'legal181.html', 'AGARTUU жөнүндө', 'О платформе'],
@@ -91,7 +92,7 @@
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>18.1</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 18.1</div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>18.1.1</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 18.1.1</div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';
@@ -116,8 +117,8 @@
   const toolbarActions = document.querySelector(classic ? '.ag-top-actions' : '.ag16-toolbar-actions');
   const profileMenu = document.createElement('details');
   profileMenu.className = 'ag17-profile-menu';
-  profileMenu.innerHTML = `<summary class="ag-square" id="ag17ProfileToggle"><span id="ag17Avatar">${icon('account')}</span></summary>
-    <div class="ag17-profile-popover"><header id="ag17ProfileIdentity" hidden><strong></strong><small></small></header>
+  profileMenu.innerHTML = `<summary class="ag-square" id="ag17ProfileToggle"><span id="ag17Avatar" class="notranslate" translate="no">${icon('account')}</span></summary>
+    <div class="ag17-profile-popover"><header id="ag17ProfileIdentity" hidden><strong class="notranslate" translate="no"></strong><small></small></header>
       <a id="ag16Profile" href="account.html" hidden>${icon('account')}<span></span></a>
       <a id="ag181ProfileEdit" href="account.html#edit" hidden>${icon('edit')}<span></span></a>
       <a id="ag17ProfileSettings" href="account.html#settings" hidden>${icon('settings')}<span></span></a>
@@ -462,10 +463,15 @@
     return me;
   });
   account.catch(() => {});
-  async function setLanguage(value) {
+  function setLanguage(value) {
+    const change = languageWrites.then(() => persistLanguage(value));
+    languageWrites = change.catch(() => {});
+    return change;
+  }
+  async function persistLanguage(value) {
     const selected = value === 'ru' ? 'ru' : 'ky';
     const me = await account.catch(() => null);
-    if (!me && window.ORT_PROFILE12?.id) throw Error('Account unavailable');
+    if (!me) throw Error('Account unavailable');
     if (me?.email) {
       const result = await fetch('/api/account/language', {
         method:'POST', headers:{ 'Content-Type':'application/json' },
@@ -473,6 +479,7 @@
       });
       if (!result.ok) throw Error('Language not saved');
       if (me.profile) me.profile.language = selected;
+      try { localStorage.setItem('ag181_account_language', JSON.stringify({ profileId:me.profileId, language:selected })); } catch {}
     }
     locale.activate(selected);
     chrome();
@@ -509,6 +516,20 @@
     adminPending = next;
     links();
   }
+  window.addEventListener('storage', event => {
+    if (!currentAccount) return;
+    if (event.key === 'ag181_account_language' && currentAccount.profileId && event.newValue) {
+      try {
+        const update = JSON.parse(event.newValue);
+        if (update.profileId === currentAccount.profileId && ['ky','ru'].includes(update.language)) {
+          currentAccount.profile.language = update.language;
+          locale.activate(update.language, { persist:false });
+        }
+      } catch {}
+    } else if (event.key === 'agartuu_language_v16' && !currentAccount.email) {
+      locale.activate(event.newValue, { persist:false });
+    }
+  });
   window.addEventListener('ag:language', chrome);
   window.AGARTUU16 = { account, t, entry, isPractice, setAdminPending, setLanguage };
 })();

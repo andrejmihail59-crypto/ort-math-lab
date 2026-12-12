@@ -118,6 +118,37 @@ async function run() {
     await page.waitForFunction(language=>document.documentElement.lang===language,value);
     await sheet(page).locator('.ag181-close').click();
   }
+  async function checkMobileLocale(device) {
+    const { page, go } = device;
+    const session = await page.request.post(base+'/api/account/firebase',{data:{idToken:'learner'}});
+    assert.equal(session.status(),200);
+    const { profileId } = await session.json();
+    await page.addInitScript(id=>localStorage.setItem('ort12_active_profile',id),profileId);
+    await go('/');
+    for (const [language,heading,logout] of [['ky','Күндүн тапшырмасы','Чыгуу'],['ru','Задание дня','Выйти'],['ky','Күндүн тапшырмасы','Чыгуу']]) {
+      await switchLocale(page,language);
+      await page.getByRole('heading',{name:heading,exact:true}).waitFor();
+      assert.equal(await page.locator('html').getAttribute('translate'),'no');
+      assert.equal(await page.locator('meta[name=google]').getAttribute('content'),'notranslate');
+      assert.equal(await page.locator('html').getAttribute('lang'),language);
+      assert.equal(await page.locator('.ag18-hero h1 [translate=no]').innerText(),'Айдана Токтосунова');
+      await profile(page).click();
+      await sheet(page).getByRole('button',{name:logout,exact:true}).waitFor();
+      await sheet(page).locator('.ag181-close').click();
+    }
+    await go('/account.html#settings');
+    await page.locator('[data-profile-tab=preferences]').click();
+    await page.locator('#profileSettings select[name=language]').selectOption('ru');
+    await page.waitForFunction(()=>document.documentElement.lang==='ru');
+    const me=await (await page.request.get(base+'/api/account/me')).json();
+    assert.equal(me.profile.language,'ru');
+    await page.reload();
+    await page.getByRole('heading',{name:'Личный кабинет',exact:true}).waitFor();
+    await go('/ort-platform.html#setup');
+    await page.getByRole('heading',{name:'Пробный ОРТ',exact:true}).waitFor();
+    await switchLocale(page,'ky');
+    await page.getByRole('heading',{name:'Сынамык ОРТ',exact:true}).waitFor();
+  }
   try {
     browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium', args:['--no-sandbox'] });
     const devicesByUser = new Map();
@@ -164,6 +195,10 @@ async function run() {
     await admin.setViewportSize({width:390,height:844});
     await goAdmin('/admin16.html#feedback');
     await admin.getByText(item.message,{exact:true}).waitFor();
+    await switchLocale(admin,'ru');
+    await admin.getByText('Ошибка в тесте · mobile-example',{exact:true}).waitFor();
+    await switchLocale(admin,'ky');
+    await admin.getByText('Тесттеги ката · mobile-example',{exact:true}).waitFor();
     await admin.request.post(base+'/api/account/admin/feedback/'+item.id,{data:{confirmation:'ЫРАСТАЙМ'}});
     const {page:unrelated} = devicesByUser.get(other);
     assert.deepEqual((await (await unrelated.request.get(base+'/api/account/feedback/mine')).json()).items,[]);
@@ -239,6 +274,8 @@ async function run() {
     await android.go('/');
     await android.page.getByRole('button',{name:'AGARTUU тиркемесин орнотуу',exact:true}).click();
     await android.page.locator('.ag18-install-dialog').getByText(/Chrome/).waitFor();
+    await android.page.keyboard.press('Escape');
+    await checkMobileLocale(android);
     await android.context.close();
 
     if (process.env.AGARTUU_WEBKIT === '1') {
@@ -248,6 +285,8 @@ async function run() {
       await noOverflow(iphone.page,'WebKit iPhone home');
       await iphone.page.getByRole('button',{name:'AGARTUU тиркемесин орнотуу',exact:true}).click();
       await iphone.page.locator('.ag18-install-dialog').getByText(/Safari/).waitFor();
+      await iphone.page.keyboard.press('Escape');
+      await checkMobileLocale(iphone);
       await iphone.context.close();
       console.log('PASS WebKit with iPhone 13 Safari settings.');
     }

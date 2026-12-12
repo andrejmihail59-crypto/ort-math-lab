@@ -47,8 +47,8 @@ feedback.onsubmit=async e=>{
  }catch(error){status.textContent=error.message;}finally{submit.disabled=false;}
 };
 function loadCertificates(me){
- window.AGARTUU_CERTIFICATES.cabinet($('myCertificates'),me.profile?.language);
- if(['teacher','admin'].includes(me.role))window.AGARTUU_CERTIFICATES.cabinet($('organizedCertificates'),me.profile?.language,true);
+ window.AGARTUU_CERTIFICATES.cabinet($('myCertificates'),locale181.language);
+ if(['teacher','admin'].includes(me.role))window.AGARTUU_CERTIFICATES.cabinet($('organizedCertificates'),locale181.language,true);
 }
 async function studentRoleRequest(me) {
  if(me.role!=='teacher')return;
@@ -169,7 +169,7 @@ function draw(j){
  if(j.profile?.photo)image.src=j.profile.photo;else image.removeAttribute('src');
  $('accountEmail').textContent=j.email||'';
  $('accountRole').textContent=roleLabel(j.role);
- form.elements.language.value=j.profile?.language==='ru'?'ru':'ky';
+ form.elements.language.value=locale181.language;
  form.elements.name.value=j.profile?.name||'';form.elements.target.value=j.profile?.target??'';form.elements.teaching.value=j.profile?.teaching||'';
  $('storage').textContent=j.storage==='postgres'?locale181.t("Туруктуу PostgreSQL сактагычы туташкан.", "Подключено постоянное хранилище PostgreSQL."):j.storage==='ephemeral'?locale181.t("Render сактагычы убактылуу. Сервер кайра иштегенде маалымат жоголушу мүмкүн.", "Хранилище Render временное. При перезапуске данные могут быть потеряны."):locale181.t("Ноутбуктагы жергиликтүү сактагыч.", "Используется локальное хранилище сервера.");
  msg(j.email?'':locale181.t("Аккаунтка кир же каттал.", "Войдите в аккаунт или зарегистрируйтесь."));
@@ -189,12 +189,23 @@ $('logoutAll').onclick=()=>run(async()=>{
  if(!confirm(locale181.t("Бул аккаунттан бардык түзмөктөрдө чыгасыңбы?", "Выйти из этого аккаунта на всех устройствах?")))return;
  await window.ORT_SYNC12?.flush();await api('logout-all',{});P.activate('');location.replace('index.html');
 });
+form.elements.language.onchange=async event=>{
+ const select=event.currentTarget;
+ select.disabled=true;
+ try{
+  await window.AGARTUU16.setLanguage(select.value);
+  msg(locale181.t('Тил сакталды.','Язык сохранён.'));
+ }catch{
+  select.value=locale181.language;
+  msg(locale181.t('Тилди сактоо мүмкүн болгон жок.','Не удалось сохранить язык.'));
+ }finally{select.disabled=false;}
+};
 form.onsubmit=e=>{
  e.preventDefault();
  run(async()=>{
-  const data=await api('profile',{photo,name:form.elements.name.value,target:form.elements.target.value?Number(form.elements.target.value):null,teaching:form.elements.teaching.value,language:form.elements.language.value});
+  const data=await api('profile',{photo,name:form.elements.name.value,target:form.elements.target.value?Number(form.elements.target.value):null,teaching:form.elements.teaching.value});
   photo=undefined;
-  if (data.profile?.language) locale181.activate(data.profile.language);
+
   draw({...me,profile:data.profile});
   profileSummary(me);
   msg(locale181.t("Профиль сакталды.", "Профиль сохранён."));
@@ -210,7 +221,7 @@ window.addEventListener('ag:language', () => {
  if(!me) return;
  const roleBefore = $('accountRole').textContent;
  if(roleBefore) $('accountRole').textContent=roleLabel(me.role);
- if(me.email) profileSummary(me);
+ if(me.email) { profileSummary(me); loadCertificates(me); }
  form.elements.language.value=locale181.language;
 });
 run(async()=>{const j=await window.AGARTUU16.account;if((j.profileId||'')!==P.id){P.activate(j.profileId||'');location.reload();return}draw(j);if(location.hash==='#settings')openSettings(); else if(location.hash==='#edit')openSettings('identity'); else if(location.hash==='#privacy')openSettings('privacy');await loadPanels(j);await window.ORT_SYNC12?.flush()});

@@ -84,7 +84,7 @@ async function run() {
     const release = await homeDesktop.evaluate(async () => {
       const cacheNames = await caches.keys();
       const currentCache = await caches.open(cacheNames.find(name => name.startsWith('ort-math-lab-')));
-      const assets = ['/classic-home.css', '/navigation16.js'];
+      const assets = ['/classic-home.css', '/navigation16.js', '/i18n181.js'];
       const oldAsset = '/* old asset from an earlier deployment */';
       for (const pathname of assets) {
         await currentCache.put(pathname, new Response(oldAsset, { headers: {
@@ -95,6 +95,9 @@ async function run() {
       const current = await Promise.all(assets.map(async pathname => {
         const el = document.querySelector(`[href^="${pathname}"]`) || document.querySelector(`[src^="${pathname}"]`);
         const url = new URL(el.href || el.src);
+        if (pathname === '/i18n181.js') await currentCache.put(url, new Response(oldAsset, { headers: {
+          'Content-Type': 'text/javascript', 'X-AGARTUU-Release':'previous-release'
+        } }));
         const res = await fetch(url);
         return { version: url.searchParams.get('v'), release: res.headers.get('X-AGARTUU-Release'), stale: (await res.text()).includes(oldAsset) };
       }));

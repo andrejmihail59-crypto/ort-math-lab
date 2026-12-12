@@ -22,6 +22,8 @@ function installWebAssets(app, express, directory = __dirname) {
   const assetFiles = new Set([...publicFiles].filter(name => /\.(css|js)$/.test(name)).concat(Object.keys(scriptFiles)));
   function releaseId() {
     const hash = createHash('sha256');
+    // Generated HTML must get a new release even when only the shell transformer changes.
+    hash.update(fs.readFileSync(__filename));
     for (const name of [...publicFiles, ...Object.keys(scriptFiles)].sort()) {
       hash.update(name + '\0');
       hash.update(fs.readFileSync(scriptFiles[name] || path.join(directory, name)));
@@ -36,6 +38,8 @@ function installWebAssets(app, express, directory = __dirname) {
   function document(filename) {
     if (!documents.has(filename)) {
       const html = fs.readFileSync(path.join(directory, filename), 'utf8')
+        .replace(/<html\b([^>]*)>/i, '<html$1 translate="no">')
+        .replace(/<head>/i, '<head><meta name="google" content="notranslate">')
         .replace(/(<meta\s+name=["']viewport["']\s+content=["'])([^"']+)(["'])/i,
           (tag, prefix, value, quote) => value.includes('viewport-fit=') ? tag : prefix + value + ',viewport-fit=cover' + quote);
       const sharedShell = /data-ag-page=|id=["'](?:authStatus|joinStage)["']/.test(html) ||

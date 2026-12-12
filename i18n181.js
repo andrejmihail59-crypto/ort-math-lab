@@ -7,6 +7,8 @@
   try { language = normalize(localStorage.getItem(key)); }
   catch { language = 'ky'; }
   document.documentElement.lang = language;
+  document.documentElement.translate = false;
+  document.documentElement.classList?.add('notranslate');
 
   const t = (ky, ru) => language === 'ru' ? ru : ky;
   const months = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];

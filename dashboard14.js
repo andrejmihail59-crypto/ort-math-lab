@@ -124,7 +124,7 @@
   function greeting(me) {
     const hour = new Date().getHours();
     const hello = hour < 12 ? t('Кутман таң', 'Доброе утро') : hour < 18 ? t('Кутман күн', 'Добрый день') : t('Кутман кеч', 'Добрый вечер');
-    return me.profile?.name ? `${hello}, ${escape(me.profile.name)}!` : hello + '!';
+    return me.profile?.name ? `${hello}, <span class="notranslate" translate="no">${escape(me.profile.name)}</span>!` : hello + '!';
   }
   function frame(me, kind, metrics, main, aside) {
     root.innerHTML = `<div class="ag18-layout ag18-teacher"><section class="ag-hero ag18-hero" data-ag-reveal>

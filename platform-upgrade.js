@@ -13,7 +13,7 @@ const sections=[
 ];
 const base=()=>({student:'Окуучу',history:[],mistakes:[],mistakesArchive:[],mistakeSync:{},customQuestions:[],questionOverrides:{},deletedQuestionIds:[],draft:null,streak:0,lastStudy:'',dailyDone:false,dailyTaskDay:'',achievements:[],points:0,theme:'light'});
 let accountName='',data=load(),view='home',tick=null,editingId=null,editingSource='custom',bankFilter={section:'all',level:'all',search:'',page:0};
-let assessmentHistory=null;
+let assessmentHistory=null, displayedResult=null, explicitTestLanguage=false;
 function load(){try{let d={...base(),...JSON.parse(localStorage.getItem(STORE)||'{}')};if(d.bankVersion!==7){d.legacyBank={customQuestions:d.customQuestions,questionOverrides:d.questionOverrides,deletedQuestionIds:d.deletedQuestionIds,mistakes:d.mistakes,draft:d.draft};d.customQuestions=[];d.questionOverrides={};d.deletedQuestionIds=[];d.mistakes=[];d.draft=null;d.bankVersion=7;localStorage.setItem(STORE,JSON.stringify(d))}return d}catch{return {...base(),bankVersion:7}}}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(data))}catch{toast('Сактоо мүмкүн болбоду. Браузердин бош ордун текшериңиз.')}}
 window.addEventListener('ort12:history',e=>{const m=new Map(data.history.map(r=>[String(r.id),r]));for(const r of e.detail)if(!m.has(String(r.id)))m.set(String(r.id),r);data.history=[...m.values()];if(!data.draft&&(view==='home'||view==='plan'))render()});
@@ -28,6 +28,7 @@ function fmt(s){s=Math.max(0,s|0);return String(Math.floor(s/60)).padStart(2,'0'
 function goto(v){if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);window.dispatchEvent(new Event('hashchange'));}
 const publicViews=['home','setup','mistakes'];
 function openView(v){
+ displayedResult=null;
  clearInterval(tick);tick=null;
  if(v==='resume'&&data.draft){view='resume';beginClock();renderTest();return}
  view=publicViews.includes(v)?v:'setup';
@@ -306,6 +307,7 @@ function finish(timeout=false){
  window.dispatchEvent(new Event("ort12:finished"));
 }
 function showResult(r){
+ displayedResult=r;
  document.body.classList.remove('ag17-testing');
  const practice = ['mistakes','assignment','coach','practice'].includes(r.mode);
  const mode = {exam:translate('Толук сынамык','Полный пробный тест'), 'short-exam':translate('Кыска сынамык','Короткий пробный тест'),
@@ -521,7 +523,7 @@ $('#ptMain').addEventListener('click',async e=>{
  }
 });
 $('#ptMain').addEventListener('input',e=>{if(e.target.id==='bankSearch'){bankFilter.search=e.target.value.toLowerCase();bankFilter.page=0;renderBank();let x=$('#bankSearch');x.focus();x.setSelectionRange(x.value.length,x.value.length)}if(e.target.id==='adminSearch'){renderAdminRows()}});
-$('#ptMain').addEventListener('change',e=>{if(['ptCount','ptLanguage','ptLevel'].includes(e.target.id)||e.target.name==='ptMode')updateExamSetup();if(e.target.id==='bankSection'){bankFilter.section=e.target.value;bankFilter.page=0;renderBank()}if(e.target.id==='bankLevel'){bankFilter.level=e.target.value;bankFilter.page=0;renderBank()}});
+$('#ptMain').addEventListener('change',e=>{if(e.target.id==='ptLanguage')explicitTestLanguage=true;if(['ptCount','ptLanguage','ptLevel'].includes(e.target.id)||e.target.name==='ptMode')updateExamSetup();if(e.target.id==='bankSection'){bankFilter.section=e.target.value;bankFilter.page=0;renderBank()}if(e.target.id==='bankLevel'){bankFilter.level=e.target.value;bankFilter.page=0;renderBank()}});
 function boot(){
  save();
  if(data.draft){let d=data.draft;d.answers=d.answers||Array(d.items.length).fill(null);d.flags=d.flags||[]}
@@ -530,7 +532,9 @@ function boot(){
 }
 boot();
 window.addEventListener('ag:language', () => {
+ if(!explicitTestLanguage) examState.lang=window.AGARTUU_I18N.language;
  if(document.body.classList.contains('ag17-testing')) renderTest();
+ else if(displayedResult) showResult(displayedResult);
  else render();
 });
 })();

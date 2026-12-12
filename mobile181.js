@@ -84,7 +84,7 @@
           row('/legal181.html#owner','Платформанын ээси','Владелец платформы'))}</div>`;
     footer.innerHTML = `<svg class="ag181-footer-ornament" viewBox="0 0 80 16" aria-hidden="true" focusable="false">
       <path d="M0 8h12l8-6 8 6-8 6-8-6m16 0h8l4-4 4 4-4 4-4-4m8 0h8l8-6 8 6-8 6-8-6m16 0h12"
-        fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>${links}<div class="ag181-footer-meta"><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 18.1</span>
+        fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>${links}<div class="ag181-footer-meta"><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 18.1.1</span>
       <button type="button" data-ag-top aria-label="${t('Жогору кайтуу','Наверх')}">↑ <span>${t('Жогору','Наверх')}</span></button></div>`;
     openFooterGroups();
     footer.querySelector('[data-ag-top]').onclick = () => {
