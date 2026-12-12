@@ -1,6 +1,7 @@
 'use strict';
 
 const { createHash } = require('node:crypto');
+const { canonical, isGeometry } = require('./question-selection19');
 const { advance } = require('./assessment17-model.cjs');
 
 const sections = ['A', 'B', 'C', 'D', 'E'];
@@ -145,27 +146,33 @@ function loadQuestions() {
   const bank = require('./bank-server');
   topicTitles = new Map(bank.topics.map(row => [row.id,row.title]));
   questionIndex = new Map([...bank.all, ...bank.russian].map(row => [String(row.id), row]));
-  dailyPools = Object.fromEntries(['ky','ru'].map(language => {
-    const approved = require('./managed-question-bank17-server').teacherRows(null, language);
+  dailyPools = questionPools(null);
+}
+function questionPools(history) {
+  return Object.fromEntries(['ky','ru'].map(language => {
+    const approved = require('./managed-question-bank17-server').teacherRows(history, language);
     return [language, sections.map(section => approved.filter(row => row.sec === section &&
       (section !== 'D' || row.passage) && (section !== 'A' || row.columns?.length === 2) &&
       row.options?.length >= 4 && Number.isInteger(row.answer) && row.options[row.answer] && row.explanation?.trim()))];
   }));
 }
-function createDaily(day, language) {
-  const pools = dailyPools[language];
+function createDaily(day, language, currentPools, recent) {
+  const pools = currentPools[language];
   if (!pools?.every(pool => pool.length)) return null;
   const questions = pools.map((pool, i) => {
     const digest = createHash('sha256').update(day + ':' + language + ':' + i).digest().readUInt32BE();
-    const row = pool[digest % pool.length];
-    return { sec:row.sec, prompt:row.question, columns:row.columns || null, passage:row.passage || null,
+    const balanced = pool.filter(row => !isGeometry(row));
+    const unseen = balanced.filter(row => !recent.has(canonical(row)));
+    const choices = unseen.length ? unseen : balanced.length ? balanced : pool;
+    const row = choices[digest % choices.length];
+    return { canonicalId:canonical(row), sec:row.sec, prompt:row.question, columns:row.columns || null, passage:row.passage || null,
       options:row.options, answer:row.answer, explanation:row.explanation };
   });
   return { language, questions };
 }
 function projectDaily(task) {
   return { language:task.language, result:task.result || null,
-    questions:task.questions.map(({ answer, explanation, ...row }, i) => ({
+    questions:task.questions.map(({ answer, explanation, canonicalId: _canonical, ...row }, i) => ({
       ...row, ...(task.result && { answer, explanation, choice:task.result.choices[i] })
     })) };
 }
@@ -209,6 +216,8 @@ function install(app, { auth, limit, route, write, bad, resultHistory, groupsFor
     if (req.body?.profileId !== profileId) return bad(res,'Аккаунт өзгөргөн.',409);
     if (!['start','complete'].includes(action)) return bad(res,'Аракет жараксыз.');
     loadQuestions();
+    const managed = action==='start' ? await app.locals.ortManagedQuestionHistory() : null;
+    const pools = managed ? questionPools(managed) : dailyPools;
     await write(res, email, async ({ users, put }, reply) => {
       const user = users[email], now = Date.now(), today = dateInBishkek(now);
       if (activeExam(user, now)) return bad(reply,'Адегенде активдүү сынакты аяктаңыз.',409);
@@ -217,8 +226,9 @@ function install(app, { auth, limit, route, write, bad, resultHistory, groupsFor
       let task = history[today];
       if (task?.result || (action === 'start' && task)) return reply.json(projectDaily(task));
       if (action === 'start') {
-        const locale = language === 'ru' && dailyPools.ru.every(pool => pool.length) ? 'ru' : 'ky';
-        task = createDaily(today, locale);
+        const locale = language === 'ru' && pools.ru.every(pool => pool.length) ? 'ru' : 'ky';
+        const recent = new Set(Object.values(history).slice(-10).flatMap(entry => (entry.questions || []).map(row => row.canonicalId)));
+        task = createDaily(today, locale, pools, recent);
         if (!task) return bad(reply, 'Күндүн тапшырмасы жеткиликсиз.', 503);
       } else {
         if (!task) return bad(reply, 'Тапшырманы баштаңыз.', 409);

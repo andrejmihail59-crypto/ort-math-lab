@@ -19,6 +19,11 @@ const fields = row => ({
   id: row.id, sec: row.sec, topicId: row.topicId, question: row.question, options: row.options,
   answer: row.answer, explanation: row.explanation || '', level: row.level,
   columns: row.columns || null, passage: row.passage || null, figure: row.figure || null,
+  ...(row.canonicalId && { canonicalId:row.canonicalId }),
+  ...(row.templateFamilyId && { templateFamilyId:row.templateFamilyId }),
+  ...(row.solutionPatternId && { solutionPatternId:row.solutionPatternId }),
+  ...(row.seconds && { seconds:row.seconds }), ...(row.source && { source:row.source }),
+  ...(row.license && { license:row.license }),
   ...(row.passageTitle && { passageTitle: row.passageTitle }), ...(row.passageId && { passageId: row.passageId })
 });
 const normalize = value => String(value || '').normalize('NFC').trim().replace(/\s+/gu,' ');
@@ -27,14 +32,13 @@ const fingerprint = row => JSON.stringify([row.sec, normalize(row.question), row
 function view(entries, language, id) {
   const entry = key(language,id);
   const draft = drafts.get(entry);
-  if (draft) return { source: null, question: draft, history: [], status: 'draft', revision: 0, locked: true };
   const original = baseline.get(entry);
   const history = entries?.[key(language,id)] || [];
   const latest = history.at(-1);
-  if (!original && !latest) return null;
+  if (!original && !draft && !latest) return null;
   return { source: original ? fields(original) : null,
-    question: history.findLast(row=>row.question)?.question || fields(original), history,
-    status: archiveSets[language].has(String(id)) ? 'archived' : latest?.status || 'active',
+    question: history.findLast(row=>row.question)?.question || draft || fields(original), history,
+    status: archiveSets[language].has(String(id)) ? 'archived' : latest?.status || (draft ? 'draft' : original?.reviewStatus || 'active'),
     locked: archiveSets[language].has(String(id)), revision: history.length };
 }
 
@@ -67,7 +71,14 @@ function edit(entries, language, id, draft, original) {
       draft.answer<0 || draft.answer>=options.length || (sec==='A' && (columns?.length!==2 || !columns.every(Boolean) || options.length!==4)) ||
       (sec==='D' && !passage)) return null;
   const next = { id:original?.id ?? id ?? 'edit-'+randomUUID(), sec, topicId, question, options, answer:draft.answer,
-    explanation, level:levelName[draft.difficulty], columns:sec==='A'?columns:null, passage,
+    explanation, level:levelName[draft.difficulty],
+    canonicalId:original?.canonicalId || original?.templateId || original?.id || id,
+    templateFamilyId:original?.templateFamilyId || original?.templateId,
+    solutionPatternId:original?.solutionPatternId,
+    seconds:Number.isInteger(draft.seconds) && draft.seconds >= 15 && draft.seconds <= 600 ? draft.seconds :
+      original?.seconds || (sec==='B'?120:60),
+    source:original?.source || original?.origin || 'AGARTUU', license:original?.license || 'AGARTUU original',
+ columns:sec==='A'?columns:null, passage,
     figure:original?.figure || null, ...(sec==='D' && {passageId:original?.passage===passage && original.passageId || 'reading-'+createHash('sha256').update(normalize(passage)).digest('hex').slice(0,24)}),
     ...(original?.passageTitle && {passageTitle:original.passageTitle}) };
   const pattern = templateKey(next);
@@ -89,20 +100,40 @@ function edit(entries, language, id, draft, original) {
 function changes(entries, language) {
   const removed = [], published = [];
   for (const [entry, history] of Object.entries(entries || {})) {
-    if (!entry.startsWith(language+':') || archiveSets[language].has(entry.slice(3)) || drafts.has(entry)) continue;
+    if (!entry.startsWith(language+':') || archiveSets[language].has(entry.slice(3))) continue;
     const latest = history.at(-1);
-    if (latest.status==='archived' || (latest.status==='pending' && !latest.hasPublished)) {
+    if (latest.status==='archived' || (['pending','approved'].includes(latest.status) && !latest.hasPublished)) {
       removed.push(entry.slice(3));
       continue;
     }
-    const version = history.findLast(row=>row.status==='approved' && row.question);
+    const version = history.findLast(row=>(row.status==='published' || (row.status==='approved' && row.hasPublished && !row.workflow)) && row.question);
     if (version && !inspect([version.question], language).findings.length) published.push(version.question);
-    else if (latest.status==='approved') {
+    else if (latest.status==='approved' && !latest.workflow) {
       const row = baseline.get(entry);
       if (row) published.push(fields(row));
     }
   }
   return { removed, published };
+}
+
+let archivedPrompts;
+function isArchivedPrompt(prompt) {
+  if (!archivedPrompts) {
+    archivedPrompts = new Set();
+    for (const [language, rows] of Object.entries(sources)) {
+      for (const row of rows) {
+        if (!archiveSets[language].has(String(row.id))) continue;
+        archivedPrompts.add(normalize(row.question).toLowerCase());
+        const expanded = [row.passage,row.question,row.columns && 'А: ' + row.columns[0] + ' · Б: ' + row.columns[1]];
+        archivedPrompts.add(normalize(expanded.filter(Boolean).join(' ')).toLowerCase());
+      }
+    }
+    // The same short prompt may belong to a specific retained figure or passage.
+    for (const [language, rows] of Object.entries(sources)) {
+      for (const row of rows) if (!archiveSets[language].has(String(row.id))) archivedPrompts.delete(normalize(row.question).toLowerCase());
+    }
+  }
+  return archivedPrompts.has(normalize(prompt).toLowerCase());
 }
 
 function teacherRows(entries, language) {
@@ -115,4 +146,4 @@ function teacherRows(entries, language) {
   return [...safe,...published];
 }
 
-module.exports = { view, filtered, edit, key, changes, teacherRows, levelOf };
+module.exports = { view, filtered, edit, key, changes, teacherRows, levelOf, isArchivedPrompt };

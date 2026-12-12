@@ -10,6 +10,7 @@ const issues = {
   numericAnswer: 'Так сандык эсеп жооптун индексине дал келбейт', id: 'Бирдей суроо ID',
   ortFormat: 'ОРТ бөлүмүнүн түзүлүшүнө туура келбейт',
   templateVariant: 'Шаблондун сандары гана өзгөргөн',
+  editorialFamily: 'Редактордук текшерүүдө кайталанган же өтө жөнөкөй топ',
   answerConflict: 'Кайталанган суроолордо туура жооптор айырмаланат'
 };
 
@@ -80,6 +81,18 @@ function templateGroups(items) {
   return [...shapes].filter(([, count]) => count >= 2).sort((left, right) => right[1] - left[1]);
 }
 
+// These are the generated families reviewed for 19.1. Keep only the checked
+// representatives of the diagram families; prior results still resolve by ID.
+const diagramRepresentatives = new Set([700006, 700011, 700016, 700031, 700056, 710004]);
+function editorialFamily(row, source) {
+  if (source !== 'ky') return false;
+  const id = Number(row.id);
+  if (id >= 14900000 && id <= 14900296) return true;
+  if (row.topicId === 'case' && /^«[^»]+» кайсы жөндөмөдө\?/u.test(row.question)) return true;
+  return row.figure && (row.sec === 'A' || row.sec === 'B') &&
+    ((id >= 700001 && id <= 700060) || (id >= 710000 && id < 711000)) && !diagramRepresentatives.has(id);
+}
+
 function inspect(items, source) {
   const findings = [];
   const seen = new Map();
@@ -101,6 +114,7 @@ function inspect(items, source) {
     if (main && (options.length !== (item.sec==='B'?5:4) || !text(item.explanation) ||
         (item.sec==='A' && (item.columns?.length !== 2 || item.columns.some(column=>!text(column)))) ||
         (item.sec==='D' && (!text(item.passage) || !item.passageId)))) codes.push('ortFormat');
+    if (editorialFamily(item, source)) codes.push('editorialFamily');
     if (templates.has(templateKey(item))) codes.push('templateVariant');
     if (options.length < 2 || options.length > 5 || options.some(option => !option)) codes.push('options');
     if (!Number.isInteger(item.answer) || item.answer < 0 || item.answer >= options.length) codes.push('answer');

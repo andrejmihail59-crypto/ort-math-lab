@@ -154,7 +154,7 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   const pilotRoute = 'admin/main-questions/ky/ort19-ky-joined-ribbons';
   assert.equal((await account(pilotRoute, student)).status, 403);
   assert.equal((await account(pilotRoute, me)).data.status, 'draft');
-  assert.equal((await account(pilotRoute, me, {action:'archive',revision:0,confirmation})).status, 409);
+  assert.equal((await account(pilotRoute, me, {action:'publish',revision:0,confirmation})).status, 400);
   const newRoute = 'admin/main-questions/ky/new';
   assert.equal((await account(newRoute, student, {action:'edit',draft,revision:0,confirmation})).status,403);
   const added = await account(newRoute, me, {action:'edit',draft,revision:0,confirmation});
@@ -164,12 +164,14 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   assert.equal((await changes()).data.published.length,0);
   assert.equal((await account(mainRoute, me, {action:'approve',revision:0,confirmation})).status,409);
   assert.equal((await account(mainRoute, me, {action:'approve',revision:1,confirmation})).status,200);
-  assert.equal((await changes()).data.published[0].question,draft.question);
-  assert.equal((await account(mainRoute, me, {action:'archive',revision:2,confirmation})).status,200);
-  assert.ok((await changes()).data.removed.includes(added.data.id));
-  assert.equal((await account(mainRoute, me, {action:'restore',revision:3,confirmation})).status,200);
   assert.equal((await changes()).data.published.length,0);
-  assert.equal((await account(mainRoute, me)).data.history.length,4);
+  assert.equal((await account(mainRoute, me, {action:'publish',revision:2,confirmation})).status,200);
+  assert.equal((await changes()).data.published[0].question,draft.question);
+  assert.equal((await account(mainRoute, me, {action:'archive',revision:3,confirmation})).status,200);
+  assert.ok((await changes()).data.removed.includes(added.data.id));
+  assert.equal((await account(mainRoute, me, {action:'restore',revision:4,confirmation})).status,200);
+  assert.equal((await changes()).data.published.length,0);
+  assert.equal((await account(mainRoute, me)).data.history.length,5);
   assert.ok((await account('admin/audit', me)).data.items.some(row=>row.action==='main-question.archive'));
   t.mock.method(firebase,'checkSigningKeys',async()=>true);
   assert.equal((await account('admin/service-health',me)).data.firebaseSigningKeys,true);

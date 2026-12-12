@@ -67,7 +67,7 @@
     later.textContent = t('Кийин', 'Позже');
     later.onclick = () => notice.remove();
     apply.onclick = () => {
-      if (document.body.matches('.ag17-testing, .ag-study-testing') || document.querySelector('.ag18-dialog[open]')) {
+      if (document.body.matches('.ag17-testing, .ag-study-testing') || document.querySelector('.ag18-dialog[open], [data-ag-page="subjects"] #quiz:not([hidden])')) {
         status.textContent = t('Жаңыртуудан мурда тапшырманы аяктаңыз.', 'Завершите задание перед обновлением.');
         return;
       }
@@ -93,6 +93,15 @@
             if (worker.state === 'installed') offerUpdate(registration.waiting || worker);
           });
         }
+        // Installed apps can stay open for days. Check when foregrounded,
+        // without reloading a tab or interrupting a test.
+        let lastCheck = Date.now();
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden || Date.now() - lastCheck < 60_000) return;
+          lastCheck = Date.now();
+          registration.update().catch(() => {});
+          offerUpdate(registration.waiting);
+        });
         watch(registration.installing);
         registration.addEventListener('updatefound', () => watch(registration.installing));
       } catch (error) { console.warn('AGARTUU PWA:', error); }

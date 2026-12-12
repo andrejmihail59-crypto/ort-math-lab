@@ -363,20 +363,21 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     const current = create ? null : managed.view(entries,language,id);
     const { action, draft, revision } = req.body;
     if (!create && !current) return bad(res, 'Суроо табылган жок.', 404);
-    if (current?.locked) return bad(res, 'Бул суроо корголгон. Архивдеги түп нуска өзгөртүлбөйт, ал эми долбоор өзүнчө текшерилет.', 409);
+    if (current?.locked) return bad(res, 'Архивдеги түп нуска тарых үчүн корголгон.', 409);
     if (revision !== (current?.revision || 0)) return bad(res, 'Версия өзгөрдү. Суроону кайра ачыңыз.', 409);
-    if (!['edit','approve','archive','restore'].includes(action) || (create && action!=='edit') ||
-        (action==='approve' && current.status!=='pending') || (action==='restore' && current.status!=='archived') ||
+    if (!['edit','approve','publish','archive','restore'].includes(action) || (create && action!=='edit') ||
+        (action==='approve' && current.status!=='pending') || (action==='publish' && current.status!=='approved') || (action==='restore' && current.status!=='archived') ||
         (action==='archive' && current.status==='archived')) return invalid(res);
     const old = current?.question;
-    const submitted = action==='approve' ? { ...old, difficulty:managed.levelOf(old) } : draft;
-    const question = action==='edit' || action==='approve'
+    const recheck = action==='approve' || action==='publish';
+    const submitted = recheck ? { ...old, difficulty:managed.levelOf(old) } : draft;
+    const question = action==='edit' || recheck
       ? managed.edit(entries,language,create ? null : id,submitted,old) : old;
     if (!question) return invalid(res,'Маалыматты, жоопту жана кайталанган суроолорду текшериңиз.');
-    const status = ({ edit:'pending', approve:'approved', archive:'archived', restore:'pending' })[action];
-    const hasPublished = status==='approved' || (action==='edit' &&
-      (['active','approved'].includes(current?.status) || current?.history.at(-1)?.hasPublished === true));
-    const history = [...(current?.history || []), { date:new Date().toISOString(), status, question, hasPublished }];
+    const status = ({ edit:'pending', approve:'approved', publish:'published', archive:'archived', restore:'pending' })[action];
+    const hasPublished = status==='published' || (['edit','approve'].includes(action) &&
+      (['active','published'].includes(current?.status) || current?.history.at(-1)?.hasPublished === true));
+    const history = [...(current?.history || []), { date:new Date().toISOString(), status, question, hasPublished, workflow:'19.1' }];
     await put(actor, audit({ ...user, mainQuestionHistory17:{ ...entries, [managed.key(language,question.id)]:history } },
       profileId(actor),'main-question.'+(create?'create':action),managed.key(language,question.id),{ revision:history.length }));
     res.json({ id:question.id, status, revision:history.length });
@@ -384,7 +385,7 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
   app.get('/api/question-bank17/practice', route(async (req,res) => {
     const language = req.query.language === 'ru' ? 'ru' : 'ky';
     const history = await app.locals.ortManagedQuestionHistory();
-    res.set('Cache-Control','no-store').json(managed.changes(history,language));
+    res.set('Cache-Control','no-store').json({ revision:'19.1', ...managed.changes(history,language) });
   }));
 
 

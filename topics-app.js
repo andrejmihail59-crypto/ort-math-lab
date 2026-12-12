@@ -223,8 +223,12 @@ function startPractice(t,test=false){
       : translate('Бул темада активдүү суроо жок.','Для этой темы пока нет активных заданий.');
     return;
   }
-  const n=Math.min(10,pool.length);
-  session={t,items:BANK.shuffle(pool).slice(0,n),done:0,ok:0,saved:false,test,answers:new Map()};
+  const seen=window.AGARTUU_PRACTICE.recent();
+  const items=t.sec==='D' ? window.AGARTUU_QUESTION_SELECTION.reading(pool,10,{seen}) :
+    window.AGARTUU_QUESTION_SELECTION.select(pool,10,{topicMode:true,seen});
+  const n=items.length;
+  window.AGARTUU_PRACTICE.remember(items);
+  session={t,items,done:0,ok:0,saved:false,test,answers:new Map()};
   $('#practice').innerHTML=`<div class="score"><span class="pill" id="sc" role="status">0 / ${n}</span><button class="btn alt" id="again">${translate('Жаңы суроолор','Новые задания')}</button><span class="lead" style="margin:0">${test?translate('Тапшырмалар аягында текшерилет.','Ответы проверяются в конце.'):translate('Жоопту тандасаңыз, чыгарылышы ачылат.','После выбора откроется объяснение.')}</span></div>`+session.items.map((q,i)=>`<div class="q" data-i="${i}"><div class="qt" data-topic-math>${i+1}. ${esc(q.question)}</div>${q.passage?`<div class="pass"><b>${esc(q.passageTitle||'Текст')}</b>\n${esc(q.passage)}</div>`:''}${q.diagram?`<div class="dg">${q.diagram}</div>`:''}${q.options.map((o,k)=>`<button class="op" data-k="${k}" data-topic-math">${q.columns?'АБВГ'[k]+'. '+esc(o):'АБВГД'[k]+'. '+esc(o)}</button>`).join('')}<div class="ex hide" hidden></div></div>`).join('');
   renderMath($('#practice'));
   $('#again').onclick=()=>startPractice(t,test);

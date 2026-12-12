@@ -2,17 +2,37 @@
   'use strict';
 
   const registry = new Map();
-  const archives = window.AGARTUU_LEGACY_ARCHIVE;
+  const quality = window.AGARTUU_QUESTION_SELECTION;
+  const revision = '19.1';
+  const archive = window.AGARTUU_LEGACY_ARCHIVE;
+  const historyKey = () => window.ORT_PROFILE12.key('agartuu_question_exposure');
+  function exposure() {
+    try {
+      const data = JSON.parse(localStorage.getItem(historyKey()) || '[]');
+      return Array.isArray(data) ? data.slice(-10).filter(Array.isArray) : [];
+    } catch { return []; }
+  }
+  function remember(rows) {
+    if (!rows.length) return;
+    try { localStorage.setItem(historyKey(),JSON.stringify([...exposure(),rows.map(quality.canonical)].slice(-10))); } catch {}
+  }
+  const archives = (language,id) => archive(language,id) || prepared(language).removed.has(String(id));
   function load(language) {
-    const name = 'agartuu19_published_practice_' + language;
+    const name = 'agartuu191_published_practice_' + language;
     let cached;
-    try { cached = JSON.parse(localStorage.getItem(name) || 'null'); } catch {}
+    try {
+      cached = JSON.parse(localStorage.getItem(name) || 'null');
+      if (cached?.revision !== revision) {
+        const previous = JSON.parse(localStorage.getItem('agartuu19_published_practice_' + language) || 'null');
+        cached = { removed:previous?.removed || [] };
+      }
+    } catch {}
     const state = { cached };
     registry.set(language,state);
     state.ready = fetch('/api/question-bank17/practice?language=' + language, {
       cache:'no-store', signal:AbortSignal.timeout(3000)
     }).then(response=>response.ok ? response.json() : null).then(delta=>{
-      if (!delta || !Array.isArray(delta.removed) || !Array.isArray(delta.published)) return;
+      if (delta?.revision !== revision || !Array.isArray(delta.removed) || !Array.isArray(delta.published)) return;
       state.cached = delta;
       delete state.processed;
       try { localStorage.setItem(name,JSON.stringify(delta)); } catch {}
@@ -26,7 +46,7 @@
     const stored = state.cached;
     const raw = Array.isArray(stored?.published) ? stored.published : [];
     const removed = new Set(Array.isArray(stored?.removed) ? stored.removed : []);
-    const published = new Map(window.ORT_buildBank({ ORT_BANK_V7:raw.filter(row=>!archives(language,row.id)).map(row=>({ ...row, topic:row.topicId })),
+    const published = new Map(window.ORT_buildBank({ ORT_BANK_V7:raw.filter(row=>!archive(language,row.id) && !removed.has(String(row.id))).map(row=>({ ...row, topic:row.topicId })),
       ORT_TOPICS:window.ORT_TOPICS }).all.map(row=>[String(row.id),row]));
     state.processed = { removed, published };
     return state.processed;
@@ -41,6 +61,8 @@
   window.AGARTUU_PRACTICE = {
     apply,
     isArchived: archives,
+    recent: () => exposure().flat(),
+    remember,
     ready: language=>(registry.get(language)||load(language)).ready
   };
   load('ky');

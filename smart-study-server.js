@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const bank = require('./bank-server');
 const { sections, reportGroups } = require('./smart-study-core');
+const quality = require('./question-selection19');
 const { teacherRows } = require('./managed-question-bank17-server');
 
 const lanes = Object.keys(sections);
@@ -22,11 +23,15 @@ function pickQuestion(attempt, pools = questionPools) {
   const section = lanes[attempt.responses.length % lanes.length];
   const pool = pools[attempt.language][section];
   const target = attempt.difficulty[section] ?? 1;
-  const used = new Set(attempt.responses.map(row => row.questionId));
+  const used = new Set(attempt.responses.map(row => row.canonicalId || row.questionId));
+  const families = new Set(attempt.responses.map(row => row.templateFamilyId).filter(Boolean));
+  const geometry = attempt.responses.filter(row => row.geometry).length;
+  const limit = Math.floor(attempt.total * 2 / lanes.length * .3);
   const recent = new Set(attempt.recent || []);
   const order = levels.map((_value, index) => index).sort((a, b) => Math.abs(a - target) - Math.abs(b - target));
-  const availableByLevel = order.map(level => pool[level].filter(question => !used.has(String(question.id))));
-  const newByLevel = availableByLevel.map(rows => rows.filter(question => !recent.has(String(question.id))));
+  const availableByLevel = order.map(level => pool[level].filter(question => !used.has(quality.canonical(question)) && !families.has(quality.family(question)) &&
+    (!quality.isGeometry(question) || geometry < limit)));
+  const newByLevel = availableByLevel.map(rows => rows.filter(question => !recent.has(quality.canonical(question))));
   const selected = newByLevel.findIndex(rows => rows.length);
   const index = selected >= 0 ? selected : availableByLevel.findIndex(rows => rows.length);
   if (index >= 0) {
@@ -34,7 +39,8 @@ function pickQuestion(attempt, pools = questionPools) {
     const available = selected >= 0 ? newByLevel[index] : availableByLevel[index];
     const row = available[crypto.randomInt(available.length)];
     return {
-      key: crypto.randomUUID(), bankId: String(row.id), section: row.sec, difficulty: level,
+      key: crypto.randomUUID(), bankId: String(row.id), canonicalId:quality.canonical(row),
+      templateFamilyId:quality.family(row), geometry:quality.isGeometry(row), section: row.sec, difficulty: level,
       question: row.question, options: Array.from(row.options), right: row.answer,
       explanation: row.explanation || '', diagram: row.diagram || '',
       passage: row.passage || '', passageTitle: row.passageTitle || '',
@@ -56,7 +62,7 @@ function complete(attempt) {
   return {
     id: attempt.id, language: attempt.language, date: new Date().toISOString(), total: responses.length,
     ...(attempt.total > responses.length && { incomplete: true, planned: attempt.total }),
-    questionIds: responses.map(row => row.questionId),
+    questionIds: responses.map(row => row.canonicalId || row.questionId),
     correct: responses.filter(row => row.correct).length,
     skipped: responses.filter(row => row.chosen === null).length,
     seconds: responses.reduce((sum, row) => sum + row.seconds, 0),
@@ -93,7 +99,7 @@ function installSmartStudy(app, { auth, route, write, bad }) {
         if (lanes.some(section => pools[language][section].flat().length < perSection)) {
           return bad(res, language === 'ru' ? 'Недостаточно проверенных вопросов для этой диагностики.' : 'Бул диагностикага текшерилген суроолор жетишсиз.', 409);
         }
-        const recent = (previous.history || []).slice(-5).filter(row => row.language === language).flatMap(row => row.questionIds || []);
+        const recent = (previous.history || []).slice(-10).flatMap(row => row.questionIds || []);
         attempt = { id: crypto.randomUUID(), total, language, difficulty: {}, responses: [], recent };
         attempt.question = pickQuestion(attempt, pools);
         await put(email, { ...user, diagnostic16: { ...previous, active: attempt } });
@@ -110,7 +116,7 @@ function installSmartStudy(app, { auth, route, write, bad }) {
         return bad(res, 'Жооп жараксыз.');
       const correct = choice === current.right;
       const response = {
-        questionId: current.bankId, section: current.section, topic: current.topic, difficulty: current.difficulty,
+        questionId: current.bankId, canonicalId:current.canonicalId, templateFamilyId:current.templateFamilyId, geometry:current.geometry, section: current.section, topic: current.topic, difficulty: current.difficulty,
         question: current.question, options: current.options, explanation: current.explanation,
         passage: current.passage, passageTitle: current.passageTitle,
         chosen: choice, right: current.right, correct,

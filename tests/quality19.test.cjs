@@ -59,7 +59,7 @@ test('original drafts are unique and structurally valid in both languages, and c
     const live = new Set(managed.teacherRows(null, language).map(row => String(row.id)));
     assert(rows.every(row => row.origin && row.subtopic && row.reviewStatus === 'draft' && !live.has(row.id)));
     const draft = rows[0];
-    assert.equal(managed.view(null, language, draft.id).locked, true);
+    assert.equal(managed.view(null, language, draft.id).status, 'draft');
     assert.equal(managed.filtered(null,{language,status:'draft'}).length, rows.length);
     assert.deepEqual(managed.changes({ [managed.key(language,draft.id)]:[{ status:'approved',question:draft }] }, language).published, []);
   }

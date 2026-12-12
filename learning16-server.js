@@ -2,6 +2,8 @@
 
 const crypto = require('node:crypto');
 const subjects = require('./subjects-server');
+const quality = require('./question-selection19');
+const { isArchivedPrompt } = require('./managed-question-bank17-server');
 const own = (object, key) => Object.hasOwn(object, key);
 const tidy = (value, length) => typeof value === 'string' ? value.trim().slice(0, length) : '';
 const idPattern = /^[a-f0-9-]{36}$/;
@@ -174,7 +176,6 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
     const { subject, topics, level, count } = filters || {};
     if (!Array.isArray(topics) || topics.length > 200 || topics.some(topic => typeof topic !== 'string')
       || !['all', 'easy', 'medium', 'hard'].includes(level) || !Number.isInteger(count) || count < 1 || count > 30) return void bad(res, 'Тандоону текшер.');
-    const bank = require('./bank-server');
     const wanted = new Set(topics);
     let pool;
     if (subject === 'main') {
@@ -187,16 +188,17 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
         .map(row => {
           const options = row.options.slice(0, 4);
           if (row.answer > 3) options[3] = row.options[row.answer];
-          return { question: [row.passage, row.question, row.columns && 'А: ' + row.columns[0] + ' · Б: ' + row.columns[1]].filter(Boolean).join('\n'),
+          return { ...row, question: [row.passage, row.question, row.columns && 'А: ' + row.columns[0] + ' · Б: ' + row.columns[1]].filter(Boolean).join('\n'),
             options, answer: Math.min(row.answer, 3), explanation: row.explanation || '' };
         });
     } else if (typeof subject === 'string' && own(subjects, subject)) {
       pool = subjects[subject].activeRows.filter(row => (!wanted.size || wanted.has(row[0])) && (level === 'all' || (row[5] || 'medium') === level))
         .map(([, question, options, answer, explanation]) => ({ question, options, answer, explanation }));
     } else return void bad(res, 'Предмет табылган жок.');
-    if (availabilityOnly) return { available:pool.length };
-    if (pool.length < count) return void bad(res, 'Бул тандоого ' + pool.length + ' суроо туура келет. Санды азайт.');
-    return bank.shuffle(pool).slice(0, count);
+    const picks = quality.select(pool, availabilityOnly ? Math.min(30,pool.length) : count, {topicMode:topics.length > 0});
+    if (availabilityOnly) return { available:picks.length };
+    if (picks.length < count) return void bad(res, 'Бул тандоого ' + picks.length + ' суроо туура келет. Санды азайт.');
+    return picks.map(({question,options,answer,explanation}) => ({question,options,answer,explanation}));
   }
   app.post('/api/account/test-pool', auth, route(async (req, res) => {
     if (!canTeach(req.account.email, req.account.user)) return bad(res, 'Мугалим укугу керек.', 403);
@@ -257,6 +259,8 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
       if (!canTeach(email, user)) return bad(res, 'Мугалим укугу керек.', 403);
       const test = (user.tests16 || []).find(row => row.id === req.body?.id);
       if (!test) return bad(res, 'Сакталган тест табылган жок.', 404);
+      if (test.questions.some(row => isArchivedPrompt(row.question)))
+        return bad(res, 'Тестте архивделген суроо бар. Аны алмаштырыңыз.', 409);
       const published = user.publishedTests16 || [];
       const same = published.find(row => row.id === test.id && row.updated === test.updated);
       if (same) return res.json({ shareId: same.shareId });
@@ -276,6 +280,8 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
       const attempts = user.onlineAttempts16 || {};
       let attempt = attempts[test.shareId];
       if (!attempt) {
+        if (test.questions.some(row => isArchivedPrompt(row.question)))
+          return bad(res, 'Бул тестте архивделген суроо бар. Мугалимден жаңы шилтеме сураңыз.', 409);
         if (Object.keys(attempts).length >= 1000) return bad(res, 'Сакталган тесттердин чегине жетти.', 413);
         attempt = { endsAt: Date.now() + test.seconds * test.questions.length * 1000 };
         await put(email, { ...user, onlineAttempts16: { ...attempts, [test.shareId]: attempt } });

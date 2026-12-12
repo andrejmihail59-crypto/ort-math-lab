@@ -44,6 +44,7 @@ function install(app, { auth, route, write, bad, archive }) {
     if (!next.completed) return { ...record, active: next };
     const last = result(next);
     const { review: _review, ...summary } = last;
+    summary.questionIds = next.parts.flatMap(part => part.questions.map(row => row.canonicalId).filter(Boolean));
     await archive.save(email, record.last, client);
     await archive.save(email, last, client);
     const reviews = client || !record.last?.review ? record.reviews : { ...record.reviews, [record.last.id]: record.last };
@@ -90,7 +91,7 @@ function install(app, { auth, route, write, bad, archive }) {
           if (next.active !== active) await put(email, { ...user, assessment17: next });
           return reply.json(response(next, now));
         }
-        active = createAttempt(bank, mode, language, now);
+        active = createAttempt(bank, mode, language, now, (current.history || []).slice(-10).flatMap(row => row.questionIds || []));
         if (!active) return bad(reply, 'Текшерилген купуя суроолор банкы жеткиликсиз.', 409);
       } else {
         if (!active || id !== active.id) {

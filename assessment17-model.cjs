@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
+const quality = require('./question-selection19');
 const { randomInt, randomUUID } = require('node:crypto');
 
 const official = Object.freeze({
@@ -70,7 +71,7 @@ function shuffle(items) {
 function buildPools(bank, sections) {
   return sections.map(section => bank.questions.filter(question => question.section === section &&
     question.assessment === true && question.scope !== 'supplemental' &&
-    question.status !== 'archived' && question.quality !== 'exclude'));
+    !['archived','draft','pending'].includes(question.status) && question.quality !== 'exclude'));
 }
 
 const enough = (rows, count) => rows.length >= count &&
@@ -93,33 +94,35 @@ function availableModes(bank) {
     enough(c.filter(row => row.kind === 'analogy'),20) && enough(c.filter(row => row.kind === 'completion'),10) };
 }
 
-function select(rows, count) {
-  const preferred = [Math.round(count * .2), Math.floor(count * .45 + .5)];
-  preferred.push(count - preferred[0] - preferred[1]);
-  const sets = tiers.map(tier => shuffle(rows.filter(row => row.difficulty === tier)));
-  const chosen = preferred.flatMap((amount, i) => sets[i].splice(0, amount));
-  return shuffle([...chosen, ...shuffle(sets.slice(1).flat()).slice(0, count - chosen.length)]);
-}
-
-function createAttempt(bank, mode, language, now) {
+function createAttempt(bank, mode, language, now, seen = []) {
   if (!languages.includes(language) || !Object.hasOwn(availableModes(bank), mode) || !availableModes(bank)[mode]) return null;
   const sections = mode === 'mathematics' ? ['A', 'B'] : Object.keys(official.sections);
+  const used = [];
   const parts = buildPools(bank, sections).map((rows, index) => {
     const section = sections[index];
     const [count, minutes] = official.sections[section];
-    const selected = section === 'D' ? shuffle(readingGroups(rows)).slice(0, 3).flatMap(group => select(group, 10)) :
+    const select = (subset, amount) => {
+      const picks = quality.select(subset.map(row => ({
+        ...row, ...row.languages[language], ...(row.diagram && { diagram:{kind:row.diagram} })
+      })), amount, { used, seen });
+      used.push(...picks);
+      return picks;
+    };
+    const selected = section === 'D' ? shuffle(readingGroups(rows)).slice(0, 3).flatMap(group => select(group,10)) :
       section === 'C' ? [...select(rows.filter(q => q.kind === 'analogy'), 20),
         ...select(rows.filter(q => q.kind === 'completion'), 10)] : select(rows, count);
+    if (selected.length !== count || selected.filter(row=>row.difficulty==='easy').length > Math.round(count*.2)) return null;
     const questions = selected.map(question => {
       const value = question.languages[language];
       const options = section === 'A' ? comparisonLabels[language] : value.options;
       const order = section === 'A' ? [0, 1, 2, 3] : shuffle(options.map((_, i) => i));
-      return { key: randomUUID(), topic: question.topic, prompt: value.prompt, passage: value.passage,
-        columns: value.columns, options: order.map(i => options[i]), diagram: question.diagram,
+      return { key: randomUUID(), canonicalId:quality.canonical(question), topic: question.topic, prompt: value.prompt, passage: value.passage,
+        columns: value.columns, options: order.map(i => options[i]), diagram: question.diagram?.kind,
         answer: order.indexOf(question.answer), explanation: value.explanation };
     });
     return { section, minutes, questions };
   });
+  if (parts.some(part => !part)) return null;
   return { id: randomUUID(), version: bank.version, mode, language, parts, part: 0, started: now,
     partStarted: now, partTimes: [], deadline: now + parts[0].minutes * 60000, answers: {}, flags: {} };
 }

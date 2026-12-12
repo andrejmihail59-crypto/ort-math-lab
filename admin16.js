@@ -460,7 +460,7 @@
       const sources = mode.value === 'legacy' ? legacy.sources.map(row => row.source) : ['A', 'B', 'C', 'D', 'E'];
       for (const name of ['', ...sources]) scope.append(new Option(name || t("Баары", "Всего"), name));
       reviewStatus.replaceChildren(new Option(t("Баары", "Всего"),''), ...Object.entries(mode.value==='main'
-        ? {active:t("Түп нускасы активдүү", "Активен оригинал"),draft:t('Долбоор','Черновик'),...reviewLabels} : reviewLabels).map(([value,title])=>new Option(title,value)));
+        ? {active:t("Түп нускасы активдүү", "Активен оригинал"),draft:t('Долбоор','Черновик'),published:t("Жарыяланды","Опубликовано"),...reviewLabels} : reviewLabels).map(([value,title])=>new Option(title,value)));
       reviewStatus.disabled = mode.value === 'legacy';
       scope.disabled = mode.value === 'main';
       issue.disabled = mode.value !== 'main';
@@ -482,7 +482,7 @@
         const item = el('article', undefined, 'admin17-review-row');
         item.append(el('strong', `#${row.id} · ${row.topic || row.section || ''}`), el('p', isReview || isMain ? row.prompt : row.question));
         if (isMain) {
-          item.append(el('small', [row.section,reviewLabels[row.status]||(row.status==='draft'?t('Долбоор','Черновик'):t("Активдүү", "Активные")),...row.codes.map(code=>data.issues[code])].join(' · ')));
+          item.append(el('small', [row.section,reviewLabels[row.status]||(row.status==='published'?t("Жарыяланды","Опубликовано"):row.status==='draft'?t('Долбоор','Черновик'):t("Активдүү", "Активные")),...row.codes.map(code=>data.issues[code])].join(' · ')));
           button(item, t("Суроону ачуу", "Открыть вопрос"), () => openMain(row.id, args.get('language')||'ky'));
         } else if (isReview) {
           item.append(el('small', `${row.section} · ${reviewLabels[row.status]} · ${row.difficulty}`));
@@ -516,10 +516,13 @@
       const answer = field(edit, t("Туура жооптун номери", "Номер правильного ответа"), 'input', question.answer===undefined?'':String(question.answer+1));
       answer.type='number'; answer.min=1; answer.max=5;
       const explanation = field(edit, t("Чыгарылышы", "Решение"), 'textarea', question.explanation || '');
+      const seconds = field(edit,t('Болжолдуу убакыт, секунда','Ориентировочное время, секунды'),'input',question.seconds || (question.sec==='B'?120:60));
+      seconds.type='number'; seconds.min=15; seconds.max=600;
+      if (question.source || question.origin) info.append(el('p', [question.source || question.origin, question.license || 'AGARTUU'].join(' · ')));
       const split = control => control.value.split('\n').map(line=>line.trim()).filter(Boolean);
       const draft = () => ({ sec:sec.value, topicId:topic.value.trim(), difficulty:tier.value,
         question:prompt.value, options:split(options), columns:split(columns), passage:passage.value,
-        explanation:explanation.value, answer:answer.valueAsNumber-1 });
+        explanation:explanation.value, seconds:seconds.valueAsNumber, answer:answer.valueAsNumber-1 });
       const preview = el('div',undefined,'admin16-copy');
       button(edit,t("Алдын ала көрүү", "Предпросмотр"),()=>{
         const next=draft();
@@ -538,7 +541,7 @@
       });
       edit.append(preview);
       if (locked) {
-        for (const control of [sec, topic, tier, prompt, columns, passage, options, answer, explanation]) control.disabled = true;
+        for (const control of [sec, topic, tier, prompt, columns, passage, options, answer, explanation, seconds]) control.disabled = true;
         info.append(el('p', current==='draft' ? t('Көз карандысыз текшерүүдөн өтө элек.', 'Ожидает независимой проверки.') : t('Архивдеги түп нуска тарых үчүн сакталат.', 'Архивный оригинал сохранён для истории.')));
       }
       if (!locked) submit(edit,t("Өзгөртүүнү кароого сактоо", "Сохранить изменение на проверку"),async()=>{
@@ -554,7 +557,8 @@
             await Promise.all([openMain(id,locale),renderList(Number(args.get('offset')))]);
           }
         });
-        if(current==='pending')action('approve',t("Ырастоо жана жарыялоо", "Подтвердить и опубликовать"));
+        if(current==='pending')action('approve',t("Текшерүүнү ырастоо", "Подтвердить проверку"));
+        if(current==='approved')action('publish',t('Жарыялоо','Опубликовать'));
         if(current==='archived')action('restore',t("Кароого кайтаруу", "Вернуть на проверку"));
         else action('archive',t("Архивдөө", "Архивировать"));
       }

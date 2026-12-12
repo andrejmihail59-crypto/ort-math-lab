@@ -39,7 +39,7 @@ test('diagnostics rotate sections, adapt when the bank supports it, and never re
   assert.equal(makePlan(groups, 7).length, 7);
   assert.equal(makePlan(groups, 14).length, 14);
   assert.equal(makePlan(groups, 30).length, 30);
-  assert.equal(pickQuestion({ ...attempt, responses: [], language: 'ru' }), null);
+  assert.equal(pickQuestion({ ...attempt, responses: [], language: 'ru' }).section, 'A');
   const ru = pickQuestion({ ...attempt, responses: attempt.responses.slice(0, 2), language: 'ru' });
   assert.equal(ru.section, 'C');
 });

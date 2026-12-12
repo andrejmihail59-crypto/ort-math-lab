@@ -7,6 +7,7 @@ const { Server } = require('socket.io');
 const bank = require('./bank-server.js');
 const subjects = require('./subjects-server');
 const managed = require('./managed-question-bank17-server');
+const selection = require('./question-selection19');
 const buildBank = require('./bank_core');
 const buildActiveMainBank = history => buildBank({
   ORT_BANK_V7: managed.teacherRows(history, 'ky').map(row => ({ ...row, topic: row.topicId })),
@@ -84,7 +85,7 @@ app.get('/api/qr', async (req, res) => {
   } catch (error) { res.status(500).json({ ok: false, error: 'QR түзүлбөй калды' }); }
 });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 18.1.1', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 19.1', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
 
 const searchIndex = [
   ...bank.topics.map(({ id, title, summary }) => ({ area: 'topics', title, summary, url: 'topics.html#' + encodeURIComponent(id) })),
@@ -342,6 +343,8 @@ io.on('connection', socket => {
       if (variant === 'saved') {
         const test = account && await app.locals.ortSavedTest(account.email, opts?.testId);
         if (!test) return cb?.({ ok: false, error: 'Сакталган тест табылган жок.' });
+        if (test.questions.some(question => managed.isArchivedPrompt(question.question)))
+          return cb?.({ ok:false, error:'Бул сакталган тестте архивделген суроо бар. Жаңы тест түзүңүз.' });
         savedSeconds = test.seconds;
         questions = test.questions.map((question, index) => ({ ...question, id: test.id + '-' + index, category: test.name }));
       } else if (variant === 'subject') {
@@ -354,12 +357,16 @@ io.on('connection', socket => {
       } else if(variant==='custom'){
         const list=opts?.custom;if(!Array.isArray(list)||list.length<1||list.length>30)return cb?.({ok:false,error:'1–30 суроо керек'});
         if(list.some(q=>!q||typeof q.question!=='string'||!q.question.trim()||q.question.length>500||!Array.isArray(q.options)||q.options.length!==4||q.options.some(o=>typeof o!=='string'||!o.trim()||o.length>200)||new Set(q.options).size!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))return cb?.({ok:false,error:'Суроонун форматы туура эмес'});
+        if (list.some(question => managed.isArchivedPrompt(question.question)))
+          return cb?.({ ok:false, error:'Тизмеде архивделген суроо бар. Аны алмаштырыңыз.' });
         questions=list.map((q,i)=>({id:'custom-'+i,sec:'B',category:'Мугалимдин суроосу',question:q.question,options:q.options,answer:q.answer,explanation:String(q.explanation||'').slice(0,500)}));
       } else {
         const count = Math.max(1, Math.min(30, Math.trunc(Number(opts?.count) || 5)));
         const history = await app.locals.ortManagedQuestionHistory();
         const currentBank = history ? buildActiveMainBank(history) : activeMainBank;
-        questions = currentBank.pick({ variant, count, topicId: opts?.topicId, topicIds, difficulty:opts?.difficulty });
+        const seen = account ? [...rooms.values()].filter(room => room.owner === account.email).slice(-10)
+          .flatMap(room => room.questions.map(selection.canonical)) : [];
+        questions = currentBank.pick({ variant, count, seen, topicId: opts?.topicId, topicIds, difficulty:opts?.difficulty });
         if (questions.length !== (variant === 'ort' ? 5 * count : count)) questions = [];
       }
       const playMode=['solo','teams'].includes(opts?.playMode)?opts.playMode:'solo';
@@ -619,7 +626,7 @@ if (require.main === module) {
     });
   });
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`\nAGARTUU 18.1.1 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
+    console.log(`\nAGARTUU 19.1 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
     const lan = []; for (const l of Object.values(os.networkInterfaces())) for (const i of l || []) if (i.family === 'IPv4' && !i.internal) lan.push(i.address);
     lan.forEach(a => console.log(`Окуучулар (бир Wi-Fi): http://${a}:${PORT}/join.html`));
   });
