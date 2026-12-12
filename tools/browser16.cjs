@@ -762,6 +762,12 @@ async function run() {
     await host.getByRole('switch', { name: 'Сертификаттар' }).waitFor();
     await host.locator('#ag16Nav [data-menu-key=adminQuestions]').click();
     await host.getByText('Суроолордун сапатын текшерүү', { exact: true }).waitFor();
+    const coverage = host.locator('details').filter({ has:host.locator('summary', { hasText:'Темалардын жетиштүүлүгү' }) });
+    await coverage.locator('summary').click();
+    await coverage.getByRole('table').waitFor();
+    await coverage.getByLabel('Тил', { exact:true }).selectOption('ru');
+    await coverage.getByLabel('Көрсөтүү', { exact:true }).selectOption('all');
+    await coverage.getByText(/Тема не размечена/u).first().waitFor();
     await nexusScreenshot(host, '13-question-audit.png');
     await host.locator('#ag17ProfileToggle').click();
     await host.locator('#ag16Mode').selectOption('student');
