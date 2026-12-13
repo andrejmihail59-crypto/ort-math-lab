@@ -9,12 +9,14 @@ const subjects = require('./subjects-server');
 const managed = require('./managed-question-bank17-server');
 const selection = require('./question-selection19');
 const buildBank = require('./bank_core');
-const buildActiveMainBank = history => buildBank({
-  ORT_BANK_V7: managed.teacherRows(history, 'ky').map(row => ({ ...row, topic: row.topicId })),
+const buildActiveMainBank = (history,language='ky') => buildBank({
+  ORT_BANK_V7: managed.teacherRows(history, language).map(row => ({ ...row, topic: row.topicId })),
   ORT_TOPICS: bank.topics
 });
 const activeMainBank = buildActiveMainBank(null);
-const activeMainQuestions = { ky: activeMainBank.all.length, ru: managed.teacherRows(null, 'ru').length };
+const activeRussianBank = buildActiveMainBank(null,'ru');
+const activeMainQuestions = { ky: activeMainBank.all.length, ru:activeRussianBank.all.length };
+const pickBank = (history,language) => history ? buildActiveMainBank(history,language) : language==='ru' ? activeRussianBank : activeMainBank;
 const QRCode = require('qrcode');
 const crypto = require('crypto');
 const { theme: nexusTheme } = require('./nexus');
@@ -85,7 +87,7 @@ app.get('/api/qr', async (req, res) => {
   } catch (error) { res.status(500).json({ ok: false, error: 'QR түзүлбөй калды' }); }
 });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 19.3', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 19.4', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
 
 const searchIndex = [
   ...bank.topics.map(({ id, title, summary }) => ({ area: 'topics', title, summary, url: 'topics.html#' + encodeURIComponent(id) })),
@@ -113,12 +115,18 @@ app.get('/api/catalog', (_req, res) => {
 });
 
 // Мугалимдин компьютери localhost'то ачылса, окуучулар үчүн Wi-Fi дарегин (LAN) көрсөтөбүз.
-app.get('/api/info', (_req, res) => {
+app.get('/api/info', async (req, res, next) => {
   const lan = [];
   const port = server.address()?.port ?? PORT;
   if(process.env.ORT_HTTPS!=='1') for (const list of Object.values(os.networkInterfaces()))
     for (const i of list || []) if (i.family === 'IPv4' && !i.internal) lan.push(`http://${i.address}:${port}`);
-  res.json({ ok: true, port, lan, topics: bank.topics.map(t => ({ id: t.id, title: t.title, sec: t.sec, count: activeMainBank.forTopic(t.id).length })) });
+  try {
+    const language=req.query.language==='ru'?'ru':'ky';
+    const history=await app.locals.ortManagedQuestionHistory();
+    const current=pickBank(history,language);
+    res.set('Cache-Control','no-store').json({ ok:true,port,lan,topics:bank.topics.map(t=>({
+      id:t.id,title:t.title,sec:t.sec,count:current.forTopic(t.id).length })) });
+  } catch (error) { next(error); }
 });
 
 /* ---------- Бөлмөлөр ---------- */
@@ -363,10 +371,11 @@ io.on('connection', socket => {
       } else {
         const count = Math.max(1, Math.min(30, Math.trunc(Number(opts?.count) || 5)));
         const history = await app.locals.ortManagedQuestionHistory();
-        const currentBank = history ? buildActiveMainBank(history) : activeMainBank;
+        const language = opts?.language==='ru' ? 'ru' : 'ky';
+        const currentBank = pickBank(history,language);
         const seen = account ? [...rooms.values()].filter(room => room.owner === account.email).slice(-10)
           .flatMap(room => room.questions.map(selection.canonical)) : [];
-        questions = currentBank.pick({ variant, count, seen, topicId: opts?.topicId, topicIds, difficulty:opts?.difficulty });
+        questions = currentBank.pick({ variant,count,seen,language,topicId:opts?.topicId,topicIds,difficulty:opts?.difficulty });
         if (questions.length !== (variant === 'ort' ? 5 * count : count)) questions = [];
       }
       const playMode=['solo','teams'].includes(opts?.playMode)?opts.playMode:'solo';
@@ -626,7 +635,7 @@ if (require.main === module) {
     });
   });
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`\nAGARTUU 19.3 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
+    console.log(`\nAGARTUU 19.4 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
     const lan = []; for (const l of Object.values(os.networkInterfaces())) for (const i of l || []) if (i.family === 'IPv4' && !i.internal) lan.push(i.address);
     lan.forEach(a => console.log(`Окуучулар (бир Wi-Fi): http://${a}:${PORT}/join.html`));
   });

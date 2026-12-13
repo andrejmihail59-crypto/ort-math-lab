@@ -33,6 +33,7 @@ const fields = row => ({
   ...(row.solutionPatternId && { solutionPatternId:row.solutionPatternId }),
   ...(row.seconds && { seconds:row.seconds }), ...(row.source && { source:row.source }),
   ...(row.license && { license:row.license }),
+  ...(row.provenance194 && { provenance194:row.provenance194 }),
   ...(row.passageTitle && { passageTitle: row.passageTitle }), ...(row.passageId && { passageId: row.passageId })
 });
 const normalize = value => String(value || '').normalize('NFC').trim().replace(/\s+/gu,' ');
@@ -87,7 +88,8 @@ function edit(entries, language, id, draft, original, lessons = []) {
     seconds:Number.isInteger(draft.seconds) && draft.seconds >= 15 && draft.seconds <= 600 ? draft.seconds :
       original?.seconds || (sec==='B'?120:60),
     source:original?.source || original?.origin || 'AGARTUU', license:original?.license || 'AGARTUU original',
- columns:sec==='A'?columns:null, passage,
+    columns:sec==='A'?columns:null, passage:sec==='D'?passage:null,
+    ...(original?.provenance194 && { provenance194:original.provenance194 }),
     figure:original?.figure || null, ...(sec==='D' && {passageId:original?.passage===passage && original.passageId || 'reading-'+createHash('sha256').update(normalize(passage)).digest('hex').slice(0,24)}),
     ...(original?.passageTitle && {passageTitle:original.passageTitle}) };
   const pattern = templateKey(next);
@@ -122,7 +124,12 @@ function changes(entries, language) {
       continue;
     }
     const version = history.findLast(row=>(row.status==='published' || (row.status==='approved' && row.hasPublished && !row.workflow)) && row.question);
-    if (version && !inspect([version.question], language).findings.length) published.push(version.question);
+    if (version && !inspect([version.question], language).findings.length) {
+      const original=version.question;
+      const source=original.provenance194;
+      published.push(source ? {...original,explanation:original.explanation+'\n\n'+
+        [source.title,source.author,source.license,source.licenseUrl,source.rightsUrl].filter(Boolean).join(' · ')} : original);
+    }
     else if (latest.status==='approved' && !latest.workflow) {
       const row = baseline.get(entry);
       if (row) published.push(fields(row));

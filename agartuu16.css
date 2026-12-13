@@ -282,3 +282,4 @@ body.ag16-shell, body.ag16-login {
 #quiz form > button { scroll-margin-block: 76px 32px; }
 
 .ag16-sidebar .ag16-nav-count { margin-inline-start: auto; border-radius: 9px; padding: 1px 6px; color: var(--ag17-navy); background: var(--ag17-gold); font-size: 11px; font-weight: 800; }
+.ag194-raster { max-width:100%; height:auto; object-fit:contain; }

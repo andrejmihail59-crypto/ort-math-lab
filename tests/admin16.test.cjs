@@ -22,11 +22,11 @@ async function open(root) {
   const server = await new Promise(resolve => { const server = app.listen(0, '127.0.0.1', () => resolve(server)); });
   return {
     close: () => new Promise(resolve => server.close(resolve)),
-    async request(route, cookie, data) {
+    async request(route, cookie, data, headers = {}) {
       const response = await fetch('http://127.0.0.1:' + server.address().port + route, {
         method: data ? 'POST' : 'GET',
-        headers: { ...(cookie ? { Cookie: cookie } : {}), ...(data ? { 'Content-Type': 'application/json' } : {}) },
-        body: data ? JSON.stringify(data) : undefined
+        headers: { ...(cookie ? { Cookie: cookie } : {}), ...(data ? { 'Content-Type': 'application/json' } : {}), ...headers },
+        body: Buffer.isBuffer(data) ? data : data ? JSON.stringify(data) : undefined
       });
       return { status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0], data: await response.json() };
     },
@@ -161,6 +161,49 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   assert.equal(coverage.data.language,'ru');
   assert(coverage.data.topics.some(row=>row.unique===0));
   assert.equal(Object.values(coverage.data.evidence.A).reduce((a,b)=>a+b,0),60);
+  const pdf = require('./fixtures/pdf194.cjs')();
+  const sourceMetadata = {title:'Independent classroom handout',filename:'sample.pdf',author:'Fixture Author',
+    license:'CC-BY-4.0',rightsUrl:'https://example.invalid/open-material',attested:true};
+  const upload = (session, metadata=sourceMetadata, bytes=pdf, headers={})=>app.request('/api/account/admin/pdf-source',session?.cookie,bytes,{
+    'Content-Type':'application/pdf','X-AGARTUU-Import-Confirm':'yes',
+    'X-AGARTUU-PDF-Source':Buffer.from(JSON.stringify(metadata)).toString('base64url'),...headers
+  });
+  assert.equal((await upload(null)).status,401);
+  assert.equal((await upload(student)).status,403);
+  assert.equal((await upload(me,sourceMetadata,pdf,{'Sec-Fetch-Site':'cross-site'})).status,403);
+  assert.equal((await upload(me,{...sourceMetadata,rightsUrl:''})).status,400);
+  assert.equal((await upload(me,{...sourceMetadata,license:'all-rights-reserved'})).status,400);
+  assert.equal((await upload(me,sourceMetadata,Buffer.from('plain text'))).status,400);
+  const registered=await upload(me);
+  assert.equal(registered.status,201);
+  const sourceId=registered.data.source.sha256;
+  assert.equal(sourceId,crypto.createHash('sha256').update(pdf).digest('hex'));
+  assert.equal((await upload(me)).data.duplicate,true);
+  const importedDraft={language:'ky',page:1,sec:'B',topicId:'cubearea14',difficulty:'hard',
+    question:'Сыноо барагы. Кубдун каптал беттери кандай плакаттардан жасалса болот?',
+    options:['үч бурчтуктар','квадраттар','тегеректер','ромб эмес төрт бурчтуктар','трапециялар'],answer:1,
+    explanation:'Кубдун алты бети тең квадрат. Бирдей алты квадрат жарайт.',
+    png:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2FAAAAAASUVORK5CYII='};
+  const stagePdf = (session, rows)=>account('admin/pdf-imports',session,{sourceId,rows,confirmation});
+  assert.equal((await stagePdf(teacher,[importedDraft])).status,403);
+  const rejectedPdf=await stagePdf(me,[importedDraft,{...importedDraft,png:'data:image/svg+xml;base64,YQ=='}]);
+  assert.equal(rejectedPdf.status,400);
+  assert.equal(rejectedPdf.data.index,2);
+  const savedPdf=await stagePdf(me,[importedDraft]);
+  assert.equal(savedPdf.status,201);
+  const importedId=savedPdf.data.items[0].id;
+  const pdfQuestion='admin/main-questions/ky/'+importedId;
+  const approvedBank=()=>app.request('/api/question-bank17/practice?language=ky');
+  assert.equal((await approvedBank()).data.published.some(row=>row.id===importedId),false);
+  assert.equal((await stagePdf(me,[importedDraft])).status,409);
+  assert.equal((await account(pdfQuestion,me,{action:'approve',revision:1,confirmation})).status,200);
+  assert.equal((await account(pdfQuestion,me,{action:'publish',revision:2,confirmation})).status,200);
+  const publicQuestion=(await approvedBank()).data.published.find(row=>row.id===importedId);
+  assert.equal(publicQuestion.provenance194.sha256,sourceId);
+  assert.match(publicQuestion.figure,/^<img class="ag194-raster" src="data:image\/png;base64,/);
+  assert.match(publicQuestion.explanation,/Fixture Author · CC-BY-4\.0/);
+  assert.equal((await account(pdfQuestion,me,{action:'archive',revision:3,confirmation})).status,200);
+  assert((await approvedBank()).data.removed.includes(importedId));
   const lessonLocale = title => ({title, objective:'Learning objective', theory:['Theory'], rules:['Rule'], formulas:['S=pr'],
     mistakes:['Typical error'], shortcut:'Short method', example:{q:'Question',steps:['First','Second'],a:'Answer'}});
   const lesson = {id:'lesson-fixture',section:'B',widget:'line',ky:lessonLocale('Контент'),ru:lessonLocale('Теория')};

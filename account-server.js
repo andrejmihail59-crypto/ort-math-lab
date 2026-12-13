@@ -104,7 +104,8 @@ module.exports=function(app,express){
  function route(fn){return (req,res)=>Promise.resolve().then(()=>fn(req,res)).catch(e=>fail(res,e))}
  app.use(['/api/account','/api/v15'],(req,res,next)=>{
   if(req.method==='GET'||req.method==='HEAD')return next();
-  if(!req.is('application/json')||['cross-site','same-site'].includes(req.get('Sec-Fetch-Site')))return res.status(403).json({error:'Сурам кабыл алынган жок.'});
+  const pdfUpload=req.method==='POST' && req.baseUrl==='/api/account' && req.path==='/admin/pdf-source' && req.is('application/pdf');
+  if(!(pdfUpload||req.is('application/json'))||['cross-site','same-site'].includes(req.get('Sec-Fetch-Site')))return res.status(403).json({error:'Сурам кабыл алынган жок.'});
   const origin=req.get('Origin');
   if(origin){
    try{if(new URL(origin).host!==req.get('host'))return res.status(403).json({error:'Сурам кабыл алынган жок.'});}

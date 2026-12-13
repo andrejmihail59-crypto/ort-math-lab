@@ -20,14 +20,24 @@ else{
   fetch('/api/account/me',{cache:'no-store'}).then(r=>r.json()).then(j=>{
     if (j.email) window.AGARTUU_I18N?.activate(j.profile?.language);
     if(!$('#organizerName').value&&j.profile?.name)$('#organizerName').value=j.profile.name;
-  }).catch(()=>{});
-  fetch('/api/info').then(r=>r.json()).then(j=>{info=j;fillTopics();preselectTopic()}).catch(()=>{});
+  }).catch(()=>{}).finally(loadTopicInfo);
 }
+
+function loadTopicInfo(){
+  const language=document.documentElement.lang==='ru'?'ru':'ky';
+  fetch('/api/info?language='+language,{cache:'no-store'}).then(r=>r.json()).then(j=>{
+    if ((document.documentElement.lang==='ru'?'ru':'ky')!==language) return;
+    info=j;
+    fillTopics();
+    preselectTopic();
+  }).catch(()=>{});
+}
+window.addEventListener('ag:language',loadTopicInfo);
 
 function preselectTopic(){const t=new URLSearchParams(location.search).get('topic');if(!t||!info.topics.some(x=>x.id===t))return;document.querySelector('.variant[data-v="topic"]').click();$('#topic').value=t}
 function fillTopics(){
   const groups={A:t("1. Колонкалар","1. Сравнения"),B:t("2. Математика","2. Математика"),C:t("3. Аналогия жана сүйлөм толуктоо","3. Аналогии и дополнение предложений"),D:t("4. Окуп түшүнүү","4. Чтение и понимание"),E:t("5. Грамматика","5. Грамматика")};
-  $('#topic').innerHTML=Object.entries(groups).map(([k,l])=>`<optgroup label="${l}">${info.topics.filter(t=>t.sec===k&&t.count>0).map(t=>`<option value="${t.id}">${esc(t.title)} (${t.count})</option>`).join('')}</optgroup>`).join('');
+  $('#topic').innerHTML=Object.entries(groups).map(([k,l])=>`<optgroup label="${l}">${info.topics.filter(t=>t.sec===k&&t.count>0).map(t=>`<option value="${t.id}">${esc(document.documentElement.lang==='ru' ? window.AGARTUU_TOPIC_TITLES_RU?.[t.id] || t.title : t.title)} (${t.count})</option>`).join('')}</optgroup>`).join('');
 }
 
 /* ---- Вариант тандоо ---- */
@@ -125,7 +135,7 @@ $('#create').onclick=()=>{
   if(!socket||!socket.connected){$('#setupErr').textContent=t("Серверге туташкан жок. Бир аз күтүп кайра бас.","Нет подключения к серверу. Повторите через несколько секунд.");return}
   let custom=null;if(variant==='custom'){custom=$('#customQuestions').value.trim().split(/\n/).filter(Boolean).map(line=>{const a=line.split('|').map(x=>x.trim());return {question:a[0],options:a.slice(1,5),answer:Number(a[5])-1}});if(!custom.length||custom.length>30||custom.some(q=>!q.question||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)){$('#setupErr').textContent=t("Ар бир саптагы 6 бөлүктү жана жооптун 1–4 номерин текшер.","Проверьте шесть полей в каждой строке и номер ответа от 1 до 4.");return}}
   $('#create').disabled=true;
-  socket.timeout(10000).emit('host:create',{variant,custom,contest:$('#contestName').value,organizer:$('#organizerName').value,theme:document.body.dataset.theme,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,difficulty:$('#difficulty14').value,topicId:variant==='topic'?$('#topic').value||null:null,topicIds:variant==='topic'||variant==='subject'?[...(variant==='topic'?$('#topic'):$('#liveSubjectTopic')).selectedOptions].map(option=>option.value):[],subject:$('#liveSubject').value,testId:savedId},(error,res)=>{
+  socket.timeout(10000).emit('host:create',{variant,language:document.documentElement.lang,custom,contest:$('#contestName').value,organizer:$('#organizerName').value,theme:document.body.dataset.theme,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,difficulty:$('#difficulty14').value,topicId:variant==='topic'?$('#topic').value||null:null,topicIds:variant==='topic'||variant==='subject'?[...(variant==='topic'?$('#topic'):$('#liveSubjectTopic')).selectedOptions].map(option=>option.value):[],subject:$('#liveSubject').value,testId:savedId},(error,res)=>{
     $('#create').disabled=false;
     if(error||!res?.ok){$('#setupErr').textContent=res?.error||t("Бөлмө ачылган жок","Комната не открылась");return}
     room={code:res.code,hostKey:res.hostKey,total:res.total};

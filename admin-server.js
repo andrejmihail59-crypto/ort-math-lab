@@ -55,6 +55,7 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     return user && managed.accountHistory(user);
   };
   const lessons = require('./topic-lessons193-server');
+  const pdfImport = require('./pdf-import194-server');
   const curriculum = require('./curriculum193');
   app.locals.ortPublishedLessons = async () => lessons.published((ownerEmail() ? await read(ownerEmail()) : null)?.topicLessons193);
   app.get('/api/topic-lessons', route(async (_req,res)=>{
@@ -65,9 +66,10 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
   const forbid = res => bad(res, 'Super Admin укугу керек.', 403);
   const adminOnly = (req, res, next) => role(req.account.email, req.account.user) === 'admin' ? next() : forbid(res);
   const get = (name, fn) => app.get(paths + name, auth, adminOnly, route(fn));
-  function change(name, fn) {
-    app.post(paths + name, auth, adminOnly, limit, route(async (req, res) => {
-      if (req.body?.confirmation !== confirmation) return invalid(res, 'Аракетти ырастоо керек.');
+  function change(name, fn, parser) {
+    app.post(paths + name, auth, adminOnly, limit, ...(parser ? [parser] : []), route(async (req, res) => {
+      const confirmed=parser ? req.get('X-AGARTUU-Import-Confirm')==='yes' : req.body?.confirmation===confirmation;
+      if (!confirmed) return invalid(res, 'Аракетти ырастоо керек.');
       const actor = req.account.email;
       await write(res, null, async ({ users, put, client }, response) => {
         const current = users[actor];
@@ -396,6 +398,31 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     const { coverage } = require('./topic-audit192-server');
     res.set('Cache-Control','no-store').json(coverage(managed.accountHistory(req.account.user),language));
   });
+  change('/pdf-source', async (req,res,{users,actor,put})=>{
+    const header=req.get('X-AGARTUU-PDF-Source') || '';
+    let metadata;
+    if (header.length>3500 || !/^[a-z0-9_-]+$/i.test(header)) return res.status(400).json({code:'PDF_SOURCE_INVALID'});
+    try { metadata=JSON.parse(Buffer.from(header,'base64url').toString('utf8')); }
+    catch { return res.status(400).json({code:'PDF_SOURCE_INVALID'}); }
+    const source=pdfImport.sourceOf(metadata,req.body);
+    if (!source) return res.status(400).json({code:'PDF_SOURCE_INVALID'});
+    const user=users[actor], sources=user.pdfSources194 || {};
+    const previous=sources[source.sha256];
+    if (previous) return res.json({source:previous,duplicate:true});
+    const saved={...source,createdAt:new Date().toISOString()};
+    await put(actor,audit({...user,pdfSources194:{...sources,[source.sha256]:saved}},profileId(actor),'pdf-source.register',source.sha256));
+    res.status(201).json({source:saved,duplicate:false});
+  },require('express').raw({type:'application/pdf',limit:pdfImport.maxPdfBytes,inflate:false}));
+  change('/pdf-imports', async (req,res,{users,actor,put})=>{
+    const {sourceId,rows}=req.body;
+    const user=users[actor], sources=user.pdfSources194 || {};
+    if (typeof sourceId!=='string' || !Object.hasOwn(sources,sourceId)) return res.status(400).json({code:'PDF_SOURCE_INVALID'});
+    const result=pdfImport.batch(user.mainQuestionHistory17,sources[sourceId],rows,lessons.published(user.topicLessons193));
+    if (result.error) return res.status(result.error==='duplicate'?409:400).json({code:'PDF_BATCH_INVALID',reason:result.error,index:result.index});
+    await put(actor,audit({...user,mainQuestionHistory17:result.entries},profileId(actor),'pdf-questions.create',sourceId,
+      {count:result.items.length}));
+    res.status(201).json({items:result.items});
+  });
   get('/main-questions', (req, res) => {
     const language = req.query.language === 'ru' ? 'ru' : 'ky';
     const { status, level, issue, section } = req.query;
@@ -440,7 +467,7 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
   app.get('/api/question-bank17/practice', route(async (req,res) => {
     const language = req.query.language === 'ru' ? 'ru' : 'ky';
     const history = await app.locals.ortManagedQuestionHistory();
-    res.set('Cache-Control','no-store').json({ revision:'19.3', ...managed.changes(history,language) });
+    res.set('Cache-Control','no-store').json({ revision:'19.4', ...managed.changes(history,language) });
   }));
 
 

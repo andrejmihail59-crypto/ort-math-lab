@@ -11,9 +11,12 @@ const fonts = [
 ];
 const icons = ['nexus-agartuu.svg', 'nexus-core.svg', 'nexus-trophy.svg', 'icon-192.png', 'icon-512.png',
   'maskable-192.png', 'maskable-512.png', 'agartuu-logo.png'].map(name => 'icons/' + name);
+const pdfDirectory=path.dirname(require.resolve('pdfjs-dist/package.json'));
 const scriptFiles = {
   'assets/katex.js': path.join(path.dirname(require.resolve('katex')), 'katex.min.js'),
-  'assets/jsqr.js': require.resolve('jsqr')
+  'assets/jsqr.js': require.resolve('jsqr'),
+  'assets/pdfjs/pdf.mjs':path.join(pdfDirectory,'legacy/build/pdf.min.mjs'),
+  'assets/pdfjs/pdf.worker.mjs':path.join(pdfDirectory,'legacy/build/pdf.worker.min.mjs')
 };
 
 function installWebAssets(app, express, directory = __dirname) {
@@ -34,6 +37,8 @@ function installWebAssets(app, express, directory = __dirname) {
   const documents = new Map();
   const staticFiles = express.static(directory, { dotfiles: 'ignore', cacheControl: false });
   const worker = fs.readFileSync(path.join(directory, 'sw.js'), 'utf8').replace('__AGARTUU_RELEASE__', release);
+  for (const subdirectory of ['cmaps','standard_fonts']) app.use('/assets/pdfjs/'+subdirectory,
+    express.static(path.join(pdfDirectory,subdirectory),{dotfiles:'deny',index:false,redirect:false,maxAge:'1h'}));
 
   function document(filename) {
     if (!documents.has(filename)) {
@@ -73,7 +78,10 @@ function installWebAssets(app, express, directory = __dirname) {
     if (name.endsWith('.html')) return res.set('Cache-Control', 'no-store').type('html').send(document(name));
     const currentAsset = assetFiles.has(name) && req.query.v === release;
     res.set('Cache-Control', currentAsset ? 'public, max-age=31536000, immutable' : 'no-cache');
-    if (dependency) return res.sendFile(dependency, { cacheControl: false });
+    if (dependency) {
+      if (name.endsWith('.mjs')) res.type('application/javascript');
+      return res.sendFile(dependency, { cacheControl: false });
+    }
     return staticFiles(req, res, next);
   });
   return release;

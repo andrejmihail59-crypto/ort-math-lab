@@ -71,7 +71,7 @@
       ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
     });
     const data = await response.json();
-    if (!response.ok) throw Object.assign(Error(localError(data.error)), { code:data.code, channel:data.channel });
+    if (!response.ok) throw Object.assign(Error(localError(data.error)), { code:data.code, channel:data.channel, index:data.index });
     return data;
   }
   async function change(path, body, title) {
@@ -591,6 +591,7 @@
     coveragePanel.ontoggle = () => { if (coveragePanel.open) run(showCoverage); };
     for (const input of [coverageLanguage,coverageSection,coverageOnlyGaps]) input.onchange = () => run(showCoverage);
     lessonManager(panel);
+    window.AGARTUU_PDF_IMPORT194.mount(panel,{t,el,field,dropdown,form,button,api,openMain,refresh:()=>renderList()});
     const list = card(panel, t("Суроолор", "Вопросы"));
     const filters = form(list);
     const mode = dropdown(filters, t("Банк", "Банк"), [['main', t("Негизги банк", "Основной банк")], ['legacy', t("Автоматтык аудит", "Автоматический аудит")], ['review', t("Мугалимдик кароо", "Проверка учителем")]], 'main');
@@ -652,6 +653,15 @@
       if (section!=='questions') return;
       editor.replaceChildren();
       const info = card(editor, creating ? t("Жаңы суроо", "Новый вопрос") : '#' + id + ' · ' + (reviewLabels[current] || (current==='draft'?t('Долбоор','Черновик'):t("Активдүү", "Активные"))));
+      if (question.provenance194) {
+        const { title, author, license, page }=question.provenance194;
+        info.append(el('p',[title,author,license,t('Бет','Страница')+' '+page].join(' · '),'ag16-muted'));
+        if (question.figure) {
+          const picture=el('div',undefined,'ag194-diagram');
+          picture.innerHTML=question.figure;
+          info.append(picture);
+        }
+      }
       const edit = form(info);
       const sec = dropdown(edit, t("Бөлүм", "Раздел"), [...'ABCDE'].map(code=>[code,code]), question.sec);
       sec.disabled = !creating;

@@ -12,7 +12,7 @@ const PUBLIC = new Set([
   '/premium15.js', '/navigation16.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/profile12.js', '/sync73.js', '/pwa.js', '/role14.js', '/math-render.js', '/assets/katex.js', '/assets/jsqr.js',
   '/lesson-book.css', '/lesson-book.js', '/subject-chapters-stem.js', '/subject-chapters-humanities.js', '/subject-chapters-languages.js', '/ort-deep-lessons.js',
   '/subject15.js', '/subject-theory.js', '/subject-lessons-stem.js', '/subject-lessons-humanities.js', '/subject-lessons-languages.js', '/subject-number-practice.js', '/subject-syllabus17.js', '/subject15-bank.js', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
-  '/topics.js', '/topics14.js', '/curriculum16.js', '/curriculum193.js', '/bank7.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js', '/platform-upgrade.js', '/legacy-archive17.js', '/managed-practice17.js', '/ort191-math.js', '/ort192-math.js', '/ort193-questions.js', '/ceatm192.js', '/question-selection19.js',
+  '/topics.js', '/topics14.js', '/curriculum16.js', '/curriculum193.js', '/bank7.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js', '/platform-upgrade.js', '/legacy-archive17.js', '/managed-practice17.js', '/ort191-math.js', '/ort192-math.js', '/ort193-questions.js', '/ort194-questions.js', '/ceatm192.js', '/question-selection19.js',
   '/topics-app.js', '/ort-lessons193.js', '/topic-learning193.js', '/topic-visual193.js', '/topic-catalog17.js', '/topic-worked17.js', '/topic-titles-ru17.js', '/topic-catalog17.css', '/guide12.js', '/guide-workshop.js', '/guide-progress17.js', '/catalog16.js', '/university-data17.js', '/university-registry17.js', '/university-verified17.js', '/university.js', '/logic-page14.js', '/logic13.js', '/sudoku17.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-192.png', '/icons/maskable-512.png', '/icons/agartuu-logo.png'
 ]);
@@ -26,7 +26,7 @@ const CORE = new Set(['/index.html', '/i18n181.js', '/footer-contacts.js', '/mob
   '/ort-platform.html', '/agartuu16.css', '/education-stage2.css', '/ort7.css', '/pro13.css', '/styles.css',
   '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
   '/topics.js', '/bank7.js', '/topics14.js', '/curriculum16.js', '/curriculum193.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js',
-  '/legacy-archive17.js', '/managed-practice17.js', '/ort191-math.js', '/ort192-math.js', '/ort193-questions.js', '/ceatm192.js', '/question-selection19.js',
+  '/legacy-archive17.js', '/managed-practice17.js', '/ort191-math.js', '/ort192-math.js', '/ort193-questions.js', '/ort194-questions.js', '/ceatm192.js', '/question-selection19.js',
   '/smart-study-core.js', '/assets/katex.js', '/math-render.js', '/platform-upgrade.js', '/role14.js',
   '/topics.html', '/topics.css', '/lesson-book.css', '/topic-catalog17.css', '/lesson-book.js',
   '/ort-deep-lessons.js', '/topic-worked17.js', '/topic-catalog17.js', '/topic-titles-ru17.js',

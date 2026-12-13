@@ -48,3 +48,8 @@
   .admin17-users td:nth-child(3)::before, .admin17-users td:nth-child(4)::before { content: attr(data-label) ' · '; color: var(--ag16-muted); }
   #ag16Mode { max-width: 6rem; }
 }
+.ag194-import canvas { display:block; max-width:100%; height:auto; touch-action:none; border:1px solid var(--ag17-border, #7891a9); background:#fff; }
+.ag194-import img, .ag194-diagram img { display:block; max-width:100%; height:auto; }
+.ag194-import summary { cursor:pointer; font-weight:700; }
+.ag194-import label:has(input[type="checkbox"]) { display:flex; align-items:center; gap:.6rem; }
+.ag194-import input[type="checkbox"] { width:auto; }

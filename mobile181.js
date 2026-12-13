@@ -131,7 +131,7 @@
           row('/legal181.html#owner','Платформанын ээси','Владелец платформы'))}</div>`;
     target.innerHTML = `<svg class="ag181-footer-ornament" viewBox="0 0 80 16" aria-hidden="true" focusable="false">
       <path d="M0 8h9c8 0 5-7 10-7 5 0 2 9-2 7 4-2 7 7 2 7-5 0-2-7-10-7m18 0h6l7-6 7 6-7 6-7-6m20 0h6c8 0 5-7 10-7 5 0 2 9-2 7 4-2 7 7 2 7-5 0-2-7-10-7h21"
-        fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>${links}<div class="ag181-footer-meta"><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 19.3</span>
+        fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>${links}<div class="ag181-footer-meta"><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 19.4</span>
       <button type="button" data-ag-top aria-label="${t('Жогору кайтуу','Наверх')}">↑ <span>${t('Жогору','Наверх')}</span></button></div>`;
     target.querySelector('.ag181-footer-meta').before(contactBlock(contacts, preview));
     if (target === footer) openFooterGroups();
