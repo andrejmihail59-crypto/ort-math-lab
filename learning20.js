@@ -16,7 +16,7 @@
       practiceIntro:'Мурунку жоопторуңузга жараша тандалган тапшырмаларды аткарыңыз.',
       daily:'Бүгүнкү машыгуу', dailyIntro:'Убакытты болжол менен тандаңыз. Өз ыргагыңызда машыксаңыз болот.',
       minutes:'Мүнөт', calendar:'Апталык календарь', month:'Ушул ай', rest:'Эс алуу күндөрү', save:'Сактоо',
-      done:'Аяктады', days:'Күндөр', correct:'Туура', saved:'Сакталды', time:'Машыгуу убактысы',
+      done:'Аяктады', days:'Күндөр', correct:'Туура', saved:'Сакталды', time:'Машыгуу убактысы', seconds:'сек.',
       weekday:['Дүйшөмбү','Шейшемби','Шаршемби','Бейшемби','Жума','Ишемби','Жекшемби'],
     },
     ru: {
@@ -31,7 +31,7 @@
       practiceIntro:'Решайте задания, подобранные с учётом ваших предыдущих ответов.',
       daily:'Тренировка на сегодня', dailyIntro:'Выберите ориентир по времени. Занимайтесь в своём темпе.',
       minutes:'Минуты', calendar:'Календарь недели', month:'В этом месяце', rest:'Дни отдыха', save:'Сохранить',
-      done:'Выполнено', days:'Дни', correct:'Верно', saved:'Сохранено', time:'Время практики',
+      done:'Выполнено', days:'Дни', correct:'Верно', saved:'Сохранено', time:'Время практики', seconds:'сек.',
       weekday:['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'],
     }
   };
@@ -56,6 +56,7 @@
   const topicLink = row=>anchor(name(row),'/topics.html#'+encodeURIComponent(row.id));
   const date = value => new Intl.DateTimeFormat(locale==='ru'?'ru-RU':'ky-KG',
     {day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bishkek'}).format(new Date(value));
+  const duration = seconds=>seconds<60 ? seconds+' '+t('seconds') : Math.floor(seconds/60)+' '+t('minutes').toLowerCase();
   function labeledSelect(text,choices,selected,onchange) {
     const label = node('label',text,'learning20-label');
     const select = node('select');
@@ -164,7 +165,7 @@
     if (!data.attempt) {
       if (data.result) {
         panel.append(node('h2',data.result.correct+' / '+data.result.total),
-          node('p',t('time')+' · '+Math.round(data.result.seconds/60)+' '+t('minutes').toLowerCase()),
+          node('p',t('time')+' · '+duration(data.result.seconds)),
           anchor(t('next'),'/learning20.html#map',true));
         const review = node('section');
         panel.append(review);
@@ -197,7 +198,7 @@
         }));
         stats.append(weekList,node('h2',t('month')),node('p',t('days')+' · '+month.days),
           node('p',t('correct')+' · '+month.correct+' / '+month.questions),
-          node('p',t('time')+' · '+Math.round(month.seconds/60)+' '+t('minutes').toLowerCase()));
+          node('p',t('time')+' · '+duration(month.seconds)));
         const settings = node('details');
         settings.append(node('summary',t('rest')));
         const form = node('form',null,'learning20-rest');
@@ -225,7 +226,9 @@
     const form = node('form',null,'learning20-question');
     const question = node('h2');
     const math = (target,content)=>window.AGARTUU_MATH.text(target,content);
-    math(question,row.question);
+    const format=window.AGARTUU_QUESTION_FORMAT;
+    math(question,format.prompt(row,attempt.language));
+    question.hidden=!question.textContent.trim();
     panel.append(node('p',attempt.number+' / '+attempt.total+' · '+t(row.level)),question,form);
     if (row.passage) form.append(node('p',row.passage,'learning20-passage'));
     if (row.columns) {
@@ -233,7 +236,7 @@
       for (const [index,value] of row.columns.entries()) {
         const column = node('div');
         const expression = node('span');
-        math(expression,value);
+        math(expression,format.notation(value));
         column.append(node('b',['А','Б'][index]),expression);
         columns.append(column);
       }
@@ -252,7 +255,7 @@
       const input = node('input');
       Object.assign(input,{type:'radio',name:'choice',value:index,required:true});
       const content = node('span');
-      math(content,option);
+      format.renderText(content,option);
       label.append(input,content);
       group.append(label);
     });
@@ -270,6 +273,7 @@
     const page = ['#practice','#daily'].includes(location.hash)?location.hash.slice(1):'map';
     $('learningTitle').textContent=t(page);
     document.title='AGARTUU · '+t(page);
+    if ($('ag16Crumb')) $('ag16Crumb').textContent=document.title;
     const map = anchor(t('map'),'#map',true);
     const practice = anchor(t('practice'),'#practice',true);
     const daily = anchor(t('daily'),'#daily',true);
