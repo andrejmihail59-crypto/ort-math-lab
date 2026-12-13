@@ -223,9 +223,9 @@ test('reading reviews cite verifiable lines in the required excerpts',()=>{
     const incorrectLines = core.lines(row.passage).filter(line=>line.number>1 && line.number<3).map(line=>line.text);
     assert.equal(core.valid(row,{...solution,evidence:incorrectLines}),false,id);
   }
-  assert.equal(Object.keys(reading).length,42);
+  assert.equal(Object.keys(reading).length,102);
   for (const [id,entry] of Object.entries(reading)) {
-    const locale = id.endsWith('-ru') ? 'ru' : 'ky';
+    const locale = id.endsWith('-ru') || /^73\d{4}$/u.test(id) ? 'ru' : 'ky';
     const row = bank.view(null,locale,id).question;
     assert.equal(core.lookup(row,reading),entry.solution,id);
     assert.equal(new Set(entry.solution.options).size,4,id);
