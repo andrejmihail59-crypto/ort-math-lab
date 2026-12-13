@@ -223,13 +223,20 @@ test('reading reviews cite verifiable lines in the required excerpts',()=>{
     const incorrectLines = core.lines(row.passage).filter(line=>line.number>1 && line.number<3).map(line=>line.text);
     assert.equal(core.valid(row,{...solution,evidence:incorrectLines}),false,id);
   }
-  assert.equal(Object.keys(reading).length,102);
-  for (const [id,entry] of Object.entries(reading)) {
-    const locale = id.endsWith('-ru') || /^73\d{4}$/u.test(id) ? 'ru' : 'ky';
-    const row = bank.view(null,locale,id).question;
-    assert.equal(core.lookup(row,reading),entry.solution,id);
-    assert.equal(new Set(entry.solution.options).size,4,id);
+  const reviewed = new Set();
+  for (const language of ['ky','ru']) {
+    const rows = bank.teacherRows(null,language).filter(row=>row.sec==='D');
+    for (const row of rows) {
+      if (old[row.id]) continue;
+      const solution = core.lookup(row,reading);
+      assert(solution,row.id);
+      assert.equal(new Set(solution.options).size,4,row.id);
+      assert(core.evidenceRanges(row.passage,solution.evidence).every(Boolean),row.id);
+      reviewed.add(String(row.id));
+    }
   }
+  assert.equal(reviewed.size,222);
+  assert.equal(Object.keys(reading).length,reviewed.size);
 });
 
 test('practical grammar reviews cover the bilingual bank and keep the existing scores',()=>{

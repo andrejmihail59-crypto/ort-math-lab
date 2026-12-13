@@ -156,12 +156,12 @@ async function run() {
       await go('ort-platform.html#setup');
       await page.evaluate(()=>{
         const ids=['ort192-inequality-reversal-ky','ort194-radical-offshoot-ky','ort1942-analogy-seal',
-          'ort1942-catalog-link','ort1942-grammar-case'];
+          'ort1942-catalog-link','ort1942-grammar-case','ort194-notice-common-topic-ky',700164];
         const bank=window.ORT_buildBank(window).all;
         const items=ids.map(id=>bank.find(row=>row.id===id));
         const key=window.ORT_PROFILE12.key('ort_platform_6_state');
         const state=JSON.parse(localStorage.getItem(key));
-        state.draft={items,answers:[0,0,null,2,2],flags:[],index:0,seconds:0,deadline:null,mode:'practice',
+        state.draft={items,answers:[0,0,null,2,2,items[5].answer,items[6].answer],flags:[],index:0,seconds:0,deadline:null,mode:'practice',
           started:Date.now(),language:'ky'};
         localStorage.setItem(key,JSON.stringify(state));
       });
@@ -194,6 +194,16 @@ async function run() {
       await page.setViewportSize(viewport);
       await readingCard.locator('.ag-review-reader').evaluate(el=>el.scrollIntoView({block:'center'}));
       await shot('20-deep-reading-review',true);
+      const newReadingCard=reviewPanel.locator('.ag-answer-card').nth(5);
+      await newReadingCard.locator('summary').click();
+      const newEvidence=newReadingCard.locator('.ag-review-evidence button');
+      assert.equal(await newEvidence.count(),2);
+      await newEvidence.last().click();
+      assert.equal(await newReadingCard.locator('.ag-review-reading [data-line]:focus mark').count()>0,true);
+      const newGrammarCard=reviewPanel.locator('.ag-answer-card').nth(6);
+      await newGrammarCard.locator('summary').click();
+      await newGrammarCard.getByRole('heading',{name:'Кошумча мисал'}).waitFor();
+      assert.match(await newGrammarCard.innerText(),/Балдар короодо чуркашты/u);
       const mathCard=reviewPanel.locator('.ag-answer-card').first();
       await mathCard.locator('summary').first().click();
       await mathCard.getByRole('link',{name:'Окшош тапшырманы чыгаруу'}).click();
