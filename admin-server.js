@@ -8,6 +8,7 @@ const { names: flagNames, resolveFlags } = require('./smart-flags-server');
 const questionAudit = require('./question-audit-server');
 const review = require('./admin-review17-server');
 const managed = require('./managed-question-bank17-server');
+const explanations = require('./answer-explanation1944');
 const { channels, normalize } = require('./footer-contacts');
 
 const ownerEmail = () => String(process.env.ORT_ADMIN_EMAIL || '').trim().toLowerCase();
@@ -456,10 +457,13 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     const question = action==='edit' || recheck
       ? managed.edit(entries,language,create ? null : id,submitted,old, lessons.published(user.topicLessons193)) : old;
     if (!question) return invalid(res,'Маалыматты, жоопту жана кайталанган суроолорду текшериңиз.');
+    const solutionRequired = create || current?.history.some(entry=>entry.workflow==='19.4.4');
+    if (recheck && solutionRequired && !explanations.valid(question,question.solution))
+      return invalid(res,'Ар бир бөлүмгө ылайык кадамдык түшүндүрмөнү толтуруңуз.');
     const status = ({ edit:'pending', approve:'approved', publish:'published', archive:'archived', restore:'pending' })[action];
     const hasPublished = status==='published' || (['edit','approve'].includes(action) &&
       (['active','published'].includes(current?.status) || current?.history.at(-1)?.hasPublished === true));
-    const history = [...(current?.history || []), { date:new Date().toISOString(), status, question, hasPublished, workflow:'19.1' }];
+    const history = [...(current?.history || []), { date:new Date().toISOString(), status, question, hasPublished, workflow:solutionRequired?'19.4.4':'19.1' }];
     await put(actor, audit({ ...user, mainQuestionHistory17:{ ...entries, [managed.key(language,question.id)]:history } },
       profileId(actor),'main-question.'+(create?'create':action),managed.key(language,question.id),{ revision:history.length }));
     res.json({ id:question.id, status, revision:history.length });
@@ -467,7 +471,7 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
   app.get('/api/question-bank17/practice', route(async (req,res) => {
     const language = req.query.language === 'ru' ? 'ru' : 'ky';
     const history = await app.locals.ortManagedQuestionHistory();
-    res.set('Cache-Control','no-store').json({ revision:'19.4.2', ...managed.changes(history,language) });
+    res.set('Cache-Control','no-store').json({ revision:'19.4.4', ...managed.changes(history,language) });
   }));
 
 

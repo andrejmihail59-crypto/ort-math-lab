@@ -10,6 +10,7 @@ const base = {
   RENDER_SERVICE_ID: 'srv-testfixture', RENDER_API_KEY: 'fake-key-for-ci-test'
 };
 const head = () => sha, wait = async () => {};
+const practiceFiles = ['ort1942-ky.js','question-format1942.js','answer-explanation1944.js','answer-review1944.js','ort1944-explanations.js'];
 const reply = data => new Response(JSON.stringify(data), { status: 200 });
 
 function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankReady = true) {
@@ -26,12 +27,12 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
       const headers = { 'X-AGARTUU-Release': release };
       if (url === site + '/') return new Response(`<link href="/classic-home.css?v=${release}"><script src="/navigation16.js?v=${release}"></script>`, { headers });
       if (url.endsWith('/sw.js')) return new Response(`const RELEASE = '${release}';
-const CORE = ['/ort1942-ky.js', '/question-format1942.js'];`, { headers });
+const CORE = [${practiceFiles.map(file=>"'/"+file+"'").join(', ')}];`, { headers });
       if (url.endsWith('/ort-platform.html')) return new Response(
-        ['ort1942-ky.js','question-format1942.js'].map(file=>`<script src="/${file}?v=${release}"></script>`).join(''), {headers});
+        practiceFiles.map(file=>`<script src="/${file}?v=${release}"></script>`).join(''), {headers});
       if (url.endsWith('/api/question-bank17/practice?language=ky')) return new Response(
         JSON.stringify({revision:bankReady ? require('../package.json').version : '19.4.1'}), {headers:{'Cache-Control':'no-store'}});
-      if (['ort1942-ky.js','question-format1942.js'].some(file=>url===site+'/'+file+'?v='+release))
+      if (practiceFiles.some(file=>url===site+'/'+file+'?v='+release))
         return new Response(null,{headers:{...headers,'Content-Type':'application/javascript'}});
       if (url === site + '/classic-home.css?v=' + release) return new Response(null, { headers: { ...headers, 'Content-Type': assetsReady ? 'text/css' : 'text/html' } });
       if (url === site + '/navigation16.js?v=' + release) return new Response(null, { headers: { ...headers, 'Content-Type': 'application/javascript' } });

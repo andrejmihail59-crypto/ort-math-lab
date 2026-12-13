@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const quality = require('./question-selection19');
 const format = require('./question-format1942');
+const explanations = require('./answer-explanation1944');
 const { randomInt, randomUUID } = require('node:crypto');
 
 const official = Object.freeze({
@@ -27,7 +28,8 @@ function verifyLocales(question) {
       (question.section === 'A' ? value.columns?.length === 2 && value.columns.every(item => cleanText(item, 300))
         : value.options?.length === count && value.options.every(item => cleanText(item, 300)) &&
           new Set(value.options.map(item => item.normalize('NFC').trim())).size === count) &&
-      (!value.passage || cleanText(value.passage, 15000));
+      (!value.passage || cleanText(value.passage, 15000)) &&
+      (!value.solution || explanations.valid({...value,section:question.section,kind:question.kind},value.solution));
   });
 }
 
@@ -118,9 +120,11 @@ function createAttempt(bank, mode, language, now, seen = [], exposures) {
       const value = question.languages[language];
       const options = section === 'A' ? comparisonLabels[language] : value.options;
       const order = section === 'A' ? [0, 1, 2, 3] : shuffle(options.map((_, i) => i));
+      const solution=explanations.submitted({...value,section,kind:question.kind,options},value.solution);
+      if (solution?.options) solution.options=order.map(index=>solution.options[index]);
       return { key: randomUUID(), canonicalId:quality.canonical(question), topic: question.topic, kind:question.kind, prompt: value.prompt, passage: value.passage,
         columns: value.columns, options: order.map(i => options[i]), diagram: question.diagram?.kind,
-        answer: order.indexOf(question.answer), explanation: value.explanation };
+        answer: order.indexOf(question.answer), explanation: value.explanation, ...(solution && {solution}) };
     });
     return { section, minutes, questions };
   });
@@ -147,6 +151,7 @@ function project(attempt, now) {
   if (!attempt) return null;
   const { id, mode, language, part, parts, deadline, answers, flags } = attempt;
   const current = parts[part];
+  if (!current || Number.isFinite(attempt.completed)) return null;
   return { id, mode, language, part, sections: parts.map(({ section }) => section), seconds: Math.max(0, Math.ceil((deadline - now) / 1000)),
     questions: current.questions.map(({ key, canonicalId, topic, prompt, passage, columns, options, diagram, kind }) =>
       ({ key, ...(current.section !== 'C' && {topic}), prompt:format.prompt({canonicalId,prompt,columns,kind,section:current.section},language), passage, columns, options, diagram,
@@ -154,6 +159,7 @@ function project(attempt, now) {
 }
 
 function result(attempt) {
+  if (!Number.isFinite(attempt?.completed)) return null;
   const breakdown = attempt.parts.map(({ section, questions }, part) => ({
     section, total: questions.length, answered: questions.filter(q => Number.isInteger(attempt.answers[q.key])).length,
     correct: questions.filter(q => attempt.answers[q.key] === q.answer).length,

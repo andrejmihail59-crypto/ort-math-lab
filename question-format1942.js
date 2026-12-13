@@ -107,7 +107,6 @@
   }
 
   function mountReading(details, value, language, state) {
-    state.resize?.disconnect();
     if (!details || !value) return;
     const button = global.document.createElement('button');
     button.type = 'button';
@@ -133,17 +132,19 @@
         }
         return;
       }
-      const style = global.getComputedStyle(content);
-      const context = global.document.createElement('canvas').getContext('2d');
-      if (context) context.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
-      const width = content.clientWidth - parseFloat(style.paddingInlineEnd) - parseFloat(style.fontSize) * 1.8;
-      const paragraphs = context && width > 0 ? readingLines(value,width,text=>context.measureText(text).width) : readingLines(value);
+      const stable=global.AGARTUU_EXPLANATION?.lines(value);
+      const paragraphs=stable ? stable.reduce((groups,line)=>{
+        (groups[line.paragraph] ||= []).push({...line,label:line.number % 5 === 0 ? line.number : null});
+        return groups;
+      },[]) : readingLines(value);
       for (const lines of paragraphs) {
         const paragraph = global.document.createElement('div');
         paragraph.className = 'ag-reading-paragraph';
+        if (lines[0]?.heading) paragraph.classList.add('ag-review-reading-heading');
         for (const line of lines) {
           const row = global.document.createElement('div');
           row.className = 'ag-reading-line';
+          if (line.number) row.dataset.line=line.number;
           const number = global.document.createElement('span');
           number.textContent = line.label ?? '';
           const text = global.document.createElement('span');
@@ -165,15 +166,7 @@
     details.append(button, content);
     render();
     content.scrollTop = state.scroll || 0;
-    if (global.ResizeObserver) {
-      let width = content.clientWidth;
-      state.resize = new global.ResizeObserver(() => {
-        if (!state.numbered || content.clientWidth === width) return;
-        width = content.clientWidth;
-        render();
-      });
-      state.resize.observe(content);
-    }
+
   }
 
   const api = { prompt, notation, renderText, readingLines, mountReading };

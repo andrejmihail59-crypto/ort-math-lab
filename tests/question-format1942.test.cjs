@@ -58,7 +58,7 @@ test('analogy removes answer cues and keeps the assessed relation in completed r
     prompt:'Уста : балка. Курал жана функция байланышын танда.',options:['бир','эки','үч','төрт'],answer:1,explanation:'Кесип жана курал.'};
   const attempt = {id:'attempt',part:0,mode:'mathematics',language:'ky',started:0,completed:100,
     deadline:100,parts:[{section:'C',questions:[question]}],answers:{item:1},flags:{}};
-  const visible = project(attempt,0).questions[0];
+  const visible = project({...attempt,completed:undefined},0).questions[0];
   assert.equal(visible.prompt,'Уста : балка');
   for(const key of ['answer','explanation','topic','kind','canonicalId']) assert(!Object.hasOwn(visible,key));
   assert.equal(result(attempt).review[0].explanation,question.explanation);

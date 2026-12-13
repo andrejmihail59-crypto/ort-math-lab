@@ -69,7 +69,7 @@ function batch(entries, source, input, lessons) {
     if (!question || inspect([question],language).findings.length) return reject('invalid');
     if (selection.conflicts(question,seen[language])) return reject('duplicate');
     seen[language].push(question);
-    output[entry]=[{date:new Date().toISOString(),status:'pending',question,hasPublished:false,workflow:'19.4'}];
+    output[entry]=[{date:new Date().toISOString(),status:'pending',question,hasPublished:false,workflow:'19.4.4'}];
     items.push({id,language});
   }
   return {entries:output,items};

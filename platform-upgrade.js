@@ -287,7 +287,7 @@ function finish(timeout=false){
  const score=scale?.score ?? Math.round(by.reduce((a,x)=>a+x.score,0));
  const isMistakeTest=['mistakes','assignment','coach','practice'].includes(d.mode);
  const finalScore=isMistakeTest?correct:score;
- const record={id:(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2)),mode:d.mode,assignment:d.assignment||null,student:data.student,date:new Date().toLocaleString('ky-KG'),completedAt:new Date().toISOString(),elapsed:Math.max(0,Math.round((Date.now()-d.started)/1000))||0,unanswered:d.answers.filter(x=>x===null).length,day:new Date().toISOString().slice(0,10),correct,total:d.items.length,percent,score:finalScore,maxScore:isMistakeTest?d.items.length:245,breakdown:by,items:d.items.map((q,i)=>({...q,chosen:d.answers[i]})),timeout};
+ const record={id:(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2)),mode:d.mode,assignment:d.assignment||null,student:data.student,date:new Date().toLocaleString('ky-KG'),completedAt:new Date().toISOString(),language:d.language,elapsed:Math.max(0,Math.round((Date.now()-d.started)/1000))||0,unanswered:d.answers.filter(x=>x===null).length,day:new Date().toISOString().slice(0,10),correct,total:d.items.length,percent,score:finalScore,maxScore:isMistakeTest?d.items.length:245,breakdown:by,items:d.items.map((q,i)=>({...q,chosen:d.answers[i]})),timeout};
  data.history.push(record);
  updateMistakes(record);
  data.points+=correct*2+10;
@@ -306,27 +306,19 @@ function finish(timeout=false){
  if(percent>=80&&record.total>=5)window.AGARTUU_MOTION?.celebrate(document.getElementById("ptMain"),"practice:"+record.id);
  window.dispatchEvent(new Event("ort12:finished"));
 }
-function reviewPassage(q){
- if (!q.passage) return '';
- const sources = Array.isArray(q.passageSources) ? q.passageSources.filter(url=>typeof url==='string' && /^https:\/\//u.test(url)) : [];
- return `<details class="ag-exam-passage"><summary>${esc(q.passageTitle || translate('Текстти окуу','Открыть текст'))}</summary>
-   <p class="ort-passage">${esc(q.passage)}</p>
-   ${sources.map((url,i)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${translate('Булак','Источник')} ${i+1}</a>`).join(' ')}
-   </details>`;
-}
 function showResult(r){
  displayedResult=r;
  document.body.classList.remove('ag17-testing');
  const practice = ['mistakes','assignment','coach','practice'].includes(r.mode);
  const mode = {exam:translate('Толук сынамык','Полный пробный тест'), 'short-exam':translate('Кыска сынамык','Короткий пробный тест'),
    practice:translate('Машыгуу','Практика'), mistakes:translate('Каталарды кайталоо','Повторение ошибок')}[r.mode]||'ОРТ';
- const parts = r.breakdown.map(row=>{
+ const parts = (r.breakdown || []).map(row=>{
    const label = sectionName(sections.find(section=>section.id===row.id));
    const points = practice ? row.percent+'%' : Math.round(row.score)+' / '+row.max;
    return `<div class="list-row"><span>${label}<small class="muted" style="display:block">
      ${row.correct}/${row.total} ${translate('туура','верных')} · ${row.percent}%</small></span><b>${points}</b></div>`;
  }).join('');
- const errors = r.items.filter(question=>question.chosen!==question.answer).length;
+
  $('#ptMain').innerHTML = `<div class="card"><div class="eyebrow">${translate('Тест жыйынтыгы','Результат теста')}</div>
    <h2>${r.timeout?translate('Убакыт аяктады','Время вышло'):translate('Тест ийгиликтүү аяктады!','Тест завершён!')}</h2>
    <div class="pt-result">${r.score} / ${r.maxScore??245}</div>
@@ -343,20 +335,13 @@ function showResult(r){
      'Бул 245 баллдык машыгуу баасы. Ар бир бөлүмдүн өз максималдуу салмагы колдонулду.',
      'Это тренировочная оценка по шкале 245 баллов с учётом максимального веса каждого раздела.'
    )}</div>
-   <div class="section-head"><h2>${translate('Каталар жана түшүндүрмөлөр','Ошибки и объяснения')}</h2>
-     <span class="pill">${errors} ${translate('ката','ошибок')}</span></div>${r.items.map((q,i)=>{
-     const ok = q.chosen === q.answer;
-     const choice = q.chosen===null?translate('Жооп жок','Без ответа'):esc(q.options[q.chosen]);
-     const answer = q.columns?'АБВГ'[q.answer]:'АБВГД'[q.answer]+'. '+esc(q.options[q.answer]);
-     return `<div class="pt-review ${ok?'good':'bad'}"><b>${i+1}. ${esc(q.question)}</b>${q.diagram||''}${reviewPassage(q)}
-       <div class="small">${translate('Сиздин жообуңуз','Ваш ответ')} · ${choice} ${ok?'✓':'✗'}</div>
-       <div class="small">${translate('Туура жооп','Правильный ответ')} · <b>${answer}</b></div>
-       <p class="small muted">${esc(q.explanation||translate('Түшүндүрмө берилген эмес.','Объяснения нет.'))}</p>
-       <p class="small muted">${esc(q.origin||'')} · ${esc(q.source||'')}</p></div>`;
-   }).join('')}
+   ${r.items?.length?'<section data-answer-review></section>':'<p>'+translate('Бул эски жыйынтыкта суроолор сакталган эмес.','Для этого раннего результата вопросы не сохранились.')+'</p>'}
    <div class="toolbar" style="margin-top:18px"><button class="primary-btn" data-go="setup">${translate('Жаңы тест','Новый тест')}</button>
      <button class="secondary-btn" data-go="mistakes">${translate('Каталарды кайталоо','Повторить ошибки')}</button>
      <button class="secondary-btn" data-go="home">${translate('Жыйынтыктар','Результаты')}</button></div></div>`;
+ const sample = r.items?.[0];
+ const language = r.language || sample?.lang || sample?.language || (String(sample?.id).endsWith('-ru') ? 'ru' : document.documentElement.lang);
+ window.AGARTUU_ANSWER_REVIEW.mount($('[data-answer-review]'),r.items,{language});
 
 }
 let syncingMistakes=false, syncAgain=false;
@@ -448,12 +433,22 @@ function mistakes(){
    if(!groups.has(label))groups.set(label,[]);
    groups.get(label).push(row);
   }
-  return groups.size?`<details><summary>${section.name} · ${Array.from(groups.values()).reduce((n,items)=>n+items.length,0)}</summary>${[...groups].map(([label,items])=>`<h3>${esc(label)}</h3>${items.map(row=>`<details class="pt-review ag-mistake-item"><summary>${esc(row.question)}</summary>${reviewPassage(row)}<p>Жообуң: ${esc(row.options[row.chosen]||'—')}<br>Туура жооп: ${esc(row.options[row.answer])}</p>${row.explanation?`<p>${esc(row.explanation)}</p>`:''}${archived?'':`<button class="secondary-btn" data-retry-mistake="${esc(row.id)}">Кайра аракет кылуу</button>`}</details>`).join('')}`).join('')}</details>`:'';
+  return groups.size?`<details><summary>${section.name} · ${Array.from(groups.values()).reduce((n,items)=>n+items.length,0)}</summary>${[...groups].map(([label,items])=>`<h3>${esc(label)}</h3>${items.map(row=>`<details class="pt-review ag-mistake-item" data-mistake-id="${esc(row.id)}"><summary>${esc(row.question)}</summary></details>`).join('')}`).join('')}</details>`:'';
  }).join('');
  $('#ptMain').innerHTML=`<div class="card ag-study-panel"><h1>${translate('Каталарым','Мои ошибки')}</h1>
  <div class="ag-mistake-stats"><div><strong>${active.length+archive.length}</strong>${translate('Жалпы','Всего')}</div>
  <div><strong>${active.length}</strong>${translate('Кайталоо','К повторению')}</div>
  <div><strong>${archive.length}</strong>${translate('Өздөштүрүлгөн','Освоено')}</div></div>${active.length?'<button class="primary-btn" data-action="retryMistakes">Каталар боюнча машыгуу</button>':''}${block(active,false)}${archive.length?`<h2>Өздөштүрүлгөн</h2>${block(archive,true)}`:''}</div>`;
+ const byId = new Map([...active,...archive].map(row=>[String(row.id),row]));
+ for (const card of document.querySelectorAll('[data-mistake-id]')) card.addEventListener('toggle',()=>{
+  if (!card.open || card.querySelector('.ag-review-body')) return;
+  const row=byId.get(card.dataset.mistakeId);
+  const body=document.createElement('div');
+  body.className='ag-review-body';
+  const language=row.lang || row.language || (String(row.id).endsWith('-ru') ? 'ru' : document.documentElement.lang);
+  window.AGARTUU_ANSWER_REVIEW.details(body,row,{language});
+  card.append(body);
+ });
 }
 
 function renderBank(){

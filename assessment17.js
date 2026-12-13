@@ -139,16 +139,7 @@
       <ul>${record.breakdown.map(row => `<li>${partName(row.section)} · ${row.correct} ${t('туура','верных')}
         · ${row.answered - row.correct} ${t('туура эмес','ошибок')} · ${row.total - row.answered} ${t('жоопсуз','пропущено')}
         · ${elapsed(row.elapsed)}</li>`).join('')}</ul>
-      ${detail ? topicReport(record) + detail.map((row, i) => `<details class="ag-exam-review">
-        <summary><span data-assessment-math>${i + 1}. ${esc(row.prompt)}</span> · ${row.choice === null
-          ? t('Жоопсуз','Пропущено') : row.choice === row.answer ? t('Туура','Верно') : t('Туура эмес','Ошибка')}</summary>
-        ${row.passage ? `<blockquote data-assessment-math>${esc(row.passage)}</blockquote>` : ''}
-        ${svg[row.diagram] ? `<div class="ag-exam-diagram">${svg[row.diagram]}</div>` : ''}
-        ${row.columns ? `<div class="ag-compare">${row.columns.map((column, index) =>
-          `<div><b>${t('Колонка','Колонка')} ${'АБ'[index]}</b><span data-assessment-math>${esc(column)}</span></div>`).join('')}</div>` : ''}
-        <p>${t('Сиздин жооп', 'Ваш ответ')} · <span data-assessment-math>${esc(row.options[row.choice] ?? '—')}</span></p>
-        <p>${t('Туура жооп', 'Правильный ответ')} · <span data-assessment-math>${esc(row.options[row.answer])}</span></p>
-        <p data-assessment-math>${esc(row.explanation)}</p></details>`).join('') :
+      ${detail ? topicReport(record) + '<section data-answer-review></section>'  :
           `<p>${t('Бул эски сынакта суроо деңгээлиндеги материал сакталган эмес.',
             'Для этой ранней попытки подробный разбор заданий не сохранился.')}</p>`}</section>`;
   }
@@ -187,7 +178,9 @@
     } else {
       const select = document.getElementById('assessmentLanguage');
       if (select) select.value = questionLanguage || window.AGARTUU_I18N.language;
-      root.querySelectorAll('[data-assessment-math]').forEach(element=>window.AGARTUU_MATH.text(element,element.textContent));
+      if (last?.review) window.AGARTUU_ANSWER_REVIEW.mount(root.querySelector('[data-answer-review]'),last.review,{
+        language:last.language, figure:row=>Object.hasOwn(svg,row.diagram) ? svg[row.diagram] : ''
+      });
     }
   }
   function apply(record) {

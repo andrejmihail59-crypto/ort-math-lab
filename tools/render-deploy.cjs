@@ -75,7 +75,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
   }
 
   async function verifyPractice(release) {
-    const files = ['ort1942-ky.js', 'question-format1942.js'];
+    const files = ['ort1942-ky.js', 'question-format1942.js', 'answer-explanation1944.js', 'answer-review1944.js', 'ort1944-explanations.js'];
     const [page, worker, bank, ...scripts] = await Promise.all([
       resource(destination.url + '/ort-platform.html'),
       resource(destination.url + '/sw.js'),

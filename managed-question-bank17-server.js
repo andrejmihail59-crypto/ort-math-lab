@@ -3,6 +3,7 @@
 const { randomUUID, createHash } = require('node:crypto');
 const bank = require('./bank-server');
 const curriculum = require('./curriculum193');
+const explanations = require('./answer-explanation1944');
 const legacyArchive = require('./legacy-archive17');
 const { verifiedAnswer, audit, templateKey, inspect } = require('./question-audit-server');
 
@@ -96,6 +97,7 @@ function edit(entries, language, id, draft, original, lessons = []) {
     ...(original?.passageTitle && {passageTitle:original.passageTitle}),
     ...(original?.readingRole && original.passage === passage && {readingRole:original.readingRole, passageSources:original.passageSources}),
     ...(original?.kind && {kind:original.kind}), ...(original?.relation && {relation:original.relation}) };
+  if (draft.solution) next.solution=explanations.fields(draft.solution);
   const pattern = templateKey(next);
   if (pattern && (sources[language].some(row => String(row.id)!==String(id) && templateKey(row)===pattern) ||
     Object.entries(entries || {}).some(([entry, history]) => entry.startsWith(language+':') && entry !== key(language,id) &&

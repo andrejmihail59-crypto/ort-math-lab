@@ -110,6 +110,7 @@ async function run() {
       if(!mobile) {
         await go('ort-platform.html#setup');
         await page.evaluate(()=>{
+          localStorage.removeItem('agartuu1944_published_practice_ky');
           localStorage.removeItem('agartuu1942_published_practice_ky');
           localStorage.removeItem('agartuu1941_published_practice_ky');
           localStorage.setItem('agartuu194_published_practice_ky',JSON.stringify({revision:'19.4',
@@ -151,6 +152,56 @@ async function run() {
       await go('ort-platform.html#mistakes');
       await page.locator('.ag-mistake-stats').waitFor();
       await shot('03-mistakes',true);
+      await go('ort-platform.html#setup');
+      await page.evaluate(()=>{
+        const ids=['ort192-inequality-reversal-ky','ort194-radical-offshoot-ky','ort1942-analogy-seal',
+          'ort1942-catalog-link','ort1942-grammar-case'];
+        const bank=window.ORT_buildBank(window).all;
+        const items=ids.map(id=>bank.find(row=>row.id===id));
+        const key=window.ORT_PROFILE12.key('ort_platform_6_state');
+        const state=JSON.parse(localStorage.getItem(key));
+        state.draft={items,answers:[0,0,null,2,2],flags:[],index:0,seconds:0,deadline:null,mode:'practice',
+          started:Date.now(),language:'ky'};
+        localStorage.setItem(key,JSON.stringify(state));
+      });
+      await go('ort-platform.html#resume');
+      await page.reload();
+      await page.locator('.pt-question').waitFor();
+      assert.equal(await page.locator('[data-answer-review]').count(),0);
+      if(mobile)await page.locator('[data-ag-exam-map]').click();
+      await page.locator('[data-action=submit]').click();
+      const reviewPanel=page.locator('[data-answer-review]');
+      await reviewPanel.locator('[data-review-filter="incorrect"]').click();
+      assert.equal(await reviewPanel.locator('.ag-answer-card:not([hidden])').count(),1);
+      await reviewPanel.locator('.ag-answer-card:not([hidden]) summary').click();
+      await reviewPanel.getByRole('heading',{name:'Кадамдар',exact:true}).waitFor();
+      assert.equal(await reviewPanel.locator('.ag-answer-card:not([hidden]) math').count()>0,true);
+      await reviewPanel.locator('[data-review-filter="unanswered"]').click();
+      assert.equal(await reviewPanel.locator('.ag-answer-card:not([hidden])').count(),1);
+      await reviewPanel.locator('.ag-answer-card:not([hidden]) summary').click();
+      await reviewPanel.getByRole('heading',{name:'Варианттарды талдоо'}).waitFor();
+      await reviewPanel.locator('[data-review-filter="all"]').click();
+      const readingCard=reviewPanel.locator('.ag-answer-card').nth(3);
+      await readingCard.locator('summary').first().click();
+      const evidenceButtons=readingCard.locator('.ag-review-evidence button');
+      await evidenceButtons.last().click();
+      assert.equal(await evidenceButtons.count(),2);
+      assert.equal(await readingCard.locator('.ag-review-reading [data-line]:focus mark').count()>0,true);
+      const firstLine=await evidenceButtons.first().textContent();
+      await page.setViewportSize(mobile?{width:320,height:780}:{width:860,height:950});
+      assert.equal(await evidenceButtons.first().textContent(),firstLine);
+      await page.setViewportSize(viewport);
+      await readingCard.locator('.ag-review-reader').evaluate(el=>el.scrollIntoView({block:'center'}));
+      await shot('20-deep-reading-review',true);
+      const mathCard=reviewPanel.locator('.ag-answer-card').first();
+      await mathCard.locator('summary').first().click();
+      await mathCard.getByRole('link',{name:'Окшош тапшырманы чыгаруу'}).click();
+      await page.locator('#practice .op').first().waitFor();
+      const topicUpdated=page.waitForResponse(response=>response.url().endsWith('/api/account/topic-learning') &&
+        response.request().method()==='POST' && response.ok());
+      await page.locator('#practice .op').first().click();
+      const practicedTopic=new URL(page.url()).hash.slice(1).split('/')[0];
+      assert.equal((await (await topicUpdated).json()).topics[practicedTopic].total,1);
       await go('topics.html');
       await page.locator('#list nav > a').first().waitFor();
       assert.equal(await page.locator('#list nav > a').count(),5);

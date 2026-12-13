@@ -183,6 +183,7 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
     question:'Сыноо барагы. Кубдун каптал беттери кандай плакаттардан жасалса болот?',
     options:['үч бурчтуктар','квадраттар','тегеректер','ромб эмес төрт бурчтуктар','трапециялар'],answer:1,
     explanation:'Кубдун алты бети тең квадрат. Бирдей алты квадрат жарайт.',
+    solution:{given:'Кубдун формасындагы беттер суралат.',rule:'Кубдун ар бир бети квадрат.',reason:'Тең кырлар жана тик бурчтар квадратты түзөт.',steps:['Кубдун бир бетин карайбыз.','Беттердин баары бирдей болгондуктан квадраттарды тандайбыз.'],pitfall:'Беттерди каптал кырлары менен чаташтырууга болот.'},
     png:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2FAAAAAASUVORK5CYII='};
   const stagePdf = (session, rows)=>account('admin/pdf-imports',session,{sourceId,rows,confirmation});
   assert.equal((await stagePdf(teacher,[importedDraft])).status,403);
@@ -246,15 +247,19 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   const changes = () => app.request('/api/question-bank17/practice?language=ky');
   assert.equal((await changes()).data.published.filter(row=>row.id===added.data.id).length,0);
   assert.equal((await account(mainRoute, me, {action:'approve',revision:0,confirmation})).status,409);
-  assert.equal((await account(mainRoute, me, {action:'approve',revision:1,confirmation})).status,200);
+  assert.equal((await account(mainRoute, me, {action:'approve',revision:1,confirmation})).status,400);
+  const solution={given:'80 санынын 25 пайызы.',rule:'25% = 25/100 = 1/4.',reason:'Процент санынын жүздөн бир бөлүктөрүн билдирет.',
+    steps:['25ти 100гө бөлүп үлүштү табабыз.','80ди 1/4кө көбөйтөбүз жана 20 алабыз.'],pitfall:'25ти 80ге бөлүп алуу мүмкүн.'};
+  assert.equal((await account(mainRoute, me, {action:'edit',draft:{...draft,solution},revision:1,confirmation})).status,200);
+  assert.equal((await account(mainRoute, me, {action:'approve',revision:2,confirmation})).status,200);
   assert.equal((await changes()).data.published.filter(row=>row.id===added.data.id).length,0);
-  assert.equal((await account(mainRoute, me, {action:'publish',revision:2,confirmation})).status,200);
+  assert.equal((await account(mainRoute, me, {action:'publish',revision:3,confirmation})).status,200);
   assert.equal((await changes()).data.published.find(row=>row.id===added.data.id).question,draft.question);
-  assert.equal((await account(mainRoute, me, {action:'archive',revision:3,confirmation})).status,200);
+  assert.equal((await account(mainRoute, me, {action:'archive',revision:4,confirmation})).status,200);
   assert.ok((await changes()).data.removed.includes(added.data.id));
-  assert.equal((await account(mainRoute, me, {action:'restore',revision:4,confirmation})).status,200);
+  assert.equal((await account(mainRoute, me, {action:'restore',revision:5,confirmation})).status,200);
   assert.equal((await changes()).data.published.filter(row=>row.id===added.data.id).length,0);
-  assert.equal((await account(mainRoute, me)).data.history.length,5);
+  assert.equal((await account(mainRoute, me)).data.history.length,6);
   assert.ok((await account('admin/audit', me)).data.items.some(row=>row.action==='main-question.archive'));
   t.mock.method(firebase,'checkSigningKeys',async()=>true);
   assert.equal((await account('admin/service-health',me)).data.firebaseSigningKeys,true);

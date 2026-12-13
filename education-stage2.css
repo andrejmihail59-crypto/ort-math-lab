@@ -214,3 +214,30 @@ body.ag17-premium .ag-subject-catalog .ag-subject-choice { text-align: start; al
   border-radius: 5px;
 }
 .ag-reading-text h3 { margin: .8em 0 .4em; font-size: 1.05em; }
+
+.ag-review-filters { display: flex; flex-wrap: wrap; gap: .45rem; margin: .7rem 0; }
+.ag-review-filters [aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+.ag-answer-card { margin-block: .5rem; border-inline-start: 4px solid var(--review-state); }
+.ag-review-correct { --review-state: #288459; }
+.ag-review-incorrect { --review-state: #cb5259; }
+.ag-review-unanswered { --review-state: #79869a; }
+.ag-answer-card[hidden] { display: none; }
+.ag-answer-card > summary { cursor: pointer; overflow-wrap: anywhere; }
+.ag-answer-card > summary small { display: inline-block; margin-inline-start: .65rem; font-weight: 700; }
+.ag-review-options, .ag-review-rationales { padding-inline-start: 0; list-style: none; }
+.ag-review-options li { padding: .5rem .55rem; margin-block: .35rem; border: 1px solid var(--ag17-border); border-radius: 7px; }
+.ag-review-options small { display: inline-block; margin-inline-start: .55rem; border-inline-start: 3px solid var(--review-state); padding-inline-start: .35rem; }
+.ag-review-body { overflow-wrap: anywhere; padding-block: .55rem; line-height: 1.55; }
+.ag-review-body h4 { margin: 1rem 0 .2rem; }
+.ag-review-body p { white-space: pre-line; }
+.ag-review-evidence { display: flex; gap: .4rem; flex-wrap: wrap; margin: .5rem 0; }
+.ag-review-reader { padding: .5rem; border: 1px solid var(--ag17-border); border-radius: 8px; margin: .7rem 0; }
+.ag-review-reader > summary { cursor: pointer; }
+.ag-review-reader mark { background: #f7d982; color: #221a08; padding-block: .08em; border-radius: 2px; }
+.ag-review-reading { margin-top: .5rem; }
+.ag-review-paragraph-start:not(:first-child) { margin-block-start: .65rem; }
+.ag-review-reading-heading { font-weight: 700; }
+.ag-review-figure { background: white; border-radius: 8px; display: block; width: min(100%, 27rem); margin: .6rem auto; }
+.ag-review-empty:empty { display: none; }
+.ag-review-filters .secondary-btn, .ag-review-evidence .secondary-btn,
+.ag-review-body .secondary-btn { color: inherit; }

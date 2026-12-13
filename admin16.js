@@ -683,9 +683,38 @@
       }
       if (question.source || question.origin) info.append(el('p', [question.source || question.origin, question.license || 'AGARTUU'].join(' · ')));
       const split = control => control.value.split('\n').map(line=>line.trim()).filter(Boolean);
+      const solutionEditor=el('details');
+      solutionEditor.append(el('summary',t('Кадамдык түшүндүрмө','Подробное решение')));
+      solutionEditor.append(el('p',t('Жаңы суроону текшерүү үчүн бөлүмгө тиешелүү талааларды толтуруңуз. Варианттарды жана тексттеги үзүндүлөрдү өзүнчө саптарга жазыңыз.',
+        'Для проверки нового задания заполните поля раздела. Разборы вариантов и цитаты указывайте с новой строки.')));
+      edit.append(solutionEditor);
+      const definitions=[
+        ['reason','ABCDE',t('Негиздеме','Обоснование')],['pitfall','ABCDE',t('Мүмкүн болгон ката','Возможная ошибка')],
+        ['given','AB',t('Берилгендер','Дано')],['rule','ABE',t('Эреже же формула','Правило или формула')],
+        ['steps','AB',t('Кадамдар','Шаги'),true],['check','AB',t('Текшерүү','Проверка')],
+        ['shortcut','AB',t('Тез ыкма','Быстрый способ')],['filled','C',t('Толук сүйлөм','Полное предложение')],
+        ['options','CDE',t('Ар варианттын түшүндүрмөсү','Разбор каждого варианта'),true],
+        ['evidence','D',t('Тексттен алынган так үзүндү','Точная цитата из текста'),true],
+        ['example','E',t('Кошумча мисал','Дополнительный пример')]
+      ];
+      const solutionFields=definitions.map(([key,sections,label,multiple])=>{
+        const saved=question.solution?.[key];
+        const control=field(solutionEditor,label,'textarea',multiple ? (saved || []).join('\n') : saved || '');
+        return {key,sections,multiple,control};
+      });
+      function solutionFieldsForSection(){
+        for (const {control,sections} of solutionFields) control.closest('label').hidden=!sections.includes(sec.value);
+      }
+      sec.addEventListener('change',solutionFieldsForSection);
+      solutionFieldsForSection();
+      function readSolution(){
+        const entries=solutionFields.filter(({control,sections})=>sections.includes(sec.value)&&control.value.trim())
+          .map(({control,key,multiple})=>[key,multiple?split(control):control.value.trim()]);
+        return entries.length ? Object.fromEntries(entries) : undefined;
+      }
       const draft = () => ({ sec:sec.value, topicId:topic.value.trim(), difficulty:tier.value,
         question:prompt.value, options:split(options), columns:split(columns), passage:passage.value,
-        explanation:explanation.value, seconds:seconds.valueAsNumber, answer:answer.valueAsNumber-1 });
+        explanation:explanation.value, solution:readSolution(), seconds:seconds.valueAsNumber, answer:answer.valueAsNumber-1 });
       const preview = el('div',undefined,'admin16-copy');
       button(edit,t("Алдын ала көрүү", "Предпросмотр"),()=>{
         const next=draft();
@@ -703,10 +732,16 @@
         if(next.passage)preview.append(el('p',next.passage));
         preview.append(el('p',next.options.map((label,i)=>(i+1)+'. '+label+(i===next.answer?' ✓':'')).join('\n')),
           el('p',next.explanation));
+        if(next.solution){
+          const review=el('section');
+          review.append(el('h3',t('Жыйынтыктагы көрүнүш','Вид в результатах')));
+          window.AGARTUU_ANSWER_REVIEW.appendSolution(review,next,locale,true);
+          preview.append(review);
+        }
       });
       edit.append(preview);
       if (locked) {
-        for (const control of [sec, topic, tier, prompt, columns, passage, options, answer, explanation, seconds]) control.disabled = true;
+        for (const control of [sec, topic, tier, prompt, columns, passage, options, answer, explanation, seconds,...solutionFields.map(field=>field.control)]) control.disabled = true;
         info.append(el('p', current==='draft' ? t('Көз карандысыз текшерүүдөн өтө элек.', 'Ожидает независимой проверки.') : t('Архивдеги түп нуска тарых үчүн сакталат.', 'Архивный оригинал сохранён для истории.')));
       }
       if (!locked) submit(edit,t("Өзгөртүүнү кароого сактоо", "Сохранить изменение на проверку"),async()=>{

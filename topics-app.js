@@ -17,7 +17,9 @@ const curriculum=window.AGARTUU_CURRICULUM193;
 const progress193=window.AGARTUU_TOPIC_PROGRESS193;
 const lessons={...window.AGARTUU_LESSONS193};
 const topicList=window.ORT_TOPICS;
-const language=()=>document.documentElement.lang==='ru'?'ru':'ky';
+const similarParams=new URLSearchParams(location.search);
+const language=()=> (location.hash.endsWith('/similar') && similarParams.has('language')
+  ? similarParams.get('language') : document.documentElement.lang)==='ru'?'ru':'ky';
 const canonical=curriculum.canonical;
 let archived=[];
 const eligible=t=>t.id===canonical(t.id) && !archived.includes(t.id) &&
@@ -261,11 +263,11 @@ function topic(id){
     $('#topicExamplesPanel').hidden=mode!=='examples';
     $('#topicExercises').hidden=['theory','examples'].includes(mode);
     if(chapter && language()==='ky') $('#ortDeepTopic').hidden=mode!=='theory';
-    $('#topicLevel').parentElement.hidden=mode==='errors';
+    $('#topicLevel').parentElement.hidden=['errors','similar'].includes(mode);
     for(const button of topicRoot.querySelectorAll('[data-mode193]'))
       button.setAttribute('aria-pressed',String(button.dataset.mode193===mode));
     if(!$('#topicExercises').hidden) readyQuestions.then(()=>{
-      if(topicHeading.isConnected && topicRoot.querySelector('[data-mode193][aria-pressed="true"]')?.dataset.mode193===mode)
+      if(topicHeading.isConnected && (mode==='similar' || topicRoot.querySelector('[data-mode193][aria-pressed="true"]')?.dataset.mode193===mode))
         startPractice(t,mode);
     });
   }
@@ -273,7 +275,7 @@ function topic(id){
   $('#topicLevel').onchange=()=>show(topicRoot.querySelector('[data-mode193][aria-pressed="true"]').dataset.mode193);
   renderMath(topicRoot);
   refreshProgress();
-  show(location.hash.endsWith('/practice')?'practice':'theory');
+  show(location.hash.endsWith('/similar')?'similar':location.hash.endsWith('/practice')?'practice':'theory');
   if(document.readyState==='loading')window.addEventListener('DOMContentLoaded',()=>addTopicBookmark(t,topicHeading),{once:true});
   else addTopicBookmark(t,topicHeading);
 
@@ -311,16 +313,32 @@ function startPractice(t,mode='practice'){
     return;
   }
   const exposures=exposure.counts(), seen=exposure.recent();
-  const items=t.sec==='D' ? window.AGARTUU_QUESTION_SELECTION.reading(pool,mode==='practice'?5:10,{exposures,seen,language:locale}) :
-    window.AGARTUU_QUESTION_SELECTION.select(pool,mode==='practice'?5:10,{topicMode:true,exposures,seen,language:locale});
+  const quality=window.AGARTUU_QUESTION_SELECTION;
+  const preferences={exposures,seen,language:locale,topicMode:true};
+  let items;
+  if (mode==='similar') {
+    const from=similarParams.get('from');
+    let source;
+    try {
+      const value=JSON.parse(sessionStorage.getItem('agartuu-similar-source'));
+      if(value?.from===from)source=value.row;
+    } catch {}
+    source ||= (locale==='ru'?russianBank.all:BANK.all).find(row=>String(row.id)===from);
+    items = source ? window.AGARTUU_EXPLANATION.similar(source,available,quality,preferences) : [];
+  } else {
+    const count=mode==='practice'?5:10;
+    items=t.sec==='D' ? quality.reading(pool,count,preferences) : quality.select(pool,count,preferences);
+  }
   const n=items.length;
   if (!n) {
     session=null;
-    $('#practice').textContent=translate('Бул режимге ылайыктуу тапшырмалар жетишсиз.','Недостаточно заданий для этого режима.');
+    $('#practice').textContent=mode==='similar'
+      ? translate('Бул темада башка үлгүдөгү тапшырма азырынча жок.','В этой теме пока нет задания с другой формой решения.')
+      : translate('Бул режимге ылайыктуу тапшырмалар жетишсиз.','Недостаточно заданий для этого режима.');
     return;
   }
   const target=mode==='practice'?5:10;
-  const shortage=mode!=='errors' && n<target ? `<p>${translate('Бул темада азырынча жеткиликтүү тапшырма','Пока доступно заданий по теме')} · ${n}/${target}</p>` : '';
+  const shortage=!['errors','similar'].includes(mode) && n<target ? `<p>${translate('Бул темада азырынча жеткиликтүү тапшырма','Пока доступно заданий по теме')} · ${n}/${target}</p>` : '';
   const comparisons=[translate('А чоң','А больше'),translate('Б чоң','Б больше'),translate('Экөө тең','Величины равны'),translate('Маалымат жетишсиз','Недостаточно данных')];
   window.AGARTUU_PRACTICE.remember(items);
   session={t,items,done:0,ok:0,saved:false,test,mode,locale,answers:new Map()};
@@ -340,7 +358,7 @@ function startPractice(t,mode='practice'){
           option.classList.toggle('no',session.answers.get(i)===j&&j!==q.answer);
         });
         const explanation=box.querySelector('.ex');explanation.hidden=false;explanation.classList.remove('hide');
-        window.AGARTUU_MATH.text(explanation,q.explanation||'');
+        window.AGARTUU_ANSWER_REVIEW.appendSolution(explanation,q,locale,true);
       });
       const score=session.items.filter((q,index)=>session.answers.get(index)===q.answer).length;
       updateMastery(t.id,Math.round(100*score/n));
@@ -360,7 +378,7 @@ function startPractice(t,mode='practice'){
       session.answers.set(Number(box.dataset.i),k);
       box.querySelectorAll('.op').forEach((x,j)=>{x.disabled=true;if(j===q.answer)x.classList.add('ok')});
       if(k!==q.answer)b.classList.add('no');else session.ok++;
-      const ex=box.querySelector('.ex');ex.hidden=false;ex.classList.remove('hide');window.AGARTUU_MATH.text(ex,(k===q.answer?translate('Туура. ','Верно. '):translate('Туура эмес. ','Неверно. '))+(q.explanation||''));
+      const ex=box.querySelector('.ex');ex.hidden=false;ex.classList.remove('hide');window.AGARTUU_ANSWER_REVIEW.appendSolution(ex,q,locale,true);
       session.done++;$('#sc').textContent=`${session.ok} ${translate('туура','верно')} · ${session.done} / ${n}`;
       if(session.done===n){const pct=Math.round(session.ok/n*100);updateMastery(t.id,pct);$('#sc').textContent=`${translate('Жыйынтык','Результат')} · ${session.ok}/${n} (${pct}%)`}
     });
@@ -370,7 +388,7 @@ function updateMastery(id,score) {
   saveProg(id,score);
   if(session && !session.saved){
     session.saved=true;
-    progress193.record(id,session.locale,session.mode==='errors'?'practice':session.mode,session.items,session.answers);
+    progress193.record(id,session.locale,['errors','similar'].includes(session.mode)?'practice':session.mode,session.items,session.answers);
   }
   refreshProgress();
 }
@@ -399,7 +417,7 @@ function route(event){
   }
   else if(id)topic(id);
   else home();
-  if(subpage==='practice'&&!code){
+  if(['practice','similar'].includes(subpage)&&!code){
     $('#topicExercises')?.focus({preventScroll:true});
     $('#topicExercises')?.scrollIntoView();
   }else{
