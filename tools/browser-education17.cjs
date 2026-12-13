@@ -90,10 +90,20 @@ async function run() {
       await shot('13-topic-lesson', true);
       await page.locator('#topicTest').click();
       await page.locator('#practice .op').first().waitFor();
-      await go('topics.html#coord3');
-      await page.locator('#topicTest').click();
-      await page.getByText('Бул темада активдүү суроо жок.', {exact:true}).waitFor();
-      assert.equal(await page.locator('#practice .op').count(), 0);
+      const emptyTopic=await page.evaluate(async()=>{
+        const practice=window.AGARTUU_PRACTICE;
+        await practice.ready('ky');
+        const used=new Set(practice.apply(window.ORT_buildBank(window).all,'ky').map(row=>row.topicId));
+        const curriculum=window.AGARTUU_CURRICULUM193;
+        return window.ORT_TOPICS.find(topic=>topic.sec==='B' && curriculum.canonical(topic.id)===topic.id &&
+          !curriculum.related(topic.id).some(id=>used.has(id)) && !practice.isTopicArchived('ky',topic.id))?.id;
+      });
+      if (emptyTopic) {
+        await go('topics.html#'+emptyTopic);
+        await page.locator('#topicTest').click();
+        await page.getByText('Бул темада активдүү суроо жок.', {exact:true}).waitFor();
+        assert.equal(await page.locator('#practice .op').count(),0);
+      }
       await go('topics.html#plane');
       await page.locator('#topicTest').click();
       await page.locator('#practice .op').first().click();

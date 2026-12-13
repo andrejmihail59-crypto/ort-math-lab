@@ -9,7 +9,7 @@ const { coverage } = require('../topic-audit192-server');
 const { inspect } = require('../question-audit-server');
 const { conflicts, family, canonical, reading } = require('../question-selection19');
 
-test('56 original assignments preserve the five sections and their own answer keys in both lanes', () => {
+test('61 original assignments preserve the five sections and their own answer keys in both lanes', () => {
   const compare=(a,b)=>a>b?0:a<b?1:2;
   const math = [
     compare((8-3)**2,8**2-3**2),compare((2+7)/2,9/2),compare(1.2*.8,1),
@@ -18,15 +18,18 @@ test('56 original assignments preserve the five sections and their own answer ke
     String(Math.round((.7-.68)*100)),((180-30)/2)+'°',
     compare(2,4)!==compare(6,4)?3:-1,compare(2/(2+3),.5),compare((2+4+6+6)/4,(2+4+6)/3),
     '(' + [(1+5)/2,(2+6)/2,(3+7)/2-1].join('; ') + ')',String(12/2**2),360/3+'°',String(2*(2+3)*(8-4)),
-    String([4,-1].find(x=>Math.sqrt(x+5)===x-1)),'1/2'
+    String([4,-1].find(x=>Math.sqrt(x+5)===x-1)),'1/2',compare(Math.sin(Math.PI/6),Math.sin(Math.PI/4)),
+    '('+[-(-2),-1].join('; ')+')',
+    [[-1,1],[0,1],[1,2],[0,3],[-1,3]].find(([a,b])=>a*a-2*a===b*b-2*b).join(' / ')
   ];
   for (const [language,rows] of Object.entries(rows194)) {
-    assert.equal(rows.length,56);
+    assert.equal(rows.length,61);
     assert.deepEqual(inspect(rows,language).findings,[]);
     const runtime = managed.teacherRows(null,language);
     const baseline = runtime.filter(row=>!String(row.id).startsWith('ort194-'));
     const patterns = new Set(baseline.map(({templateFamilyId,...row})=>family(row)).filter(Boolean));
-    assert.deepEqual(rows.filter(row=>['A','B'].includes(row.sec)).map(row=>row.sec==='A'?row.answer:row.options[row.answer].replace('−','-')),math);
+    assert.deepEqual(rows.filter(row=>['A','B'].includes(row.sec)).map(row=>row.sec==='A' ? row.answer :
+      row.options[row.answer].replace('−','-').replace(/ (?:жана|и) /,' / ')),math);
     for (const [index,{templateFamilyId,...row}] of rows.entries()) {
       assert.equal(all.byId[row.topic]?.sec,row.sec,row.id);
       assert(!conflicts(row,baseline),row.id);
@@ -41,8 +44,8 @@ test('56 original assignments preserve the five sections and their own answer ke
     assert.equal(new Set(comprehension.slice(0,10).map(row=>row.passage)).size,1);
     assert.equal(new Set(comprehension.slice(10).map(row=>row.passage)).size,1);
     const topicCoverage=coverage(null,language);
-    assert.equal(topicCoverage.total,language==='ky'?441:235);
-    assert.equal(runtime.filter(row=>String(row.id).startsWith('ort194-')).length,56);
+    assert.equal(topicCoverage.total,language==='ky'?446:240);
+    assert.equal(runtime.filter(row=>String(row.id).startsWith('ort194-')).length,61);
   }
   assert.deepEqual(rows194.ky.map(canonical),rows194.ru.map(canonical));
 });
