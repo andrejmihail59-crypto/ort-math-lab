@@ -199,6 +199,14 @@ async function run() {
       assert.equal(await page.locator('#assessmentResult .ag-exam-review').count(),60);
       await page.close();
     }
+    const archived = await browser.newPage({serviceWorkers:'block'});
+    await archived.route('**/api/topic-lessons',route=>route.fulfill({json:{lessons:[],archived:['discount14']}}));
+    await archived.goto(base+'/topics.html#percent');
+    await archived.locator('nav.nav a[href="#percentup14"]').waitFor();
+    assert.equal(await archived.locator('a[href="#discount14"]').count(),0);
+    await archived.goto(base+'/topics.html#discount14');
+    await archived.getByText('Бул тема архивде. Мурунку прогресс сакталган.',{exact:true}).waitFor();
+    await archived.close();
     assert.deepEqual(errors,[]);
     console.log('PASS Chromium education: setup, results, mistakes, topics, guide, subject tabs, Sudoku, universities, calculator and closed-bank grading in both viewport sizes.');
   } finally {

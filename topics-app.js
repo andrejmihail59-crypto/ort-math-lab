@@ -198,8 +198,8 @@ function topic(id){
   }
   const lesson=lessons[id]?.[language()];
   const category=categoryOf.get(t.id);
-  const adjacent=category?.ids||[];
-  const idx=adjacent.indexOf(id),prev=topicById.get(adjacent[idx-1]),next=topicById.get(adjacent[idx+1]);
+  const adjacent=(category?.ids || []).map(id=>topicById.get(id)).filter(row=>row && eligible(row));
+  const idx=adjacent.findIndex(row=>row.id===id),prev=adjacent[idx-1],next=adjacent[idx+1];
   const practiceProgress=progress193.state().topics[id]?.percent ?? prog()[id];
   $('#app').innerHTML=`${breadcrumbs(t.sec,category)}
   <header class="ag-topic-hero" data-section="${t.sec}"><div><h1 tabindex="-1">${esc(titleFor(t))}</h1>
