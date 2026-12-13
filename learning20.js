@@ -14,6 +14,10 @@
       shortage:'Бул тема боюнча текшерилген суроо жетишсиз.', locked:'Машыгуу сынактан кийин ачылат.',
       reviewAnswers:'Жоопторду талдоо', again:'Жаңы машыгуу', easy:'Жеңил', medium:'Орто', hard:'Татаал',
       practiceIntro:'Мурунку жоопторуңузга жараша тандалган тапшырмаларды аткарыңыз.',
+      daily:'Бүгүнкү машыгуу', dailyIntro:'Убакытты болжол менен тандаңыз. Өз ыргагыңызда машыксаңыз болот.',
+      minutes:'Мүнөт', calendar:'Апталык календарь', month:'Ушул ай', rest:'Эс алуу күндөрү', save:'Сактоо',
+      done:'Аяктады', days:'Күндөр', correct:'Туура', saved:'Сакталды', time:'Машыгуу убактысы',
+      weekday:['Дүйшөмбү','Шейшемби','Шаршемби','Бейшемби','Жума','Ишемби','Жекшемби'],
     },
     ru: {
       map:'Карта знаний', next:'Следующая рекомендация', diagnostic:'Диагностика', filter:'Раздел', status:'Статус', all:'Все',
@@ -25,6 +29,10 @@
       shortage:'По этой теме недостаточно проверенных вопросов.', locked:'Практика откроется после экзамена.',
       reviewAnswers:'Разбор ответов', again:'Новая практика', easy:'Легко', medium:'Средне', hard:'Сложно',
       practiceIntro:'Решайте задания, подобранные с учётом ваших предыдущих ответов.',
+      daily:'Тренировка на сегодня', dailyIntro:'Выберите ориентир по времени. Занимайтесь в своём темпе.',
+      minutes:'Минуты', calendar:'Календарь недели', month:'В этом месяце', rest:'Дни отдыха', save:'Сохранить',
+      done:'Выполнено', days:'Дни', correct:'Верно', saved:'Сохранено', time:'Время практики',
+      weekday:['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'],
     }
   };
   let user;
@@ -140,9 +148,9 @@
       busy = true;
       panel.querySelectorAll('button').forEach(control=>{control.disabled=true;});
       try {
-        const next = await request('training',body);
+        const next = await request('training',{...body,mode:data.mode});
         if (pageGeneration===generation) {
-          $('learningStatus').textContent='';
+          $('learningStatus').textContent=body.action==='settings'?t('saved'):'';
           renderTraining(next);
         }
       } catch(error) {
@@ -155,14 +163,61 @@
     }
     if (!data.attempt) {
       if (data.result) {
-        panel.append(node('h2',data.result.correct+' / '+data.result.total));
+        panel.append(node('h2',data.result.correct+' / '+data.result.total),
+          node('p',t('time')+' · '+Math.round(data.result.seconds/60)+' '+t('minutes').toLowerCase()),
+          anchor(t('next'),'/learning20.html#map',true));
         const review = node('section');
         panel.append(review);
         window.AGARTUU_ANSWER_REVIEW.mount(review,data.result.review,{language:locale});
-      } else panel.append(node('p',t('practiceIntro')));
-      const start = button(t(data.result?'again':'start'));
-      start.onclick=()=>submit({action:'start',language:locale,topic});
-      panel.append(start);
+      } else panel.append(node('p',t(data.mode==='daily'?'dailyIntro':'practiceIntro')));
+      if (!data.calendar || data.result?.day!==data.calendar.today) {
+        let minutes = 10;
+        const group = node('div',null,'learning20-filters');
+        if (data.calendar) group.append(labeledSelect(t('minutes'),[5,10,15,30].map(value=>[value,value]),
+          minutes,value=>{minutes=Number(value);}));
+        const start = button(t(data.result?'again':'start'));
+        start.onclick=()=>submit({action:'start',language:locale,topic,minutes});
+        group.append(start);
+        panel.append(group);
+      }
+      if (data.calendar) {
+        const {week,month,restDays} = data.calendar;
+        const stats = node('section',null,'ag16-panel learning20-panel');
+        stats.append(node('h2',t('calendar')));
+        const weekList = node('ol',null,'learning20-week');
+        weekList.append(...week.map((item,index)=>{
+          const dateLabel = date(item.date);
+          const status = item.done?t('done'):item.rest?t('rest'):'';
+          const day = node('li',null,'learning20-week-day');
+          day.dataset.current=String(item.current);
+          day.setAttribute('aria-label',[t('weekday')[index],dateLabel,status].join(' '));
+          day.append(node('b',t('weekday')[index].slice(0,2)),node('span',Number(item.date.slice(-2))),
+            node('small',item.done?'✓':item.rest?'·':''));
+          return day;
+        }));
+        stats.append(weekList,node('h2',t('month')),node('p',t('days')+' · '+month.days),
+          node('p',t('correct')+' · '+month.correct+' / '+month.questions),
+          node('p',t('time')+' · '+Math.round(month.seconds/60)+' '+t('minutes').toLowerCase()));
+        const settings = node('details');
+        settings.append(node('summary',t('rest')));
+        const form = node('form',null,'learning20-rest');
+        for (const [index,weekday] of t('weekday').entries()) {
+          const label = node('label');
+          const input = node('input');
+          Object.assign(input,{type:'checkbox',name:'day',value:index+1,checked:restDays.includes(index+1)});
+          label.append(input,node('span',weekday));
+          form.append(label);
+        }
+        const save = button(t('save'),'submit');
+        form.append(save);
+        form.onsubmit=event=>{
+          event.preventDefault();
+          submit({action:'settings',restDays:new FormData(form).getAll('day').map(Number)});
+        };
+        settings.append(form);
+        stats.append(settings);
+        $('learningMain').append(stats);
+      }
       return;
     }
     const {attempt} = data;
@@ -212,13 +267,14 @@
   async function draw() {
     locale = window.AGARTUU_I18N.language === 'ru' ? 'ru' : 'ky';
     const current = ++generation;
-    const page = location.hash==='#practice'?'practice':'map';
+    const page = ['#practice','#daily'].includes(location.hash)?location.hash.slice(1):'map';
     $('learningTitle').textContent=t(page);
     document.title='AGARTUU · '+t(page);
     const map = anchor(t('map'),'#map',true);
     const practice = anchor(t('practice'),'#practice',true);
-    (page==='map'?map:practice).setAttribute('aria-current','page');
-    $('learningNav').replaceChildren(map,practice,anchor(t('diagnostic'),'/smart-study.html#diagnostic',true));
+    const daily = anchor(t('daily'),'#daily',true);
+    ({map,practice,daily})[page].setAttribute('aria-current','page');
+    $('learningNav').replaceChildren(map,practice,daily,anchor(t('diagnostic'),'/smart-study.html#diagnostic',true));
     $('learningMain').replaceChildren();
     $('learningStatus').textContent=t('loading');
     try {
@@ -227,7 +283,7 @@
       if (!user?.profileId) {
         $('learningMain').append(anchor(t('signin'),'/login14.html?next=%2Flearning20.html',true));
       } else {
-        const data = await request(page==='map'?'map?language='+locale:'training');
+        const data = await request(page==='map'?'map?language='+locale:'training?mode='+page);
         if (current!==generation) return;
         if (page==='map') renderMap(data);
         else renderTraining(data);

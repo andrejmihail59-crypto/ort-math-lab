@@ -28,3 +28,9 @@
 .learning20-question label:has(:checked) { background: var(--ed-soft); }
 .learning20-passage { white-space: pre-wrap; padding: .8rem; background: var(--ed-soft); border-radius: 10px; }
 .learning20-figure { display: block; max-width: 100%; max-height: 20rem; padding: .7rem; background: #fff; border-radius: 8px; }
+.learning20-week { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: .25rem; list-style: none; margin: .7rem 0; padding: 0; }
+.learning20-week-day { display: grid; justify-items: center; border: 1px solid var(--ed-line); border-radius: 8px; padding: .4rem .1rem; }
+.learning20-week-day[data-current=true] { border-color: var(--ed-blue); }
+.learning20-week-day small { min-height: 1rem; color: var(--ed-blue); }
+.learning20-rest { display: flex; gap: .55rem; align-items: center; flex-wrap: wrap; margin-top: .7rem; }
+.learning20-rest label { display: flex; gap: .3rem; min-height: 44px; align-items: center; }

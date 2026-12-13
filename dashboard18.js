@@ -150,7 +150,8 @@
             <i></i> ${num(model.activeDays)} ${t('активдүү күн','активных дней')}</p>
         </div><div class="ag18-hero-emblem" aria-hidden="true"><span>${icon('book')}</span></div></section>
         <section class="ag18-card ag18-daily" id="ag18Daily" data-ag-reveal><header><span class="ag18-icon" aria-hidden="true">${icon('exam')}</span>
-          <h2>${t('Күндүн тапшырмасы','Задание дня')}</h2></header>${daily()}</section>
+          <h2>${t('Бүгүнкү машыгуу','Тренировка на сегодня')}</h2></header>
+          ${model.assessmentActive?'':link(t('Убакытты тандаңыз','Выбрать время'),'learning20.html#daily')}${daily()}</section>
       </div>
       <div class="ag18-metrics">
         ${metric('chart',t('Орточо балл','Средний балл'),model.average,'/ 245')}

@@ -50,3 +50,16 @@ test('adaptive practice favors unused reviewed material and spaces a topic after
   assert.equal(training.record(after,active,now+86400000)[id].due,'2026-12-17T18:00:00.000Z');
   assert.deepEqual(training.record(null,{...active,responses:[{choice:null}]},now),{});
 });
+
+test('daily training calendar respects Bishkek midnight and never counts rest days as completed',()=>{
+  const {calendar} = require('../calendar20.cjs');
+  const schedule = calendar({restDays:[1,7],days:{
+    '2026-11-30':{total:4,correct:1,seconds:40},
+    '2026-12-13':{total:4,correct:3,seconds:100}
+  }},Date.parse('2026-12-13T18:10:00Z'));
+  assert.equal(schedule.today,'2026-12-14');
+  assert.equal(schedule.week[0].date,schedule.today);
+  assert.equal(schedule.week[0].rest,true);
+  assert.equal(schedule.week[0].done,false);
+  assert.deepEqual(schedule.month,{days:1,questions:4,correct:3,seconds:100});
+});

@@ -109,6 +109,27 @@ async function run() {
       assert.equal(practice.result.total,6);
       assert(practice.result.review.every(row=>row.solution));
       if (screenshots) await page.screenshot({path:path.join(screenshots,'adaptive-'+label+'.png'),animations:'disabled'});
+      await page.goto(base+'/learning20.html#daily');
+      await page.locator('.learning20-week').waitFor();
+      await page.locator('details summary').filter({hasText:mobile?'Дни отдыха':'Эс алуу күндөрү'}).click();
+      await page.locator('.learning20-rest [type=checkbox]').last().check();
+      await page.locator('.learning20-rest [type=submit]').click();
+      await page.getByRole('status').filter({hasText:mobile?'Сохранено':'Сакталды'}).waitFor();
+      await page.locator('.learning20-panel select').selectOption('5');
+      await page.getByRole('button',{name:mobile?'Начать практику':'Машыгууну баштоо'}).click();
+      for (let number=1; number<=4; number++) {
+        await page.waitForFunction(n=>document.querySelector('.learning20-panel > p')?.textContent?.startsWith(n+' / 4'),number);
+        await page.locator('.learning20-question input').first().check();
+        await page.locator('.learning20-question [type=submit]').click();
+      }
+      await page.locator('.learning20-week-day').filter({hasText:'✓'}).waitFor();
+      const daily = await page.request.get(base+'/api/account/learning20/training?mode=daily').then(response=>response.json());
+      assert.deepEqual(daily.calendar.restDays,[7]);
+      assert.equal(daily.calendar.week.length,7);
+      assert.equal(daily.calendar.month.questions,4);
+      assert.equal(daily.result.minutes,5);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      if (screenshots) await page.screenshot({path:path.join(screenshots,'daily-'+label+'.png'),animations:'disabled'});
       assert.deepEqual(errors,[]);
       await page.close();
     }
