@@ -1,0 +1,143 @@
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const sections = window.AGARTUU_SMART_CORE.sections;
+  const words = {
+    ky: {
+      map:'Билим картасы', next:'Кийинки сунуш', diagnostic:'Диагностика', filter:'Бөлүм', status:'Абалы', all:'Баары',
+      mastered:'Өздөштүрүлгөн',learning:'Үйрөнүп жатасыз',review:'Кайталоо керек',unmeasured:'Азырынча текшериле элек',
+      last:'Акыркы машыгуу', prerequisites:'Адегенде', following:'Кийинки байланышкан тема', links:'Темалардын байланышы',
+      evidence:'Текшерилген жооп', empty:'Бул тандоодо тема жок.', signin:'Аккаунтка кирүү',
+      error:'Маалыматты жүктөө мүмкүн болгон жок.', loading:'Жүктөлүп жатат…',
+    },
+    ru: {
+      map:'Карта знаний', next:'Следующая рекомендация', diagnostic:'Диагностика', filter:'Раздел', status:'Статус', all:'Все',
+      mastered:'Освоено',learning:'В процессе изучения',review:'Нужно повторить',unmeasured:'Пока не проверено',
+      last:'Последняя практика', prerequisites:'Сначала', following:'Связанная следующая тема', links:'Связь между темами',
+      evidence:'Проверенные ответы', empty:'По выбранным условиям тем нет.', signin:'Войти в аккаунт',
+      error:'Не удалось загрузить данные.', loading:'Загрузка…',
+    }
+  };
+  let user;
+  let locale;
+  let generation = 0;
+  let sectionFilter = '';
+  let stateFilter = '';
+  const t = key=>words[locale][key];
+  const name = row=>(locale==='ru' && window.AGARTUU_TOPIC_TITLES_RU?.[row.id]) || row.title;
+  const node = (tag,text,css) => {
+    const element = document.createElement(tag);
+    if (text != null) element.textContent=text;
+    if (css) element.className=css;
+    return element;
+  };
+  const anchor = (text,url,button=false) => {
+    const element = node('a',text,button?'ag16-btn':null);
+    element.href=url;
+    return element;
+  };
+  const topicLink = row=>anchor(name(row),'/topics.html#'+encodeURIComponent(row.id));
+  const date = value => new Intl.DateTimeFormat(locale==='ru'?'ru-RU':'ky-KG',
+    {day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bishkek'}).format(new Date(value));
+  function labeledSelect(text,choices,selected,onchange) {
+    const label = node('label',text,'learning20-label');
+    const select = node('select');
+    for (const [value,label] of choices) select.add(new Option(label,value));
+    select.value=selected;
+    select.onchange=()=>onchange(select.value);
+    label.append(select);
+    return label;
+  }
+  function renderMap(map) {
+    const body = $('learningMain');
+    body.replaceChildren();
+    const index = new Map(map.topics.map(row=>[row.id,row]));
+    const next = index.get(map.next);
+    if (next) {
+      const panel = node('section',null,'ag16-panel learning20-panel');
+      panel.append(node('h2',t('next')),topicLink(next));
+      const chain = node('div',null,'learning20-path');
+      const before = map.links.filter(([,to])=>to===next.id).map(([from])=>index.get(from));
+      const after = map.links.filter(([from])=>from===next.id).map(([,to])=>index.get(to));
+      if (before.length) chain.append(node('b',t('prerequisites')),...before.map(topicLink));
+      if (after.length) chain.append(node('b',t('following')),...after.map(topicLink));
+      if (chain.childElementCount) panel.append(chain);
+      body.append(panel);
+    }
+    const list = node('ul',null,'learning20-topic-list');
+    const empty = node('p',t('empty'));
+    const states = ['mastered','learning','review','unmeasured'];
+    const redraw = () => {
+      const shown = map.topics.filter(row=>(!sectionFilter || row.section===sectionFilter) &&
+        (!stateFilter || row.status===stateFilter));
+      list.replaceChildren(...shown.map(row=>{
+        const li = node('li',null,'learning20-topic');
+        li.dataset.state=row.status;
+        const title = node('h3');
+        title.append(topicLink(row));
+        li.append(title,node('p',t(row.status)),node('small',t('evidence')+' · '+row.evidence));
+        if (row.percent!==null) {
+          const progress = node('progress');
+          progress.max=100;
+          progress.value=row.percent;
+          progress.setAttribute('aria-label',name(row)+' · '+row.percent+'%');
+          li.append(progress,node('span',row.percent+'%'));
+        }
+        if (row.last) li.append(node('small',t('last')+' · '+date(row.last)));
+        const related = map.links.filter(link=>link.includes(row.id)).map(link=>index.get(link.find(id=>id!==row.id)));
+        if (related.length) {
+          const edges = node('details');
+          edges.append(node('summary',t('links')));
+          const links = node('div',null,'learning20-path');
+          links.append(...related.map(topicLink));
+          edges.append(links);
+          li.append(edges);
+        }
+        return li;
+      }));
+      empty.hidden=shown.length>0;
+    };
+    const filters = node('div',null,'learning20-filters');
+    filters.append(labeledSelect(t('filter'),[['',t('all')],...Object.entries(sections).map(([id,section])=>[id,section[locale]])],
+      sectionFilter,value=>{sectionFilter=value;redraw();}));
+    filters.append(labeledSelect(t('status'),[['',t('all')],...states.map(state=>[state,t(state)])],
+      stateFilter,value=>{stateFilter=value;redraw();}));
+    body.append(filters,list,empty);
+    redraw();
+  }
+  async function request(resource,body) {
+    const response = await fetch('/api/account/learning20/'+resource,{cache:'no-store',
+      ...(body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,profileId:user.profileId})} : {})});
+    if (!response.ok) throw Error(String(response.status));
+    return response.json();
+  }
+  async function draw() {
+    locale = window.AGARTUU_I18N.language === 'ru' ? 'ru' : 'ky';
+    const current = ++generation;
+    $('learningTitle').textContent=t('map');
+    document.title='AGARTUU · '+t('map');
+    const map = anchor(t('map'),'#map',true);
+    map.setAttribute('aria-current','page');
+    $('learningNav').replaceChildren(map,anchor(t('diagnostic'),'/smart-study.html#diagnostic',true));
+    $('learningMain').replaceChildren();
+    $('learningStatus').textContent=t('loading');
+    try {
+      user = await window.AGARTUU16.account;
+      if (current!==generation) return;
+      if (!user?.profileId) {
+        $('learningMain').append(anchor(t('signin'),'/login14.html?next=%2Flearning20.html',true));
+      } else {
+        const data = await request('map?language='+locale);
+        if (current!==generation) return;
+        renderMap(data);
+      }
+      $('learningStatus').textContent='';
+    } catch {
+      if (current===generation) $('learningStatus').textContent=t('error');
+    }
+  }
+  window.addEventListener('ag:language',draw);
+  window.addEventListener('hashchange',draw);
+  draw();
+})();

@@ -75,6 +75,21 @@ async function run() {
         await page.locator('#diagnosticResult').scrollIntoViewIfNeeded();
         await page.screenshot({path:path.join(screenshots,'diagnostics-'+label+'.png'),animations:'disabled'});
       }
+      await page.goto(base+'/learning20.html#map');
+      await page.locator('.learning20-topic').first().waitFor();
+      const before = await page.locator('.learning20-topic').count();
+      await page.locator('.learning20-filters select').first().selectOption('D');
+      assert(await page.locator('.learning20-topic').count()<before);
+      const target = await page.locator('.learning20-topic h3 a').first().getAttribute('href');
+      assert.match(target,/^\/topics\.html#/);
+      const accountMap = await page.request.get(base+'/api/account/learning20/map?language='+saved.last.report.language)
+        .then(response=>response.json());
+      assert(accountMap.topics.some(row=>row.evidence>0));
+      const anonymous = await browser.newContext();
+      assert.equal((await anonymous.request.get(base+'/api/account/learning20/map')).status(),401);
+      await anonymous.close();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      if (screenshots) await page.screenshot({path:path.join(screenshots,'knowledge-map-'+label+'.png'),animations:'disabled'});
       assert.deepEqual(errors,[]);
       await page.close();
     }

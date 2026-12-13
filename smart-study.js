@@ -153,7 +153,11 @@
           item.append(element('small',t('mistakes')+' · '+(row.mistakes+row.previousMistakes)));
         board.append(item);
       }
-      result.append(element('h3',t('map')),board);
+      const map = element('a',t('map'));
+      map.href='/learning20.html#map';
+      const heading = element('h3');
+      heading.append(map);
+      result.append(heading,board);
       if (report.recommendations?.length)
         result.append(element('p',t('recommendation')+' · '+report.recommendations.map(id=>
           topicName(report.topics.find(row=>row.key===id))).join(', ')));
