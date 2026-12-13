@@ -55,7 +55,7 @@ test('repeated complete runtime pools never select archived rows or duplicate so
 });
 
 test('reading passages stay grouped and full practice requires complete ten-item sets', () => {
-  const rows = managed.teacherRows(null,'ky').filter(row=>row.sec==='D');
+  const rows = managed.teacherRows(null,'ky').filter(row=>row.sec==='D' && !row.id.toString().startsWith('ort193-'));
   const short = quality.reading(rows,10);
   const passages = short.map(row=>row.passageId);
   assert.equal(passages.length,10);

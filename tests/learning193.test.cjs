@@ -10,7 +10,7 @@ const questions = require('../ort193-questions');
 const { coverage } = require('../topic-audit192-server');
 const { inspect } = require('../question-audit-server');
 const { teacherRows } = require('../managed-question-bank17-server');
-const { canonical, conflicts } = require('../question-selection19');
+const { canonical, conflicts, reading } = require('../question-selection19');
 const lessons = require('../topic-lessons193-server');
 const learning = require('../topic-learning193-server');
 
@@ -30,7 +30,7 @@ test('177 legacy URLs remain valid and the curriculum only changes confirmed cla
   for (const row of Object.values(window.AGARTUU_LESSONS193)) assert(lessons.draftOf(row),row.id);
 });
 
-test('bilingual originals are unique and the independent solutions match all 21 mathematics keys', () => {
+test('bilingual originals are unique and the independent solutions match all mathematics keys', () => {
   const integers = (lo,hi) => Array.from({length:hi-lo+1},(_,index)=>lo+index);
   const compare = (a,b) => a===b ? 2 : a>b ? 0 : 1;
   const gcd = (a,b) => b ? gcd(b,a%b) : a;
@@ -55,10 +55,15 @@ test('bilingual originals are unique and the independent solutions match all 21 
     'no-adjacent-choices':String(integers(1,5).flatMap(a=>integers(1,5).filter(b=>b>a+1)).length),
     'cylinder-cone-volume':String(12-12/3),
     'from-slope-to-intercept':String(1-2*(5-1)/(4-2)),
-    'shifted-unknown':3
+    'shifted-unknown':3,
+    'round-sum-threshold':((7.41+7.39).toFixed(1)).replace('.',','),
+    'odd-square-gap':String(integers(1,10).filter(n=>n%2).map(n=>[n,n+2]).find(([a,b])=>b*b-a*a===16).reduce((a,b)=>a+b)),
+    'square-and-sum':compare(4*4,15)===compare(1*7,15)?-1:3,
+    'paired-translation':'(' + (-2+(1-(-2)))+'; '+(4+(1-3))+')',
+    'elapsed-clock-time':String(((19*60+35)-(18*60+5))/6)
   };
   for (const [language,rows] of Object.entries(questions)) {
-    assert.equal(rows.length,25);
+    assert.equal(rows.length,50);
     assert.deepEqual(inspect(rows,language).findings,[]);
     for (const [index,row] of rows.entries()) {
       assert.equal(bank.byId[row.topic].sec,row.sec);
@@ -68,8 +73,12 @@ test('bilingual originals are unique and the independent solutions match all 21 
         assert.equal(row.sec==='A' ? row.answer : row.options[row.answer].replace('−','-'),key,row.id);
       }
     }
-    assert.equal(teacherRows(null,language).filter(row=>row.canonicalId?.startsWith('ort193-')).length,25);
-    assert.equal(coverage(null,language).total,language==='ky'?360:154);
+    assert.equal(teacherRows(null,language).filter(row=>row.canonicalId?.startsWith('ort193-')).length,50);
+    assert.equal(coverage(null,language).total,language==='ky'?385:179);
+    const passages=reading(rows,20,{full:true});
+    assert.equal(passages.length,20);
+    assert.equal(new Set(passages.slice(0,10).map(row=>row.passageId)).size,1);
+    assert.notEqual(passages[0].passageId,passages[10].passageId);
   }
   assert.deepEqual(questions.ky.map(canonical),questions.ru.map(canonical));
 });

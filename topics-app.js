@@ -94,19 +94,16 @@ function areaHeader(code, title, summary, count, done) {
   </header>`;
 }
 function home(section='', category=null) {
-  const progress=prog();
   const evidence=progress193.state();
   const rows=(category ? category.ids.map(id=>topicById.get(id)).filter(Boolean)
     : section ? topicList.filter(topic=>topic.sec===section) : topicList).filter(eligible);
-  const next=[...evidence.weakest,...rows.filter(row=>!evidence.topics[row.id]).map(row=>row.id)]
-    .find(id=>rows.some(row=>row.id===id)&&poolFor(id).length);
   const title=category ? categoryLabel(category) : section ? heading(section) : translate('ОРТ темалары','Темы ОРТ');
   const countDone=themes=>themes.filter(theme=>evidence.topics[theme.id]?.status==='mastered').length;
   topicRoot.innerHTML=`${section ? breadcrumbs(category ? section : '',null) : ''}
     ${areaHeader(section,title,section ? translate(...sectionDetails[section]) : translate(
       'Бөлүм тандаңыз. Темалар негиздерден татаал тапшырмаларга өтөт.','Выберите раздел. Темы идут от основ к сложным заданиям.'
     ),rows.length,countDone(rows))}
-    ${next ? `<p class="ag-learning-recommend"><a href="#${esc(next)}">${translate('Кийинки сунуш','Следующая рекомендация')} · ${esc(titleFor(topicById.get(next)))}</a></p>` : ''}
+    <div id="topicRecommendations" class="ag-learning-recommend" aria-live="polite"></div>
     <div class="ag-topic-controls">
       <label for="q">${translate('Тема издөө','Найти тему')}</label>
       <input class="search" id="q" type="search" placeholder="${translate('Мисалы: пайыз, теңдеме','Например, проценты, уравнение')}">
@@ -149,7 +146,23 @@ function home(section='', category=null) {
   }
   $('#q').addEventListener('input',list);
   $('#topicStatus').addEventListener('change',list);
+  showRecommendations(rows);
   list();
+}
+
+function showRecommendations(rows=topicList.filter(eligible)) {
+  const panel=$('#topicRecommendations');
+  if (!panel) return;
+  const evidence=progress193.state();
+  const available=new Set(rows.map(row=>row.id));
+  const next=[...evidence.weakest,...rows.filter(row=>!evidence.topics[row.id]).map(row=>row.id)]
+    .find(id=>available.has(id) && poolFor(id).length);
+  const links=ids=>ids.map(id=>topicById.get(id)).filter(row=>row && eligible(row)).map(row=>
+    `<a href="#${esc(row.id)}">${esc(titleFor(row))}</a>`).join(' · ');
+  const strong=links(evidence.strongest), weak=links(evidence.weakest);
+  panel.innerHTML=`${next ? `<p>${translate('Кийинки сунуш','Следующая рекомендация')} · ${links([next])}</p>` : ''}
+    ${strong ? `<p>${translate('Күчтүү темалар','Сильные темы')} · ${strong}</p>` : ''}
+    ${weak ? `<p>${translate('Кайталоо керек','Темы для повторения')} · ${weak}</p>` : ''}`;
 }
 
 let session=null;
@@ -362,7 +375,7 @@ function updateMastery(id,score) {
 }
 function refreshProgress(){
   const node=$('#topicMastery');
-  if(!node)return;
+  if(!node){showRecommendations();return;}
   const id=canonical(location.hash.slice(1).split('/')[0]);
   const row=progress193.state().topics[id];
   if(!row)return;

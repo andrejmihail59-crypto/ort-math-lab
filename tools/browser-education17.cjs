@@ -95,8 +95,11 @@ async function run() {
       await page.locator('#topicTest').click();
       await page.locator('#practice .op').first().click();
       assert.equal(await page.locator('#practice .ok').count(),0);
+      const savedProgress = page.waitForResponse(response=>response.url().endsWith('/api/account/topic-learning') &&
+        response.request().method()==='POST' && response.ok());
       await page.getByRole('button',{name:'Тестти текшерүү'}).click();
       assert(await page.locator('#practice .ok').count()>0);
+      assert((await (await savedProgress).json()).topics.plane.total>0);
       await go('topics.html#frac');
       const chart = page.locator('#app svg[role="img"]').first();
       const range = page.locator('#app input[type="range"]').first();
