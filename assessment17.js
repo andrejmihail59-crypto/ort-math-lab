@@ -178,7 +178,8 @@
     } else {
       const select = document.getElementById('assessmentLanguage');
       if (select) select.value = questionLanguage || window.AGARTUU_I18N.language;
-      if (last?.review) window.AGARTUU_ANSWER_REVIEW.mount(root.querySelector('[data-answer-review]'),last.review,{
+      if (last?.review) window.AGARTUU_ANSWER_REVIEW.mount(root.querySelector('[data-answer-review]'),
+        last.review.map(row=>({...row,aiSource:'assessment',resultId:last.id})),{
         language:last.language, figure:row=>Object.hasOwn(svg,row.diagram) ? svg[row.diagram] : ''
       });
     }

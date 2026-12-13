@@ -41,12 +41,12 @@ const hosted = !!(process.env.RENDER || process.env.DATABASE_URL);
 
 /* ---------- Статикалык файлдар ---------- */
 app.get(['/ultra-tools.html','/smart10.html','/materials.html','/business15.html'],(req,res)=>res.redirect('/'));
-app.get('/admin16.html', async (req, res, next) => {
+app.get(['/admin16.html','/ai-admin20.html'], async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   try {
     const role = await app.locals.ortAccountRole(req);
     if (role === 'admin') return next();
-    return role ? res.status(403).send('Super Admin укугу керек.') : res.redirect('/login14.html?next=%2Fadmin16.html');
+    return role ? res.status(403).send('Super Admin укугу керек.') : res.redirect('/login14.html?next='+encodeURIComponent(req.path));
   } catch (error) { next(error); }
 });
 const archivedPages = { '/cup.html': 'cup', '/scan.html': 'paperScan', '/test-builder.html': 'legacyBuilder' };
@@ -87,7 +87,7 @@ app.get('/api/qr', async (req, res) => {
   } catch (error) { res.status(500).json({ ok: false, error: 'QR түзүлбөй калды' }); }
 });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 19.4', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 20.0', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
 
 const searchIndex = [
   ...bank.topics.map(({ id, title, summary }) => ({ area: 'topics', title, summary, url: 'topics.html#' + encodeURIComponent(id) })),

@@ -90,6 +90,22 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
       throw Error('Practice question assets, cache, or public bank revision do not match the staging release.');
   }
 
+  async function verifyLearning(release) {
+    const files = [['learning20.html','learning20.js'],['ai20.html','ai20.js']];
+    for (const [path,script] of files) {
+      const [page,asset] = await Promise.all([resource(destination.url+'/'+path),
+        resource(destination.url+'/'+script+'?v='+release,{method:'HEAD'})]);
+      if (page.headers.get('X-AGARTUU-Release')!==release || asset.headers.get('X-AGARTUU-Release')!==release ||
+          !/javascript/i.test(asset.headers.get('Content-Type') || '') ||
+          !(await page.text()).includes('/'+script+'?v='+release))
+        throw Error('Learning or AI page assets do not match the staging release.');
+    }
+    for (const path of ['/api/account/learning20/map','/api/account/ai20/status']) {
+      const response = await fetcher(destination.url+path,{redirect:'error',signal:AbortSignal.timeout(15000)});
+      if (response.status!==401) throw Error('Private learning and AI endpoints must require authentication.');
+    }
+  }
+
   async function verify(commit, strict) {
     let reason = 'Health, commit or PostgreSQL write-fence verification failed.';
     for (let i = 0; i < 6; i++) {
@@ -99,7 +115,10 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
             db.ok === true && db.storage === 'postgres' && db.durable === true && db.writeReady === true) {
           if (strict) {
             await verifyAssets(health.assetRelease);
-            if (target === 'staging') await verifyPractice(health.assetRelease);
+            if (target === 'staging') {
+              await verifyPractice(health.assetRelease);
+              await verifyLearning(health.assetRelease);
+            }
           }
           return;
         }

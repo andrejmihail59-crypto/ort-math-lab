@@ -5,7 +5,7 @@ const CACHE = 'ort-math-lab-agartuu-' + RELEASE;
 const PUBLIC = new Set([
   '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/university.html', '/logic14.html',
   '/join.html', '/support181.html', '/legal181.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/scan-invite17.js', '/certificates.js', '/certificate.css',
-  '/agartuu-theme.css', '/premium-shell17.css', '/classic-home.css', '/education-stage2.css', '/tutor16.css', '/tutor72.js', '/tutor73-core.js', '/smart-study.html', '/learning20.html', '/learning20.js', '/learning20.css', '/smart-study.css', '/smart-study.js', '/smart-study-i18n.js', '/smart-study-core.js', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',
+  '/agartuu-theme.css', '/premium-shell17.css', '/classic-home.css', '/education-stage2.css', '/tutor16.css', '/tutor72.js', '/tutor73-core.js', '/smart-study.html', '/learning20.html', '/learning20.js', '/learning20.css', '/ai20.html', '/ai20.js', '/ai20.css', '/ai-entry20.js', '/smart-study.css', '/smart-study.js', '/smart-study-i18n.js', '/smart-study-core.js', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',
   '/fonts/manrope-latin-wght-normal.woff2', '/fonts/manrope-cyrillic-wght-normal.woff2', '/fonts/manrope-cyrillic-ext-wght-normal.woff2',
   '/icons/nexus-agartuu.svg', '/icons/nexus-core.svg', '/icons/nexus-trophy.svg',
   '/agartuu16.css', '/education14.css', '/premium15.css', '/business15.css', '/styles.css', '/ort7.css', '/pro13.css', '/topics.css',
@@ -27,6 +27,7 @@ const CORE = new Set(['/index.html', '/i18n181.js', '/footer-contacts.js', '/mob
   '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
   '/topics.js', '/bank7.js', '/topics14.js', '/curriculum16.js', '/curriculum193.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js',
   '/legacy-archive17.js', '/practice-exposure194.js', '/managed-practice17.js', '/ort191-math.js', '/ort192-math.js', '/ort193-questions.js', '/ort194-questions.js', '/ort194-rotation.js', '/ort1942-ky.js', '/question-format1942.js', '/answer-explanation1944.js', '/answer-review1944.js', '/ort1944-explanations.js', '/ort1945-comparisons.js', '/ort1945-mathematics.js', '/ort1945-verbal.js', '/ort1945-reading.js', '/ort1945-grammar.js', '/ceatm192.js', '/question-selection19.js',
+  '/learning20.html', '/learning20.js', '/learning20.css', '/ai-entry20.js',
   '/smart-study-core.js', '/assets/katex.js', '/math-render.js', '/platform-upgrade.js', '/role14.js',
   '/topics.html', '/topics.css', '/lesson-book.css', '/topic-catalog17.css', '/lesson-book.js',
   '/ort-deep-lessons.js', '/topic-worked17.js', '/topic-catalog17.js', '/topic-titles-ru17.js',

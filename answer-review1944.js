@@ -124,6 +124,7 @@
       rich('p',labels.chosen+' · '+(choices[choice]??labels.unanswered)),
       rich('p',labels.answer+' · '+(choices[row.answer]??'—')));
     appendSolution(root,row,language);
+    global.AGARTUU_AI_ENTRY?.offer(root,row,language);
     const rawTopic=row.topicId || row.topic;
     const id=global.AGARTUU_CURRICULUM193?.canonical(rawTopic);
     const topic=global.ORT_TOPICS?.find(entry=>entry.id===id);

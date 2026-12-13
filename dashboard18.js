@@ -103,6 +103,7 @@
       model.sections.filter(row=>row.total>=3).sort((a,b)=>a.correct/a.total-b.correct/b.total)[0];
     const plan = `<ol class="ag18-plan-list"><li>${link(t('Күндүн тапшырмасы','Задание дня'),'#ag18Daily')}${model.daily ? '<small>'+t('Аяктады','Выполнено')+'</small>' : ''}</li>
       <li>${link(t('Билим картасы','Карта знаний'),'learning20.html#map')}</li>
+      <li>${link('AGARTUU AI','ai20.html')}</li>
       <li>${mainWeakness ? link(t('Кайталоо','Повторить') + ' · ' + esc(mainWeakness.name || sectionName(mainWeakness.section)),
         mainWeakness.id ? topicLink(mainWeakness) : 'topics.html#section-'+mainWeakness.section) :
         link(model.diagnostic?t('Диагностикалык тест','Диагностический тест'):t('Кыска пробный тест','Короткий пробный тест'),startLink)}</li>

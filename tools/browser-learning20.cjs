@@ -130,10 +130,16 @@ async function run() {
       assert.equal(daily.result.minutes,5);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
       if (screenshots) await page.screenshot({path:path.join(screenshots,'daily-'+label+'.png'),animations:'disabled'});
+      await page.goto(base+'/ai20.html');
+      await page.getByText(mobile?'AI-учитель сейчас отключён.':'AI мугалим азыр өчүк.',{exact:false}).waitFor();
+      assert.equal(await page.locator('.ai20-compose textarea').count(),0);
+      assert.equal((await page.request.get(base+'/api/account/admin/ai20')).status(),403);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      if (screenshots) await page.screenshot({path:path.join(screenshots,'ai-status-'+label+'.png'),animations:'disabled'});
       assert.deepEqual(errors,[]);
       await page.close();
     }
-    console.log('PASS Chromium learning: optional bilingual diagnostics, five sections, hidden answer keys and saved results.');
+    console.log('PASS Chromium learning: bilingual diagnostics, knowledge map, adaptive practice, daily calendar and disabled AI fallback.');
   } finally {
     await browser?.close();
     await new Promise(resolve=>io.close(resolve));

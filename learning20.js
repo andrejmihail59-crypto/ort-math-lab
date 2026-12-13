@@ -274,7 +274,8 @@
     const practice = anchor(t('practice'),'#practice',true);
     const daily = anchor(t('daily'),'#daily',true);
     ({map,practice,daily})[page].setAttribute('aria-current','page');
-    $('learningNav').replaceChildren(map,practice,daily,anchor(t('diagnostic'),'/smart-study.html#diagnostic',true));
+    $('learningNav').replaceChildren(map,practice,daily,anchor(t('diagnostic'),'/smart-study.html#diagnostic',true),
+      anchor('AGARTUU AI','/ai20.html',true));
     $('learningMain').replaceChildren();
     $('learningStatus').textContent=t('loading');
     try {
