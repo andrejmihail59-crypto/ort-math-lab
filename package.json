@@ -1,6 +1,6 @@
 {
   "name": "ort-math-lab-kg",
-  "version": "19.4.1",
+  "version": "19.4.2",
   "private": true,
   "description": "AGARTUU education platform, PWA and subject practice",
   "main": "server.js",

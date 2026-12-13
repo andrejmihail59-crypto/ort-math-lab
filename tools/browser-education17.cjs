@@ -79,6 +79,28 @@ async function run() {
       assert.equal(await page.locator('.pt-option.selected').first().innerText(), chosen);
       assert.equal(await page.evaluate(() => window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
         .some(row => [14900001,710280].includes(row.id))),false);
+      assert.equal(await page.locator('.ag-comparison-instruction').count(),1);
+      assert.equal(await page.locator('.ag-compare > div').count(),2);
+      await page.locator('[data-action=next]').press('Enter');
+      assert.equal(await page.locator('.ag-comparison-instruction').count(),0);
+      const advance = async last => {
+        if (mobile) await page.locator('[data-ag-exam-map]').click();
+        await page.locator('[data-jump="' + last + '"]').click();
+        await page.locator('[data-action=next]').press('Enter');
+      };
+      await advance(29);
+      await advance(59);
+      assert.equal(await page.locator('#scratchToggle').getAttribute('aria-expanded'),'false');
+      await page.locator('#scratchToggle').click();
+      assert.equal(await page.locator('#scratchToggle').getAttribute('aria-expanded'),'true');
+      await advance(89);
+      assert.equal(await page.locator('details.ag-exam-passage').getAttribute('open'),'');
+      await page.getByRole('button',{name:'Сап номерлери'}).click();
+      assert.deepEqual(await page.locator('.ag-reading-line > span:first-child').allTextContents()
+        .then(values=>values.filter(Boolean).slice(0,3)),['5','10','15']);
+      await page.locator('[data-action=next]').press('Enter');
+      assert.equal(await page.getByRole('button',{name:'Сап номерлери'}).getAttribute('aria-pressed'),'true');
+      await shot('19-reading-lines',true);
       await page.context().setOffline(false);
       assert.equal(await getCounts(),reserved);
       if(mobile) await page.locator('[data-ag-exam-map]').click();
@@ -88,6 +110,7 @@ async function run() {
       if(!mobile) {
         await go('ort-platform.html#setup');
         await page.evaluate(()=>{
+          localStorage.removeItem('agartuu1942_published_practice_ky');
           localStorage.removeItem('agartuu1941_published_practice_ky');
           localStorage.setItem('agartuu194_published_practice_ky',JSON.stringify({revision:'19.4',
             removed:['700006'],published:[{id:'old-published-fixture',question:'Old cached question'}]}));
@@ -104,6 +127,24 @@ async function run() {
         await page.context().setOffline(false);
         await page.waitForFunction(()=>!Object.keys(localStorage).some(key=>key.startsWith(window.ORT_PROFILE12.key('agartuu194_exposure_event_'))));
         assert.equal(await getCounts(),reserved+5);
+        await page.locator('[data-action=submit]').click();
+        await page.locator('.pt-result').waitFor();
+      }
+      if (mobile) {
+        await page.locator('[data-go="setup"]').last().click();
+        await page.locator('#ptLanguage').selectOption('ru');
+        await page.locator('label').filter({has:page.locator('input[name=ptMode][value="short"]')}).click();
+        await page.locator('#ptCount').selectOption('1');
+        await page.locator('[data-action=start]').press('Enter');
+        await page.getByText('Сравните величины в колонках А и Б.').waitFor();
+        await page.locator('[data-action=next]').press('Enter');
+        await page.locator('[data-action=next]').press('Enter');
+        await page.locator('.pt-question[lang="ru"]').waitFor();
+        assert.equal(await page.locator('#scratchToggle').textContent(),'Открыть');
+        await page.locator('[data-action=next]').press('Enter');
+        await page.getByRole('button',{name:'Номера строк'}).click();
+        assert.equal(await page.locator('.ag-reading-text').getAttribute('lang'),'ru');
+        await page.locator('[data-ag-exam-map]').click();
         await page.locator('[data-action=submit]').click();
         await page.locator('.pt-result').waitFor();
       }

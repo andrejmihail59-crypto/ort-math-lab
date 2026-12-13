@@ -689,7 +689,9 @@
       const preview = el('div',undefined,'admin16-copy');
       button(edit,t("Алдын ала көрүү", "Предпросмотр"),()=>{
         const next=draft();
-        preview.replaceChildren(el('h3',t("Алдын ала көрүү", "Предпросмотр")),el('p',next.question));
+        const display=el('p');
+        window.AGARTUU_QUESTION_FORMAT.renderText(display,window.AGARTUU_QUESTION_FORMAT.prompt(next,locale));
+        preview.replaceChildren(el('h3',t('Сынактагы көрүнүш','Вид на экзамене')),display);
         if (question.figure?.startsWith('<svg')) {
           const figure = el('img');
           figure.src = 'data:image/svg+xml,' + encodeURIComponent(question.figure);

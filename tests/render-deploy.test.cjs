@@ -12,7 +12,7 @@ const base = {
 const head = () => sha, wait = async () => {};
 const reply = data => new Response(JSON.stringify(data), { status: 200 });
 
-function render(ready = true, branch = 'agartuu-16', assetsReady = true) {
+function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankReady = true) {
   const api = 'https://api.render.com/v1/services/srv-testfixture';
   const site = 'https://agartuu-staging.onrender.com';
   let current = 'dep-old', auto = 'commit';
@@ -25,7 +25,14 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true) {
       if (url.endsWith('/api/account/status')) return reply({ ok: true, storage: 'postgres', durable: true, writeReady: current !== 'dep-new' || ready });
       const headers = { 'X-AGARTUU-Release': release };
       if (url === site + '/') return new Response(`<link href="/classic-home.css?v=${release}"><script src="/navigation16.js?v=${release}"></script>`, { headers });
-      if (url.endsWith('/sw.js')) return new Response(`const RELEASE = '${release}';`, { headers });
+      if (url.endsWith('/sw.js')) return new Response(`const RELEASE = '${release}';
+const CORE = ['/ort1942-ky.js', '/question-format1942.js'];`, { headers });
+      if (url.endsWith('/ort-platform.html')) return new Response(
+        ['ort1942-ky.js','question-format1942.js'].map(file=>`<script src="/${file}?v=${release}"></script>`).join(''), {headers});
+      if (url.endsWith('/api/question-bank17/practice?language=ky')) return new Response(
+        JSON.stringify({revision:bankReady ? require('../package.json').version : '19.4.1'}), {headers:{'Cache-Control':'no-store'}});
+      if (['ort1942-ky.js','question-format1942.js'].some(file=>url===site+'/'+file+'?v='+release))
+        return new Response(null,{headers:{...headers,'Content-Type':'application/javascript'}});
       if (url === site + '/classic-home.css?v=' + release) return new Response(null, { headers: { ...headers, 'Content-Type': assetsReady ? 'text/css' : 'text/html' } });
       if (url === site + '/navigation16.js?v=' + release) return new Response(null, { headers: { ...headers, 'Content-Type': 'application/javascript' } });
       assert.fail('An unexpected staging asset was requested');
@@ -67,6 +74,12 @@ test('unready release rolls back to the previous verified deployment and fails C
 test('an HTML response served for a stylesheet rolls back the staging candidate', async () => {
   const { fetcher, calls } = render(true, 'agartuu-16', false);
   await assert.rejects(deploy('staging', base, fetcher, wait, head), /rolled back.*HTML, CSS, JavaScript/);
+  assert(calls.some(([, path]) => path === '/rollback'));
+});
+
+test('a stale question API rolls back even when PostgreSQL and static assets are ready', async () => {
+  const { fetcher, calls } = render(true, 'agartuu-16', true, false);
+  await assert.rejects(deploy('staging', base, fetcher, wait, head), /rolled back.*public bank revision/);
   assert(calls.some(([, path]) => path === '/rollback'));
 });
 

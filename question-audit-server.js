@@ -11,6 +11,7 @@ const issues = {
   ortFormat: 'ОРТ бөлүмүнүн түзүлүшүнө туура келбейт',
   templateVariant: 'Шаблондун сандары гана өзгөргөн',
   editorialFamily: 'Редактордук текшерүүдө кайталанган же өтө жөнөкөй топ',
+  languageQuality: 'Тилдик тапшырма өтө жөнөкөй, байланышы так эмес же бир нече жообу бар',
   answerConflict: 'Кайталанган суроолордо туура жооптор айырмаланат'
 };
 
@@ -94,6 +95,8 @@ function editorialFamily(row, source) {
     ((id >= 700001 && id <= 700060) || (id >= 710000 && id < 711000)) && !diagramRepresentatives.has(id);
 }
 
+const archivedVerbal1942 = new Set(['700095', '700096', '700098', '700104', '700108']);
+
 function inspect(items, source) {
   const findings = [];
   const seen = new Map();
@@ -115,6 +118,7 @@ function inspect(items, source) {
     if (main && (options.length !== (item.sec==='B'?5:4) || !text(item.explanation) ||
         (item.sec==='A' && (item.columns?.length !== 2 || item.columns.some(column=>!text(column)))) ||
         (item.sec==='D' && (!text(item.passage) || !item.passageId)))) codes.push('ortFormat');
+    if (source === 'ky' && archivedVerbal1942.has(id)) codes.push('languageQuality');
     if (editorialFamily(item, source)) codes.push('editorialFamily');
     if (templates.has(templateKey(item))) codes.push('templateVariant');
     if (options.length < 2 || options.length > 5 || options.some(option => !option)) codes.push('options');

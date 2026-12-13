@@ -186,7 +186,7 @@ function examplesByLevel(theme) {
 }
 function renderMath(root) {
   root.querySelectorAll('[data-topic-math]').forEach(element=>{
-    window.AGARTUU_MATH.text(element, element.textContent);
+    window.AGARTUU_QUESTION_FORMAT.renderText(element, element.textContent);
   });
 }
 function topic(id){
@@ -324,7 +324,7 @@ function startPractice(t,mode='practice'){
   const comparisons=[translate('А чоң','А больше'),translate('Б чоң','Б больше'),translate('Экөө тең','Величины равны'),translate('Маалымат жетишсиз','Недостаточно данных')];
   window.AGARTUU_PRACTICE.remember(items);
   session={t,items,done:0,ok:0,saved:false,test,mode,locale,answers:new Map()};
-  $('#practice').innerHTML=`<div class="score"><span class="pill" id="sc" role="status">0 / ${n}</span><button class="btn alt" id="again">${translate('Жаңы суроолор','Новые задания')}</button><span class="lead" style="margin:0">${test?translate('Тапшырмалар аягында текшерилет.','Ответы проверяются в конце.'):translate('Жоопту тандасаңыз, чыгарылышы ачылат.','После выбора откроется объяснение.')}</span></div>${shortage}`+session.items.map((q,i)=>`<div class="q" data-i="${i}"><div class="qt" data-topic-math>${i+1}. ${esc(q.question)}</div>${q.passage?`<div class="pass"><b>${esc(q.passageTitle||'Текст')}</b>\n${esc(q.passage)}</div>`:''}${q.figure?`<div class="dg">${q.figure}</div>`:''}${q.columns?`<div class="ort-columns">${q.columns.map((column,index)=>`<div><b>${translate('Колонка','Колонка')} ${'АБ'[index]}</b><div class="ort-column-box" data-topic-math>${esc(column)}</div></div>`).join('')}</div>`:''}${q.options.map((o,k)=>`<button class="op" data-k="${k}" data-topic-math">${'АБВГД'[k]}. ${esc(q.columns?comparisons[k]:o)}</button>`).join('')}<div class="ex hide" hidden></div></div>`).join('');
+  $('#practice').innerHTML=`<div class="score"><span class="pill" id="sc" role="status">0 / ${n}</span><button class="btn alt" id="again">${translate('Жаңы суроолор','Новые задания')}</button><span class="lead" style="margin:0">${test?translate('Тапшырмалар аягында текшерилет.','Ответы проверяются в конце.'):translate('Жоопту тандасаңыз, чыгарылышы ачылат.','После выбора откроется объяснение.')}</span></div>${shortage}`+session.items.map((q,i)=>`<div class="q" data-i="${i}"><div class="qt" data-topic-math>${i+1}. ${esc(window.AGARTUU_QUESTION_FORMAT.prompt(q,language()))}</div>${q.passage?`<div class="pass"><b>${esc(q.passageTitle||'Текст')}</b>\n${esc(q.passage)}</div>`:''}${q.figure?`<div class="dg">${q.figure}</div>`:''}${q.columns?`<div class="ort-columns">${q.columns.map((column,index)=>`<div><b>${translate('Колонка','Колонка')} ${'АБ'[index]}</b><div class="ort-column-box" data-topic-math>${esc(column)}</div></div>`).join('')}</div>`:''}${q.options.map((o,k)=>`<button class="op" data-k="${k}" data-topic-math">${'АБВГД'[k]}. ${esc(q.columns?comparisons[k]:o)}</button>`).join('')}<div class="ex hide" hidden></div></div>`).join('');
   renderMath($('#practice'));
   $('#again').onclick=()=>startPractice(t,mode);
   if(test){

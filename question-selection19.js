@@ -148,7 +148,7 @@
     return left.reduce((order,value,index)=>order || value-right[index],0);
   }
 
-  function reading(rows, count, { full = false, seen = [], exposures, random = Math.random, used = [] } = {}) {
+  function reading(rows, count, { full = false, seen = [], exposures, random = Math.random, used = [], officialReading = false } = {}) {
     const groups = new Map();
     const recent = new Set(seen.map(String));
     for (const row of rows) {
@@ -158,20 +158,26 @@
       if (!conflicts(row, group)) group.push(row);
       groups.set(passage, group);
     }
-    if (exposures) {
+    if (exposures || officialReading) {
       const passages = [...groups.values()].filter(group=>!full || group.length>=10);
       const chosen = [];
+      let blocks = 0;
       while (passages.length && chosen.length<count) {
-        const ranked = passages.map((group,index)=>{
+        const role = officialReading ? (blocks < 2 ? 'standalone' : 'paired') : null;
+        const ranked = passages.flatMap((group,index)=>{
+          if (role && !group.every(row=>row.readingRole===role)) return [];
           const items=select(group,Math.min(count-chosen.length,full?10:group.length),{exposures,seen,random,used:[...used,...chosen]});
+          if (role && items.length!==10) return [];
           const counts=items.map(row=>appearances(exposures,canonical(row)));
-          return {index,items,rank:[items.length ? counts.filter(Boolean).length/items.length : Infinity,
+          return [{index,items,rank:[items.length ? counts.filter(Boolean).length/items.length : Infinity,
             counts.reduce((sum,value)=>sum+value,0)/Math.max(1,items.length),
-            items.filter(row=>recent.has(canonical(row))).length/Math.max(1,items.length),-items.length,random()]};
+            items.filter(row=>recent.has(canonical(row))).length/Math.max(1,items.length),-items.length,random()]}];
         }).sort((a,b)=>compareRank(a.rank,b.rank));
         const best=ranked[0];
+        if (!best) break;
         chosen.push(...best.items);
         passages.splice(best.index,1);
+        blocks++;
       }
       return chosen;
     }
@@ -224,7 +230,8 @@
     for (const section of 'ABCDE') {
       const pool=rows.filter(row=>sectionOf(row)===section && (level==='all' || levelOf(row)===level));
       const assemble=section==='D'?reading:section==='C'?verbal:select;
-      const part=assemble(pool,count,{...preferences,full,section,used:selected});
+      const part=assemble(pool,count,{...preferences,full,section,used:selected,
+        officialReading:section==='D' && full && count===30 && preferences.language==='ky'});
       selected.push(...part);
       available.push(part.length);
     }

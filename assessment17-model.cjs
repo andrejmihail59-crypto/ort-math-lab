@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const quality = require('./question-selection19');
+const format = require('./question-format1942');
 const { randomInt, randomUUID } = require('node:crypto');
 
 const official = Object.freeze({
@@ -117,7 +118,7 @@ function createAttempt(bank, mode, language, now, seen = [], exposures) {
       const value = question.languages[language];
       const options = section === 'A' ? comparisonLabels[language] : value.options;
       const order = section === 'A' ? [0, 1, 2, 3] : shuffle(options.map((_, i) => i));
-      return { key: randomUUID(), canonicalId:quality.canonical(question), topic: question.topic, prompt: value.prompt, passage: value.passage,
+      return { key: randomUUID(), canonicalId:quality.canonical(question), topic: question.topic, kind:question.kind, prompt: value.prompt, passage: value.passage,
         columns: value.columns, options: order.map(i => options[i]), diagram: question.diagram?.kind,
         answer: order.indexOf(question.answer), explanation: value.explanation };
     });
@@ -147,8 +148,9 @@ function project(attempt, now) {
   const { id, mode, language, part, parts, deadline, answers, flags } = attempt;
   const current = parts[part];
   return { id, mode, language, part, sections: parts.map(({ section }) => section), seconds: Math.max(0, Math.ceil((deadline - now) / 1000)),
-    questions: current.questions.map(({ key, topic, prompt, passage, columns, options, diagram }) =>
-      ({ key, topic, prompt, passage, columns, options, diagram, choice: answers[key] ?? null, flagged: flags[key] === true })) };
+    questions: current.questions.map(({ key, canonicalId, topic, prompt, passage, columns, options, diagram, kind }) =>
+      ({ key, ...(current.section !== 'C' && {topic}), prompt:format.prompt({canonicalId,prompt,columns,kind,section:current.section},language), passage, columns, options, diagram,
+        choice: answers[key] ?? null, flagged: flags[key] === true })) };
 }
 
 function result(attempt) {

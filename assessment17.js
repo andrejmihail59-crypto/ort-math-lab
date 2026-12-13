@@ -44,7 +44,7 @@
   const paperLink = id => 'assessment17.html?history=1&result=' + encodeURIComponent(id);
   const btn = (label, action, kind = 'ag16-plain') =>
     `<button type="button" class="ag16-btn ${kind}" data-action="${action}">${label}</button>`;
-  const math = (selector, value) => { const target = root.querySelector(selector); if (target) window.AGARTUU_MATH.text(target, value); };
+  const math = (selector, value) => { const target = root.querySelector(selector); if (target) window.AGARTUU_QUESTION_FORMAT.renderText(target, value); };
   function tools() {
     return `<a class="ag16-btn ag16-plain" href="ort-platform.html#setup">${t('Сынамык ОРТ', 'Пробный ОРТ')}</a>`;
   }
@@ -65,6 +65,7 @@
       ${settings?.source ? `<a href="${esc(settings.source)}">${t('ЦООМОнун 2026-жылкы брошюрасы', 'Брошюра ЦООМО за 2026 год')}</a>` : ''}
       </section>`;
   }
+  const readingView = {open:true, numbered:false};
   function questionMarkup(attempt) {
     const question = attempt.questions[index];
     const answered = attempt.questions.filter(row => row.choice !== null).length;
@@ -74,8 +75,9 @@
         <header class="ag-exam-heading"><div><p>${title}</p><h1>${index + 1} / ${attempt.questions.length}</h1></div>
           <output class="ag-exam-clock" id="assessmentClock" role="timer"></output></header>
         <progress max="${attempt.questions.length}" value="${answered}" aria-label="${t('Жооптор', 'Ответы')}"></progress>
-        <p class="ag-question-prompt" id="assessmentPrompt"></p>
-        ${question.passage ? '<details class="ag-exam-passage"><summary>' + t('Текстти окуу', 'Открыть текст') + '</summary><p id="assessmentPassage"></p></details>' : ''}
+        ${attempt.sections[attempt.part] === 'A' && index === 0 ? `<p class="ag-comparison-instruction">${t('А жана Б колонкаларындагы чоңдуктарды салыштырыңыз.', 'Сравните величины в колонках А и Б.')}</p>` : ''}
+        <p class="ag-question-prompt ag-clean-prompt" id="assessmentPrompt" ${question.prompt ? '' : 'hidden'}></p>
+        ${question.passage ? '<details class="ag-exam-passage"><summary>' + t('Текстти окуу', 'Открыть текст') + '</summary></details>' : ''}
         ${question.diagram ? `<div class="ag-exam-diagram" aria-label="${t('Чийме', 'Чертёж')}">${svg[question.diagram] || ''}</div>` : ''}
         ${question.columns ? `<div class="ag-compare">
           <div><b>${t('Колонка А', 'Колонка А')}</b><span id="assessmentColA"></span></div>
@@ -176,9 +178,10 @@
     if (attempt) {
       const question = attempt.questions[index];
       for (const element of root.querySelectorAll('#assessmentPrompt,#assessmentPassage,.ag-compare,.ag-exam-choices')) element.lang = attempt.language;
-      math('#assessmentPrompt', question.prompt);
-      math('#assessmentPassage', question.passage);
-      question.columns?.forEach((text, i) => math(i ? '#assessmentColB' : '#assessmentColA', text));
+      const format = window.AGARTUU_QUESTION_FORMAT;
+      math('#assessmentPrompt', format.notation(question.prompt));
+      format.mountReading(root.querySelector('.ag-exam-passage'), question.passage, attempt.language, readingView);
+      question.columns?.forEach((text, i) => math(i ? '#assessmentColB' : '#assessmentColA', format.notation(text)));
       question.options.forEach((text, i) => math('#assessmentChoice' + i, text));
       updateTime(false);
     } else {
@@ -243,8 +246,8 @@
       index = jump === undefined ? index + (action === 'next' ? 1 : -1) : Number(jump);
       try { sessionStorage.setItem(positionKey(attempt), JSON.stringify({ part:attempt.part,index })); } catch {}
       display();
-      root.querySelector('#assessmentPrompt').tabIndex = -1;
-      root.querySelector('#assessmentPrompt').focus();
+      const focus = root.querySelector('#assessmentPrompt:not([hidden])') || root.querySelector('.ag-compare');
+      if (focus) { focus.tabIndex = -1; focus.focus(); }
       return;
     }
     const { id, part } = attempt, { key, flagged } = attempt.questions[index];

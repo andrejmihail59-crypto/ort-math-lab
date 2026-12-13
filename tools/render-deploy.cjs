@@ -74,6 +74,22 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
       throw Error('HTML, CSS, JavaScript or the PWA worker belongs to a different release.');
   }
 
+  async function verifyPractice(release) {
+    const files = ['ort1942-ky.js', 'question-format1942.js'];
+    const [page, worker, bank, ...scripts] = await Promise.all([
+      resource(destination.url + '/ort-platform.html'),
+      resource(destination.url + '/sw.js'),
+      resource(destination.url + '/api/question-bank17/practice?language=ky'),
+      ...files.map(file => resource(destination.url + '/' + file + '?v=' + release, {method:'HEAD'}))
+    ]);
+    const [html, cache, changes] = await Promise.all([page.text(), worker.text(), bank.json()]);
+    const currentAssets = [page, worker, ...scripts].every(response => response.headers.get('X-AGARTUU-Release') === release);
+    if (!currentAssets || files.some(file => !html.includes('/' + file + '?v=' + release) || !cache.includes("'/" + file + "'")) ||
+        scripts.some(response => !/^(text|application)\/(javascript|ecmascript)/i.test(response.headers.get('Content-Type') || '')) ||
+        changes.revision !== require('../package.json').version || !bank.headers.get('Cache-Control')?.includes('no-store'))
+      throw Error('Practice question assets, cache, or public bank revision do not match the staging release.');
+  }
+
   async function verify(commit, strict) {
     let reason = 'Health, commit or PostgreSQL write-fence verification failed.';
     for (let i = 0; i < 6; i++) {
@@ -81,7 +97,10 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
         const [health, db] = await Promise.all(['/health', '/api/account/status'].map(path => request(destination.url + path)));
         if (health.ok === true && (!strict || health.commit === commit) && (!health.commit || health.commit === commit) &&
             db.ok === true && db.storage === 'postgres' && db.durable === true && db.writeReady === true) {
-          if (strict) await verifyAssets(health.assetRelease);
+          if (strict) {
+            await verifyAssets(health.assetRelease);
+            if (target === 'staging') await verifyPractice(health.assetRelease);
+          }
           return;
         }
       } catch (error) { reason = error.message; }

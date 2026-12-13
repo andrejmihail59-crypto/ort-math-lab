@@ -185,3 +185,32 @@ body.ag17-premium .ag-subject-catalog .ag-subject-choice { text-align: start; al
 .guide-line-axes { fill: none; stroke: currentColor; }
 #guideLinePlot { stroke: var(--ag17-link); stroke-width: 3; }
 #guideLineIntercept { fill: var(--ag17-gold); stroke: currentColor; }
+
+#ptMain .pt-question.ag-clean-prompt, .ag-exam-work .ag-clean-prompt {
+  font-size: clamp(1rem, 2.1vw, 1.2rem);
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.ag-clean-prompt math { font-size: 1.14em; }
+.ag-clean-prompt[hidden], .scratch-panel [hidden] { display: none; }
+.ag-comparison-instruction { color: var(--ag17-muted, currentColor); font-size: .9rem; }
+.ag-reading-text { font-size: 1rem; line-height: 1.65; overflow-wrap: anywhere; }
+.ag-reading-text p, .ag-reading-paragraph { margin: .8em 0; }
+.ag-reading-toggle { margin: .6em 0 0; color: inherit; }
+.ag-reading-toggle[aria-pressed="true"] { text-decoration: underline; }
+.ag-reading-line {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+  gap: .55em;
+}
+.ag-reading-line > :first-child { font-size: .72em; font-variant-numeric: tabular-nums; align-self: start; }
+#ptMain .pt-option, .ag-exam-choices button { overflow-wrap: anywhere; }
+.ag-reading-text {
+  max-height: min(42vh, 32rem);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding-inline-end: .4rem;
+  border-radius: 5px;
+}
+.ag-reading-text h3 { margin: .8em 0 .4em; font-size: 1.05em; }

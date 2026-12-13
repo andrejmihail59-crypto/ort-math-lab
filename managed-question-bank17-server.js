@@ -34,7 +34,9 @@ const fields = row => ({
   ...(row.seconds && { seconds:row.seconds }), ...(row.source && { source:row.source }),
   ...(row.license && { license:row.license }),
   ...(row.provenance194 && { provenance194:row.provenance194 }),
-  ...(row.passageTitle && { passageTitle: row.passageTitle }), ...(row.passageId && { passageId: row.passageId })
+  ...(row.passageTitle && { passageTitle: row.passageTitle }), ...(row.passageId && { passageId: row.passageId }),
+  ...(row.readingRole && {readingRole:row.readingRole}), ...(row.passageSources && {passageSources:row.passageSources}),
+  ...(row.kind && {kind:row.kind}), ...(row.relation && {relation:row.relation})
 });
 const normalize = value => String(value || '').normalize('NFC').trim().replace(/\s+/gu,' ');
 const fingerprint = row => JSON.stringify([row.sec, normalize(row.question), row.columns?.map(normalize) || null, normalize(row.passage)]);
@@ -91,7 +93,9 @@ function edit(entries, language, id, draft, original, lessons = []) {
     columns:sec==='A'?columns:null, passage:sec==='D'?passage:null,
     ...(original?.provenance194 && { provenance194:original.provenance194 }),
     figure:original?.figure || null, ...(sec==='D' && {passageId:original?.passage===passage && original.passageId || 'reading-'+createHash('sha256').update(normalize(passage)).digest('hex').slice(0,24)}),
-    ...(original?.passageTitle && {passageTitle:original.passageTitle}) };
+    ...(original?.passageTitle && {passageTitle:original.passageTitle}),
+    ...(original?.readingRole && original.passage === passage && {readingRole:original.readingRole, passageSources:original.passageSources}),
+    ...(original?.kind && {kind:original.kind}), ...(original?.relation && {relation:original.relation}) };
   const pattern = templateKey(next);
   if (pattern && (sources[language].some(row => String(row.id)!==String(id) && templateKey(row)===pattern) ||
     Object.entries(entries || {}).some(([entry, history]) => entry.startsWith(language+':') && entry !== key(language,id) &&
