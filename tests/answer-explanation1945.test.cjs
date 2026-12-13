@@ -205,3 +205,29 @@ test('verbal explanations cover all four choices and have the scored sentence in
   assert.equal(counted.size,Object.values(solutions).filter(entry=>entry.solution).length);
   assert.match(solutions['700100'].reviewNote,/Сүйлөм : текст|сүйлөм : текст/u);
 });
+
+test('reading reviews cite verifiable lines in the required excerpts',()=>{
+  const reading = require('../ort1945-reading');
+  const scopes = {
+    'ort1942-catalog-cause': [false,true],
+    'ort1942-catalog-link': [true,true],
+    'ort1942-clock-inference': [false,true],
+  };
+  for (const [id,sides] of Object.entries(scopes)) {
+    const row = bank.view(null,'ky',id).question;
+    const solution = core.lookup(row,{...old,...reading});
+    assert(solution,id);
+    const divider = core.lines(row.passage).find(line=>/^II үзүндү\./u.test(line.text)).number;
+    const ranges = core.evidenceRanges(row.passage,solution.evidence);
+    assert.deepEqual([ranges.some(range=>range.last<divider),ranges.some(range=>range.first>divider)],sides,id);
+    const incorrectLines = core.lines(row.passage).filter(line=>line.number>1 && line.number<3).map(line=>line.text);
+    assert.equal(core.valid(row,{...solution,evidence:incorrectLines}),false,id);
+  }
+  assert.equal(Object.keys(reading).length,42);
+  for (const [id,entry] of Object.entries(reading)) {
+    const locale = id.endsWith('-ru') ? 'ru' : 'ky';
+    const row = bank.view(null,locale,id).question;
+    assert.equal(core.lookup(row,reading),entry.solution,id);
+    assert.equal(new Set(entry.solution.options).size,4,id);
+  }
+});

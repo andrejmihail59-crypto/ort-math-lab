@@ -58,13 +58,19 @@
     if (section === 'C') return !(row.kind === 'completion' || /_{2,}/u.test(row.question ?? row.prompt ?? '')) || clean(solution.filled);
     if (section === 'E') return clean(solution.rule) && clean(solution.example);
     if (section === 'D') {
-      if (!validList(solution.evidence,row.readingRole==='paired' ? 2 : 1,4)) return false;
+      const paired = row.readingRole === 'paired';
+      const references = new Set([...(row.question ?? row.prompt ?? '').matchAll(/\b(II|I)\s+үзүндү/gu)].map(match=>match[1]));
+      const namesBoth = /эки\s+(?:үзүндү|текст|автор)/iu.test(row.question ?? row.prompt ?? '');
+      const singleReference = paired && !namesBoth && references.size === 1 ? [...references][0] : null;
+      if (!validList(solution.evidence,paired && !singleReference ? 2 : 1,4)) return false;
       const ranges = evidenceRanges(row.passage,solution.evidence);
       if (!ranges.every(Boolean)) return false;
-      if (row.readingRole !== 'paired') return true;
-      const list = lines(row.passage);
-      const divider = list.find(line=>/^II үзүндү\./u.test(line.text))?.number;
-      return Boolean(divider && ranges.some(range=>range.last<divider) && ranges.some(range=>range.first>divider));
+      if (!paired) return true;
+      const divider = lines(row.passage).find(line=>/^II үзүндү\./u.test(line.text))?.number;
+      if (!divider) return false;
+      const first = ranges.some(range=>range.last<divider);
+      const second = ranges.some(range=>range.first>divider);
+      return singleReference === 'I' ? first : singleReference === 'II' ? second : first && second;
     }
     return false;
   }
