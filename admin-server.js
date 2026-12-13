@@ -50,8 +50,17 @@ function pendingApplication(email, user) {
 function install(app, { auth, route, write, read, readAll, directory, limit, bad, profileId, summary, groupsOf, cleanResult, sessions, health }) {
   app.locals.ortManagedQuestionHistory = async () => {
     const owner = ownerEmail();
-    return owner ? (await read(owner))?.mainQuestionHistory17 : null;
+    if (!owner) return null;
+    const user = await read(owner);
+    return user && managed.accountHistory(user);
   };
+  const lessons = require('./topic-lessons193-server');
+  const curriculum = require('./curriculum193');
+  app.locals.ortPublishedLessons = async () => lessons.published((ownerEmail() ? await read(ownerEmail()) : null)?.topicLessons193);
+  app.get('/api/topic-lessons', route(async (_req,res)=>{
+    res.set('Cache-Control','no-store').json({ lessons:await app.locals.ortPublishedLessons(),
+      archived:(await app.locals.ortManagedQuestionHistory())?._archivedTopics || [] });
+  }));
   const invalid = (res, message = 'Маалымат жараксыз.') => bad(res, message);
   const forbid = res => bad(res, 'Super Admin укугу керек.', 403);
   const adminOnly = (req, res, next) => role(req.account.email, req.account.user) === 'admin' ? next() : forbid(res);
@@ -341,10 +350,51 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     res.json({ status, revision: history.length });
   });
 
+  get('/topic-lessons', async (req,res) => {
+    const errors = new Map();
+    for (const user of Object.values(await readAll())) {
+      for (const [id,row] of Object.entries(user.topicLearning193?.topics || {})) {
+        errors.set(id,(errors.get(id) || 0) + row.total - row.correct);
+      }
+    }
+    const bank = require('./bank-server');
+    res.json({ topics:bank.topics.map(({id,sec,title})=>({id,section:sec,title,status:curriculum.status(id)})),
+      lessons:Object.values(req.account.user.topicLessons193 || {}),
+      archived:req.account.user.archivedTopics193 || [],
+      errors:[...errors].filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).slice(0,15) });
+  });
+  change('/topic-archive', async (req,res,{users,actor,put})=>{
+    const { id, archived } = req.body;
+    const user = users[actor];
+    const bank = require('./bank-server');
+    if (typeof archived!=='boolean' || typeof id!=='string' || curriculum.canonical(id)!==id ||
+      (!Object.hasOwn(bank.byId,id) && !lessons.published(user.topicLessons193).some(row=>row.id===id))) return invalid(res);
+    const ids = new Set(user.archivedTopics193 || []);
+    if (archived) ids.add(id); else ids.delete(id);
+    const saved = [...ids];
+    await put(actor,audit({...user,archivedTopics193:saved},profileId(actor),archived?'topic.archive':'topic.restore',id));
+    res.json({archived:saved});
+  });
+  change('/topic-lessons', async (req,res,{users,actor,put})=>{
+    const { action,id,revision } = req.body;
+    const user = users[actor];
+    const state = user.topicLessons193 || {};
+    const previous = Object.hasOwn(state,id) ? state[id] : null;
+    if (!['edit','approve','publish'].includes(action)) return invalid(res);
+    if ((previous?.revision || 0)!==revision) return bad(res,'Версия өзгөрдү. Сабакты кайра ачыңыз.',409);
+    const draft = lessons.draftOf(action==='edit' ? req.body.lesson : previous?.draft || {});
+    if (!draft || draft.id!==id || (action==='approve' && previous?.status!=='draft') ||
+        (action==='publish' && previous?.status!=='approved')) return invalid(res);
+    if (!previous && Object.keys(state).length>=300) return bad(res,'Сабактар чегине жетти.',413);
+    const saved = { id,revision:revision+1,draft,status:{edit:'draft',approve:'approved',publish:'published'}[action],
+      live:action==='publish' ? draft : previous?.live || null };
+    await put(actor,audit({ ...user,topicLessons193:{...state,[id]:saved} },profileId(actor),'topic-lesson.'+action,id,{revision:saved.revision}));
+    res.json(saved);
+  });
   get('/question-topic-coverage', (req, res) => {
     const language = req.query.language==='ru' ? 'ru' : 'ky';
     const { coverage } = require('./topic-audit192-server');
-    res.set('Cache-Control','no-store').json(coverage(req.account.user.mainQuestionHistory17,language));
+    res.set('Cache-Control','no-store').json(coverage(managed.accountHistory(req.account.user),language));
   });
   get('/main-questions', (req, res) => {
     const language = req.query.language === 'ru' ? 'ru' : 'ky';
@@ -377,7 +427,7 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     const recheck = action==='approve' || action==='publish';
     const submitted = recheck ? { ...old, difficulty:managed.levelOf(old) } : draft;
     const question = action==='edit' || recheck
-      ? managed.edit(entries,language,create ? null : id,submitted,old) : old;
+      ? managed.edit(entries,language,create ? null : id,submitted,old, lessons.published(user.topicLessons193)) : old;
     if (!question) return invalid(res,'Маалыматты, жоопту жана кайталанган суроолорду текшериңиз.');
     const status = ({ edit:'pending', approve:'approved', publish:'published', archive:'archived', restore:'pending' })[action];
     const hasPublished = status==='published' || (['edit','approve'].includes(action) &&
@@ -390,7 +440,7 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
   app.get('/api/question-bank17/practice', route(async (req,res) => {
     const language = req.query.language === 'ru' ? 'ru' : 'ky';
     const history = await app.locals.ortManagedQuestionHistory();
-    res.set('Cache-Control','no-store').json({ revision:'19.2', ...managed.changes(history,language) });
+    res.set('Cache-Control','no-store').json({ revision:'19.3', ...managed.changes(history,language) });
   }));
 
 

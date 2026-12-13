@@ -7,9 +7,10 @@
     ['percent', 'Пайыз жана пропорция', 'Проценты и пропорции', 'cmppercent14', 'ratio percent discount14 percentup14 scale14 mix14'],
     ['powers', 'Даражалар жана тамырлар', 'Степени и корни', 'cmppower14 cmp2', 'pow14 root14 powers log'],
     ['algebra', 'Алгебра', 'Алгебра', 'cmpabs14 cmp3', 'abs14 formulas poly algebrafrac set'],
-    ['equations', 'Теңдемелер жана барабарсыздыктар', 'Уравнения и неравенства', 'cmpineq14', 'linear numineq14 linineq14 systems quad abseq14 quadineq14 ineqsys14 absineq14 rationalineq14 radialeq14 fractioneq14 exponential trigeq'],
-    ['functions', 'Функциялар жана графиктер', 'Функции и графики', 'cmpfunc', 'coord func funvalue14 slope14 domain arithprog14 geomprog14 prog trig'],
-    ['geometry', 'Геометрия', 'Геометрия', 'cmptri14 cmpcircle14 cmpgeo', 'angles14 vertical14 lines parallel14 parallel_same14 triangle triang14 isosceles14 pythag similar14 tri_area14 quadshape square14 rect14 parallelogram14 rhomb14 trap14 circle circlelen14 circlearea14 inscribed14 plane symmetry origin_sym14 axis_sym14 translation14 vector14 solid coord3 cube14 cuboid14 prism14 pyramid14 cylinder14 cone14 sphere14 cubearea14 cylarea14 spherearea14 solidarea volumes'],
+    ['equations', 'Теңдемелер жана барабарсыздыктар', 'Уравнения и неравенства', 'cmpineq14', 'linear numineq14 linineq14 systems quad abseq14 quadineq14 ineqsys14 absineq14 rationalineq14 radialeq14 fractioneq14 exponential'],
+    ['functions', 'Функциялар жана графиктер', 'Функции и графики', 'cmpfunc', 'func funvalue14 slope14 domain arithprog14 geomprog14 prog'],
+    ['geometry', 'Геометрия', 'Геометрия', 'cmptri14 cmpcircle14 cmpgeo', 'angles14 vertical14 lines parallel14 parallel_same14 triangle triang14 isosceles14 pythag similar14 tri_area14 quadshape square14 rect14 parallelogram14 rhomb14 trap14 circle circlelen14 circlearea14 inscribed14 incircle193 circumcircle193 plane coord symmetry origin_sym14 axis_sym14 translation14 vector14 solid coord3 cube14 cuboid14 prism14 pyramid14 cylinder14 cone14 sphere14 cubearea14 cylarea14 spherearea14 solidarea volumes'],
+    ['trigonometry', 'Тригонометрия', 'Тригонометрия', '', 'trig trigeq'],
     ['statistics', 'Статистика жана ыктымалдуулук', 'Статистика и вероятность', 'cmpmean14 cmpstat', 'mean14 median14 mode14 stats prob14 comb14 prob'],
     ['applications', 'Колдонмо маселелер', 'Прикладные задачи', '', 'word speed age14 work logic']
   ];

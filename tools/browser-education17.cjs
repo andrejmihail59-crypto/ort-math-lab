@@ -87,7 +87,7 @@ async function run() {
       await shot('13-topic-lesson', true);
       await page.locator('#topicTest').click();
       await page.locator('#practice .op').first().waitFor();
-      await go('topics.html#gcd14');
+      await go('topics.html#abseq14');
       await page.locator('#topicTest').click();
       await page.getByText('Бул темада активдүү суроо жок.', {exact:true}).waitFor();
       assert.equal(await page.locator('#practice .op').count(), 0);
@@ -97,6 +97,25 @@ async function run() {
       assert.equal(await page.locator('#practice .ok').count(),0);
       await page.getByRole('button',{name:'Тестти текшерүү'}).click();
       assert(await page.locator('#practice .ok').count()>0);
+      await go('topics.html#frac');
+      const chart = page.locator('#app svg[role="img"]').first();
+      const range = page.locator('#app input[type="range"]').first();
+      await range.waitFor();
+      const before = await chart.getAttribute('aria-label');
+      await range.press('ArrowRight');
+      assert.notEqual(await chart.getAttribute('aria-label'),before);
+      if (mobile) {
+        for (const width of [320,360,390,430]) {
+          await page.setViewportSize({width,height:844});
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'lesson width '+width);
+        }
+        await page.setViewportSize(viewport);
+      }
+      await page.evaluate(()=>window.AGARTUU_I18N.activate('ru',{persist:false}));
+      await page.getByRole('heading',{name:'Сравнение дробей',exact:true}).first().waitFor();
+      await page.locator('#topicTest').click();
+      await page.locator('#practice .op').first().waitFor();
+      await page.evaluate(()=>window.AGARTUU_I18N.activate('ky',{persist:false}));
       await go('study-guide.html');
       await page.locator('.guide-nav a[href="#A"]').click();
       await page.locator('#A math mfrac').first().waitFor({state:'attached'});

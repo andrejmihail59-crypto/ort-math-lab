@@ -81,6 +81,9 @@ function install(app, { auth, route, write, bad, archive }) {
     const { action, mode, language, id, key, choice, flagged, part } = req.body || {};
     if (!['start', 'choose', 'flag', 'advance'].includes(action)) return bad(res, 'Аракет жараксыз.');
     const { email } = req.account;
+    const archived = action==='start' ? (await app.locals.ortManagedQuestionHistory())?._archivedTopics || [] : [];
+    const { canonical } = require('./curriculum193');
+    const eligible = archived.length ? {...bank,questions:bank.questions.filter(row=>!archived.includes(canonical(row.topic)))} : bank;
     await write(res, email, async ({ users, put, client }, reply) => {
       const now = Date.now();
       const user = users[email], current = state(user);
@@ -91,7 +94,7 @@ function install(app, { auth, route, write, bad, archive }) {
           if (next.active !== active) await put(email, { ...user, assessment17: next });
           return reply.json(response(next, now));
         }
-        active = createAttempt(bank, mode, language, now, (current.history || []).slice(-10).flatMap(row => row.questionIds || []));
+        active = createAttempt(eligible, mode, language, now, (current.history || []).slice(-10).flatMap(row => row.questionIds || []));
         if (!active) return bad(reply, 'Текшерилген купуя суроолор банкы жеткиликсиз.', 409);
       } else {
         if (!active || id !== active.id) {

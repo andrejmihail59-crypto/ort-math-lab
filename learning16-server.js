@@ -182,7 +182,7 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
       const managed = require('./managed-question-bank17-server');
       const owner = String(process.env.ORT_ADMIN_EMAIL || '').trim().toLowerCase();
       const state = owner ? await read(owner) : null;
-      pool = managed.teacherRows(state?.mainQuestionHistory17, 'ky')
+      pool = managed.teacherRows(state && require('./managed-question-bank17-server').accountHistory(state), 'ky')
         .filter(row => row.options.length >= 4 && (!wanted.size || wanted.has(row.topicId))
         && (level === 'all' || level === managed.levelOf(row)) && (row.passage?.length || 0) + row.question.length < 445)
         .map(row => {

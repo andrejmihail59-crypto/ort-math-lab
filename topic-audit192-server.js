@@ -7,6 +7,7 @@ const bank = require('./bank-server');
 const managed = require('./managed-question-bank17-server');
 const quality = require('./question-selection19');
 const evidence = require('./ceatm192');
+const curriculum = require('./curriculum193');
 
 const translations = { window:{} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'topic-titles-ru17.js'),'utf8'),translations);
@@ -24,7 +25,7 @@ function coverage(history, language) {
   const canonical = new Set(), designs = new Set(), exact = new Set();
   const totals = Object.fromEntries([...('ABCDE')].map(section=>[section,0]));
   const domains = { A:{}, B:{} };
-  const topicRows = new Map(bank.topics.map(topic=>[topic.id,{
+  const topicRows = new Map(bank.topics.filter(topic=>curriculum.canonical(topic.id)===topic.id).map(topic=>[topic.id,{
     id:topic.id, section:topic.sec, title:language==='ru'?(russian[topic.id] || topic.title):topic.title,
     unique:0, levels:Object.fromEntries(tiers.map(tier=>[tier,0]))
   }]));
@@ -34,9 +35,10 @@ function coverage(history, language) {
     canonical.add(id);
     if (family) designs.add(family);
     exact.add(signature);
-    const topicId = topicRows.has(row.topicId) ? row.topicId : 'unassigned-'+row.sec;
+    const actual = curriculum.canonical(row.topicId);
+    const topicId = topicRows.has(actual) || /^lesson-/.test(actual) ? actual : 'unassigned-'+row.sec;
     if (!topicRows.has(topicId)) topicRows.set(topicId,{
-      id:topicId,section:row.sec,title:language==='ru'?'Тема не размечена':'Тема белгиленген эмес',
+      id:topicId,section:row.sec,title:actual===topicId ? actual : language==='ru'?'Тема не размечена':'Тема белгиленген эмес',
       unique:0,levels:Object.fromEntries(tiers.map(tier=>[tier,0]))
     });
     const entry = topicRows.get(topicId);

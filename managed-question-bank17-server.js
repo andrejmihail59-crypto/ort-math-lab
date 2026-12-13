@@ -2,6 +2,7 @@
 
 const { randomUUID, createHash } = require('node:crypto');
 const bank = require('./bank-server');
+const curriculum = require('./curriculum193');
 const legacyArchive = require('./legacy-archive17');
 const { verifiedAnswer, audit, templateKey, inspect } = require('./question-audit-server');
 
@@ -12,6 +13,8 @@ const pilot = { ky:[...firstPilot.ky,...verbalPilot.ky], ru:[...firstPilot.ru,..
 const drafts = new Map(Object.entries(pilot).flatMap(([language, rows]) => rows.map(row => [language + ':' + row.id, row])));
 const languageReview = new Set([
   'ort191-reported-speech-punctuation-ky','ort191-fewer-ambiguities-ky',
+  'ort191-maintain-setting-ky','ort191-maintain-setting-ru',
+  'ort191-assumption-test-ky','ort191-assumption-test-ru',
   'ort191-case-after-thanks-ru','ort191-subordinate-boundary-ru'
 ]);
 const levels = ['easy','medium','hard'];
@@ -62,12 +65,12 @@ function filtered(entries, {language, query, status, level, issue, section}) {
   });
 }
 
-function edit(entries, language, id, draft, original) {
+function edit(entries, language, id, draft, original, lessons = []) {
   const clean = (value, max) => typeof value === 'string' && value.trim() && value.length<=max ? value.trim().normalize('NFC') : '';
   const sec = original?.sec || draft?.sec;
   if (!draft || !['A','B','C','D','E'].includes(sec) || !levels.includes(draft.difficulty)) return null;
   const topicId = draft.topicId || null;
-  if (topicId && knownTopic.get(topicId)!==sec) return null;
+  if (topicId && (knownTopic.get(topicId) || lessons.find(lesson=>lesson.id===topicId)?.section)!==sec) return null;
   const question = clean(draft.question,3000), explanation = clean(draft.explanation,4000);
   const options = Array.isArray(draft.options) ? draft.options.map(option=>clean(option,350)) : [];
   const columns = Array.isArray(draft.columns) ? draft.columns.map(column=>clean(column,300)) : null;
@@ -103,6 +106,12 @@ function edit(entries, language, id, draft, original) {
   return next;
 }
 
+function accountHistory(user) {
+  return {...user.mainQuestionHistory17, _archivedTopics:user.archivedTopics193 || []};
+}
+function archivedTopic(entries, row) {
+  return (entries?._archivedTopics || []).includes(curriculum.canonical(row.topicId));
+}
 function changes(entries, language) {
   const removed = [], published = [];
   for (const [entry, history] of Object.entries(entries || {})) {
@@ -133,7 +142,13 @@ function changes(entries, language) {
       return published?.passageId===row.passageId && published.passage===row.passage;
     });
   };
-  return { removed, published:[...publishedById.values()].filter(intactPassage) };
+  for (const row of [...sources[language],...publishedById.values()]) {
+    if (archivedTopic(entries,row)) removed.push(String(row.id));
+  }
+  return { removed:[...new Set(removed)],
+    archivedTopics:entries?._archivedTopics || [],
+    published:[...publishedById.values()].filter(row=>!archivedTopic(entries,row) && intactPassage(row)) };
+
 }
 
 let archivedPrompts;
@@ -166,4 +181,4 @@ function teacherRows(entries, language) {
   return [...safe,...published];
 }
 
-module.exports = { view, filtered, edit, key, changes, teacherRows, levelOf, isArchivedPrompt };
+module.exports = { view, filtered, edit, key, changes, teacherRows, accountHistory, levelOf, isArchivedPrompt };

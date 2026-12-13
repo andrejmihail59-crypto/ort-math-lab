@@ -3,7 +3,7 @@
 
   const registry = new Map();
   const quality = window.AGARTUU_QUESTION_SELECTION;
-  const revision = '19.2';
+  const revision = '19.3';
   const archive = window.AGARTUU_LEGACY_ARCHIVE;
   const historyKey = () => window.ORT_PROFILE12.key('agartuu_question_exposure');
   function exposure() {
@@ -18,14 +18,15 @@
   }
   const archives = (language,id) => archive(language,id) || prepared(language).removed.has(String(id));
   function load(language) {
-    const name = 'agartuu192_published_practice_' + language;
+    const name = 'agartuu193_published_practice_' + language;
     let cached;
     try {
       cached = JSON.parse(localStorage.getItem(name) || 'null');
       if (cached?.revision !== revision) {
-        const previous = JSON.parse(localStorage.getItem('agartuu191_published_practice_' + language) ||
+        const previous = JSON.parse(localStorage.getItem('agartuu192_published_practice_' + language) ||
+          localStorage.getItem('agartuu191_published_practice_' + language) ||
           localStorage.getItem('agartuu19_published_practice_' + language) || 'null');
-        cached = { removed:previous?.removed || [] };
+        cached = { removed:previous?.removed || [], archivedTopics:previous?.archivedTopics || [] };
       }
     } catch {}
     const state = { cached };
@@ -49,7 +50,7 @@
     const removed = new Set(Array.isArray(stored?.removed) ? stored.removed : []);
     const published = new Map(window.ORT_buildBank({ ORT_BANK_V7:raw.filter(row=>!archive(language,row.id) && !removed.has(String(row.id))).map(row=>({ ...row, topic:row.topicId })),
       ORT_TOPICS:window.ORT_TOPICS }).all.map(row=>[String(row.id),row]));
-    state.processed = { removed, published };
+    state.processed = { removed, published, archivedTopics:new Set(stored?.archivedTopics || []) };
     return state.processed;
   }
 
@@ -62,6 +63,7 @@
   window.AGARTUU_PRACTICE = {
     apply,
     isArchived: archives,
+    isTopicArchived:(locale,id)=>prepared(locale).archivedTopics.has(id),
     recent: () => exposure().flat(),
     remember,
     ready: language=>(registry.get(language)||load(language)).ready

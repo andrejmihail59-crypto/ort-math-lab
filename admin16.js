@@ -434,6 +434,106 @@
 
   const difficultyLabels = [['easy', t("Жеңил", "Лёгкий")], ['medium', t("Орто", "Средний")], ['hard', t("Татаал", "Сложный")]];
   const reviewLabels = { pending: t("Кароодо", "На рассмотрении"), approved: t("Каралып ырасталды", "Проверен"), archived: t("Архивде", "В архиве") };
+  function lessonManager(parent) {
+    const details = el('details');
+    const content = el('div');
+    details.append(el('summary',t('ОРТ сабактарын башкаруу','Управление уроками ОРТ')),content);
+    parent.append(details);
+    let selected = '';
+    const listKeys = ['theory','rules','formulas','mistakes','steps'];
+    const fields = {
+      title:t('Аталышы','Название'), objective:t('Максаты','Цель'), theory:t('Теория','Теория'),
+      rules:t('Эрежелер','Правила'), formulas:t('Формулалар','Формулы'), mistakes:t('Типтүү каталар','Типичные ошибки'),
+      shortcut:t('Тез ыкма','Быстрый способ'), q:t('Мисалдын шарты','Условие примера'),
+      steps:t('Чыгарылыштын кадамдары','Шаги решения'), a:t('Жооп','Ответ')
+    };
+    async function show() {
+      const data = await api('/topic-lessons');
+      if (section!=='questions' || !details.open) return;
+      const saved = new Map(data.lessons.map(row=>[row.id,row]));
+      const topics = new Map(data.topics.filter(row=>row.status!=='merged').map(row=>[row.id,row]));
+      for (const row of data.lessons) if (!topics.has(row.id)) topics.set(row.id,{...row.draft,title:row.draft.ky.title});
+      content.replaceChildren();
+      if (data.errors.length) {
+        content.append(el('h3',t('Көп ката кеткен темалар','Темы с наибольшим числом ошибок')));
+        const errors = el('ul');
+        for (const [id,count] of data.errors) errors.append(el('li',`${topics.get(id)?.title || id} · ${count}`));
+        content.append(errors);
+      }
+      const editor = form(content);
+      const pick = dropdown(editor,t('Сабак','Урок'),[['',t('Жаңы сабак','Новый урок')],...Array.from(topics.values(),row=>
+        [row.id, `${row.section} · ${row.title}${data.archived.includes(row.id)?' · '+reviewLabels.archived:''}`])],selected);
+      pick.onchange = () => { selected=pick.value; run(show); };
+      const version = saved.get(selected);
+      if (topics.get(selected)?.status==='review') editor.append(el('p',t('Расмий программага шайкештиги такталууда.','Соответствие официальной программе уточняется.')));
+      const seed = version?.draft || window.AGARTUU_LESSONS193[selected];
+      if (version) editor.append(el('p',`${version.revision} · ${{draft:t('Долбоор','Черновик'), approved:reviewLabels.approved, published:t('Жарыяланды','Опубликовано')}[version.status]}`));
+      const id = selected ? null : field(editor,t('Туруктуу ID (lesson-...)','Постоянный ID (lesson-...)'));
+      const category = dropdown(editor,t('Бөлүм','Раздел'),Array.from('ABCDE',code=>[code,code]),topics.get(selected)?.section || 'B');
+      category.disabled = Boolean(selected);
+      const widget = dropdown(editor,t('Интерактивдүү чийме','Интерактивная схема'),[
+        ['',t('Чиймесиз','Без схемы')],['line',t('Функциянын графиги','График функции')],['numberline',t('Сан огу','Числовая прямая')],
+        ['fraction',t('Бөлчөктөр','Дроби')],['angle',t('Бурчтар','Углы')],['distribution',t('Диаграмма','Диаграмма')],['volume',t('Көлөм','Объём')]
+      ],seed?.widget || '');
+      const controls = {};
+      for (const [code,name] of [['ky','Кыргызча'],['ru','Русский']]) {
+        const group = el('fieldset');
+        group.append(el('legend',name));
+        const defaults = {...seed?.[code],...seed?.[code]?.example};
+        controls[code] = Object.fromEntries(Object.entries(fields).map(([key,label])=>{
+          const multiple = listKeys.includes(key);
+          return [key,field(group,multiple?`${label} · ${t('ар сапка бир пункт','один пункт на строку')}`:label,
+            multiple?'textarea':'input',multiple?(defaults[key] || []).join('\n'):defaults[key] || '')];
+        }));
+        editor.append(group);
+      }
+      function draft() {
+        const locale = code => {
+          const values = Object.fromEntries(Object.entries(controls[code]).map(([key,input])=>[key,
+            listKeys.includes(key)?input.value.split('\n').map(line=>line.trim()).filter(Boolean):input.value.trim()]));
+          const {q,a,steps,...rest} = values;
+          return {...rest,example:{q,steps,a}};
+        };
+        return {id:selected || id.value.trim(),section:category.value,widget:widget.value,ky:locale('ky'),ru:locale('ru')};
+      }
+      const preview = el('div');
+      button(editor,t('Алдын ала көрүү','Предпросмотр'),()=>{
+        const lesson = draft();
+        preview.replaceChildren();
+        for (const code of ['ky','ru']) {
+          const node = card(preview,lesson[code].title);
+          const {objective,theory,rules,formulas,mistakes,shortcut,example} = lesson[code];
+          for (const line of [objective,...theory,...rules,...formulas,example.q,...example.steps,example.a,shortcut,...mistakes])
+            if (line) node.append(el('p',line));
+        }
+        window.AGARTUU_TOPIC_VISUAL193.draw(preview,lesson.widget);
+      });
+      async function update(action,label) {
+        const lesson = draft();
+        if (await change('/topic-lessons',{action,id:lesson.id,revision:version?.revision || 0,
+          ...(action==='edit' && {lesson})},label)) { selected=lesson.id; await show(); }
+      }
+      const save=t('Долбоорду сактоо','Сохранить черновик');
+      submit(editor,save,()=>update('edit',save));
+      if (version?.status==='draft') {
+        const approve=t('Сабакты ырастоо','Подтвердить урок');
+        button(editor,approve,()=>update('approve',approve));
+      }
+      if (version?.status==='approved') {
+        const publish=t('Сабакты жарыялоо','Опубликовать урок');
+        button(editor,publish,()=>update('publish',publish));
+      }
+      if (selected && (data.topics.some(row=>row.id===selected) || version?.live)) {
+        const archived = data.archived.includes(selected);
+        const action = archived ? t('Теманы калыбына келтирүү','Восстановить тему') : t('Теманы архивдөө','Архивировать тему');
+        button(editor,action,async()=>{
+          if (await change('/topic-archive',{id:selected,archived:!archived},action)) await show();
+        });
+      }
+      content.append(preview);
+    }
+    details.ontoggle = () => { if (details.open) run(show); };
+  }
   async function questions() {
     const args = new URLSearchParams();
     const [legacy, fresh] = await Promise.all([api('/question-audit'), api('/question-review')]);
@@ -490,6 +590,7 @@
     }
     coveragePanel.ontoggle = () => { if (coveragePanel.open) run(showCoverage); };
     for (const input of [coverageLanguage,coverageSection,coverageOnlyGaps]) input.onchange = () => run(showCoverage);
+    lessonManager(panel);
     const list = card(panel, t("Суроолор", "Вопросы"));
     const filters = form(list);
     const mode = dropdown(filters, t("Банк", "Банк"), [['main', t("Негизги банк", "Основной банк")], ['legacy', t("Автоматтык аудит", "Автоматический аудит")], ['review', t("Мугалимдик кароо", "Проверка учителем")]], 'main');

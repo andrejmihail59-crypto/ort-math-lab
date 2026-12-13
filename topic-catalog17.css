@@ -79,3 +79,21 @@ body[data-ag-page=topics] #app .ag-topic-hero .ag16-btn { background: #f7f9fe; c
   .ag-topic-section .ag-topic-arrow { grid-column: 3; grid-row: 1; }
   .ag-topic-directory-row, .ag-topic-row-link { gap: 6px; grid-template-columns: minmax(0,1fr) minmax(50px,auto) 10px; }
 }
+
+/* Shared learning workspace. */
+[data-ag-page="topics"] .ag-topic-panel[hidden],
+[data-ag-page="topics"] #topicExercises label[hidden] { display: none; }
+.ag-learning-modes { display: flex; flex-wrap: wrap; gap: .5rem; margin: .85rem 0; }
+.ag-learning-modes button { min-height: 44px; flex: 1 1 9rem; }
+.ag-learning-modes button[aria-pressed="true"] { border-color: #be8c31; box-shadow: inset 0 -2px #be8c31; }
+.ag-learning-recommend a { text-decoration: none; }
+.ag-learning-widget { max-width: 27rem; padding: .8rem; border: 1px solid #b59b6c; border-radius: .65rem; }
+.ag-learning-widget label { display: grid; gap: .35rem; }
+.ag-learning-widget input, .ag-learning-widget svg { width: 100%; }
+.ag-learning-widget svg { min-height: 7rem; }
+.ag-learning-widget output { display: block; overflow-wrap: anywhere; }
+.ag-topic-panel .ag-topic-formulas { min-width: 0; }
+.ag-topic-panel .formula { max-width: 100%; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  .ag-learning-modes button { transition: border-color .14s ease, box-shadow .14s ease; }
+}
