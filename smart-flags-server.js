@@ -9,7 +9,7 @@ const names = Object.freeze({
   legacyBuilder: 'ORT_FEATURE_LEGACY_BUILDER'
 });
 
-const enabledByDefault = new Set(['certificates', 'calculator']);
+const enabledByDefault = new Set(['certificates', 'calculator', 'diagnostic']);
 
 function resolveFlags(saved = {}) {
   return Object.fromEntries(Object.entries(names).map(([key, variable]) => [

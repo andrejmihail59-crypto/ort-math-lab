@@ -1,0 +1,88 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+
+const directory = fs.mkdtempSync(path.join(os.tmpdir(),'agartuu-learning20-'));
+delete process.env.DATABASE_URL;
+delete process.env.RENDER;
+process.env.ORT_DATA_DIR = directory;
+process.env.ORT_FEATURE_DIAGNOSTIC = 'on';
+require('../firebase-server').verify = async token => ({
+  email:token+'@example.invalid', sub:token, exp:Math.floor(Date.now()/1000)+3600
+});
+const {server,io} = require('../server');
+const screenshots = process.env.AGARTUU_LEARNING_SCREENSHOTS;
+
+async function run() {
+  let browser;
+  try {
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    const base = 'http://127.0.0.1:'+server.address().port;
+    browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium',args:['--no-sandbox']});
+    for (const mobile of [false,true]) {
+      const label = mobile ? 'mobile' : 'desktop';
+      const page = await browser.newPage({viewport:mobile ? {width:390,height:844} : {width:1440,height:1000},
+        isMobile:mobile,hasTouch:mobile,colorScheme:mobile ? 'dark' : 'light'});
+      page.setDefaultTimeout(12_000);
+      const errors = [];
+      page.on('pageerror',error=>errors.push(error.message));
+      assert.equal((await page.request.post(base+'/api/account/firebase',{data:{idToken:'learning-'+label}})).status(),200);
+      await page.goto(base+'/smart-study.html#diagnostic');
+      const form = page.locator('#diagnosticSetup');
+      await form.waitFor().catch(async error=>{
+        throw Error((await page.locator('main').innerText())+' '+errors.join(' '),{cause:error});
+      });
+      assert.equal(await form.getByRole('link').getAttribute('href'),'/ort-platform.html#setup');
+      if (mobile) {
+        await page.locator('#smartLanguage').selectOption('ru');
+        await form.getByRole('button',{name:'Начать',exact:true}).waitFor();
+      }
+      await form.getByRole('button',{name:mobile?'Начать':'Баштоо',exact:true}).click();
+      const sections = new Set();
+      const keys = new Set();
+      for (let number=1; number<=15; number++) {
+        await page.waitForFunction(n=>document.querySelector('#diagnosticProgress').textContent.endsWith(n+' / 15'),number);
+        const response = await page.request.get(base+'/api/account/diagnostic');
+        assert.match(response.headers()['cache-control'],/no-store/);
+        const {attempt} = await response.json();
+        assert.equal(attempt.number,number);
+        assert.equal(attempt.language,mobile?'ru':'ky');
+        assert(!keys.has(attempt.question.canonicalId));
+        keys.add(attempt.question.canonicalId);
+        sections.add(attempt.question.section);
+        for (const field of ['right','explanation','solution']) assert(!Object.hasOwn(attempt.question,field));
+        if (number % 5 === 0) await page.locator('#diagnosticSkip').click();
+        else {
+          await page.locator('#diagnosticAnswers input').first().check();
+          await page.locator('#diagnosticQuestion [type=submit]').click();
+        }
+      }
+      assert.equal(sections.size,5);
+      await page.locator('#diagnosticResult .smart-knowledge-preview').waitFor();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      const saved = await page.request.get(base+'/api/account/diagnostic').then(response=>response.json());
+      assert.equal(saved.last.report.total,15);
+      assert.equal(saved.last.report.skipped,3);
+      assert.equal(saved.last.report.sections.length,5);
+      assert(saved.last.review.some(row=>row.solution));
+      if (screenshots) {
+        fs.mkdirSync(screenshots,{recursive:true});
+        await page.evaluate(()=>document.fonts.ready);
+        await page.locator('#diagnosticResult').scrollIntoViewIfNeeded();
+        await page.screenshot({path:path.join(screenshots,'diagnostics-'+label+'.png'),animations:'disabled'});
+      }
+      assert.deepEqual(errors,[]);
+      await page.close();
+    }
+    console.log('PASS Chromium learning: optional bilingual diagnostics, five sections, hidden answer keys and saved results.');
+  } finally {
+    await browser?.close();
+    await new Promise(resolve=>io.close(resolve));
+    fs.rmSync(directory,{recursive:true,force:true});
+  }
+}
+run().catch(error=>{console.error(error);process.exitCode=1;});

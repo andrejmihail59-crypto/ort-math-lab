@@ -42,8 +42,9 @@
     const recentPath = latest?.source === 'assessment'
       ? 'assessment17.html?history=1&result=' + encodeURIComponent(latest.id) : 'ort-platform.html#home';
     const resumePath = model.assessmentActive ? 'assessment17.html' : draft ? 'ort-platform.html#resume' : null;
-    const startLink = model.diagnostic ? 'smart-study.html#diagnostic' : 'ort-platform.html#setup';
-    const startLabel = model.diagnostic ? t('Диагностиканы баштоо','Начать диагностику')
+    const offerDiagnostic = model.diagnostic && model.diagnosticOffered !== false;
+    const startLink = offerDiagnostic ? 'smart-study.html#diagnostic' : 'ort-platform.html#setup';
+    const startLabel = offerDiagnostic ? t('Диагностиканы баштоо','Начать диагностику')
       : t('Даярданууну баштоо','Начать подготовку');
 
     function metric(symbol, title, value, foot, href) {
@@ -141,7 +142,8 @@
           <p class="ag18-date">${esc(dateLabel(model.today))}</p>
           <h1>${greeting(me)}</h1>
           <div class="ag-home-actions">${button(resumePath?t('Тестти улантуу','Продолжить тест'):startLabel,resumePath || startLink)}
-            ${resumePath ? button(startLabel,startLink,'book',true) : ''}</div>
+            ${resumePath ? button(startLabel,startLink,'book',true) : offerDiagnostic ?
+              button(t('Машыгууга өтүү','Перейти к практике'),'ort-platform.html#setup','book',true) : ''}</div>
           <p class="ag18-hero-progress"><span class="ag18-spark" aria-hidden="true">${icon('chart')}</span>
             ${t('Деңгээл','Уровень')} ${model.level} <i></i> <strong>${num(model.xp)} XP</strong>
             <i></i> ${num(model.activeDays)} ${t('активдүү күн','активных дней')}</p>

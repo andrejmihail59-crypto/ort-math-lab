@@ -83,3 +83,21 @@ test('legacy archive follows the audit and literal checks preserve case and exac
   assert.equal(verifiedAnswer({ sec: 'B', question: '1/3 + 1/6 канча?', options: ['1/5', '1/2', '1/3'] }), 1);
   assert.equal(inspect([{ id: 1, question: 'Генотип?', options: ['AA', 'Aa', 'aa'], answer: 2 }], 'example').findings.length, 0);
 });
+
+test('diagnostics grade knowledge separately from time and withhold small-sample estimates',()=>{
+  const { complete } = require('../smart-study-server');
+  const responses = [false, true, false, null].map((right,index)=>({
+    section:'B',topic:'percent',difficulty:1,chosen:right===null?null:0,correct:right===true,
+    seconds:10,questionId:String(index)
+  }));
+  const attempt = {id:'test',language:'ky',total:4,responses};
+  const report = complete(attempt);
+  assert.equal(report.percent,33);
+  assert.equal(report.seconds,40);
+  assert.deepEqual(report.recommendations,['percent']);
+  assert.equal(report.topics[0].mistakes,2);
+  assert.equal(report.topics[0].status,'weak');
+  const slow = complete({...attempt,responses:responses.map(row=>({...row,seconds:300}))});
+  assert.equal(slow.topics[0].status,report.topics[0].status);
+  assert.equal(complete({...attempt,responses:responses.slice(0,2)}).percent,null);
+});

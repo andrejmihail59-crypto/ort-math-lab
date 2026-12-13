@@ -119,7 +119,7 @@ test('Beta 5 admin permissions, durable role changes, applications, blocking, re
   const history = (await account('admin/audit', me)).data.items;
   assert(history.some(row => row.action === 'certificate.signature.revoke'));
   assert(history.every(row => !Object.hasOwn(row, 'strokes')));
-  assert.equal((await account('admin/smart-flags', me)).data.flags.diagnostic, false);
+  assert.equal((await account('admin/smart-flags', me)).data.flags.diagnostic, true);
   assert.equal((await account('admin/smart-flags', me, { key: 'diagnostic', enabled: false, confirmation })).status, 200);
   assert.equal((await account('diagnostic', student, { action: 'start', total: 15, language: 'ky' })).status, 503);
   assert.equal((await account('admin/smart-flags', me, { key: 'diagnostic', enabled: true, confirmation })).status, 200);

@@ -194,8 +194,9 @@ function install(app, { auth, limit, route, write, bad, resultHistory, groupsFor
     const groups = canRank ? await groupsForDashboard(email) : [];
     const ids = [...new Set(groups.flatMap(({ group }) => (group.members || []).map(member => member.email)))];
     const accounts = ids.length ? await rankingAccounts(ids) : {};
-    const flags = !view.sections.some(row => row.total) ? await app.locals.ortSmartFlags() : {};
-    res.json({ ...view, mistakes:view.mistakes.map(row => ({ ...row, name:topicTitles.get(row.id) })), diagnostic:flags.diagnostic === true, rankingEnabled:canRank,
+    const flags = await app.locals.ortSmartFlags();
+    res.json({ ...view, mistakes:view.mistakes.map(row => ({ ...row, name:topicTitles.get(row.id) })),
+      diagnostic:flags.diagnostic === true, diagnosticOffered:!user.diagnostic16?.last && !view.count, rankingEnabled:canRank,
       rankingAlias:canRank ? user.ranking13.alias : null, groups:rankGroup(email, today, groups, accounts),
       assessmentActive:activeExam(user,now), dailyAvailable:dailyPools.ky.every(pool => pool.length) });
   }));

@@ -16,6 +16,7 @@
   let locked = false;
   const t = key => dictionary[lang][key];
   const nameFor = key => sections[key]?.[lang] || t('subject');
+  const topicName = row => (lang === 'ru' && window.AGARTUU_TOPIC_TITLES_RU?.[row.key]) || row.title || row.key;
 
   const element = (tag, text) => {
     const node = document.createElement(tag);
@@ -49,6 +50,7 @@
     $('smartLanguage').value = lang;
 
     document.querySelectorAll('[data-msg]').forEach(node => { node.textContent = t(node.dataset.msg); });
+    if (location.hash==='#diagnostic') document.querySelector('.smart-study-header h1').textContent=t('diagnosticTitle');
     $('diagnosticRoute').setAttribute('aria-label', t('question'));
     if (attempt) drawQuestion();
     else if (last) drawReport();
@@ -114,8 +116,7 @@
     result.hidden = false;
     $('diagnosticQuestion').hidden = true;
     $('diagnosticSetup').hidden = false;
-    const percent = Math.round(report.correct / report.total * 100);
-    const score = element('p', report.correct + ' / ' + report.total + ' · ' + percent + '%');
+    const score = element('p', report.correct + ' / ' + report.total);
     score.className = 'smart-score';
     const enough = report.sections.filter(row => row.percent !== null).length >= 4;
     const answered = report.total - report.skipped;
@@ -128,11 +129,35 @@
     const headings = [t('format'), t('correct'), t('total'), '%', t('time')];
     const rows = groups => groups.map(row => [row.title || nameFor(row.key), row.correct, row.total,
       row.percent === null ? t('insufficient') : row.percent + '%', row.seconds + ' ' + t('seconds')]);
-    result.replaceChildren(score, element('p', t('level') + ' · ' + t(tier)),
+    result.replaceChildren(score, element('p',t('accuracy')+' · '+(answered >= 3 ? rate+'%' : t('insufficient'))),
+      element('p', t('level') + ' · ' + t(tier)),
       ...[areas('strong', row => row.percent >= 80), areas('weak', row => row.percent !== null && row.percent < 55)].filter(Boolean),
       table(headings, rows(report.sections)));
     if (report.incomplete) result.prepend(element('p', t('partialBank')));
-    if (report.topics.length) result.append(details(t('topics'), table(headings, rows(report.topics))));
+    if (report.byDifficulty?.length) {
+      const levels = report.byDifficulty.map(row=>({...row,title:t('levels')[row.key]}));
+      result.append(details(t('difficulty'),table(headings,rows(levels))));
+    }
+    if (report.topics.length) {
+      const states = ['strong','learning','review','unmeasured'];
+      const board = element('ul');
+      board.className = 'smart-knowledge-preview';
+      for (const row of report.topics) {
+        const item = element('li');
+        const link = element('a',topicName(row));
+        link.href = '/topics.html#'+encodeURIComponent(row.key);
+        item.dataset.mastery = row.status === 'weak' ? 'review' : row.status || 'unmeasured';
+        item.append(link,element('span',t('skills')[states.indexOf(item.dataset.mastery)]+
+          (row.percent===null ? ' · '+row.answered+'/'+row.total : ' · '+row.percent+'%')));
+        if (row.mistakes + row.previousMistakes >= 2)
+          item.append(element('small',t('mistakes')+' · '+(row.mistakes+row.previousMistakes)));
+        board.append(item);
+      }
+      result.append(element('h3',t('map')),board);
+      if (report.recommendations?.length)
+        result.append(element('p',t('recommendation')+' · '+report.recommendations.map(id=>
+          topicName(report.topics.find(row=>row.key===id))).join(', ')));
+    }
     const older = history.filter(row => row.id !== report.id && row.language === report.language);
     if (older.length) {
       const previous = older[0];
@@ -143,13 +168,14 @@
     plan(report, result);
     const reviewList = element('ol');
     review.forEach(row => {
-      const item = element('li'), title = element('p'), answer = element('p'), explanation = element('p');
+      const item = element('li'), title = element('p'), answer = element('p'), explanation = element('div');
       math(title, row.question);
       math(answer, t('selectAnswer') + ' · ' + (row.options[row.chosen] ?? t('unanswered')) +
         ' / ' + t('correct') + ' · ' + row.options[row.right]);
-      math(explanation, row.explanation);
+      const snapshot = {...row,id:row.questionId,sec:row.section,answer:row.right,choice:row.chosen};
+      window.AGARTUU_ANSWER_REVIEW.appendSolution(explanation,snapshot,lang,true);
       item.append(title);
-      if (row.passage) {
+      if (row.passage && !row.solution?.evidence?.length) {
         const passage = element('p', [row.passageTitle, row.passage].filter(Boolean).join('\n'));
         passage.className = 'smart-passage';
         item.append(passage);
@@ -162,7 +188,7 @@
 
   async function request(body) {
     const response = await fetch('/api/account/diagnostic', {
-      cache: 'no-store', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
+      cache: 'no-store', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({...body,profileId:me?.profileId}) } : {})
     });
     if (!response.ok) throw Error(response.status === 409 && body?.action === 'start' ? 'insufficientBank' : 'error');
     return response.json();
@@ -259,7 +285,7 @@
   window.addEventListener('ag:language', event => language(event.detail));
   async function start() {
     const configuration = await fetch('/api/smart-study').then(response => {
-      if (!response.ok) throw Error(response.status === 409 && body?.action === 'start' ? 'insufficientBank' : 'error');
+      if (!response.ok) throw Error('error');
       return response.json();
     });
     me = await window.AGARTUU16.account.catch(() => null);

@@ -41,3 +41,9 @@
 #calculatorRows input { width: 100%; }
 #calculatorForm button { scroll-margin-block: 76px 32px; }
 @media (max-width: 520px) { #calculatorRows { grid-template-columns: 1fr; } }
+.smart-knowledge-preview { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+.smart-knowledge-preview li { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--ed-line); border-inline-start: 4px solid #8190a1; border-radius: 9px; overflow-wrap: anywhere; }
+.smart-knowledge-preview [data-mastery=strong] { border-inline-start-color: #28a476; }
+.smart-knowledge-preview [data-mastery=learning] { border-inline-start-color: #dca92b; }
+.smart-knowledge-preview [data-mastery=review] { border-inline-start-color: #ed8963; }
+.smart-knowledge-preview span, .smart-knowledge-preview small { font-size: .88rem; }

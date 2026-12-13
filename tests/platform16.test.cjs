@@ -96,7 +96,7 @@ test('legacy migration, durable cookies, role validation, Classroom, subject his
   assert.equal((await req('cup', staff, {})).status, 503);
   assert.equal((await req('paper-variants', staff, {})).status, 503);
   assert.equal((await req('paper-grades', staff, {})).status, 503);
-  assert.equal((await req('diagnostic', student, {})).status, 503);
+  assert.equal((await req('diagnostic', student, {})).status, 400);
   process.env.ORT_FEATURE_CUP = 'on';
   process.env.ORT_FEATURE_PAPER_SCAN = 'on';
   t.after(() => { delete process.env.ORT_FEATURE_CUP; delete process.env.ORT_FEATURE_PAPER_SCAN; });
