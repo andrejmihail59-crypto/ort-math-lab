@@ -2,6 +2,7 @@
 
 const { createHash } = require('node:crypto');
 const { canonical, isGeometry } = require('./question-selection19');
+const { stateOf: exposureOf, tally: tallyExposure } = require('./practice-exposure194-server');
 const { advance } = require('./assessment17-model.cjs');
 
 const sections = ['A', 'B', 'C', 'D', 'E'];
@@ -156,14 +157,16 @@ function questionPools(history) {
       row.options?.length >= 4 && Number.isInteger(row.answer) && row.options[row.answer] && row.explanation?.trim()))];
   }));
 }
-function createDaily(day, language, currentPools, recent) {
+function createDaily(day, language, currentPools, recent, exposures) {
   const pools = currentPools[language];
   if (!pools?.every(pool => pool.length)) return null;
   const questions = pools.map((pool, i) => {
     const digest = createHash('sha256').update(day + ':' + language + ':' + i).digest().readUInt32BE();
-    const balanced = pool.filter(row => !isGeometry(row));
-    const unseen = balanced.filter(row => !recent.has(canonical(row)));
-    const choices = unseen.length ? unseen : balanced.length ? balanced : pool;
+    const count = row=>Object.hasOwn(exposures,canonical(row)) ? exposures[canonical(row)] : Number(recent.has(canonical(row)));
+    const minimum=Math.min(...pool.map(count));
+    const least=pool.filter(row=>count(row)===minimum);
+    const balanced=least.filter(row=>!isGeometry(row));
+    const choices=balanced.length?balanced:least;
     const row = choices[digest % choices.length];
     return { canonicalId:canonical(row), sec:row.sec, prompt:row.question, columns:row.columns || null, passage:row.passage || null,
       options:row.options, answer:row.answer, explanation:row.explanation };
@@ -228,7 +231,7 @@ function install(app, { auth, limit, route, write, bad, resultHistory, groupsFor
       if (action === 'start') {
         const locale = language === 'ru' && pools.ru.every(pool => pool.length) ? 'ru' : 'ky';
         const recent = new Set(Object.values(history).slice(-10).flatMap(entry => (entry.questions || []).map(row => row.canonicalId)));
-        task = createDaily(today, locale, pools, recent);
+        task = createDaily(today, locale, pools, recent, exposureOf(user).counts);
         if (!task) return bad(reply, 'Күндүн тапшырмасы жеткиликсиз.', 503);
       } else {
         if (!task) return bad(reply, 'Тапшырманы баштаңыз.', 409);
@@ -247,7 +250,8 @@ function install(app, { auth, limit, route, write, bad, resultHistory, groupsFor
           else delete saved[prior];
         }
       }
-      await put(email, { ...user, dailyChallenge18:saved });
+      const exposure=action==='start' ? {questionExposure194:tallyExposure(exposureOf(user),task.questions.map(row=>row.canonicalId))} : {};
+      await put(email, { ...user, dailyChallenge18:saved, ...exposure });
       reply.json(projectDaily(task));
     });
   }));

@@ -1,6 +1,7 @@
 (() => {
 'use strict';
 const quality = window.AGARTUU_QUESTION_SELECTION;
+const exposure = window.AGARTUU_QUESTION_EXPOSURE194;
 const ORT_QUESTIONS=window.ORT_buildBank(window).all;
 const RU_QUESTIONS=window.ORT_buildBank({...window,ORT_BANK_V7:window.ORT_RU72||[]}).all;
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -206,24 +207,12 @@ function updateExamSetup(){
  $('#ptMinutes').textContent = translate(`${total} суроо · ${time} · 5 бөлүм · ${practice ? 'туура жооптор' : '245 балл'}`,
    `${total} заданий · ${time} · 5 разделов · ${practice ? 'верные ответы' : '245 баллов'}`);
 }
-function startTest(items,minutes,mode='full',assignment=null){
+function startTest(items,minutes,mode='full',assignment=null,tracked=false){
  data.student=accountName||$('#ptStudent')?.value.trim()||data.student||'Окуучу';
  const now=Date.now();
  data.draft={items,answers:Array(items.length).fill(null),flags:[],index:0,seconds:minutes*60,deadline:mode==='practice'?null:now+minutes*60000,mode,started:now,assignment}; if(['exam','short-exam'].includes(data.draft.mode)){data.draft.part=0;data.draft.deadline=now+(mode==='exam'?30:items.length/5)*60000;}
+ if(!tracked) exposure.remember(items);
  save();goto('resume');
-}
-function assemblePractice(pool, count, level, full, seen, language) {
- const selected = [];
- const available = [];
- for (const { id } of sections) {
-   const rows = pool.filter(q => q.sec === id && (level === 'all' || q.level === level));
-   const options = { used:selected, full, seen, language, section:id };
-   const part = id==='D' ? quality.reading(rows,count,options) :
-     id==='C' ? quality.verbal(rows,count,options) : quality.select(rows,count,options);
-   selected.push(...part);
-   available.push(part.length);
- }
- return { selected, available };
 }
 function beginClock(){clearInterval(tick);tick=setInterval(()=>{if(!data.draft||data.draft.deadline===null)return;let left=Math.max(0,Math.ceil((data.draft.deadline-Date.now())/1000));let el=$('#ptClock');if(el)el.textContent=fmt(left);if(left<=0){if(isExam(data.draft))advancePart(true);else finish(true)}},500)}
 const isExam=d=>d&&['exam','short-exam'].includes(d.mode);const partStarts=new Proxy([], {get(_,k){let d=data.draft;return (d?.mode==='short-exam'?Array.from({length:6},(_,i)=>i*d.items.length/5):[0,30,60,90,120,150])[k]}});const partMinutes=new Proxy([], {get(_,k){let d=data.draft;let n=d?.items.length/5;return (d?.mode==='short-exam'?[n,2*n,2*n,2*n,2*n]:[30,60,30,60,35])[k]}});
@@ -501,31 +490,39 @@ $('#ptMain').addEventListener('click',async e=>{
  case'groupAdd':{let n=$('#groupName').value.trim();if(!n)return;data.teacherGroups=data.teacherGroups||[];data.teacherGroups.push({id:String(Date.now()),name:n,students:[]});save();teacher();break;}
  case'assignmentExport':{let n=+$('#assignmentCount').value,sec=$('#assignmentSec').value,title=$('#assignmentTitle').value.trim();if(!title)return;let pool=window.AGARTUU_PRACTICE.apply(ORT_QUESTIONS,'ky').filter(q=>q.sec===sec);let items=sec==='D'?quality.reading(pool,n):quality.select(pool,n);if(items.length!==n){toast('Суроо жетишсиз');return}let group=(data.teacherGroups||[]).find(g=>g.id===$('#assignmentGroup').value);downloadJSON('ORT-assignment.json',{schema:'ORT-ASSIGNMENT-1',title,group:group?.name||'',ids:items.map(q=>q.id),minutes:n*(sec==='A'?1:2)});break;}
  case'assignmentImport':{try{let f=$('#assignmentFile').files[0];if(!f||f.size>50000)throw Error('JSON файлды танда');let a=JSON.parse(await f.text());if(a.schema!=='ORT-ASSIGNMENT-1'||typeof a.title!=='string'||a.title.length>100||!Array.isArray(a.ids)||a.ids.length<1||a.ids.length>30||new Set(a.ids).size!==a.ids.length||!Number.isInteger(a.minutes)||a.minutes<1||a.minutes>120)throw Error('Тапшырма туура эмес');await window.AGARTUU_PRACTICE.ready('ky');let rows=window.AGARTUU_PRACTICE.apply(ORT_QUESTIONS,'ky');let items=a.ids.map(id=>rows.find(q=>q.id===id));if(items.some(q=>!q))throw Error('Бул версияда айрым суроолор жок');if(data.draft&&!confirm(translate('Сакталган тестти алмаштырасызбы?','Заменить сохранённый тест?')))return;startTest(items,a.minutes,'assignment',{title:a.title});}catch(e){toast(e.message)}break;}
- case'coachStart':{let pool=window.AGARTUU_PRACTICE.apply(bank(),'ky').filter(q=>q.topicId===$('#coachTopic').value);if(!pool.length){toast('Бул темада суроо жок');return}if(data.draft&&!confirm(translate('Сакталган тестти алмаштырасызбы?','Заменить сохранённый тест?')))return;let items=quality.select(pool,10,{topicMode:true,seen:window.AGARTUU_PRACTICE.recent()});window.AGARTUU_PRACTICE.remember(items,'ky');startTest(items,20,'coach');break;}
+ case'coachStart':{let pool=window.AGARTUU_PRACTICE.apply(bank(),'ky').filter(q=>q.topicId===$('#coachTopic').value);if(!pool.length){toast('Бул темада суроо жок');return}if(data.draft&&!confirm(translate('Сакталган тестти алмаштырасызбы?','Заменить сохранённый тест?')))return;let items=quality.select(pool,10,{topicMode:true,exposures:exposure.counts(),seen:exposure.recent()});startTest(items,20,'coach');break;}
 
  case'exportCSV':exportCSV();break;
  case'printReport':{goto('home');window.print();break;}
- case'adaptive':{const past=data.history.flatMap(r=>r.breakdown||[]);const weakest=sections.slice().sort((a,b)=>{let avg=s=>{let p=past.filter(r=>r.id===s.id&&r.total>0);return p.length?p.reduce((n,r)=>n+r.percent,0)/p.length:-1};return avg(a)-avg(b)})[0];const items=quality.select(window.AGARTUU_PRACTICE.apply(ORT_QUESTIONS,'ky').filter(q=>q.sec===weakest.id),10,{seen:window.AGARTUU_PRACTICE.recent()});if(items.length)startTest(items,20,'mistakes');break;}
+ case'adaptive':{const past=data.history.flatMap(r=>r.breakdown||[]);const weakest=sections.slice().sort((a,b)=>{let avg=s=>{let p=past.filter(r=>r.id===s.id&&r.total>0);return p.length?p.reduce((n,r)=>n+r.percent,0)/p.length:-1};return avg(a)-avg(b)})[0];const items=quality.select(window.AGARTUU_PRACTICE.apply(ORT_QUESTIONS,'ky').filter(q=>q.sec===weakest.id),10,{exposures:exposure.counts(),seen:exposure.recent()});if(items.length)startTest(items,20,'mistakes');break;}
  case'start':{
+ if(b.disabled)return;
  const selection=$('#ptLanguage');
  await window.AGARTUU_PRACTICE.ready(selection?.value==='ru'?'ru':'ky');
- if(!selection?.isConnected)return;
+ if(!selection?.isConnected || b.disabled)return;
  const language = selection.value === 'ru' ? 'ru' : 'ky';
  const full = examState.mode === 'full';
  const practice = examState.mode === 'practice';
  const count = full ? 30 : Number($('#ptCount').value);
  const level = full ? 'all' : $('#ptLevel').value;
- const seen = window.AGARTUU_PRACTICE.recent();
- const pool = eligible();
- const { selected, available } = assemblePractice(pool, count, level, full, seen, language);
+ if(data.draft && !confirm(translate('Сакталган тесттин ордуна жаңы тестпи?','Начать новый тест вместо сохранённого?')))return;
+ b.disabled=true;
+ let remote;
+ try { remote=await exposure.build({language,count,level,full}); }
+ catch { toast(translate('Тест түзүлгөн жок. Кайра аракет кылыңыз.','Не удалось создать тест. Повторите попытку.'));return; }
+ finally { b.disabled=false; }
+ if(!selection.isConnected)return;
+ const pool=remote ? null : eligible();
+ const preferences={exposures:exposure.counts(),seen:exposure.recent(),language};
+ const { selected,available }=remote ? {selected:remote.items,available:remote.available} : quality.mock(pool,count,{...preferences,level,full});
  const shortage = $('#ptBankShortage');
  shortage.hidden = selected.length === count * 5;
  if (!shortage.hidden) {
    shortage.replaceChildren(document.createTextNode(translate('Жеткиликтүү суроолор · ', 'Доступные задания · ') +
      available.map((value,index) => sections[index].id + ' ' + value).join(' · ')));
    const maxShort = full ? Math.min(25, ...available.filter((_value,index)=>sections[index].id!=='D')) : count - 1;
-   const shorter = Array.from({ length: Math.max(0,maxShort) }, (_,index) => maxShort-index).find(size =>
-     assemblePractice(pool,size,full?'all':level,false,seen,language).selected.length === size*5);
+   const shorter = remote ? remote.shorter : Array.from({ length: Math.max(0,maxShort) }, (_,index) => maxShort-index).find(size =>
+     quality.mock(pool,size,{...preferences,level:full?'all':level}).selected.length === size*5);
    if (shorter) {
      const button = document.createElement('button');
      button.type = 'button';
@@ -542,9 +539,7 @@ $('#ptMain').addEventListener('click',async e=>{
    }
    return;
  }
- if(data.draft && !confirm(translate('Сакталган тесттин ордуна жаңы тестпи?','Начать новый тест вместо сохранённого?')))return;
- window.AGARTUU_PRACTICE.remember(selected);
- startTest(selected, full ? 215 : count*9, full ? 'exam' : practice ? 'practice' : 'short-exam');
+ startTest(selected,full ? 215 : count*9,full ? 'exam' : practice ? 'practice' : 'short-exam',null,Boolean(remote));
  break}
 
  case'resume':if(data.draft)goto('resume');break;

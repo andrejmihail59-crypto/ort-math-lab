@@ -467,7 +467,7 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
   app.get('/api/question-bank17/practice', route(async (req,res) => {
     const language = req.query.language === 'ru' ? 'ru' : 'ky';
     const history = await app.locals.ortManagedQuestionHistory();
-    res.set('Cache-Control','no-store').json({ revision:'19.4', ...managed.changes(history,language) });
+    res.set('Cache-Control','no-store').json({ revision:'19.4.1', ...managed.changes(history,language) });
   }));
 
 

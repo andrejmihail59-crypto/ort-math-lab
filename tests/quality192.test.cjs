@@ -57,7 +57,8 @@ test('at least twenty complete mock runs cover both languages with no archived o
   assert(rows.filter(row=>row.complete).length>=20);
   assert(rows.some(row=>row.language==='ru' && row.kind==='five' && row.complete));
   assert(rows.some(row=>row.kind==='math' && row.requested===30 && row.complete));
-  assert(rows.some(row=>row.kind==='five' && row.requested===150 && !row.complete));
+  const constrained=managed.teacherRows(null,'ky').filter(row=>row.sec!=='A');
+  assert.equal(quality.mock(constrained,30,{language:'ky',full:true,exposures:{}}).available[0],0);
   assert(rows.every(row=>row.archived===0 && row.repeatedIds===0 && row.repeatedFamilies===0));
   for (const row of report().sections) {
     assert.equal(row.total,Object.values(row.totals).reduce((a,b)=>a+b,0));

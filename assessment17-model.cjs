@@ -94,7 +94,7 @@ function availableModes(bank) {
     enough(c.filter(row => row.kind === 'analogy'),20) && enough(c.filter(row => row.kind === 'completion'),10) };
 }
 
-function createAttempt(bank, mode, language, now, seen = []) {
+function createAttempt(bank, mode, language, now, seen = [], exposures) {
   if (!languages.includes(language) || !Object.hasOwn(availableModes(bank), mode) || !availableModes(bank)[mode]) return null;
   const sections = mode === 'mathematics' ? ['A', 'B'] : Object.keys(official.sections);
   const used = [];
@@ -104,11 +104,12 @@ function createAttempt(bank, mode, language, now, seen = []) {
     const select = (subset, amount) => {
       const picks = quality.select(subset.map(row => ({
         ...row, ...row.languages[language], ...(row.diagram && { diagram:{kind:row.diagram} })
-      })), amount, { used, seen, language, section });
+      })), amount, { used, seen, language, section, exposures, hardGeometry:true });
       used.push(...picks);
       return picks;
     };
-    const selected = section === 'D' ? shuffle(readingGroups(rows)).slice(0, 3).flatMap(group => select(group,10)) :
+    const viewTotal=group=>group.reduce((sum,row)=>sum+(exposures?.[quality.canonical(row)] || 0),0);
+    const selected = section === 'D' ? shuffle(readingGroups(rows)).sort((a,b)=>viewTotal(a)-viewTotal(b)).slice(0,3).flatMap(group=>select(group,10)) :
       section === 'C' ? [...select(rows.filter(q => q.kind === 'analogy'), 20),
         ...select(rows.filter(q => q.kind === 'completion'), 10)] : select(rows, count);
     if (selected.length !== count || selected.filter(row=>row.difficulty==='easy').length > Math.round(count*.2)) return null;

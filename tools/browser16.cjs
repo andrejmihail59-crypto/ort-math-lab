@@ -190,6 +190,7 @@ async function run() {
     await phone.getByText(/убакыт чектелбейт/).waitFor();
     await phone.locator('.ag-exam-mode').filter({ has: phone.locator('input[value="short"]') }).click();
     await phone.locator('[data-action=start]').click();
+    await phone.locator('[data-answer]').first().waitFor();
     assert.equal(await phone.locator('.ag16-toolbar').isVisible(), false);
     await phone.locator('[data-answer]').first().click();
     await phone.locator('[data-action=flag]').click();

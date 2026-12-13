@@ -18,8 +18,18 @@ const letters=['А','Б','В','Г','Д'],key=window.ORT_PROFILE12.key('ort_tutor
 function currentStats(){return stats[$('language').value]||{}}function updateStats(q,j){let l=$('language').value;stats[l]??={};let s=stats[l][q.sec]??={n:0,ok:0};s.n++;s.ok+=Number(j===q.answer);try{localStorage.setItem(key,JSON.stringify(stats))}catch{}}
 function summary(){let s=currentStats();$('stats').textContent=Object.keys(s).map(k=>`${helper.labels[k][Number($('language').value==='ru')]}: ${s[k].ok}/${s[k].n}`).join(' · ')||'Азырынча жооп жок / Пока нет ответов.'}
 const activeQuestions = () => { const lang = $('language').value; return window.AGARTUU_PRACTICE.apply(lang==='ru'?ru:core.all, lang); };
-function reset(){refreshLabels();const list=activeQuestions();items=core.shuffle(list.filter(q=>$('section').value==='all'||q.sec===$('section').value));i=score=attempts=0;render()}
-function render(){request++;answered=false;chosen=null;$('ai').disabled=true;$('hint').disabled=false;$('local').disabled=true;$('feedback').textContent=$('aiText').textContent='';$('choices').replaceChildren();$('diagram').replaceChildren();$('passage').textContent='';$('progress').textContent=`${items.length?i+1:0}/${items.length} · ${score}/${attempts}`;let q=items[i];$('next').disabled=!q;summary();if(!q){$('question').textContent='Бул бөлүмдө суроо жок / Нет заданий';$('hint').disabled=true;return}$('question').textContent=q.question;$('passage').textContent=q.passage||'';if(q.diagram)$('diagram').innerHTML=q.diagram;$('choices').className='choices'+(q.columns?' ort-letters':'');q.options.forEach((s,j)=>{let b=document.createElement('button');b.className='secondary-btn';b.textContent=q.columns?letters[j]:`${letters[j]}) ${s}`;b.onclick=()=>choose(j);$('choices').append(b)})}
+const exposure=window.AGARTUU_QUESTION_EXPOSURE194;
+let resets=0;
+async function reset(){
+ const epoch=++resets, language=$('language').value, section=$('section').value;
+ refreshLabels();
+ await Promise.all([window.AGARTUU_PRACTICE.ready(language),exposure.ready(true)]);
+ if(epoch!==resets)return;
+ const pool=activeQuestions().filter(question=>section==='all'||question.sec===section);
+ items=window.AGARTUU_QUESTION_SELECTION.select(pool,pool.length,{topicMode:true,exposures:exposure.counts(),seen:exposure.recent(),language});
+ i=score=attempts=0;render();
+}
+function render(){request++;answered=false;chosen=null;$('ai').disabled=true;$('hint').disabled=false;$('local').disabled=true;$('feedback').textContent=$('aiText').textContent='';$('choices').replaceChildren();$('diagram').replaceChildren();$('passage').textContent='';$('progress').textContent=`${items.length?i+1:0}/${items.length} · ${score}/${attempts}`;let q=items[i];$('next').disabled=!q;summary();if(!q){$('question').textContent='Бул бөлүмдө суроо жок / Нет заданий';$('hint').disabled=true;return}exposure.remember([q]);$('question').textContent=q.question;$('passage').textContent=q.passage||'';if(q.diagram)$('diagram').innerHTML=q.diagram;$('choices').className='choices'+(q.columns?' ort-letters':'');q.options.forEach((s,j)=>{let b=document.createElement('button');b.className='secondary-btn';b.textContent=q.columns?letters[j]:`${letters[j]}) ${s}`;b.onclick=()=>choose(j);$('choices').append(b)})}
 function choose(j){if(answered)return;answered=true;chosen=j;let q=items[i];attempts++;if(j===q.answer)score++;updateStats(q,j);[...$('choices').children].forEach((b,k)=>{b.disabled=true;if(k===q.answer)b.classList.add('correct');else if(k===j)b.classList.add('wrong')});$('progress').textContent=`${i+1}/${items.length} · ${score}/${attempts}`;$('feedback').textContent=`${j===q.answer?'✓':'✗'} ${letters[q.answer]}\n${q.explanation}`;$('ai').disabled=false;$('local').disabled=!enabled;summary()}
 $('next').onclick=()=>{if(i+1<items.length){i++;render()}else reset()};$('language').onchange=$('section').onchange=reset;
 $('hint').onclick=()=>{if(items[i])$('aiText').textContent=helper.guidance(items[i],'hint')};

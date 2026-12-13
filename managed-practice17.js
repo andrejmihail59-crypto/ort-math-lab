@@ -3,7 +3,7 @@
 
   const registry = new Map();
   const quality = window.AGARTUU_QUESTION_SELECTION;
-  const revision = '19.4';
+  const revision = '19.4.1';
   const archive = window.AGARTUU_LEGACY_ARCHIVE;
   const historyKey = () => window.ORT_PROFILE12.key('agartuu_question_exposure');
   function exposure() {
@@ -14,16 +14,18 @@
   }
   function remember(rows) {
     if (!rows.length) return;
+    if (window.AGARTUU_QUESTION_EXPOSURE194) return window.AGARTUU_QUESTION_EXPOSURE194.remember(rows);
     try { localStorage.setItem(historyKey(),JSON.stringify([...exposure(),rows.map(quality.canonical)].slice(-10))); } catch {}
   }
   const archives = (language,id) => archive(language,id) || prepared(language).removed.has(String(id));
   function load(language) {
-    const name = 'agartuu194_published_practice_' + language;
+    const name = 'agartuu1941_published_practice_' + language;
     let cached;
     try {
       cached = JSON.parse(localStorage.getItem(name) || 'null');
       if (cached?.revision !== revision) {
-        const previous = JSON.parse(localStorage.getItem('agartuu193_published_practice_' + language) ||
+        const previous = JSON.parse(localStorage.getItem('agartuu194_published_practice_' + language) ||
+          localStorage.getItem('agartuu193_published_practice_' + language) ||
           localStorage.getItem('agartuu192_published_practice_' + language) ||
           localStorage.getItem('agartuu191_published_practice_' + language) ||
           localStorage.getItem('agartuu19_published_practice_' + language) || 'null');

@@ -1,0 +1,97 @@
+'use strict';
+
+const quality = require('./question-selection19');
+const managed = require('./managed-question-bank17-server');
+const bank = require('./bank-server');
+const buildBank = require('./bank_core');
+const token = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const languages = ['ky','ru'];
+const levels = ['all','Жеңил','Орто','Кыйын','Өтө кыйын'];
+const stateOf = user => user.questionExposure194 || {revision:0, counts:{}, receipts:[]};
+const summaryOf = state => ({revision:state.revision,counts:state.counts,recent:state.recent || []});
+
+function tally(state, ids, receipt) {
+  const counts = {...state.counts};
+  for (const id of new Set(ids)) counts[id]=(Object.hasOwn(counts,id)?counts[id]:0) + 1;
+  return {...state,counts,recent:[...new Set(ids)],revision:state.revision+1,
+    receipts:receipt ? [...state.receipts,receipt].slice(-256) : state.receipts};
+}
+
+function withFloor(state, floor, known) {
+  const counts={...state.counts};
+  for (const [id, count] of Object.entries(floor || {})) {
+    if (known.has(id) && Number.isInteger(count) && count>0 && count<=10)
+      counts[id]=Math.max(count,Object.hasOwn(counts,id)?counts[id]:0);
+  }
+  return {...state,counts};
+}
+
+const okEvent = event => event && typeof event.id==='string' && token.test(event.id) &&
+  Array.isArray(event.ids) && event.ids.length>0 && event.ids.length<=150 &&
+  event.ids.every(id=>typeof id==='string' && id.length<=180);
+
+function install(app,{auth,route,write,bad}) {
+  const path='/api/account/question-exposure';
+  app.get(path,auth,(req,res)=>res.json(summaryOf(stateOf(req.account.user))));
+  app.post(path,auth,route(async(req,res)=>{
+    const {action,profileId,id,language,level,full,count,events=[],legacy} = req.body || {};
+    if (profileId!==req.account.profileId) return bad(res,'Аккаунт өзгөргөн.',409);
+    if (legacy && (typeof legacy!=='object' || Array.isArray(legacy) || Object.keys(legacy).length>1500) ||
+        !Array.isArray(events) || events.length>20 || !events.every(okEvent)) return bad(res,'Маалымат жараксыз.');
+    if (action!=='record' && (action!=='build' || typeof id!=='string' || !token.test(id) ||
+        !languages.includes(language) || !levels.includes(level) ||
+        typeof full!=='boolean' || !Number.isInteger(count) || count<1 || (count>25 && count!==30) || (full && count!==30))) return bad(res,'Маалымат жараксыз.');
+    const history=await app.locals.ortManagedQuestionHistory();
+    const pool=action==='build'?managed.teacherRows(history,language):[];
+    const known=legacy || events.length ? new Set([...bank.all,...bank.russian,
+      ...languages.flatMap(code=>managed.teacherRows(history,code))].map(quality.canonical)) : new Set();
+    const {email}=req.account;
+    await write(res,email,async({users,put},reply)=>{
+      const user=users[email];
+      const original=stateOf(user);
+      let state=withFloor(original,legacy,known);
+      for (const event of events) {
+        if (!state.receipts.some(row=>row.id===event.id)) state=tally(state,event.ids.filter(key=>known.has(key)),{id:event.id});
+      }
+      const persist=async()=>{
+        if (state.revision===original.revision) state={...state,revision:state.revision+1};
+        await put(email,{...user,questionExposure194:state});
+      };
+      if (action==='record') {
+        await persist();
+        return reply.json(summaryOf(state));
+      }
+
+      const prior=state.receipts.find(row=>row.id===id);
+      let items;
+      if (prior) {
+        if (prior.language!==language || !prior.keys) return bad(reply,'Маалымат жараксыз.',409);
+        const indexed=new Map(pool.map(row=>[String(row.id),row]));
+        items=prior.keys.map(key=>indexed.get(key));
+        if (items.some(row=>!row)) return bad(reply,'Тесттин суроолору жаңырды.',409);
+      } else {
+        const preferences={language,level,exposures:state.counts,seen:state.recent || []};
+        const {selected,available}=quality.mock(pool,count,{...preferences,full});
+        if (selected.length!==count*5) {
+          const max=full ? Math.min(25,...available.filter((_value,index)=>index!==3)) : count-1;
+          let shorter=0;
+          for (let size=max; size>=1; size--) {
+            if (quality.mock(pool,size,preferences).selected.length===size*5) {
+              shorter=size;
+              break;
+            }
+          }
+          if (legacy || events.length) await persist();
+          return reply.json({...summaryOf(state),available,shorter,items:[]});
+        }
+        items=selected;
+        state=tally(state,items.map(quality.canonical),{id,language,keys:items.map(row=>String(row.id))});
+      }
+      if (state.revision!==original.revision || legacy) await persist();
+      const snapshot=buildBank({ORT_BANK_V7:items.map(row=>({...row,topic:row.topicId})),ORT_TOPICS:bank.topics}).all;
+      reply.json({...summaryOf(state),items:snapshot});
+    });
+  }));
+}
+
+module.exports = { install,stateOf,tally };

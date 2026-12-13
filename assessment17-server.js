@@ -94,8 +94,15 @@ function install(app, { auth, route, write, bad, archive }) {
           if (next.active !== active) await put(email, { ...user, assessment17: next });
           return reply.json(response(next, now));
         }
-        active = createAttempt(eligible, mode, language, now, (current.history || []).slice(-10).flatMap(row => row.questionIds || []));
+        const past=(current.history || []).flatMap(row=>row.questionIds || []);
+        const exposures=new Map(Object.entries(current.exposureCounts || {}));
+        if (!current.exposureCounts) for (const key of past) exposures.set(key,(exposures.get(key) || 0)+1);
+        active = createAttempt(eligible,mode,language,now,past.slice(-150),Object.fromEntries(exposures));
         if (!active) return bad(reply, 'Текшерилген купуя суроолор банкы жеткиликсиз.', 409);
+        for (const row of active.parts.flatMap(part=>part.questions))
+          exposures.set(row.canonicalId,(exposures.get(row.canonicalId) || 0)+1);
+        await put(email,{...user,assessment17:{...current,active,exposureCounts:Object.fromEntries(exposures)}});
+        return reply.json(response({...current,active},now));
       } else {
         if (!active || id !== active.id) {
           if (current.last?.id === id) return reply.json(response(current, now));

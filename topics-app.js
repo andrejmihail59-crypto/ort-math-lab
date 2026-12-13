@@ -166,7 +166,8 @@ function showRecommendations(rows=topicList.filter(eligible)) {
 }
 
 let session=null;
-const readyQuestions=Promise.all(['ky','ru'].map(locale=>window.AGARTUU_PRACTICE.ready(locale))).then(()=>questionPools.clear());
+const exposure=window.AGARTUU_QUESTION_EXPOSURE194;
+const readyQuestions=Promise.all([...['ky','ru'].map(locale=>window.AGARTUU_PRACTICE.ready(locale)),exposure.ready(true)]).then(()=>questionPools.clear());
 function examplesByLevel(theme) {
   const pool=poolFor(theme.id).filter(question=>question.explanation?.trim()
     && question.options[question.answer] && (question.sec!=='D'||question.passage));
@@ -309,9 +310,9 @@ function startPractice(t,mode='practice'){
       : translate('Бул темада активдүү суроо жок.','Для этой темы пока нет активных заданий.');
     return;
   }
-  const seen=window.AGARTUU_PRACTICE.recent();
-  const items=t.sec==='D' ? window.AGARTUU_QUESTION_SELECTION.reading(pool,mode==='practice'?5:10,{seen,language:locale}) :
-    window.AGARTUU_QUESTION_SELECTION.select(pool,mode==='practice'?5:10,{topicMode:true,seen,language:locale});
+  const exposures=exposure.counts(), seen=exposure.recent();
+  const items=t.sec==='D' ? window.AGARTUU_QUESTION_SELECTION.reading(pool,mode==='practice'?5:10,{exposures,seen,language:locale}) :
+    window.AGARTUU_QUESTION_SELECTION.select(pool,mode==='practice'?5:10,{topicMode:true,exposures,seen,language:locale});
   const n=items.length;
   if (!n) {
     session=null;

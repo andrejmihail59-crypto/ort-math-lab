@@ -63,20 +63,50 @@ async function run() {
       await page.locator('label').filter({has:page.locator('input[value="full"]')}).click();
       await page.locator('[data-action=start]').press('Enter');
       const shorter = page.locator('#ptBankShortage button');
-      await shorter.waitFor({timeout:5000});
-      await shorter.press('Enter');
+      await page.waitForFunction(()=>Boolean(document.querySelector('#ptBankShortage button,[data-answer]')));
+      if(await shorter.isVisible()) await shorter.press('Enter');
       await page.locator('[data-answer]').first().click();
       const chosen = await page.locator('.pt-option.selected').first().innerText();
+      const getCounts=async()=>{
+        const response=await page.request.get(base+'/api/account/question-exposure');
+        assert.equal(response.headers()['cache-control'],'no-store');
+        return Object.values((await response.json()).counts).reduce((sum,value)=>sum+value,0);
+      };
+      const reserved=await getCounts();
+      assert(reserved>0);
       await page.context().setOffline(true);
       await page.reload();
       assert.equal(await page.locator('.pt-option.selected').first().innerText(), chosen);
       assert.equal(await page.evaluate(() => window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
         .some(row => [14900001,710280].includes(row.id))),false);
       await page.context().setOffline(false);
+      assert.equal(await getCounts(),reserved);
       if(mobile) await page.locator('[data-ag-exam-map]').click();
       await page.locator('[data-action=submit]').click();
       await page.locator('.pt-result').waitFor();
       await shot('02-ort-result',true);
+      if(!mobile) {
+        await go('ort-platform.html#setup');
+        await page.evaluate(()=>{
+          localStorage.removeItem('agartuu1941_published_practice_ky');
+          localStorage.setItem('agartuu194_published_practice_ky',JSON.stringify({revision:'19.4',
+            removed:['700006'],published:[{id:'old-published-fixture',question:'Old cached question'}]}));
+        });
+        await page.context().setOffline(true);
+        await page.reload();
+        assert(await page.evaluate(()=>window.AGARTUU_PRACTICE.isArchived('ky','700006')));
+        assert(!(await page.evaluate(()=>window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
+          .some(row=>row.id==='old-published-fixture'))));
+        await page.locator('label').filter({has:page.locator('input[name=ptMode][value="short"]')}).click();
+        await page.locator('#ptCount').selectOption('1');
+        await page.locator('[data-action=start]').press('Enter');
+        await page.locator('[data-answer]').first().waitFor();
+        await page.context().setOffline(false);
+        await page.waitForFunction(()=>!Object.keys(localStorage).some(key=>key.startsWith(window.ORT_PROFILE12.key('agartuu194_exposure_event_'))));
+        assert.equal(await getCounts(),reserved+5);
+        await page.locator('[data-action=submit]').click();
+        await page.locator('.pt-result').waitFor();
+      }
       await go('ort-platform.html#mistakes');
       await page.locator('.ag-mistake-stats').waitFor();
       await shot('03-mistakes',true);
