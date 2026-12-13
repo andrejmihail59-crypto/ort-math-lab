@@ -447,6 +447,14 @@ function mistakes(){
   body.className='ag-review-body';
   const language=row.lang || row.language || (String(row.id).endsWith('-ru') ? 'ru' : document.documentElement.lang);
   window.AGARTUU_ANSWER_REVIEW.details(body,row,{language});
+  if (active.includes(row) && !window.AGARTUU_PRACTICE.isArchived(language,row.id)) {
+   const retry=document.createElement('button');
+   retry.className='secondary-btn';
+   retry.type='button';
+   retry.dataset.retryMistake=String(row.id);
+   retry.textContent=translate('Ушул суроону кайра чыгаруу','Решить это задание ещё раз');
+   body.append(retry);
+  }
   card.append(body);
  });
 }
