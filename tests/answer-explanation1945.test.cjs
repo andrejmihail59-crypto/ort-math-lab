@@ -84,3 +84,95 @@ test('the completed comparison stage preserves keys and has independent mathemat
   assert.equal(checked.size,77);
   assert.equal(checked.size,Object.keys(comparisons).length);
 });
+
+test('completed mathematics solutions match independently derived answers and keep historical keys',()=>{
+  const solutions = require('../ort1945-mathematics');
+  const range = (first,last) => Array.from({length:last-first+1},(_,i)=>first+i);
+  const gcd = (a,b) => b ? gcd(b,a%b) : a;
+  const lcm = (a,b) => a*b/gcd(a,b);
+  const questions = {
+    1211228: Math.round(Math.asin(.5)*180/Math.PI),
+    8160001: (9-6)*(9+6),
+    8160002: range(-9,0).filter(x=>Math.abs(x+4)<3).length,
+    8160003: '−2x',
+    8160004: (-8+4)/2,
+    8160005: 7+(11-2)/3,
+    8160006: 'x ≤ −3',
+    8160007: ['x < −6 же x > 2'],
+    8160008: Math.max(...range(-7,7).filter(x=>-5<2*x-1 && 2*x-1<=9)),
+    8160009: range(-4,4).filter(x=>x>-2 && x<=3).length,
+    8160010: '−1 < x < 5',
+    'ort191-crates': 13-(18-13+1),
+    'ort191-switch-order': ['Б дайыма акыркы','Б всегда последний'],
+    'ort192-coin-complement': '7/8',
+    'ort192-two-machines': 42/(15-32/4),
+    'ort192-corridor-width': 3/2*(2+4),
+    'ort192-trapezoid-base': (2*7+4)/2,
+    'ort192-rhombus-diagonal': 8*8/2,
+    'ort192-polygon-shortcuts': 6*(6-3)/2,
+    'ort192-prism-thickness': 60/(6*4/2),
+    'ort192-complement-cos': Math.sqrt(25-9)+'/5',
+    'ort192-ticket-table': 18-(16-5),
+    'ort192-clock-remainder': range(1,30).filter(i=>i%4===0&&i%6===0).length,
+    'ort192-reflection-count': 2*(1+1)-(-3+4),
+    'ort192-binding-rule': 3+2*2+2*1,
+    'ort192-pastry-difference': (8+10)/3,
+    'ort193-gcd-tiles': gcd(18,24),
+    'ort193-lcm-multiple': range(41,69).find(i=>i%lcm(8,12)===0),
+    'ort193-incircle-area': 36/(24/2),
+    'ort193-incircle-tangents': (7+6-9)/2,
+    'ort193-incircle-become-double': Math.sqrt(4),
+    'ort193-circumcenter-hypotenuse': String(Math.hypot(3,4)/2).replace('.',','),
+    'ort193-circumcenter-coordinate': '(0; 5/6)',
+    'ort193-circumcenter-outside': '120°',
+    'ort193-diagonal-angle': (180-108)+'°',
+    'ort193-age-time-gap': (1.5*6-6)/(2-1.5),
+    'ort193-two-centres-interval': range(-10,10).filter(x=>Math.abs(x-1)<3&&Math.abs(x+2)<=4).length,
+    'ort193-arc-half-length': (2*6*90/360)+'π',
+    'ort193-annulus-equal-difference': (5**2-2*3**2)+'π',
+    'ort193-fixed-axis': 'x='+((1+7)/2),
+    'ort193-no-adjacent-choices': range(1,5).flatMap(i=>range(1,5).filter(j=>j>i+1)).length,
+    'ort193-cylinder-cone-volume': 12-12/3,
+    'ort193-from-slope-to-intercept': String(1-2*((5-1)/(4-2))).replace('-','−'),
+    'ort193-round-sum-threshold': String(7.4+7.4).replace('.',','),
+    'ort193-odd-square-gap': 16/2,
+    'ort193-paired-translation': '('+(-2+1-(-2))+'; '+(4+1-3)+')',
+    'ort193-elapsed-clock-time': ((19*60+35)-(18*60+5))/6,
+    'ort194-pay-three-quarters': 15/.25-15,
+    'ort194-flat-face-hidden': 2*(4*2+4*2+2*2),
+    'ort194-axis-crossing': '(0; '+(1+2*(7-1)/(4-(-2)))+')',
+    'ort194-opened-cylinder': (2*2*3)+'π',
+    'ort194-cubes-from-doubling': 2**3,
+    'ort194-fraction-precision': 70-68,
+    'ort194-adjacent-angle-difference': (180-30)/2+'°',
+    'ort194-quarter-grid-return': '(3; 4; 4)',
+    'ort194-angle-arc-route': 360/3+'°',
+    'ort194-rate-double-handoff': '1/2',
+    'ort194-point-under-half-turn': '(2; −1)',
+    'ort194-matching-function-values': ['−1 жана 3','−1 и 3'],
+    'ort194r-linear-sequence-reversal': (26-2)/3,
+    'ort194r-spheres-compare-change': 3**2
+  };
+  const checked = new Set();
+  for (const [laneIndex,language] of ['ky','ru'].entries()) {
+    const rows=bank.teacherRows(null,language).filter(row=>row.sec==='B');
+    assert.equal(rows.length,language==='ky'?70:59);
+    for(const row of rows) {
+      if(old[row.id]) {
+        assert(core.lookup(row,old));
+        assert.equal(solutions[row.id],undefined);
+        continue;
+      }
+      const base=String(row.id).replace(/-(ky|ru)$/,'');
+      const expected=questions[base];
+      assert.notEqual(expected,undefined,row.id);
+      assert.equal(row.options[row.answer],String(Array.isArray(expected)?expected[laneIndex]:expected).replaceAll('-', '−'),row.id);
+      assert(core.lookup(row,solutions),row.id);
+      checked.add(String(row.id));
+    }
+  }
+  assert.equal(checked.size,111);
+  assert.equal(checked.size,Object.keys(solutions).length);
+  const corrected=bank.view(null,'ru','ort193-odd-square-gap-ru').question;
+  assert.match(corrected.explanation,/a\+b=16\/2=8/);
+});

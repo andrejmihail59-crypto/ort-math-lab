@@ -2,5 +2,6 @@
 
 module.exports = {
   ...require('./ort1944-explanations'),
-  ...require('./ort1945-comparisons')
+  ...require('./ort1945-comparisons'),
+  ...require('./ort1945-mathematics')
 };
