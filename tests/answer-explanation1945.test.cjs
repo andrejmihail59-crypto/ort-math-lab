@@ -231,3 +231,34 @@ test('reading reviews cite verifiable lines in the required excerpts',()=>{
     assert.equal(new Set(entry.solution.options).size,4,id);
   }
 });
+
+test('practical grammar reviews cover the bilingual bank and keep the existing scores',()=>{
+  const grammar = require('../ort1945-grammar');
+  const reviewed = new Set();
+  for (const language of ['ky','ru']) {
+    const rows = bank.teacherRows(null,language).filter(row=>row.sec==='E');
+    for (const row of rows) {
+      if (old[row.id]) continue;
+      const solution = core.lookup(row,grammar);
+      assert(solution,row.id);
+      assert.equal(new Set(solution.options).size,4,row.id);
+      assert.notEqual(solution.rule,solution.example,row.id);
+      assert.equal(core.lookup({...row,answer:(row.answer+1)%4},grammar),null,row.id);
+      reviewed.add(String(row.id));
+    }
+  }
+  assert.equal(reviewed.size,199);
+  assert.equal(Object.keys(grammar).length,reviewed.size);
+  const examples = {
+    1211319: ['-тен','Чыгыш'],
+    1211337: ['-ти','Табыш'],
+    1211361: ['-ка','Барыш'],
+    730212: ['расписанию','дательн'],
+    730227: ['не читал','глагола'],
+  };
+  for (const [id,[form,rule]] of Object.entries(examples)) {
+    const {solution} = grammar[id];
+    assert(solution.reason.includes(form) || solution.example.includes(form),id);
+    assert(solution.rule.includes(rule) || solution.reason.includes(rule),id);
+  }
+});

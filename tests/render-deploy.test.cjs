@@ -10,7 +10,7 @@ const base = {
   RENDER_SERVICE_ID: 'srv-testfixture', RENDER_API_KEY: 'fake-key-for-ci-test'
 };
 const head = () => sha, wait = async () => {};
-const practiceFiles = ['ort1942-ky.js','question-format1942.js','answer-explanation1944.js','answer-review1944.js','ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js'];
+const practiceFiles = ['ort1942-ky.js','question-format1942.js','answer-explanation1944.js','answer-review1944.js','ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js','ort1945-grammar.js'];
 const reply = data => new Response(JSON.stringify(data), { status: 200 });
 
 function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankReady = true) {
