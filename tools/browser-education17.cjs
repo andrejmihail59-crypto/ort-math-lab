@@ -110,6 +110,7 @@ async function run() {
       if(!mobile) {
         await go('ort-platform.html#setup');
         await page.evaluate(()=>{
+          localStorage.removeItem('agartuu1945_published_practice_ky');
           localStorage.removeItem('agartuu1944_published_practice_ky');
           localStorage.removeItem('agartuu1942_published_practice_ky');
           localStorage.removeItem('agartuu1941_published_practice_ky');
