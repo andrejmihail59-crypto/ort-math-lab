@@ -197,8 +197,8 @@ async function run() {
       const newReadingCard=reviewPanel.locator('.ag-answer-card').nth(5);
       await newReadingCard.locator('summary').click();
       const newEvidence=newReadingCard.locator('.ag-review-evidence button');
-      assert.equal(await newEvidence.count(),2);
       await newEvidence.last().click();
+      assert.equal(await newEvidence.count(),2);
       assert.equal(await newReadingCard.locator('.ag-review-reading [data-line]:focus mark').count()>0,true);
       const newGrammarCard=reviewPanel.locator('.ag-answer-card').nth(6);
       await newGrammarCard.locator('summary').click();
