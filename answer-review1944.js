@@ -158,8 +158,10 @@
     const labels = words[uiLanguage(language)];
     const solution = core.lookup(row,global.AGARTUU_AUTHORED_EXPLANATIONS);
     if (!solution) {
-      root.append(rich('p',row.explanation||labels.missing));
-      if (row.explanation) root.append(element('small',labels.legacy,'muted'));
+      const entry=global.AGARTUU_AUTHORED_EXPLANATIONS?.[String(row.id)];
+      const note=entry?.fingerprint===core.fingerprint(row) ? entry.reviewNote : null;
+      root.append(rich('p',note||row.explanation||labels.missing));
+      if (row.explanation || note) root.append(element('small',labels.legacy,'muted'));
       return;
     }
     if(showEvidence && solution.evidence && row.passage)root.append(passageReader(row,solution,labels));

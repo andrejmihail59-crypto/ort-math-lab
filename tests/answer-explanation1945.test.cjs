@@ -176,3 +176,32 @@ test('completed mathematics solutions match independently derived answers and ke
   const corrected=bank.view(null,'ru','ort193-odd-square-gap-ru').question;
   assert.match(corrected.explanation,/a\+b=16\/2=8/);
 });
+
+test('verbal explanations cover all four choices and have the scored sentence inserted',()=>{
+  const solutions = require('../ort1945-verbal');
+  const missing = [];
+  const counted = new Set();
+  for (const language of ['ky','ru']) {
+    for (const row of bank.teacherRows(null,language).filter(row=>row.sec==='C')) {
+      if (old[row.id]) continue;
+      const solution = core.lookup(row,solutions);
+      if (!solution) { missing.push(row.id); continue; }
+      assert.equal(solution.options.length,4,row.id);
+      assert.equal(new Set(solution.options).size,4,row.id);
+      if (solution.filled) {
+        let position=0;
+        const words=row.options[row.answer].split(' / ');
+        const full=row.question.replace(/_{2,}/g,()=>words[position++]).replace(/ +([.,])/g,'$1');
+        assert.equal(position,words.length,row.id);
+        assert.equal(solution.filled,full,row.id);
+      } else {
+        assert(!/_{2,}/u.test(row.question),row.id);
+      }
+      counted.add(String(row.id));
+    }
+  }
+  assert.deepEqual(missing,[700100]);
+  assert.equal(counted.size,117);
+  assert.equal(counted.size,Object.values(solutions).filter(entry=>entry.solution).length);
+  assert.match(solutions['700100'].reviewNote,/Сүйлөм : текст|сүйлөм : текст/u);
+});
