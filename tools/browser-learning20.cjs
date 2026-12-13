@@ -90,6 +90,25 @@ async function run() {
       await anonymous.close();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
       if (screenshots) await page.screenshot({path:path.join(screenshots,'knowledge-map-'+label+'.png'),animations:'disabled'});
+      await page.goto(base+'/learning20.html#practice');
+      await page.getByRole('button',{name:mobile?'Начать практику':'Машыгууну баштоо'}).click();
+      for (let number=1; number<=6; number++) {
+        await page.waitForFunction(n=>document.querySelector('.learning20-panel > p')?.textContent?.startsWith(n+' / 6'),number);
+        const snapshot = await page.request.get(base+'/api/account/learning20/training').then(response=>response.json());
+        assert.equal(snapshot.attempt.number,number);
+        assert.equal(snapshot.result,null);
+        assert(!Object.hasOwn(snapshot.attempt.question,'answer'));
+        assert(!Object.hasOwn(snapshot.attempt.question,'solution'));
+        await page.locator('.learning20-question input').first().check();
+        await page.locator('.learning20-question [type=submit]').click();
+      }
+      await page.locator('.ag-answer-card').first().waitFor();
+      await page.locator('.ag-answer-card summary').first().click();
+      await page.locator('.ag-review-rationales, .ag-review-body ol').first().waitFor();
+      const practice = await page.request.get(base+'/api/account/learning20/training').then(response=>response.json());
+      assert.equal(practice.result.total,6);
+      assert(practice.result.review.every(row=>row.solution));
+      if (screenshots) await page.screenshot({path:path.join(screenshots,'adaptive-'+label+'.png'),animations:'disabled'});
       assert.deepEqual(errors,[]);
       await page.close();
     }

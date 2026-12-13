@@ -10,6 +10,10 @@
       last:'Акыркы машыгуу', prerequisites:'Адегенде', following:'Кийинки байланышкан тема', links:'Темалардын байланышы',
       evidence:'Текшерилген жооп', empty:'Бул тандоодо тема жок.', signin:'Аккаунтка кирүү',
       error:'Маалыматты жүктөө мүмкүн болгон жок.', loading:'Жүктөлүп жатат…',
+      practice:'Адаптивдүү машыгуу', start:'Машыгууну баштоо', nextQuestion:'Жоопту бекитүү', skip:'Өткөрүү',
+      shortage:'Бул тема боюнча текшерилген суроо жетишсиз.', locked:'Машыгуу сынактан кийин ачылат.',
+      reviewAnswers:'Жоопторду талдоо', again:'Жаңы машыгуу', easy:'Жеңил', medium:'Орто', hard:'Татаал',
+      practiceIntro:'Мурунку жоопторуңузга жараша тандалган тапшырмаларды аткарыңыз.',
     },
     ru: {
       map:'Карта знаний', next:'Следующая рекомендация', diagnostic:'Диагностика', filter:'Раздел', status:'Статус', all:'Все',
@@ -17,6 +21,10 @@
       last:'Последняя практика', prerequisites:'Сначала', following:'Связанная следующая тема', links:'Связь между темами',
       evidence:'Проверенные ответы', empty:'По выбранным условиям тем нет.', signin:'Войти в аккаунт',
       error:'Не удалось загрузить данные.', loading:'Загрузка…',
+      practice:'Адаптивная практика', start:'Начать практику', nextQuestion:'Подтвердить ответ', skip:'Пропустить',
+      shortage:'По этой теме недостаточно проверенных вопросов.', locked:'Практика откроется после экзамена.',
+      reviewAnswers:'Разбор ответов', again:'Новая практика', easy:'Легко', medium:'Средне', hard:'Сложно',
+      practiceIntro:'Решайте задания, подобранные с учётом ваших предыдущих ответов.',
     }
   };
   let user;
@@ -57,6 +65,7 @@
     if (next) {
       const panel = node('section',null,'ag16-panel learning20-panel');
       panel.append(node('h2',t('next')),topicLink(next));
+      panel.append(anchor(t('practice'),'/learning20.html?topic='+encodeURIComponent(next.id)+'#practice',true));
       const chain = node('div',null,'learning20-path');
       const before = map.links.filter(([,to])=>to===next.id).map(([from])=>index.get(from));
       const after = map.links.filter(([from])=>from===next.id).map(([,to])=>index.get(to));
@@ -109,17 +118,107 @@
   async function request(resource,body) {
     const response = await fetch('/api/account/learning20/'+resource,{cache:'no-store',
       ...(body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,profileId:user.profileId})} : {})});
-    if (!response.ok) throw Error(String(response.status));
+    if (!response.ok) {
+      const data = await response.json().catch(()=>null);
+      throw Error(data?.code || String(response.status));
+    }
     return response.json();
+  }
+  function renderTraining(data) {
+    const panel = node('section',null,'ag16-panel learning20-panel');
+    const pageGeneration = generation;
+    const topic = new URLSearchParams(location.search).get('topic') || '';
+    $('learningMain').replaceChildren(panel);
+    const button = (title,type='button')=>{
+      const control = node('button',title,'ag16-btn');
+      control.type=type;
+      return control;
+    };
+    let busy = false;
+    async function submit(body) {
+      if (busy) return;
+      busy = true;
+      panel.querySelectorAll('button').forEach(control=>{control.disabled=true;});
+      try {
+        const next = await request('training',body);
+        if (pageGeneration===generation) {
+          $('learningStatus').textContent='';
+          renderTraining(next);
+        }
+      } catch(error) {
+        if (pageGeneration===generation)
+          $('learningStatus').textContent=t(error.message==='BANK_SHORTAGE'?'shortage':error.message==='409'?'locked':'error');
+      } finally {
+        busy=false;
+        panel.querySelectorAll('button').forEach(control=>{control.disabled=false;});
+      }
+    }
+    if (!data.attempt) {
+      if (data.result) {
+        panel.append(node('h2',data.result.correct+' / '+data.result.total));
+        const review = node('section');
+        panel.append(review);
+        window.AGARTUU_ANSWER_REVIEW.mount(review,data.result.review,{language:locale});
+      } else panel.append(node('p',t('practiceIntro')));
+      const start = button(t(data.result?'again':'start'));
+      start.onclick=()=>submit({action:'start',language:locale,topic});
+      panel.append(start);
+      return;
+    }
+    const {attempt} = data;
+    const row = attempt.question;
+    const form = node('form',null,'learning20-question');
+    const question = node('h2');
+    const math = (target,content)=>window.AGARTUU_MATH.text(target,content);
+    math(question,row.question);
+    panel.append(node('p',attempt.number+' / '+attempt.total+' · '+t(row.level)),question,form);
+    if (row.passage) form.append(node('p',row.passage,'learning20-passage'));
+    if (row.columns) {
+      const columns = node('div',null,'ag-compare');
+      for (const [index,value] of row.columns.entries()) {
+        const column = node('div');
+        const expression = node('span');
+        math(expression,value);
+        column.append(node('b',['А','Б'][index]),expression);
+        columns.append(column);
+      }
+      form.append(columns);
+    }
+    if (row.figure?.startsWith('<svg')) {
+      const image = node('img',null,'learning20-figure');
+      image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(row.figure);
+      image.alt=locale==='ru'?'Чертёж':'Чийме';
+      form.append(image);
+    }
+    const group = node('fieldset');
+    group.append(node('legend',t('nextQuestion')));
+    row.options.forEach((option,index)=>{
+      const label = node('label');
+      const input = node('input');
+      Object.assign(input,{type:'radio',name:'choice',value:index,required:true});
+      const content = node('span');
+      math(content,option);
+      label.append(input,content);
+      group.append(label);
+    });
+    const action = choice=>submit({action:'answer',id:attempt.id,key:row.key,choice});
+    form.onsubmit=event=>{event.preventDefault();action(Number(new FormData(form).get('choice')));};
+    const skip=button(t('skip'));
+    skip.onclick=()=>action(null);
+    const controls = node('div',null,'learning20-path');
+    controls.append(button(t('nextQuestion'),'submit'),skip);
+    form.append(group,controls);
   }
   async function draw() {
     locale = window.AGARTUU_I18N.language === 'ru' ? 'ru' : 'ky';
     const current = ++generation;
-    $('learningTitle').textContent=t('map');
-    document.title='AGARTUU · '+t('map');
+    const page = location.hash==='#practice'?'practice':'map';
+    $('learningTitle').textContent=t(page);
+    document.title='AGARTUU · '+t(page);
     const map = anchor(t('map'),'#map',true);
-    map.setAttribute('aria-current','page');
-    $('learningNav').replaceChildren(map,anchor(t('diagnostic'),'/smart-study.html#diagnostic',true));
+    const practice = anchor(t('practice'),'#practice',true);
+    (page==='map'?map:practice).setAttribute('aria-current','page');
+    $('learningNav').replaceChildren(map,practice,anchor(t('diagnostic'),'/smart-study.html#diagnostic',true));
     $('learningMain').replaceChildren();
     $('learningStatus').textContent=t('loading');
     try {
@@ -128,13 +227,14 @@
       if (!user?.profileId) {
         $('learningMain').append(anchor(t('signin'),'/login14.html?next=%2Flearning20.html',true));
       } else {
-        const data = await request('map?language='+locale);
+        const data = await request(page==='map'?'map?language='+locale:'training');
         if (current!==generation) return;
-        renderMap(data);
+        if (page==='map') renderMap(data);
+        else renderTraining(data);
       }
       $('learningStatus').textContent='';
-    } catch {
-      if (current===generation) $('learningStatus').textContent=t('error');
+    } catch(error) {
+      if (current===generation) $('learningStatus').textContent=t(error.message==='409'?'locked':'error');
     }
   }
   window.addEventListener('ag:language',draw);

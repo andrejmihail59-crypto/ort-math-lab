@@ -2,6 +2,11 @@
 
 const bank = require('./bank-server');
 const curriculum = require('./curriculum193');
+const { randomUUID } = require('node:crypto');
+const { teacherRows } = require('./managed-question-bank17-server');
+const { advance } = require('./assessment17-model.cjs');
+const { stateOf:exposureOf, tally:tallyExposure } = require('./practice-exposure194-server');
+const training = require('./training20-model.cjs');
 
 const requirements = [
   ['int14','frac'],['frac','percent'],['percent','ratio'],['ratio','linear'],['linear','systems'],
@@ -79,13 +84,74 @@ function mapFor(user, language, {archived=[],lessons=[],now=Date.now()}={}) {
   return {topics,links,next:next?.id || null};
 }
 
-function install(app,{auth,route,bad}) {
+const blockedByExam = user => user.assessment17?.active && !advance(user.assessment17.active,Date.now()).completed;
+const stateOf = user=>user.learning20 || {};
+const trainingView = state => ({attempt:training.project(state.active?.practice),
+  result:state.active?.practice ? null : state.last?.practice || null});
+
+function install(app,{auth,route,bad,write}) {
   app.get('/api/account/learning20/map',auth,route(async(req,res)=>{
     const language = req.query.language || 'ky';
     if (!['ky','ru'].includes(language)) return bad(res,'Маалымат жараксыз.');
     const [history,lessons] = await Promise.all([app.locals.ortManagedQuestionHistory(),app.locals.ortPublishedLessons()]);
     const map = mapFor(req.account.user,language,{archived:history?._archivedTopics,lessons});
     res.set('Cache-Control','no-store').json(map);
+  }));
+  const path = '/api/account/learning20/training';
+  app.get(path,auth,(req,res)=>{
+    res.set('Cache-Control','no-store');
+    if (blockedByExam(req.account.user)) return bad(res,'Сынак учурунда машыгуу жабык.',409);
+    res.json(trainingView(stateOf(req.account.user)));
+  });
+  app.post(path,auth,route(async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    const {email,profileId} = req.account;
+    const {action,language,topic,id,key,choice} = req.body || {};
+    if (req.body?.profileId!==profileId) return bad(res,'Аккаунт өзгөргөн.',409);
+    if (!['start','answer'].includes(action) || (action==='start' && (!['ky','ru'].includes(language) ||
+      topic && (typeof topic!=='string' || topic.length>100)))) return bad(res,'Маалымат жараксыз.');
+    const history = action==='start' ? await app.locals.ortManagedQuestionHistory() : null;
+    const rows = action==='start' ? teacherRows(history,language) : [];
+    await write(res,email,async({users,put},reply)=>{
+      const user = users[email];
+      if (blockedByExam(user)) return bad(reply,'Сынак учурунда машыгуу жабык.',409);
+      const state = stateOf(user);
+      const current = state.active?.practice;
+      const exposure = exposureOf(user);
+      if (action==='start') {
+        if (current) return reply.json(trainingView(state));
+        const map = mapFor(user,language,{archived:history?._archivedTopics});
+        const items = training.choose(rows,{map,exposures:exposure.counts,topic,count:6});
+        if (!items.length) return reply.status(409).json({code:'BANK_SHORTAGE'});
+        const active = {id:randomUUID(),language,mode:'practice',items,responses:[],shownAt:Date.now()};
+        const next = {...state,active:{...state.active,practice:active}};
+        await put(email,{...user,learning20:next,questionExposure194:tallyExposure(exposure,[items[0].canonicalId])});
+        return reply.json(trainingView(next));
+      }
+      if (!current || current.id!==id) {
+        if (state.last?.practice?.id===id) return reply.json(trainingView(state));
+        return bad(reply,'Активдүү машыгуу табылган жок.',409);
+      }
+      const row = current.items[current.responses.length];
+      if (row.key!==key) return reply.json(trainingView(state));
+      if (choice!==null && (!Number.isInteger(choice) || choice<0 || choice>=row.options.length))
+        return bad(reply,'Жооп жараксыз.');
+      const now = Date.now();
+      const responses = [...current.responses,{choice,seconds:Math.floor(Math.max(0,now-current.shownAt)/1000)}];
+      const nextAttempt = {...current,responses,shownAt:now};
+      const next = {...state,active:{...state.active,practice:nextAttempt}};
+      if (responses.length<current.items.length) {
+        await put(email,{...user,learning20:next,
+          questionExposure194:tallyExposure(exposure,[current.items[responses.length].canonicalId])});
+        return reply.json(trainingView(next));
+      }
+      const finished = training.result(nextAttempt,now);
+      next.active.practice=null;
+      next.last={...state.last,practice:finished};
+      next.progress={...state.progress,[current.language]:training.record(state.progress?.[current.language],nextAttempt,now)};
+      await put(email,{...user,learning20:next});
+      reply.json(trainingView(next));
+    });
   }));
 }
 

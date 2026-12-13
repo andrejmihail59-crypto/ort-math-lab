@@ -29,3 +29,24 @@ test('knowledge map distinguishes missing evidence, progress, mastery, and sched
   assert(!model.links.some(edge=>edge.includes('triangle')));
   assert(mapFor(user,'ru').topics.every(row=>row.evidence===0));
 });
+
+test('adaptive practice favors unused reviewed material and spaces a topic after its due date',()=>{
+  const training = require('../training20-model.cjs');
+  const managed = require('../managed-question-bank17-server');
+  const rows = managed.teacherRows(null,'ky');
+  const map = mapFor({},'ky');
+  const first = training.choose(rows,{map,exposures:{},count:6,random:()=>0});
+  assert.equal(first.length,6);
+  assert(first.every(row=>row.solution));
+  const exposures = Object.fromEntries(first.map(row=>[row.canonicalId,1]));
+  const second = training.choose(rows,{map,exposures,count:6,random:()=>0});
+  assert(second.every(row=>!exposures[row.canonicalId]));
+  const now = Date.parse('2026-12-13T18:00:00Z');
+  const active = {items:[first[0]],responses:[{choice:first[0].answer,seconds:50}]};
+  const after = training.record(null,active,now);
+  const id = first[0].topicId;
+  assert.equal(after[id].due,'2026-12-14T18:00:00.000Z');
+  assert.equal(training.record(after,active,now)[id].due,after[id].due);
+  assert.equal(training.record(after,active,now+86400000)[id].due,'2026-12-17T18:00:00.000Z');
+  assert.deepEqual(training.record(null,{...active,responses:[{choice:null}]},now),{});
+});
