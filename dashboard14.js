@@ -198,6 +198,7 @@
       }
       else {
         window.addEventListener?.('ag18:refresh', () => student(me));
+        window.addEventListener?.('hashchange', () => student(me));
         window.addEventListener?.('ag:language', () => student(me));
         await student(me);
       }

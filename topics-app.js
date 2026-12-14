@@ -404,6 +404,7 @@ function refreshProgress(){
     translate('Ката же жоопсуз','Ошибки или пропуски')+' '+(row.total-row.correct)+' · '+translate('Темалык тест','Тесты по теме')+' '+row.tests;
 }
 window.addEventListener('ag:topic-progress',refreshProgress);
+let lastTrackedTopic;
 function route(event){
   session=null;
   const raw=location.hash.slice(1);
@@ -415,7 +416,17 @@ function route(event){
       ids:topicList.filter(t=>t.sec===code && !categoryOf.has(t.id)).map(t=>t.id)} : null;
     home(code,categories[code].find(item=>item.id===subpage)||added);
   }
-  else if(id)topic(id);
+  else if(id) {
+    topic(id);
+    const key=canonical(id);
+    if (topicById.has(key) && key!==lastTrackedTopic && !archived.includes(key)) {
+      lastTrackedTopic=key;
+      window.AGARTUU16?.account.then(me=>me.profileId && fetch('/api/account/guide-progress',{
+        method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
+        body:JSON.stringify({action:'opened',kind:'topic',id:key,profileId:me.profileId})
+      })).catch(()=>{});
+    }
+  }
   else home();
   if(['practice','similar'].includes(subpage)&&!code){
     $('#topicExercises')?.focus({preventScroll:true});

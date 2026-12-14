@@ -106,6 +106,19 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
     }
   }
 
+  async function verifyWinter(release) {
+    const [winter, artwork, stylesheet] = await Promise.all([
+      request(destination.url+'/api/winter21'),
+      resource(destination.url+'/artwork/winter21.webp',{method:'HEAD'}),
+      resource(destination.url+'/winter21.css?v='+release,{method:'HEAD'})
+    ]);
+    if (typeof winter.enabled!=='boolean' || winter.expiresAt!==require('../winter21-server').expiresAt ||
+        !artwork.headers.get('Content-Type')?.startsWith('image/webp') ||
+        !stylesheet.headers.get('Content-Type')?.startsWith('text/css') ||
+        [artwork,stylesheet].some(asset=>asset.headers.get('X-AGARTUU-Release')!==release))
+      throw Error('Winter settings or versioned assets do not match the staging release.');
+  }
+
   async function verify(commit, strict) {
     let reason = 'Health, commit or PostgreSQL write-fence verification failed.';
     for (let i = 0; i < 6; i++) {
@@ -118,6 +131,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
             if (target === 'staging') {
               await verifyPractice(health.assetRelease);
               await verifyLearning(health.assetRelease);
+              await verifyWinter(health.assetRelease);
             }
           }
           return;

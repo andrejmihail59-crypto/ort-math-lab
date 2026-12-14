@@ -93,6 +93,11 @@
         short.textContent = 'WhatsApp';
         link.append(text, short);
       }
+      const detail = document.createElement('span');
+      detail.className='ag181-contact-handle21';
+      const value = api.normalize(channel,contacts[channel]);
+      detail.textContent=(channel==='email'?'':channel==='whatsapp'?'+':'@')+value;
+      link.append(detail);
       actions.append(link);
     }
     if (!actions.querySelector('[data-contact=whatsapp]')) {
@@ -114,7 +119,8 @@
     target.classList.toggle('ag181-footer-compact',compact);
     const identity = `<a class="ag181-footer-brand" href="/index.html"><img src="/icons/icon-192.png" width="40" height="40" loading="lazy" alt=""><span>AGARTUU</span></a>`;
     const install = `<button type="button" class="ag181-install" data-ag-install>${icon('download')} ${t('Тиркемени орнотуу','Установить AGARTUU')}</button>`;
-    const links = compact ? `${identity}<nav aria-label="${t('Жардам жана маалымат','Помощь и информация')}">${support()}${privacy()}${install}</nav>` :
+    const links = compact ? `<div class="ag181-footer-compact-id">${identity}
+      <p>${t('Билимден башталган келечек','Будущее начинается со знаний')}</p><nav aria-label="${t('Жардам жана маалымат','Помощь и информация')}">${row('/legal181.html#about','Платформа жөнүндө','О платформе')}${support()}${privacy()}${install}</nav></div>` :
       `<div class="ag181-footer-grid"><div class="ag181-footer-about">${identity}
         <p><strong>${t('Билимден башталган келечек','Будущее начинается со знаний')}</strong></p>
         <p>${t('ОРТга даярдануу, сабактар жана окуу таймаштары.','Подготовка к ОРТ, уроки и учебные турниры.')}</p>${install}</div>
@@ -131,7 +137,7 @@
           row('/legal181.html#owner','Платформанын ээси','Владелец платформы'))}</div>`;
     target.innerHTML = `<svg class="ag181-footer-ornament" viewBox="0 0 80 16" aria-hidden="true" focusable="false">
       <path d="M0 8h9c8 0 5-7 10-7 5 0 2 9-2 7 4-2 7 7 2 7-5 0-2-7-10-7m18 0h6l7-6 7 6-7 6-7-6m20 0h6c8 0 5-7 10-7 5 0 2 9-2 7 4-2 7 7 2 7-5 0-2-7-10-7h21"
-        fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>${links}<div class="ag181-footer-meta"><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 20.0</span>
+        fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>${links}<div class="ag181-footer-meta"><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 21.0</span>
       <button type="button" data-ag-top aria-label="${t('Жогору кайтуу','Наверх')}">↑ <span>${t('Жогору','Наверх')}</span></button></div>`;
     target.querySelector('.ag181-footer-meta').before(contactBlock(contacts, preview));
     if (target === footer) openFooterGroups();

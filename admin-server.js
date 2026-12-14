@@ -285,10 +285,10 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     res.json(boundedPage(req, events));
   });
   get('/smart-flags', async (req, res) => res.json({ flags: resolveFlags(req.account.user.smartFlags16),
-    locked: Object.keys(flagNames).filter(key => process.env[flagNames[key]] === 'off') }));
+    locked: Object.keys(flagNames).filter(key => process.env[flagNames[key]] === 'off' || key==='winter' && !require('./winter21-server').available()) }));
   change('/smart-flags', async (req, res, { users, actor, put }) => {
     const { key, enabled } = req.body;
-    if (!Object.hasOwn(flagNames, key) || typeof enabled !== 'boolean' || process.env[flagNames[key]] === 'off')
+    if (!Object.hasOwn(flagNames, key) || typeof enabled !== 'boolean' || process.env[flagNames[key]] === 'off' || key==='winter' && !require('./winter21-server').available())
       return invalid(res, 'Модулдун жөндөөсү жараксыз.');
     const user = users[actor];
     const flags = { ...user.smartFlags16, [key]: enabled };
@@ -566,10 +566,13 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     await log(current ? 'content.edit' : 'content.create', saved.id, { kind: saved.kind, published: saved.published });
     res.json({ item: saved });
   });
+  app.locals.ortPublishedVideos=async()=>{
+    const items=ownerEmail()?(await read(ownerEmail()))?.adminContent16 || []:[];
+    return publicContent(items).filter(item=>item.kind==='video');
+  };
   app.get('/api/content16', route(async (_req, res) => {
     res.set('Cache-Control', 'no-store');
-    const items = ownerEmail() ? (await read(ownerEmail()))?.adminContent16 || [] : [];
-    res.json({ items: publicContent(items).filter(item => item.kind === 'video') });
+    res.json({items:await app.locals.ortPublishedVideos()});
   }));
 }
 

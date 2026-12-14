@@ -195,7 +195,19 @@ function install(app, { auth, limit, route, write, bad, resultHistory, groupsFor
     const ids = [...new Set(groups.flatMap(({ group }) => (group.members || []).map(member => member.email)))];
     const accounts = ids.length ? await rankingAccounts(ids) : {};
     const flags = await app.locals.ortSmartFlags();
-    res.json({ ...view, mistakes:view.mistakes.map(row => ({ ...row, name:topicTitles.get(row.id) })),
+    const position=user.studyPosition21;
+    let resume=null;
+    if(position?.kind==='topic'){
+      const archived=(await app.locals.ortManagedQuestionHistory())?._archivedTopics || [];
+      const bank=require('./bank-server');
+      const topic=Object.hasOwn(bank.byId,position.id)?bank.byId[position.id]:
+        (await app.locals.ortPublishedLessons()).find(row=>row.id===position.id);
+      if(topic&&!archived.includes(position.id))resume={id:position.id,kind:'topic',title:topic.title,href:'topics.html#'+encodeURIComponent(position.id)};
+    }else if(position?.kind==='video'){
+      const video=(await app.locals.ortPublishedVideos()).find(row=>row.id===position.id);
+      if(video)resume={kind:'video',title:video.title,href:'study-guide.html?video='+encodeURIComponent(video.id)+'#videos'};
+    }
+    res.json({ ...view,resume, mistakes:view.mistakes.map(row => ({ ...row, name:topicTitles.get(row.id) })),
       diagnostic:flags.diagnostic === true, diagnosticOffered:!user.diagnostic16?.last && !view.count, rankingEnabled:canRank,
       rankingAlias:canRank ? user.ranking13.alias : null, groups:rankGroup(email, today, groups, accounts),
       assessmentActive:activeExam(user,now), dailyAvailable:dailyPools.ky.every(pool => pool.length) });

@@ -21,7 +21,7 @@ const scriptFiles = {
 
 function installWebAssets(app, express, directory = __dirname) {
   const files = fs.readdirSync(directory).filter(name => /\.(html|css|js|webmanifest)$/.test(name) && !/server\.js$/.test(name));
-  const publicFiles = new Set([...files, ...fonts, ...icons]);
+  const publicFiles = new Set([...files, ...fonts, ...icons, 'artwork/winter21.webp']);
   const assetFiles = new Set([...publicFiles].filter(name => /\.(css|js)$/.test(name)).concat(Object.keys(scriptFiles)));
   function releaseId() {
     const hash = createHash('sha256');
@@ -51,8 +51,8 @@ function installWebAssets(app, express, directory = __dirname) {
         ['login14.html','join.html','multiplayer.html','certificate.html'].includes(filename);
       const prepared = sharedShell && assetFiles.has('i18n181.js')
         ? html.replace(/<head>/i, '<head><script src="/i18n181.js"></script>')
-          .replace(/<\/head>/i, '<link rel="stylesheet" href="/mobile181.css"></head>')
-          .replace(/<\/body>/i, '<script defer src="/footer-contacts.js"></script><script defer src="/mobile181.js"></script></body>')
+          .replace(/<\/head>/i, '<link rel="stylesheet" href="/mobile181.css"><link rel="stylesheet" href="/winter21.css"></head>')
+          .replace(/<\/body>/i, '<script defer src="/footer-contacts.js"></script><script defer src="/mobile181.js"></script><script defer src="/winter21.js"></script></body>')
         : html;
       const stamped = prepared.replace(/(<(?:link|script)\b[^>]*?\b(?:href|src)\s*=\s*)(["'])([^"']+)\2/gi,
         (tag, prefix, quote, reference) => {

@@ -5,7 +5,7 @@ const CACHE = 'ort-math-lab-agartuu-' + RELEASE;
 const PUBLIC = new Set([
   '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/university.html', '/logic14.html',
   '/join.html', '/support181.html', '/legal181.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/scan-invite17.js', '/certificates.js', '/certificate.css',
-  '/agartuu-theme.css', '/premium-shell17.css', '/classic-home.css', '/education-stage2.css', '/tutor16.css', '/tutor72.js', '/tutor73-core.js', '/smart-study.html', '/learning20.html', '/learning20.js', '/learning20.css', '/ai20.html', '/ai20.js', '/ai20.css', '/ai-entry20.js', '/smart-study.css', '/smart-study.js', '/smart-study-i18n.js', '/smart-study-core.js', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',
+  '/winter21.css', '/winter21.js', '/artwork/winter21.webp', '/agartuu-theme.css', '/premium-shell17.css', '/classic-home.css', '/education-stage2.css', '/tutor16.css', '/tutor72.js', '/tutor73-core.js', '/smart-study.html', '/learning20.html', '/learning20.js', '/learning20.css', '/ai20.html', '/ai20.js', '/ai20.css', '/ai-entry20.js', '/smart-study.css', '/smart-study.js', '/smart-study-i18n.js', '/smart-study-core.js', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',
   '/fonts/manrope-latin-wght-normal.woff2', '/fonts/manrope-cyrillic-wght-normal.woff2', '/fonts/manrope-cyrillic-ext-wght-normal.woff2',
   '/icons/nexus-agartuu.svg', '/icons/nexus-core.svg', '/icons/nexus-trophy.svg',
   '/agartuu16.css', '/education14.css', '/premium15.css', '/business15.css', '/styles.css', '/ort7.css', '/pro13.css', '/topics.css',
@@ -18,7 +18,7 @@ const PUBLIC = new Set([
 ]);
 
 const DOCUMENTS = new Set([...PUBLIC].filter(path => path === '/' || path.endsWith('.html')));
-const CORE = new Set(['/index.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/agartuu-theme.css', '/premium-shell17.css', '/education14.css', '/premium15.css', '/classic-home.css',
+const CORE = new Set(['/winter21.css', '/winter21.js', '/index.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/agartuu-theme.css', '/premium-shell17.css', '/education14.css', '/premium15.css', '/classic-home.css',
   '/profile12.js', '/sync73.js', '/premium15.js', '/navigation16.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/pwa.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png',
   // The first ORT visit can load before this worker controls the page.

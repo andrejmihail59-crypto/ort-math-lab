@@ -59,15 +59,21 @@ function cleanTest(body) {
 function install(app, { auth, route, write, store, read, readAll, role, bad }) {
   app.post('/api/account/profile', auth, route(async (req, res) => {
     const { email } = req.account;
+    if(req.body?.profileId!==undefined && req.body.profileId!==req.account.profileId)return bad(res,'Аккаунт өзгөргөн.',409);
     const name = tidy(req.body?.name, 80);
     const target = req.body?.target;
     if (target !== null && (!Number.isInteger(target) || target < 1 || target > 245)) return bad(res, 'Максаттуу балл 1–245 болушу керек.');
     const teaching = tidy(req.body?.teaching, 120);
-    const requestedPhoto = req.body?.photo;
+    let requestedPhoto = req.body?.photo;
     const language = req.body?.language;
     if (language !== undefined && !['ky', 'ru'].includes(language)) return bad(res, 'Тил жараксыз.');
 
     if (requestedPhoto !== undefined && !safeImage(requestedPhoto, 150000)) return bad(res, 'Профиль сүрөтү жараксыз.');
+    if (requestedPhoto) {
+      const [,type,encoded] = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/u.exec(requestedPhoto) || [];
+      try { requestedPhoto = await require('./avatar21-server').optimize(Buffer.from(encoded,'base64'),type); }
+      catch { return bad(res,'Профиль сүрөтү жараксыз.'); }
+    }
     await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       const photo = requestedPhoto ?? user.profile16?.photo ?? '';

@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 
-const widths = [320,360,375,390,393,414,430,480,768,1024,1366,1920];
+const widths = [320,360,375,390,393,414,430,480,768,1024,1366,1440,1920];
 const report = process.env.AGARTUU181_SCREENSHOTS;
 const profiles = ['learner','teacher','owner','other'].map(name => name + '@example.invalid');
 const [learner, teacher, owner, other] = profiles;
@@ -171,8 +171,8 @@ async function run() {
     const {page:student,go:goStudent,profileId} = devicesByUser.get(learner);
     await student.setViewportSize({width:390,height:844});
     await goStudent('/');
-    await student.locator('.ag18-metric').first().waitFor();
-    const home = ['Бүгүнкү машыгуу','Орточо балл','Жеке рекорд','Акыркы тест','Тапшырылган тесттер'];
+    await student.locator('.winter21-quick').waitFor();
+    const home = ['Бүгүнкү машыгуу','Менин прогрессим','Окууну улантуу'];
     for (const label of home) await student.getByText(label,{exact:true}).first().waitFor();
     await student.locator('#ag18Daily a[href="learning20.html#daily"]').getByText('Убакытты тандаңыз',{exact:true}).waitFor();
     const forbiddenRu = /Добрый вечер|Тренировка на сегодня|Задание дня|Средний балл|Последний тест|Пройденные тесты|Начните подготовку/;
@@ -182,8 +182,12 @@ async function run() {
       const size=await target.boundingBox();
       assert(size.width>=44 && size.height>=44);
     }
-    await student.waitForFunction(()=>document.querySelector('.ag18-metric strong').textContent==='202');
     await screenshot(student,'01-kyrgyz-mobile-light');
+    await student.locator('.ag18-progress21 a[href="index.html#results"]').click();
+    for (const label of ['Орточо балл','Жеке рекорд','Акыркы тест','Тапшырылган тесттер'])
+      await student.getByText(label,{exact:true}).first().waitFor();
+    await student.waitForFunction(()=>document.querySelector('.ag18-metric strong')?.textContent==='202');
+    assert.doesNotMatch(await student.locator('main').innerText(),forbiddenRu);
     await profile(student).click();
     await sheet(student).getByText('Интерфейстин тили',{exact:true}).waitFor();
     assert.equal(await sheet(student).locator('#ag16Mode').isVisible(),false);
@@ -215,12 +219,16 @@ async function run() {
     await goStudent('/');
     await student.locator('.ag18-hero').waitFor();
     await switchLocale(student,'ru');
-    for (const label of ['Тренировка на сегодня','Средний балл','Личный рекорд','Последний тест','Завершённые тесты'])
+    for (const label of ['Тренировка на сегодня','Мой прогресс','Продолжить обучение'])
       await student.getByText(label,{exact:true}).first().waitFor();
     await student.locator('#ag18Daily a[href="learning20.html#daily"]').getByText('Выбрать время',{exact:true}).waitFor();
     assert.doesNotMatch(await student.locator('main').innerText(),/Бүгүнкү машыгуу|Күндүн тапшырмасы|Орточо балл|Тапшырылган тесттер/);
-    await student.waitForFunction(()=>document.querySelector('.ag18-metric strong').textContent==='202');
     await screenshot(student,'03-russian-mobile-light');
+    await student.locator('.ag18-progress21 a[href="index.html#results"]').click();
+    for (const label of ['Средний балл','Личный рекорд','Последний тест','Завершённые тесты'])
+      await student.getByText(label,{exact:true}).first().waitFor();
+    await student.waitForFunction(()=>document.querySelector('.ag18-metric strong')?.textContent==='202');
+    assert.doesNotMatch(await student.locator('main').innerText(),/Орточо балл|Тапшырылган тесттер/);
     const freshDevice = await open(browser,learner);
     await freshDevice.go('/');
     await freshDevice.page.locator('#ag18Daily').getByRole('heading',{name:'Тренировка на сегодня',exact:true}).waitFor();

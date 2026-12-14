@@ -105,7 +105,8 @@ module.exports=function(app,express){
  app.use(['/api/account','/api/v15'],(req,res,next)=>{
   if(req.method==='GET'||req.method==='HEAD')return next();
   const pdfUpload=req.method==='POST' && req.baseUrl==='/api/account' && req.path==='/admin/pdf-source' && req.is('application/pdf');
-  if(!(pdfUpload||req.is('application/json'))||['cross-site','same-site'].includes(req.get('Sec-Fetch-Site')))return res.status(403).json({error:'Сурам кабыл алынган жок.'});
+  const avatarUpload=req.method==='POST' && req.baseUrl==='/api/account' && req.path==='/profile-photo' && req.is(['image/png','image/jpeg','image/webp']);
+  if(!(pdfUpload||avatarUpload||req.is('application/json'))||['cross-site','same-site'].includes(req.get('Sec-Fetch-Site')))return res.status(403).json({error:'Сурам кабыл алынган жок.'});
   const origin=req.get('Origin');
   if(origin){
    try{if(new URL(origin).host!==req.get('host'))return res.status(403).json({error:'Сурам кабыл алынган жок.'});}
@@ -265,6 +266,7 @@ module.exports=function(app,express){
  signature17.install(app,{auth,route,write,role,bad,limit,profileId});
  require('./mistakes17-server').install(app,{auth,route,write,bad});
  require('./notifications17-server').install(app,{auth,route,write,readAll,groupsOf,role,bad,pendingApplication:admin16.pendingApplication});
+ require('./avatar21-server').install(app,{express,auth,route,write,limit});
  require('./learning16-server').install(app,{auth,route,write,store,read,readAll,role,bad});
  require('./paper-variants-server').install(app,{auth,route,write,store,read,readAll,role,bad,profileId});
  require('./cup-server').install(app,{auth,route,write,store,read,readAll,role,bad});

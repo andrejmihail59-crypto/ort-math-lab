@@ -1,21 +1,27 @@
 const $ = id => document.getElementById(id);
-const status = message => { $('authStatus').textContent = message; };
+const status = (message,state='') => {
+  $('authStatus').textContent=message;
+  $('authStatus').dataset.state=state;
+};
 const parameters = new URLSearchParams(location.search);
 const roleChoice = parameters.get('role') || sessionStorage.getItem('ort14_requested_role');
 const requestedRole = roleChoice === 'teacher' ? 'teacher' : 'student';
 const { t, activate, error:localError } = window.AGARTUU_I18N;
-const russian = t(false, true);
-document.title = 'AGARTUU 19.4 · ' + t('Кирүү', 'Вход');
+function translateAuth(){
+document.title = 'AGARTUU 21.0 · ' + t('Кирүү', 'Вход');
 for (const [id, ky, ru] of [
   ['authBack', '← Кирүү жолун тандоо', '← Выбрать способ входа'],
-  ['authArtTitle', 'Даярданууңду улант', 'Продолжите подготовку'],
-  ['authArtText', 'Пробный ОРТнын баллдары, группалар жана даярдануу планы бир аккаунтта.', 'Баллы за пробный ОРТ, группы и план подготовки в одном аккаунте.'],
+  ['authArtTitle', 'Билимден башталган келечек', 'Будущее начинается со знаний'],
+  ['authArtText', 'Сынамык ОРТ, сабактар жана окуу планы бир аккаунтта.', 'Баллы за пробный ОРТ, группы и план подготовки в одном аккаунте.'],
   ['passwordLabel', 'Пароль', 'Пароль'], ['confirmLabel', 'Паролду кайтала', 'Повторите пароль'],
   ['rememberLabel', 'Мени эстеп кал', 'Запомнить меня'], ['google', 'Google аркылуу кирүү', 'Войти через Google'],
   ['verifyCheck', 'Ырастоону текшер', 'Проверить подтверждение'], ['resend', 'Ырастоо катын кайра жөнөтүү', 'Отправить письмо повторно'],
   ['linkOld', 'Мурдагы маалыматтарды бириктирүү', 'Объединить прежние данные'],
   ['cancelAuth', 'Башка аккаунт тандоо', 'Выбрать другой аккаунт']
 ]) $(id).textContent = t(ky, ru);
+ $('authLanguage21').value=window.AGARTUU_I18N.language;
+}
+translateAuth();
 status(t('Кирүү кызматы жүктөлүүдө…', 'Загружается служба входа…'));
 const actionSettings = { url: location.origin + '/login14.html' };
 const config = {
@@ -82,7 +88,7 @@ $('password').addEventListener('input', () => {
   const value = $('password').value;
   const strength = value.length < 10 ? (value ? 1 : 0) : Math.min(4, 2 + Number(value.length >= 14) + Number(/\d/.test(value) && /[^\p{L}\d]/u.test(value)));
   $('strength').value = strength;
-  $('strengthText').textContent = (russian ? ['', 'слабый', 'достаточный', 'хороший', 'надёжный'] : ['', 'алсыз', 'жетиштүү', 'жакшы', 'күчтүү'])[strength];
+  $('strengthText').textContent = (t(false,true) ? ['', 'слабый', 'достаточный', 'хороший', 'надёжный'] : ['', 'алсыз', 'жетиштүү', 'жакшы', 'күчтүү'])[strength];
 });
 
 function readable(error) {
@@ -110,11 +116,17 @@ function invalidForm(message) {
 async function run(action) {
   if (busy || !auth) return;
   busy = true;
+  $('loginForm').setAttribute('aria-busy','true');
+  $('authLanguage21').disabled=true;
+  status(t('Иштелип жатат…','Выполняется…'));
   controls.forEach(id => { $(id).disabled = true; });
   try { await action(); }
-  catch (error) { status(readable(error)); }
+  catch (error) { status(readable(error),'error'); }
   finally {
     busy = false;
+    $('loginForm').setAttribute('aria-busy','false');
+    $('authLanguage21').disabled=false;
+    if ($('authStatus').textContent===t('Иштелип жатат…','Выполняется…')) status('');
     controls.forEach(id => { $(id).disabled = false; });
   }
 }
@@ -145,6 +157,8 @@ async function finish(user, legacyPassword) {
 }
 
 modeOf(resetMode ? 'reset' : 'login');
+$('authLanguage21').onchange=()=>activate($('authLanguage21').value);
+window.addEventListener('ag:language',()=>{translateAuth();modeOf(mode);});
 $('register').onclick = () => modeOf(mode === 'login' ? 'register' : 'login');
 $('reset').onclick = () => modeOf('reset');
 $('loginForm').onsubmit = event => {
@@ -154,7 +168,7 @@ $('loginForm').onsubmit = event => {
     const password = $('password').value;
     if (mode === 'reset') {
       await sdk.sendPasswordResetEmail(auth, email, actionSettings);
-      status(t('Эгер email катталган болсо, пароль жаңыртуу шилтемеси жөнөтүлдү.', 'Если адрес зарегистрирован, отправлена ссылка для сброса пароля.'));
+      status(t('Эгер email катталган болсо, пароль жаңыртуу шилтемеси жөнөтүлдү.', 'Если адрес зарегистрирован, отправлена ссылка для сброса пароля.'),'success');
       return;
     }
     if (mode === 'register') {
@@ -174,7 +188,7 @@ $('google').onclick = () => run(async () => {
 });
 $('resend').onclick = () => run(async () => {
   await sdk.sendEmailVerification(pendingUser, actionSettings);
-  status(t('Ырастоо каты жөнөтүлдү.', 'Письмо для подтверждения отправлено.'));
+  status(t('Ырастоо каты жөнөтүлдү.', 'Письмо для подтверждения отправлено.'),'success');
 });
 $('verifyCheck').onclick = () => run(() => finish(pendingUser));
 $('linkOld').onclick = () => run(() => {

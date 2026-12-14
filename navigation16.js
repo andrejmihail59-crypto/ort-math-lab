@@ -31,7 +31,7 @@
     university: ['school', 'university.html', 'Университеттер', 'Университеты'],
     join: ['qr', 'join.html', 'QR таймашка кошулуу', 'Войти в QR-турнир'],
     groups: ['users', 'classroom13.html', 'Менин группам', 'Моя группа'],
-    results: ['chart', 'ort-platform.html#home', 'Менин жыйынтыктарым', 'Мои результаты'],
+    results: ['chart', 'index.html#results', 'Менин жыйынтыктарым', 'Мои результаты'],
     bank: ['book', 'question-bank17.html', 'Суроолор банкы', 'Банк вопросов'],
     teacher: ['board', 'formula.html#lessonMode', 'Сабак режими', 'Режим урока'],
     formula: ['board', 'formula.html', 'Такта жана формулалар', 'Доска и формулы'],
@@ -93,7 +93,7 @@
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>20.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 20.0</div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>21.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 21.0</div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';
@@ -213,6 +213,7 @@
     if (page === 'smart-study') return 'calculator';
     if (page === 'account' && hash === 'settings') return 'settings';
     if (page === 'exam' && hash === 'mistakes') return 'mistakes';
+    if (page === 'home' && ['results','ranking'].includes(hash)) return 'results';
     if (page === 'exam' && hash === 'home') return 'results';
     if (page === 'classroom') return role === 'teacher' ? 'classroom' : 'groups';
     return page;

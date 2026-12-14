@@ -11,6 +11,23 @@ function installGuideProgress(app, { auth, route, write, bad }) {
   app.post(endpoint, auth, route(async (req, res) => {
     const { action, chapter, saved, position } = req.body || {};
     const invalid = () => bad(res, 'Сабак же аракет жараксыз.');
+    if (action==='opened') {
+      const {kind,id}=req.body;
+      const {canonical}=require('./curriculum193');
+      const key=typeof id==='string' && id.length<=100 ? canonical(id) : null;
+      const known = key && (kind==='topic' ? Object.hasOwn(require('./bank-server').byId,key) ||
+        (await app.locals.ortPublishedLessons()).some(row=>row.id===key) : kind==='video' &&
+        (await app.locals.ortPublishedVideos()).some(row=>row.id===key));
+      if (!known || req.body.profileId!==req.account.profileId) return invalid();
+      const {email}=req.account;
+      await write(res,email,async({users,put},reply)=>{
+        const user=users[email];
+        if (user.studyPosition21?.kind!==kind || user.studyPosition21?.id!==key)
+          await put(email,{...user,studyPosition21:{kind,id:key}});
+        reply.json({ok:true});
+      });
+      return;
+    }
     if (action === 'position' || action === 'bookmark') {
       if (!chapters.has(chapter) || (action === 'bookmark' && typeof saved !== 'boolean')) return invalid();
     } else if (action === 'import') {

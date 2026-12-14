@@ -15,6 +15,7 @@ function profileTab(tab=''){
   const allowed=field.id==='targetField'?mode==='student':field.id==='teachingField'?['teacher','admin'].includes(mode):true;
   field.hidden=field.dataset.profileField!==tab||!allowed;
  }
+ $('avatarEditor21').hidden=tab!=='avatar'||!avatarImage;
  $('profileDialogStatus').textContent='';
 }
 function openSettings(tab=''){
@@ -31,7 +32,7 @@ settings.addEventListener('click',event=>{
 });
 settings.addEventListener('close',()=>{
  if(['#settings','#edit','#privacy'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
- photo=undefined;
+ if (!avatarSaving) resetAvatar();
  if(me)draw(me);
 });
 window.addEventListener('hashchange',()=>{if(location.hash==='#settings')openSettings(); else if(location.hash==='#edit')openSettings('identity'); else if(location.hash==='#privacy')openSettings('privacy');});
@@ -157,7 +158,23 @@ async function loadPanels(me){
  }
 }
 
-let photo;
+let photo, avatarImage, avatarUrl, avatarSaving=false, avatarGeneration=0;
+const avatarFields=['avatarX21','avatarY21','avatarZoom21'];
+function resetAvatar(){
+ avatarGeneration++;
+ if(avatarUrl)URL.revokeObjectURL(avatarUrl);
+ avatarUrl=null;avatarImage=null;photo=undefined;$('profilePhoto').value='';
+ $('avatarEditor21').hidden=true;$('avatarProgress21').hidden=true;
+}
+function drawAvatar(){
+ if(!avatarImage)return;
+ const [x,y,zoom]=avatarFields.map(id=>Number($(id).value));
+ const {naturalWidth:width,naturalHeight:height}=avatarImage;
+ const size=Math.min(width,height)/zoom;
+ $('avatarPreview21').getContext('2d').drawImage(avatarImage,(width-size)*x,(height-size)*y,size,size,0,0,160,160);
+}
+avatarFields.forEach(id=>$(id).oninput=drawAvatar);
+const avatarError=()=>locale181.t("PNG, JPEG же WebP сүрөтүн тандаңыз. Чеги — 10 МБ.","Выберите изображение PNG, JPEG или WebP до 10 МБ.");
 function roleLabel(role) { return ({student:locale181.t('Окуучу','Ученик'),teacher:locale181.t('Мугалим','Учитель'),admin:locale181.t('Администратор','Администратор')})[role]||''; }
 function drawStorage(storage){
  $('storage').textContent=storage==='postgres'?locale181.t("Туруктуу PostgreSQL сактагычы туташкан.", "Подключено постоянное хранилище PostgreSQL."):storage==='ephemeral'?locale181.t("Render сактагычы убактылуу. Сервер кайра иштегенде маалымат жоголушу мүмкүн.", "Хранилище Render временное. При перезапуске данные могут быть потеряны."):locale181.t("Ноутбуктагы жергиликтүү сактагыч.", "Используется локальное хранилище сервера.");
@@ -177,17 +194,45 @@ function draw(j){
  drawStorage(j.storage);
  msg(j.email?'':locale181.t("Аккаунтка кир же каттал.", "Войдите в аккаунт или зарегистрируйтесь."));
 }
-$('profilePhoto').onchange=()=>{
+$('profilePhoto').onchange=async()=>{
  const file=$('profilePhoto').files[0];
- if(!file)return;
- if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>110000){
-  msg(locale181.t("PNG, JPEG же WebP · 110 КБга чейин.", "PNG, JPEG или WebP · до 110 КБ."));$('profilePhoto').value='';return;
- }
- const reader=new FileReader();
- reader.onload=()=>{photo=reader.result;$('accountPhoto').src=photo;$('accountPhoto').hidden=false;$('profileInitials').hidden=true;};
- reader.readAsDataURL(file);
+ if(!file||avatarSaving)return;
+ resetAvatar();
+ const generation=avatarGeneration;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>10*1024*1024){msg(avatarError());return;}
+ const image=new Image();
+ avatarUrl=URL.createObjectURL(file);image.src=avatarUrl;
+ try { await image.decode(); }
+ catch { if(generation===avatarGeneration){resetAvatar();msg(avatarError());} return; }
+ if(generation!==avatarGeneration)return;
+ photo=file;avatarImage=image;
+ for(const [i,id] of avatarFields.entries())$(id).value=i===2?'1':'.5';
+ $('avatarEditor21').hidden=false;drawAvatar();msg('');
 };
-$('removePhoto').onclick=()=>{photo='';$('accountPhoto').hidden=true;$('profileInitials').hidden=false;$('profilePhoto').value='';};
+$('removePhoto').onclick=()=>{
+ if(avatarSaving)return;
+ resetAvatar();photo='';$('accountPhoto').hidden=true;$('profileInitials').hidden=false;
+ msg(locale181.t('Сүрөттү алып салуу үчүн профилди сактаңыз.','Сохраните профиль, чтобы удалить фото.'));
+};
+function uploadAvatar(file) {
+ const [x,y,zoom]=avatarFields.map(id=>$(id).value);
+ const query=new URLSearchParams({x,y,zoom});
+ const progress=$('avatarProgress21');progress.value=0;progress.hidden=false;
+ return new Promise((resolve,reject)=>{
+  const request=new XMLHttpRequest();
+  request.open('POST','/api/account/profile-photo?'+query);
+  request.setRequestHeader('Content-Type',file.type);
+  request.setRequestHeader('X-AGARTUU-Profile',me.profileId);
+  request.upload.onprogress=event=>{if(event.lengthComputable)progress.value=100*event.loaded/event.total;};
+  request.upload.onload=()=>{progress.removeAttribute('value');};
+  request.onload=()=>{
+   if(request.status>=200&&request.status<300){try { resolve(JSON.parse(request.responseText)); return; } catch {}}
+   reject(Error(request.status===400||request.status===413?avatarError():locale181.t('Сүрөт сакталган жок.','Не удалось сохранить фото.')));
+  };
+  request.onerror=()=>reject(Error(locale181.t('Тармак жеткиликсиз.','Сеть недоступна.')));
+  request.send(file);
+ });
+}
 $('logoutAll').onclick=()=>run(async()=>{
  if(!confirm(locale181.t("Бул аккаунттан бардык түзмөктөрдө чыгасыңбы?", "Выйти из этого аккаунта на всех устройствах?")))return;
  await window.ORT_SYNC12?.flush();await api('logout-all',{});P.activate('');location.replace('index.html');
@@ -206,8 +251,21 @@ form.elements.language.onchange=async event=>{
 form.onsubmit=e=>{
  e.preventDefault();
  run(async()=>{
-  const data=await api('profile',{photo,name:form.elements.name.value,target:form.elements.target.value?Number(form.elements.target.value):null,teaching:form.elements.teaching.value});
-  photo=undefined;
+  if(avatarSaving)return;
+  let data;
+  if(photo instanceof File){
+   avatarSaving=true;
+   const submit=form.querySelector('[type=submit]');submit.disabled=true;
+   try { data=await uploadAvatar(photo); }
+   finally { avatarSaving=false;submit.disabled=false;$('avatarProgress21').hidden=true; }
+  } else if (photo==='') {
+   const response=await fetch('/api/account/profile-photo',{method:'DELETE',body:'{}',headers:{
+    'Content-Type':'application/json','X-AGARTUU-Profile':me.profileId
+   }});
+   if(!response.ok)throw Error(locale181.t('Сүрөт өчүрүлгөн жок.','Не удалось удалить фото.'));
+   data=await response.json();
+  } else data=await api('profile',{profileId:me.profileId,name:form.elements.name.value,target:form.elements.target.value?Number(form.elements.target.value):null,teaching:form.elements.teaching.value});
+  resetAvatar();
 
   draw({...me,profile:data.profile});
   profileSummary(me);

@@ -27,6 +27,9 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
       if (url.endsWith('/api/account/learning20/map') || url.endsWith('/api/account/ai20/status'))
         return new Response(null,{status:401});
       const headers = { 'X-AGARTUU-Release': release };
+      if (url.endsWith('/api/winter21')) return reply({enabled:true,expiresAt:require('../winter21-server').expiresAt});
+      if (url.endsWith('/artwork/winter21.webp')) return new Response(null,{headers:{...headers,'Content-Type':'image/webp'}});
+      if (url===site+'/winter21.css?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'text/css'}});
       if (url === site + '/') return new Response(`<link href="/classic-home.css?v=${release}"><script src="/navigation16.js?v=${release}"></script>`, { headers });
       if (url.endsWith('/sw.js')) return new Response(`const RELEASE = '${release}';
 const CORE = [${practiceFiles.map(file=>"'/"+file+"'").join(', ')}];`, { headers });

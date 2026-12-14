@@ -38,6 +38,7 @@
       root.setAttribute('aria-busy','false');
       return;
     }
+    const detailed = typeof location !== 'undefined' && ['#results','#ranking'].includes(location.hash);
     const latest = model.last;
     const recentPath = latest?.source === 'assessment'
       ? 'assessment17.html?history=1&result=' + encodeURIComponent(latest.id) : 'ort-platform.html#home';
@@ -138,22 +139,48 @@
         t('Беш бөлүмдөн бирден суроо.','По одному заданию из пяти разделов.')}</p>
         ${actionButton(model.daily?t('Жоопторду көрүү','Посмотреть ответы'):t('Тапшырманы ачуу','Открыть задание'),'data-ag-daily','arrow')}`;
     }
-    root.innerHTML = `<div class="ag18-layout">
-      <div class="ag18-intro">
-        <section class="ag-hero ag18-hero" data-ag-reveal><div class="ag18-hero-copy">
-          <p class="ag18-date">${esc(dateLabel(model.today))}</p>
-          <h1>${greeting(me)}</h1>
-          <div class="ag-home-actions">${button(resumePath?t('Тестти улантуу','Продолжить тест'):startLabel,resumePath || startLink)}
-            ${resumePath ? button(startLabel,startLink,'book',true) : offerDiagnostic ?
-              button(t('Машыгууга өтүү','Перейти к практике'),'ort-platform.html#setup','book',true) : ''}</div>
-          <p class="ag18-hero-progress"><span class="ag18-spark" aria-hidden="true">${icon('chart')}</span>
-            ${t('Деңгээл','Уровень')} ${model.level} <i></i> <strong>${num(model.xp)} XP</strong>
-            <i></i> ${num(model.activeDays)} ${t('активдүү күн','активных дней')}</p>
-        </div><div class="ag18-hero-emblem" aria-hidden="true"><span>${icon('book')}</span></div></section>
+    const quick = [
+      ['exam',t('Сынамык ОРТ','Пробный ОРТ'),'ort-platform.html#setup'],
+      ['book',t('Предметтер','Предметы'),'subject15.html'],
+      ['board',t('Видеосабактар','Видеоуроки'),'study-guide.html#videos'],
+      ['flag',t('Менин максатым','Моя цель'),'account.html#settings']
+    ];
+    const targetGap = model.target!=null && model.recent.length ? Math.max(0,model.target-model.recent.at(-1).score) : null;
+    const title = t('Менин жыйынтыктарым','Мои результаты');
+    const more = link(title,'index.html#results');
+    const compact = `<section class="ag-hero ag18-hero winter21-hero" data-ag-reveal><div class="ag18-hero-copy">
+        <h1>${greeting(me)}</h1>
+        <p class="winter21-motto">${t('Бүгүнкү кичинекей кадам эртең чоң ийгиликке жеткирет.','Маленький шаг сегодня приближает к большой цели завтра.')}</p>
+        <div class="ag-home-actions">${button(resumePath?t('Тестти улантуу','Продолжить тест'):
+          t('Даярданууну баштоо','Начать подготовку'),resumePath || 'ort-platform.html#setup')}
+          ${offerDiagnostic && !resumePath ? link(startLabel,startLink) : ''}</div>
+      </div></section>
+      <nav class="winter21-quick" aria-label="${t('Ыкчам өтүү','Быстрый доступ')}">
+        ${quick.map(([symbol,text,href])=>`<a href="${href}"><span aria-hidden="true">${icon(symbol)}</span><b>${text}</b></a>`).join('')}
+      </nav>
+      <div class="winter21-summary">
+        ${card('progress21','chart',t('Менин прогрессим','Мой прогресс'),more,
+          latest ? `<p><strong>${num(latest.score)} / ${num(latest.maximum)}</strong> <span>${t('акыркы тест','последний тест')}</span></p>
+            ${link(t('Жыйынтыкты көрүү','Открыть результат'),recentPath)}
+            ${targetGap===null?'':`<p>${targetGap===0?t('Максатка жеттиңиз','Цель достигнута'):
+              t('Максатка чейин','До цели')+' · '+num(targetGap)+' '+t('балл','баллов')}</p>`}`
+            : empty(t('Биринчи тесттен кийин прогресс көрүнөт.','Прогресс появится после первого теста.')))}
         <section class="ag18-card ag18-daily" id="ag18Daily" data-ag-reveal><header><span class="ag18-icon" aria-hidden="true">${icon('exam')}</span>
           <h2>${t('Бүгүнкү машыгуу','Тренировка на сегодня')}</h2></header>
           ${model.assessmentActive?'':link(t('Убакытты тандаңыз','Выбрать время'),'learning20.html#daily')}${daily()}</section>
+        ${card('continue21','book',t('Окууну улантуу','Продолжить обучение'),'',
+          model.resume ? `<p>${esc(model.resume.kind==='topic'&&document.documentElement.lang==='ru' ? window.AGARTUU_TOPIC_TITLES_RU?.[model.resume.id] || model.resume.title : model.resume.title)}</p>${link(t('Улантуу','Продолжить'),esc(model.resume.href))}`
+             : empty(t('Бул жерде акыркы ачкан тема же видеосабак көрүнөт.','Здесь появится последняя открытая тема или видеоурок.')))}
       </div>
+      <nav class="winter21-study-links" aria-label="${t('Окуу куралдары','Учебные инструменты')}">
+        ${link(t('Билим картасы','Карта знаний'),'learning20.html#map')}
+        ${link(t('Адаптивдүү машыгуу','Адаптивная практика'),'learning20.html#practice')}
+        ${model.diagnostic ? link(t('Диагностика','Диагностика'),'smart-study.html#diagnostic') : ''}
+        ${link('AGARTUU AI','ai20.html')}
+      </nav>`;
+    const intro = detailed ? `<header class="winter21-result-heading"><h1>${title}</h1>
+      ${link(t('Башкы бетке кайтуу','На главную'),'index.html')}</header>` : compact;
+    root.innerHTML = `<div class="ag18-layout">${intro}${detailed?`
       <div class="ag18-metrics">
         ${metric('chart',t('Орточо балл','Средний балл'),model.average,'/ 245')}
         ${metric('cup',t('Жеке рекорд','Личный рекорд'),model.best,'/ 245')}
@@ -177,6 +204,7 @@
           <progress aria-label="${t('Кийинки деңгээл','Следующий уровень')}" value="${model.xp%100}" max="100"></progress>
           <p class="ag18-muted">${t('XP күндүк тапшырма жана сервердик сынактан берилет.','XP начисляется за задания дня и серверные экзамены.')}</p>`)}
       </div>
+      ` : ''}
       <details class="ag-home-offline" id="offline"><summary>${t('Оффлайн машыгуу','Офлайн-практика')}</summary>
         <p>${t('Интернетсиз окуу үчүн керектүү теманы алдын ала онлайн ачыңыз.','Откройте нужные темы заранее для работы без интернета.')}</p></details>
     </div>`;

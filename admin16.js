@@ -413,7 +413,7 @@
     if (section !== 'smart') return;
     panel.replaceChildren();
     const modules = card(panel, t("Модулдарды башкаруу", "Управление модулями"));
-    const labels = { certificates: t("Сертификаттар", "Сертификаты"), diagnostic: t("Диагностикалык тест", "Диагностический тест"), calculator: t("Балл калькулятору", "Калькулятор баллов"), cup: t("AGARTUU CUP (архив)", "AGARTUU CUP (архив)"), paperScan: t("Кагаз Scan (архив)", "Сканирование бланков (архив)"), legacyBuilder: t("Test Builder (архив)", "Конструктор тестов (архив)") };
+    const labels = { winter: t("Кышкы режим", "Зимний режим"), certificates: t("Сертификаттар", "Сертификаты"), diagnostic: t("Диагностикалык тест", "Диагностический тест"), calculator: t("Балл калькулятору", "Калькулятор баллов"), cup: t("AGARTUU CUP (архив)", "AGARTUU CUP (архив)"), paperScan: t("Кагаз Scan (архив)", "Сканирование бланков (архив)"), legacyBuilder: t("Test Builder (архив)", "Конструктор тестов (архив)") };
     for (const [key, enabled] of Object.entries(settings.flags)) {
       const row = el('div', undefined, 'admin17-module');
       const info = el('div');

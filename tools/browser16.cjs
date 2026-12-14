@@ -170,8 +170,13 @@ async function run() {
     assert.equal((await phone.request.get(base + '/teacher14.html')).status(), 403);
     assert.equal(await phone.locator('#ag17ProfileToggle').getAttribute('aria-label'), 'Профиль менюсу');
     assert.equal(await phone.locator('#ag16Profile').isVisible(), false);
-    assert.equal(await phone.locator('.ag18-metric').count(), 4);
-    await homeScreenshot(phone, '04-student-phone.png');
+    assert.equal(await phone.locator('.winter21-quick a').count(),4);
+    await homeScreenshot(phone,'04-student-phone.png');
+    await phone.locator('.ag18-progress21 a[href="index.html#results"]').click();
+    await phone.locator('.ag18-metric').first().waitFor();
+    assert.equal(await phone.locator('.ag18-metric').count(),4);
+    await phone.locator('.winter21-result-heading a').click();
+    await phone.locator('.winter21-summary').waitFor();
     await phone.locator('#ag17SearchButton').click();
     await phone.locator('.ag17-search input').fill('Митоз');
     await phone.locator('.ag17-search').getByRole('link', { name: /Митоз жана мейоз/ }).waitFor();
@@ -779,7 +784,7 @@ async function run() {
     await phone.goto(base + '/account.html#settings');
     await phone.locator('[data-profile-tab=avatar]').click();
     await phone.locator('#profilePhoto').setInputFiles({ name: 'invalid.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
-    await phone.locator('#profileDialogStatus').getByText('PNG, JPEG же WebP · 110 КБга чейин.').waitFor();
+    await phone.locator('#profileDialogStatus').getByText('PNG, JPEG же WebP сүрөтүн тандаңыз. Чеги — 10 МБ.').waitFor();
     await phone.locator('#profileClose').click();
 
     await phone.goto(base + '/tutor72.html');

@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const source = ['dashboard18.js', 'dashboard14.js'].map(file =>
   fs.readFileSync(require('node:path').join(__dirname, '..', file), 'utf8')).join('\n');
 
-async function render(me, resources = {}) {
+async function render(me, resources = {}, hash = '') {
   const elements = new Map();
   const get = id => {
     if (!elements.has(id)) elements.set(id, {
@@ -25,6 +25,7 @@ async function render(me, resources = {}) {
   };
   const context = {
     document: { getElementById: get },
+    location: { hash },
     window: {
       ORT_PROFILE12: { id: me.profileId || '', activate() {}, key: x => x },
       AG_UI: { icon: name => '<svg>' + name + '</svg>' },
@@ -52,9 +53,15 @@ test('guest uses counts from the public catalog and can choose either sign-in fl
 
 test('student dashboard uses server scores and does not repeat teacher navigation', async () => {
   const recent = [180, 200].map((score, i) => ({ score, day: '2026-02-0' + (i + 1) }));
-  const html = await render({ email: 'sample@example.invalid', profileId: 'a'.repeat(32), role: 'student', profile: { name: 'Окуучу' } },
-    { dashboard18: { today:'2026-02-02', average:190, best:200, count:2, xp:30, streak:2, activeDays:2, level:1, target:210,
-      last:{ score:200, maximum:245 }, recent, sections:[], weekly:[], achievements:[], strengths:[], weaknesses:[], mistakes:[], groups:[] } });
+  const me={ email: 'sample@example.invalid', profileId: 'a'.repeat(32), role: 'student', profile: { name: 'Окуучу' } };
+  const resources={ dashboard18: { today:'2026-02-02', average:190, best:200, count:2, xp:30, streak:2, activeDays:2, level:1, target:210,
+      last:{ score:200, maximum:245 }, recent, sections:[], weekly:[], achievements:[], strengths:[], weaknesses:[], mistakes:[], groups:[] } };
+  const compact=await render(me,resources);
+  assert.match(compact,/200 \/ 245/);
+  assert.match(compact,/Максатка чейин · 10/);
+  assert.match(compact,/index\.html#results/);
+  assert.doesNotMatch(compact,/data-ag-count/);
+  const html=await render(me,resources,'#results');
   assert.match(html, /data-ag-count="190"/);
   assert.match(html, /180\/245/);
   assert.match(html, /200\/245/);
