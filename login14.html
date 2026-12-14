@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#2563eb">
-  <title>AGARTUU 21.0 · Кирүү</title>
+  <title>AGARTUU 21.0.1 · Кирүү</title>
+  <meta name="application-name" content="AGARTUU 21.0.1">
+  <meta name="apple-mobile-web-app-title" content="AGARTUU 21.0.1">
   <link rel="stylesheet" href="education14.css">
   <link rel="stylesheet" href="premium15.css">
   <link rel="stylesheet" href="agartuu16.css">
@@ -18,12 +20,15 @@
     <label><select id="authLanguage21" aria-label="Тил" data-aria-label-ky="Тил" data-aria-label-ru="Язык"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></label>
     <button type="button" class="ag-square" data-ag-theme aria-label="Түс режими"></button>
   </header>
-  <main class="ed-wrap"><a class="auth-role-back" id="authBack" href="index.html#roleSelection">← Кирүү жолун тандоо</a>
-    <div class="ag-auth-layout">
+  <main class="ed-wrap auth21-main"><a class="auth-role-back" id="authBack" href="index.html#roleSelection">← Кирүү жолун тандоо</a>
+    <div class="ag-auth-layout" id="authLayout21">
       <aside class="ag-auth-art">
-        <img src="icons/agartuu-logo.png" alt="">
-        <h2 id="authArtTitle">Даярданууңду улант</h2>
-        <p id="authArtText">Пробный ОРТнын баллдары, группалар жана даярдануу планы бир аккаунтта.</p>
+        <div class="auth21-art-copy">
+          <img src="icons/agartuu-logo.png" alt="">
+          <span class="winter21-edition" lang="en">Winter Edition</span>
+          <h2 id="authArtTitle">Билимден башталган келечек</h2>
+          <p id="authArtText">Сынамык ОРТ, сабактар жана окуу планы бир аккаунтта.</p>
+        </div>
       </aside>
       <section class="ed-card ed-auth">
         <h1 id="roleTitle"><span data-ky="Аккаунтка кирүү" data-ru="Войти в аккаунт">Аккаунтка кирүү</span></h1>
@@ -46,7 +51,7 @@
           </div>
           <button class="ed-btn ed-primary" id="submitAuth" type="submit" disabled>Кирүү</button>
           <button class="ed-btn" type="button" id="register">Жаңы аккаунт каттоо</button>
-          <button class="ed-btn" type="button" id="google" disabled>Google аркылуу кирүү</button>
+          <button class="ed-btn" type="button" id="google" disabled><img src="/icons/google-sign-in.svg" alt="" width="19" height="19"><span id="googleLabel21">Google аркылуу кирүү</span></button>
           <button class="ed-btn" type="button" id="reset">Паролду унуттум</button>
         </form>
         <p id="authStatus" class="ed-status" role="status">Кирүү кызматы жүктөлүүдө…</p>
@@ -65,5 +70,6 @@
   </main>
   <script src="premium15.js"></script>
   <script type="module" src="firebase14.js"></script>
+  <script defer src="pwa.js"></script>
 </body>
 </html>

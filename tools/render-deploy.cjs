@@ -107,16 +107,21 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
   }
 
   async function verifyWinter(release) {
-    const [winter, artwork, stylesheet] = await Promise.all([
+    const [winter, artwork, stylesheet, manifest] = await Promise.all([
       request(destination.url+'/api/winter21'),
       resource(destination.url+'/artwork/winter21.webp',{method:'HEAD'}),
-      resource(destination.url+'/winter21.css?v='+release,{method:'HEAD'})
+      resource(destination.url+'/winter21.css?v='+release,{method:'HEAD'}),
+      resource(destination.url+'/manifest.webmanifest')
     ]);
     if (typeof winter.enabled!=='boolean' || winter.expiresAt!==require('../winter21-server').expiresAt ||
         !artwork.headers.get('Content-Type')?.startsWith('image/webp') ||
         !stylesheet.headers.get('Content-Type')?.startsWith('text/css') ||
-        [artwork,stylesheet].some(asset=>asset.headers.get('X-AGARTUU-Release')!==release))
+        !manifest.headers.get('Cache-Control')?.includes('no-store') ||
+        [artwork,stylesheet,manifest].some(asset=>asset.headers.get('X-AGARTUU-Release')!==release))
       throw Error('Winter settings or versioned assets do not match the staging release.');
+    const app = await manifest.json();
+    if (app.id!=='/' || app.name!==`AGARTUU ${require('../package.json').version} — Winter Edition`)
+      throw Error('The installed app identity or name does not match the staging release.');
   }
 
   async function verify(commit, strict) {

@@ -54,7 +54,8 @@
 
   function banner(values) {
     return `<section class="ag-welcome"><div class="ag-welcome-copy">
-      <span class="ag-kicker"><span></span>${t('САНАРИПТИК БИЛИМ БЕРҮҮ', 'ЦИФРОВОЕ ОБРАЗОВАНИЕ')}</span>
+      <span class="winter21-edition" lang="en">Winter Edition</span>
+      <span class="ag-kicker winter21-kicker"><span></span>${t('САНАРИПТИК БИЛИМ БЕРҮҮ', 'ЦИФРОВОЕ ОБРАЗОВАНИЕ')}</span>
       <h1>${t('Билимден башталган', 'Будущее начинается')} <em>${t('келечек.', 'со знаний.')}</em></h1>
       <p>${t('Негизги жана кошумча ОРТга даярдануу, интерактивдүү тесттер жана темалар бир платформада.',
         'Подготовка к основному и предметным тестам ОРТ, интерактивные задания и темы в одной платформе.')}</p>
@@ -70,7 +71,7 @@
     return `<section id="roleSelection"><header class="ag-entry-heading">
       <h2>${t('Ким катары киресиз?', 'Как вы хотите войти?')}</h2><p>${t('Өзүңүзгө ылайык кабинетти тандаңыз.', 'Выберите подходящий кабинет.')}</p></header>
       <div class="ag-roles-grid">${choices.map(([role, glyph, title, detail]) => `<article class="ag-role">
-        <span class="ag-tile-icon">${icon(glyph)}</span><h2>${title}</h2><p>${detail}</p>
+        <span class="ag-tile-icon" aria-hidden="true">${icon(glyph)}</span><h2>${title}</h2><p>${detail}</p>
         <a class="ed-btn ed-primary" data-role="${role}" href="login14.html?role=${role}">${t('Кабинетке кирүү', 'Войти в кабинет')} ${icon('arrow')}</a></article>`).join('')}</div>
       <div class="ag-guest-choice">${button(t('Аккаунтсуз машыгуу', 'Практика без аккаунта'), '#practice', 'arrow', true)}
       <button class="ed-btn ag18-install" data-ag-install type="button">${icon('download')} ${t('AGARTUU тиркемесин орнотуу','Установить AGARTUU')}</button></div></section>`;

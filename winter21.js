@@ -18,9 +18,17 @@
     const strand = document.createElement('div');
     strand.className='winter21-strand';
     strand.setAttribute('aria-hidden','true');
+    strand.innerHTML='<svg class="winter21-wire" viewBox="0 0 100 16" preserveAspectRatio="none" focusable="false"><path d="M0 4Q12.5 20 25 4Q37.5 20 50 4Q62.5 20 75 4Q87.5 20 100 4" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>';
     for (let i=0; i<16; i++) {
       const bulb = document.createElement('i');
-      bulb.style.setProperty('--bulb-delay',(-i*.34)+'s');
+      const offset=(i+.5)/16;
+      const scallop=(offset*4)%1;
+      bulb.style.setProperty('--bulb-x',(offset*100)+'%');
+      bulb.style.setProperty('--bulb-y',(7+32*scallop*(1-scallop))+'px');
+      bulb.style.setProperty('--bulb-angle',((.5-scallop)*30)+'deg');
+      bulb.style.setProperty('--bulb-color',['#ffdc8a','#ffe8b0','#f6ab5e','#fff0cf'][i%4]);
+      bulb.style.setProperty('--bulb-delay',(-i*.51)+'s');
+      bulb.style.setProperty('--bulb-speed',(4.6+i%5*.65)+'s');
       strand.append(bulb);
     }
     host.prepend(strand);
@@ -30,7 +38,17 @@
       snow.setAttribute('aria-hidden','true');
       for (let i=0; i<20; i++) {
         const flake=document.createElement('i');
-        flake.style.cssText='--left:'+((i*37+11)%100)+'%;--size:'+(2+i%4)+'px;--speed:'+(7+i%8)+'s;--delay:'+(-i*1.31)+'s';
+        flake.style.setProperty('--left',((i*37+11)%100)+'%');
+        flake.style.setProperty('--size',(2+i%4)+'px');
+        flake.style.setProperty('--speed',(8+i%8)+'s');
+        flake.style.setProperty('--delay',(-i*1.31)+'s');
+        flake.style.setProperty('--flake-opacity',String(.37+i%4*.11));
+        flake.style.setProperty('--sway',(i%2===0 ? 15 : -17)+'px');
+        flake.style.setProperty('--drift',(i%2===0 ? 38 : -29)+'px');
+        if (i%4===0) {
+          flake.className='winter21-crystal';
+          flake.innerHTML='<svg viewBox="0 0 16 16" focusable="false"><path d="M8 1v14M2 4.5l12 7m0-7-12 7m4.5-9L8 4l1.5-1.5m-3 11L8 12l1.5 1.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.15"/></svg>';
+        }
         snow.append(flake);
       }
       host.prepend(snow);

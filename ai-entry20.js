@@ -8,13 +8,17 @@
       return Boolean(draft && ['exam','short-exam','full'].includes(draft.mode));
     } catch { return false; }
   };
+  const statusRequest = () => fetch('/api/account/ai20/status',{cache:'no-store'})
+    .then(response=>response.ok ? response.json() : null).catch(()=>null);
+  const allowed = status => Boolean(status?.enabled && status.eligible && !status.exam);
+  const available = async () => !activeLocalExam() && allowed(await statusRequest());
   function offer(root,row,language) {
     if (root.querySelector('[data-ai-entry]') || activeLocalExam()) return;
     const id = String(row.aiSource==='assessment' ? row.key : row.key || row.id || '');
     if (!id || !row.options) return;
-    availability ||= fetch('/api/account/ai20/status',{cache:'no-store'}).then(response=>response.ok ? response.json() : null).catch(()=>null);
+    availability ||= statusRequest();
     availability.then(status=>{
-      if (!status?.enabled || !status.eligible || status.exam || !root.isConnected || root.querySelector('[data-ai-entry]')) return;
+      if (!allowed(status) || !root.isConnected || root.querySelector('[data-ai-entry]')) return;
       const link = document.createElement('a');
       link.className='ag16-btn ag16-plain';
       link.dataset.aiEntry='';
@@ -31,5 +35,5 @@
       root.append(link);
     });
   }
-  window.AGARTUU_AI_ENTRY = {offer,activeLocalExam};
+  window.AGARTUU_AI_ENTRY = {offer,activeLocalExam,available};
 })();

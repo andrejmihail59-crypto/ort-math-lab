@@ -12,6 +12,12 @@
     'score-200': ['200 баллдык чекти өттүңүз','Рубеж 200 баллов'],
     'first-daily': ['Биринчи күндүк тапшырма','Первое задание дня']
   };
+  const quickIcons = {
+    exam: '<rect x="7" y="6" width="18" height="22" rx="4" fill="#1857a8"/><rect x="6" y="4" width="18" height="22" rx="4" fill="#3984dd"/><rect x="9" y="8" width="12" height="15" rx="2" fill="#f1f8ff"/><rect x="11" y="3" width="8" height="6" rx="2" fill="#9accff"/><path d="m11 16 2.5 2.5L19 13" fill="none" stroke="#2265ba" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>',
+    book: '<path d="M4 7q6-4 12 1 6-5 12-1v19q-6-3-12 1-6-4-12-1Z" fill="#4b3792"/><path d="M4 5q6-3 12 2v18q-6-4-12-2Z" fill="#ae95ed"/><path d="M28 5q-6-3-12 2v18q6-4 12-2Z" fill="#f3edff"/><path d="M16 7v17M7 10q3-1 6 1m-6 3q3-1 6 1m6-4q3-2 6-1m-6 5q3-2 6-1" stroke="#6650aa" stroke-width="1.2" fill="none" stroke-linecap="round"/>',
+    board: '<path d="M12 28h8m-4-5v5" stroke="#156854" stroke-width="2.4" stroke-linecap="round"/><rect x="3" y="6" width="26" height="19" rx="4" fill="#156854"/><rect x="3" y="4" width="25" height="19" rx="4" fill="#32a88a"/><rect x="6" y="7" width="19" height="13" rx="2" fill="#dff9ef"/><path d="M13 10.5v6l6-3Z" fill="#126c55"/>',
+    flag: '<circle cx="16" cy="17" r="12" fill="#ac6416"/><circle cx="16" cy="15" r="12" fill="#eb9b38"/><circle cx="16" cy="15" r="9" fill="#ffda92"/><circle cx="16" cy="15" r="6" fill="#d77a23"/><circle cx="16" cy="15" r="3" fill="#fff2c5"/><path d="m16 15 10-10" stroke="#703e1c" stroke-width="2" stroke-linecap="round"/><path d="m25 5 .5-3 3 1 .5 3-4 1Z" fill="#9c4d25"/>'
+  };
 
   function render(root, me, model, ui, draft) {
     const { t, icon, escape:esc, numeral:num, greeting, button } = ui;
@@ -104,7 +110,6 @@
       model.sections.filter(row=>row.total>=3).sort((a,b)=>a.correct/a.total-b.correct/b.total)[0];
     const plan = `<ol class="ag18-plan-list"><li>${link(t('Күндүн тапшырмасы','Задание дня'),'#ag18Daily')}${model.daily ? '<small>'+t('Аяктады','Выполнено')+'</small>' : ''}</li>
       <li>${link(t('Билим картасы','Карта знаний'),'learning20.html#map')}</li>
-      <li>${link('AGARTUU AI','ai20.html')}</li>
       <li>${mainWeakness ? link(t('Кайталоо','Повторить') + ' · ' + esc(mainWeakness.name || sectionName(mainWeakness.section)),
         mainWeakness.id ? topicLink(mainWeakness) : 'topics.html#section-'+mainWeakness.section) :
         link(model.diagnostic?t('Диагностикалык тест','Диагностический тест'):t('Кыска пробный тест','Короткий пробный тест'),startLink)}</li>
@@ -148,22 +153,31 @@
     const targetGap = model.target!=null && model.recent.length ? Math.max(0,model.target-model.recent.at(-1).score) : null;
     const title = t('Менин жыйынтыктарым','Мои результаты');
     const more = link(title,'index.html#results');
+    const scorePercent = latest && Number.isFinite(latest.score) && Number.isFinite(latest.maximum) &&
+      latest.maximum > 0 && latest.score >= 0 && latest.score <= latest.maximum ? 100 * latest.score / latest.maximum : null;
+    const scoreRing = scorePercent === null ? '' : `<div class="winter21-score-ring" role="img"
+      aria-label="${t('Акыркы тест','Последний тест')} · ${num(latest.score)} / ${num(latest.maximum)}">
+      <svg viewBox="0 0 84 84" aria-hidden="true"><circle class="winter21-score-track" cx="42" cy="42" r="36"/>
+        <circle class="winter21-score-arc" cx="42" cy="42" r="36" pathLength="100" transform="rotate(-90 42 42)"
+          stroke-dasharray="${scorePercent} 100"${scorePercent === 0 ? ' hidden' : ''}/></svg>
+      <strong aria-hidden="true">${num(Math.round(scorePercent))}%</strong></div>`;
     const compact = `<section class="ag-hero ag18-hero winter21-hero" data-ag-reveal><div class="ag18-hero-copy">
+        <span class="winter21-edition" lang="en">Winter Edition</span>
         <h1>${greeting(me)}</h1>
-        <p class="winter21-motto">${t('Бүгүнкү кичинекей кадам эртең чоң ийгиликке жеткирет.','Маленький шаг сегодня приближает к большой цели завтра.')}</p>
+        <p class="winter21-motto winter21-quote">${t('Жаңы жылга жаңы билим, жаңы максаттар менен!','В новый год — с новыми знаниями и новыми целями!')}</p>
         <div class="ag-home-actions">${button(resumePath?t('Тестти улантуу','Продолжить тест'):
           t('Даярданууну баштоо','Начать подготовку'),resumePath || 'ort-platform.html#setup')}
           ${offerDiagnostic && !resumePath ? link(startLabel,startLink) : ''}</div>
       </div></section>
       <nav class="winter21-quick" aria-label="${t('Ыкчам өтүү','Быстрый доступ')}">
-        ${quick.map(([symbol,text,href])=>`<a href="${href}"><span aria-hidden="true">${icon(symbol)}</span><b>${text}</b></a>`).join('')}
+        ${quick.map(([symbol,text,href])=>`<a href="${href}"><span class="winter21-icon-${symbol}" aria-hidden="true"><svg viewBox="0 0 32 32">${quickIcons[symbol]}</svg></span><b>${text}</b></a>`).join('')}
       </nav>
       <div class="winter21-summary">
         ${card('progress21','chart',t('Менин прогрессим','Мой прогресс'),more,
-          latest ? `<p><strong>${num(latest.score)} / ${num(latest.maximum)}</strong> <span>${t('акыркы тест','последний тест')}</span></p>
+          scorePercent !== null ? `<div class="winter21-score">${scoreRing}<div><p><strong>${num(latest.score)} / ${num(latest.maximum)}</strong> <span>${t('акыркы тест','последний тест')}</span></p>
             ${link(t('Жыйынтыкты көрүү','Открыть результат'),recentPath)}
             ${targetGap===null?'':`<p>${targetGap===0?t('Максатка жеттиңиз','Цель достигнута'):
-              t('Максатка чейин','До цели')+' · '+num(targetGap)+' '+t('балл','баллов')}</p>`}`
+              t('Максатка чейин','До цели')+' · '+num(targetGap)+' '+t('балл','баллов')}</p>`}</div></div>`
             : empty(t('Биринчи тесттен кийин прогресс көрүнөт.','Прогресс появится после первого теста.')))}
         <section class="ag18-card ag18-daily" id="ag18Daily" data-ag-reveal><header><span class="ag18-icon" aria-hidden="true">${icon('exam')}</span>
           <h2>${t('Бүгүнкү машыгуу','Тренировка на сегодня')}</h2></header>
@@ -176,7 +190,6 @@
         ${link(t('Билим картасы','Карта знаний'),'learning20.html#map')}
         ${link(t('Адаптивдүү машыгуу','Адаптивная практика'),'learning20.html#practice')}
         ${model.diagnostic ? link(t('Диагностика','Диагностика'),'smart-study.html#diagnostic') : ''}
-        ${link('AGARTUU AI','ai20.html')}
       </nav>`;
     const intro = detailed ? `<header class="winter21-result-heading"><h1>${title}</h1>
       ${link(t('Башкы бетке кайтуу','На главную'),'index.html')}</header>` : compact;
@@ -209,6 +222,12 @@
         <p>${t('Интернетсиз окуу үчүн керектүү теманы алдын ала онлайн ачыңыз.','Откройте нужные темы заранее для работы без интернета.')}</p></details>
     </div>`;
     root.setAttribute('aria-busy','false');
+    const shortcuts = root.querySelector?.(detailed ? '.ag18-plan-list' : '.winter21-study-links');
+    if (shortcuts && !model.assessmentActive) window.AGARTUU_AI_ENTRY?.available().then(allowed => {
+      if (!allowed || !shortcuts.isConnected) return;
+      const shortcut = link('AGARTUU AI','ai20.html');
+      shortcuts.insertAdjacentHTML('beforeend', detailed ? `<li>${shortcut}</li>` : shortcut);
+    });
     root.querySelectorAll?.('[data-ag-reveal]').forEach((item,i) => item.style.setProperty('--ag-order',Math.min(i,7)));
     window.AGARTUU_MOTION?.achievements(root, me.profileId);
     window.AGARTUU_MOTION?.counters(root);

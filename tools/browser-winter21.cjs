@@ -12,8 +12,11 @@ process.env.ORT_DATA_DIR=directory;
 process.env.ORT_ADMIN_EMAIL='winter-admin@example.invalid';
 process.env.ORT_ADMIN_UID='winter-admin';
 fs.writeFileSync(path.join(directory,'accounts.json'),JSON.stringify({
-  'winter-admin@example.invalid':{firebaseUid:'winter-admin',verified:true,adminGranted:true},
-  'winter-student@example.invalid':{firebaseUid:'winter-student',verified:true,profile16:{name:'Айдана Сыноо'}}
+  'winter-admin@example.invalid':{firebaseUid:'winter-admin',verified:true,adminGranted:true,
+    footerContacts181:{contacts:{instagram:'agartuu_test',whatsapp:'996555000000',telegram:'agartuu_preview',email:'support@example.invalid'}}},
+  'winter-student@example.invalid':{firebaseUid:'winter-student',verified:true,profile16:{name:'Айдана Сыноо',target:215},
+    results:[{id:'winter-result',score:173,maxScore:245,mode:'exam',total:25,correct:18,completedAt:new Date().toISOString()}]},
+  'winter-empty@example.invalid':{firebaseUid:'winter-empty',verified:true,profile16:{name:'Текшерүү'}}
 }));
 require('../firebase-server').verify=async token=>({email:token+'@example.invalid',sub:token,exp:Math.floor(Date.now()/1000)+3600});
 const {server,io}=require('../server');
@@ -22,6 +25,11 @@ const widths=[320,360,375,390,414,768,1024,1366,1440,1920];
 async function check(browser,base,screenshots) {
   const art=await fetch(base+'/artwork/winter21.webp');
   assert.match(art.headers.get('content-type'),/image\/webp/i);
+  const manifest=await fetch(base+'/manifest.webmanifest');
+  assert.match(manifest.headers.get('cache-control'),/no-store/);
+  const installed=await manifest.json();
+  assert.equal(installed.id,'/');
+  assert.equal(installed.name,`AGARTUU ${require('../package.json').version} — Winter Edition`);
   const learner=await browser.newContext({serviceWorkers:'block'});
   const owner=await browser.newContext();
   const signIn=(ctx,id)=>ctx.request.post(base+'/api/account/firebase',{data:{idToken:id}});
@@ -43,24 +51,47 @@ async function check(browser,base,screenshots) {
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   let enabled=true;
-  await page.route('**/api/winter21',route=>route.fulfill({json:{
+  const winterFixture = route=>route.fulfill({json:{
     enabled,exam:false,expiresAt:new Date(Date.now()+60*60*1000).toISOString()
-  }}));
+  }});
+  await page.route('**/api/winter21',winterFixture);
   const fixed=(file)=>page.goto(base+'/'+file);
-  const shot=async name=>{
+  const shot=async (name,target=page)=>{
     if(!screenshots)return;
     fs.mkdirSync(screenshots,{recursive:true});
-    await page.evaluate(()=>document.fonts.ready);
-    await page.screenshot({path:path.join(screenshots,name+'.png'),animations:'disabled'});
+    await target.evaluate(async()=>{
+      await document.fonts.ready;
+      const background=new Image();
+      background.src='/artwork/winter21.webp';
+      await background.decode();
+    });
+    await target.screenshot({path:path.join(screenshots,name+'.png'),animations:'disabled'});
   };
   await page.setViewportSize({width:1440,height:1000});
   await fixed('index.html');
   await page.locator('.winter21-quick').waitFor();
   await page.locator('html.winter21-motion').waitFor({state:'attached'});
   assert.equal(await page.locator('.ag18-metric').count(),0);
-  assert.equal(await page.locator('.winter21-quick a').count(),4);
+  assert.equal(await page.locator('.winter21-quick a svg').count(),4);
+  await page.locator('.ag18-hero .winter21-edition').waitFor();
+  assert.equal(await page.locator('.winter21-quote').textContent(),'Жаңы жылга жаңы билим, жаңы максаттар менен!');
+  const model=await (await learner.request.get(base+'/api/account/dashboard18')).json();
+  const ring=page.locator('.winter21-score-ring');
+  assert.equal(await ring.getAttribute('aria-label'),`Акыркы тест · ${model.last.score} / ${model.last.maximum}`);
+  assert.equal(await ring.locator('strong').textContent(),Math.round(model.last.score/model.last.maximum*100)+'%');
+  assert.equal((await (await learner.request.get(base+'/api/account/ai20/status')).json()).enabled,false);
+  assert.equal(await page.locator('.winter21-study-links a[href="ai20.html"]').count(),0);
+  const contactLinks=page.locator('.ag181-contact-actions');
+  await contactLinks.locator('a[href="mailto:support@example.invalid"]').waitFor({state:'attached'});
+  for (const href of ['https://www.instagram.com/agartuu_test','https://wa.me/996555000000','https://t.me/agartuu_preview'])
+    assert.equal(await contactLinks.locator(`a[href="${href}"] svg`).count(),1);
   await page.locator('.ag18-hero .winter21-snow').waitFor();
-  assert.equal(await page.locator('.ag18-hero .winter21-snow i').first().evaluate(node=>getComputedStyle(node).animationName),'winter21-fall');
+  const flake=page.locator('.ag18-hero .winter21-crystal:visible').first();
+  assert.equal(await flake.evaluate(node=>getComputedStyle(node).animationName),'winter21-fall');
+  const transform=await flake.evaluate(node=>getComputedStyle(node).transform);
+  await page.waitForFunction(previous=>getComputedStyle(document.querySelector('.ag18-hero .winter21-crystal')).transform!==previous,transform);
+  assert.equal(await page.locator('.ag18-hero .winter21-wire path').count(),1);
+  assert.equal(await page.locator('.ag18-hero .winter21-strand i').first().evaluate(node=>getComputedStyle(node).animationName),'winter21-glow');
   await shot('dashboard-desktop');
   for(const width of widths) {
     await page.setViewportSize({width,height:844});
@@ -68,6 +99,14 @@ async function check(browser,base,screenshots) {
   }
   await page.setViewportSize({width:390,height:844});
   await shot('dashboard-mobile');
+  await page.route('**/api/account/ai20/status',route=>route.fulfill({json:{enabled:true,eligible:true,exam:false}}));
+  await page.evaluate(()=>window.AGARTUU_I18N.activate('ru'));
+  await page.getByText('В новый год — с новыми знаниями и новыми целями!',{exact:true}).waitFor();
+  await page.locator('.winter21-study-links a[href="ai20.html"]').waitFor();
+  await page.unroute('**/api/account/ai20/status');
+  await page.evaluate(()=>window.AGARTUU_I18N.activate('ky'));
+  await page.getByText('Жаңы жылга жаңы билим, жаңы максаттар менен!',{exact:true}).waitFor();
+  await page.locator('.winter21-study-links a[href="ai20.html"]').waitFor({state:'detached'});
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.locator('html.winter21-motion').waitFor({state:'detached'});
   assert.equal(await page.locator('.ag18-hero .winter21-snow').isVisible(),false);
@@ -123,24 +162,55 @@ async function check(browser,base,screenshots) {
   await fixed('index.html');
   await page.locator('#ag18-continue21 a[href="topics.html#percent"]').waitFor();
   assert.deepEqual(errors,[]);
-  const login=await browser.newPage({viewport:{width:1440,height:1000}});
+  const empty=await browser.newContext();
+  assert.equal((await signIn(empty,'winter-empty')).status(),200);
+  const noScore=await empty.newPage();
+  await noScore.goto(base);
+  await noScore.getByText('Биринчи тесттен кийин прогресс көрүнөт.').waitFor();
+  assert.equal(await noScore.locator('.winter21-score-ring').count(),0);
+  await empty.close();
+  const login=await browser.newPage({viewport:{width:1440,height:1000},serviceWorkers:'block'});
+  await login.route('**/api/winter21',winterFixture);
   await login.route('https://www.gstatic.com/firebasejs/**',route=>route.fulfill({
     contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},
     body:route.request().url().endsWith('/firebase-app.js')?'export const initializeApp = value => value;':
-      'export const inMemoryPersistence={};export const browserPopupRedirectResolver={};export const initializeAuth=()=>({});export const signOut=async()=>{};'
+      'export const inMemoryPersistence={};export const browserPopupRedirectResolver={};export const initializeAuth=()=>({});export const signOut=async()=>{};export const sendPasswordResetEmail=async()=>{};'
   }));
-  await login.goto(base+'/login14.html');
+  await login.goto(base);
+  await login.locator('#roleSelection .ag-role').first().waitFor();
+  await login.locator('html.winter21').waitFor({state:'attached'});
+  await shot('role-selection-desktop',login);
+  await login.setViewportSize({width:390,height:844});
+  await shot('role-selection-mobile',login);
+  await login.setViewportSize({width:1440,height:1000});
+  await login.locator('#roleSelection a[data-role="teacher"]').click();
+  await login.locator('#submitAuth:enabled').waitFor();
+  await login.getByRole('heading',{name:'Мугалимдин аккаунтуна кирүү',exact:true}).waitFor();
+  await login.locator('html.winter21').waitFor({state:'attached'});
+  assert.equal(await login.locator('#google img').evaluate(img=>img.complete && img.naturalWidth>0),true);
+  await shot('teacher-login-desktop',login);
+  await login.locator('#authBack').click();
+  await login.locator('#roleSelection a[data-role="student"]').click();
   await login.locator('#submitAuth:enabled').waitFor();
   await login.locator('#authLanguage21').selectOption('ru');
-  await login.getByRole('heading',{name:'Вход в аккаунт',exact:true}).waitFor();
+  await login.getByRole('heading',{name:'Войти как ученик',exact:true}).waitFor();
   assert.equal(await login.locator('html').getAttribute('lang'),'ru');
-  if(screenshots)await login.screenshot({path:path.join(screenshots,'login-desktop.png'),animations:'disabled'});
+  await login.locator('html.winter21').waitFor({state:'attached'});
+  await shot('student-login-desktop',login);
   await login.locator('#register').click();
   await login.getByRole('heading',{name:'Регистрация ученика'}).waitFor();
   await login.setViewportSize({width:390,height:844});
   assert(await login.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  if(screenshots)await login.screenshot({path:path.join(screenshots,'register-mobile.png'),animations:'disabled'});
-  console.log(`PASS ${browser.browserType().name()} Winter 21: compact dashboard, seasonal controls, photo crop and delete, login locale, and 10 viewport widths.`);
+  await shot('register-mobile',login);
+  await login.locator('#register').click();
+  await login.locator('#reset').click();
+  await login.getByRole('heading',{name:'Восстановить пароль'}).waitFor();
+  await login.locator('#passwordFields').waitFor({state:'hidden'});
+  await login.locator('#email').fill('winter-reset@example.invalid');
+  await login.locator('#submitAuth').click();
+  await login.locator('#authStatus').getByText(/Если адрес зарегистрирован/).waitFor();
+  await shot('reset-mobile',login);
+  console.log(`PASS ${browser.browserType().name()} Winter 21: score ring, contact links, motion, photo crop and delete, role selection, both languages, registration, password reset, PWA name and 10 widths.`);
 }
 
 async function run() {

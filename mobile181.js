@@ -71,7 +71,7 @@
     section.innerHTML = `<div><h2>${t('Биз менен байланышыңыз','Свяжитесь с нами')}</h2></div><div class="ag181-contact-actions"></div>`;
     const actions = section.querySelector('.ag181-contact-actions');
     const api = window.AGARTUU_CONTACTS;
-    for (const channel of ['whatsapp','instagram','telegram','email']) {
+    for (const channel of ['instagram','whatsapp','telegram','email']) {
       const href = api.href(channel, contacts[channel]);
       if (!href) continue;
       const label = channel === 'whatsapp'
@@ -83,21 +83,13 @@
       link.setAttribute('aria-label',label);
       link.title = label;
       if (!preview) link.href = href;
-      link.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">${glyphs[channel]}</svg>`;
-      if (channel === 'whatsapp') {
-        const text = document.createElement('span');
-        text.className = 'ag181-wa-label';
-        text.textContent = label;
-        const short = document.createElement('span');
-        short.className = 'ag181-wa-short';
-        short.textContent = 'WhatsApp';
-        link.append(text, short);
-      }
+      link.innerHTML = `<span class="ag181-social-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor">${glyphs[channel]}</svg></span>
+        <span class="ag181-social-text"><b>${contactNames[channel]}</b></span>`;
       const detail = document.createElement('span');
       detail.className='ag181-contact-handle21';
       const value = api.normalize(channel,contacts[channel]);
       detail.textContent=(channel==='email'?'':channel==='whatsapp'?'+':'@')+value;
-      link.append(detail);
+      link.querySelector('.ag181-social-text').append(detail);
       actions.append(link);
     }
     if (!actions.querySelector('[data-contact=whatsapp]')) {
@@ -135,10 +127,8 @@
           row('/legal181.html#data','Жеке маалыматтарды коргоо','Защита персональных данных')+
           row('/legal181.html#cookies','Cookie саясаты','Политика cookie')+
           row('/legal181.html#owner','Платформанын ээси','Владелец платформы'))}</div>`;
-    target.innerHTML = `<svg class="ag181-footer-ornament" viewBox="0 0 80 16" aria-hidden="true" focusable="false">
-      <path d="M0 8h9c8 0 5-7 10-7 5 0 2 9-2 7 4-2 7 7 2 7-5 0-2-7-10-7m18 0h6l7-6 7 6-7 6-7-6m20 0h6c8 0 5-7 10-7 5 0 2 9-2 7 4-2 7 7 2 7-5 0-2-7-10-7h21"
-        fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg>${links}<div class="ag181-footer-meta"><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 21.0</span>
-      <button type="button" data-ag-top aria-label="${t('Жогору кайтуу','Наверх')}">↑ <span>${t('Жогору','Наверх')}</span></button></div>`;
+    target.innerHTML = `<div class="ag181-footer-inner">${links}<div class="ag181-footer-meta"><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 21.0.1</span>
+      <button type="button" data-ag-top aria-label="${t('Жогору кайтуу','Наверх')}">↑ <span>${t('Жогору','Наверх')}</span></button></div></div>`;
     target.querySelector('.ag181-footer-meta').before(contactBlock(contacts, preview));
     if (target === footer) openFooterGroups();
     else target.querySelectorAll('details').forEach(group => { group.open = !mobile.matches; });

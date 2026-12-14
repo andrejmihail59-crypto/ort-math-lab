@@ -10,7 +10,7 @@ const fonts = [
   'fonts/manrope-cyrillic-ext-wght-normal.woff2'
 ];
 const icons = ['nexus-agartuu.svg', 'nexus-core.svg', 'nexus-trophy.svg', 'icon-192.png', 'icon-512.png',
-  'maskable-192.png', 'maskable-512.png', 'agartuu-logo.png'].map(name => 'icons/' + name);
+  'maskable-192.png', 'maskable-512.png', 'agartuu-logo.png', 'google-sign-in.svg'].map(name => 'icons/' + name);
 const pdfDirectory=path.dirname(require.resolve('pdfjs-dist/package.json'));
 const scriptFiles = {
   'assets/katex.js': path.join(path.dirname(require.resolve('katex')), 'katex.min.js'),
@@ -76,6 +76,7 @@ function installWebAssets(app, express, directory = __dirname) {
     res.set('X-AGARTUU-Release', release);
     if (name === 'sw.js') return res.set('Cache-Control', 'no-store').type('application/javascript').send(worker);
     if (name.endsWith('.html')) return res.set('Cache-Control', 'no-store').type('html').send(document(name));
+    if (name === 'manifest.webmanifest') return staticFiles(req, res.set('Cache-Control', 'no-store'), next);
     const currentAsset = assetFiles.has(name) && req.query.v === release;
     res.set('Cache-Control', currentAsset ? 'public, max-age=31536000, immutable' : 'no-cache');
     if (dependency) {

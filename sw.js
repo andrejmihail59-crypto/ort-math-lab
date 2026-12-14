@@ -14,7 +14,7 @@ const PUBLIC = new Set([
   '/subject15.js', '/subject-theory.js', '/subject-lessons-stem.js', '/subject-lessons-humanities.js', '/subject-lessons-languages.js', '/subject-number-practice.js', '/subject-syllabus17.js', '/subject15-bank.js', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
   '/topics.js', '/topics14.js', '/curriculum16.js', '/curriculum193.js', '/bank7.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js', '/platform-upgrade.js', '/legacy-archive17.js', '/practice-exposure194.js', '/managed-practice17.js', '/ort191-math.js', '/ort192-math.js', '/ort193-questions.js', '/ort194-questions.js', '/ort194-rotation.js', '/ort1942-ky.js', '/question-format1942.js', '/answer-explanation1944.js', '/answer-review1944.js', '/ort1944-explanations.js', '/ort1945-comparisons.js', '/ort1945-mathematics.js', '/ort1945-verbal.js', '/ort1945-reading.js', '/ort1945-grammar.js', '/ceatm192.js', '/question-selection19.js',
   '/topics-app.js', '/ort-lessons193.js', '/topic-learning193.js', '/topic-visual193.js', '/topic-catalog17.js', '/topic-worked17.js', '/topic-titles-ru17.js', '/topic-catalog17.css', '/guide12.js', '/guide-workshop.js', '/guide-progress17.js', '/catalog16.js', '/university-data17.js', '/university-registry17.js', '/university-verified17.js', '/university.js', '/logic-page14.js', '/logic13.js', '/sudoku17.js',
-  '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-192.png', '/icons/maskable-512.png', '/icons/agartuu-logo.png'
+  '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-192.png', '/icons/maskable-512.png', '/icons/agartuu-logo.png', '/icons/google-sign-in.svg'
 ]);
 
 const DOCUMENTS = new Set([...PUBLIC].filter(path => path === '/' || path.endsWith('.html')));
@@ -41,7 +41,7 @@ function valid(response, path) {
   if (DOCUMENTS.has(path)) return type.startsWith('text/html');
   if (path.endsWith('.css')) return type.startsWith('text/css');
   if (path.endsWith('.js')) return /^(?:text|application)\/(?:java|ecma)script/i.test(type);
-  if (/\.(png|svg)$/.test(path)) return type.startsWith('image/');
+  if (/\.(png|svg|webp)$/.test(path)) return type.startsWith('image/');
   if (path.endsWith('.woff2')) return type.startsWith('font/woff2');
   return type.startsWith('application/manifest+json') || type.startsWith('application/json');
 }
@@ -91,7 +91,7 @@ async function asset(request, path, cacheFirst) {
     if (valid(saved, path)) return saved;
   }
   try {
-    const response = await fetch(request);
+    const response = await fetch(path === '/manifest.webmanifest' ? new Request(request, { cache:'no-store' }) : request);
     if (valid(response, path)) {
       await cache.put(key, response.clone());
       return response;

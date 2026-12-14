@@ -8,13 +8,13 @@ const roleChoice = parameters.get('role') || sessionStorage.getItem('ort14_reque
 const requestedRole = roleChoice === 'teacher' ? 'teacher' : 'student';
 const { t, activate, error:localError } = window.AGARTUU_I18N;
 function translateAuth(){
-document.title = 'AGARTUU 21.0 · ' + t('Кирүү', 'Вход');
+document.title = 'AGARTUU 21.0.1 · ' + t('Кирүү', 'Вход');
 for (const [id, ky, ru] of [
   ['authBack', '← Кирүү жолун тандоо', '← Выбрать способ входа'],
   ['authArtTitle', 'Билимден башталган келечек', 'Будущее начинается со знаний'],
   ['authArtText', 'Сынамык ОРТ, сабактар жана окуу планы бир аккаунтта.', 'Баллы за пробный ОРТ, группы и план подготовки в одном аккаунте.'],
   ['passwordLabel', 'Пароль', 'Пароль'], ['confirmLabel', 'Паролду кайтала', 'Повторите пароль'],
-  ['rememberLabel', 'Мени эстеп кал', 'Запомнить меня'], ['google', 'Google аркылуу кирүү', 'Войти через Google'],
+  ['rememberLabel', 'Мени эстеп кал', 'Запомнить меня'], ['googleLabel21', 'Google аркылуу кирүү', 'Войти через Google'],
   ['verifyCheck', 'Ырастоону текшер', 'Проверить подтверждение'], ['resend', 'Ырастоо катын кайра жөнөтүү', 'Отправить письмо повторно'],
   ['linkOld', 'Мурдагы маалыматтарды бириктирүү', 'Объединить прежние данные'],
   ['cancelAuth', 'Башка аккаунт тандоо', 'Выбрать другой аккаунт']
@@ -57,6 +57,7 @@ const controls = ['submitAuth', 'google', 'register', 'reset', 'verifyCheck', 'r
 
 function modeOf(next) {
   mode = next;
+  $('authLayout21').dataset.mode=next;
   $('roleTitle').textContent = next === 'register'
     ? (requestedRole === 'teacher' ? t('Мугалим катары катталуу', 'Регистрация учителя') : t('Окуучу катары катталуу', 'Регистрация ученика'))
     : next === 'reset' ? t('Паролду жаңыртуу', 'Восстановить пароль')
