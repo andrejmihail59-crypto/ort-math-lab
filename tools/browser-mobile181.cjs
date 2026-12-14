@@ -125,9 +125,12 @@ async function run() {
     const { profileId } = await session.json();
     await page.addInitScript(id=>localStorage.setItem('ort12_active_profile',id),profileId);
     await go('/');
-    for (const [language,heading,logout] of [['ky','Күндүн тапшырмасы','Чыгуу'],['ru','Задание дня','Выйти'],['ky','Күндүн тапшырмасы','Чыгуу']]) {
+    for (const [language,heading,logout] of [['ky','Бүгүнкү машыгуу','Чыгуу'],['ru','Тренировка на сегодня','Выйти'],['ky','Бүгүнкү машыгуу','Чыгуу']]) {
       await switchLocale(page,language);
-      await page.getByRole('heading',{name:heading,exact:true}).waitFor();
+      const daily = page.locator('#ag18Daily');
+      await daily.getByRole('heading',{name:heading,exact:true}).waitFor();
+      await daily.getByRole('link',{name:language==='ru'?'Выбрать время':'Убакытты тандаңыз',exact:true}).waitFor();
+      assert.equal(await daily.locator('a[href="learning20.html#daily"]').count(),1);
       assert.equal(await page.locator('html').getAttribute('translate'),'no');
       assert.equal(await page.locator('meta[name=google]').getAttribute('content'),'notranslate');
       assert.equal(await page.locator('html').getAttribute('lang'),language);
@@ -171,9 +174,9 @@ async function run() {
     await student.setViewportSize({width:390,height:844});
     await goStudent('/');
     await student.locator('.ag18-metric').first().waitFor();
-    const home = ['Күндүн тапшырмасы','Орточо балл','Жеке рекорд','Акыркы тест','Тапшырылган тесттер'];
+    const home = ['Бүгүнкү машыгуу','Орточо балл','Жеке рекорд','Акыркы тест','Тапшырылган тесттер'];
     for (const label of home) await student.getByText(label,{exact:true}).first().waitFor();
-    const forbiddenRu = /Добрый вечер|Задание дня|Средний балл|Последний тест|Пройденные тесты|Начните подготовку/;
+    const forbiddenRu = /Добрый вечер|Тренировка на сегодня|Задание дня|Средний балл|Последний тест|Пройденные тесты|Начните подготовку/;
     assert.doesNotMatch(await student.locator('main').innerText(),forbiddenRu);
     assert.deepEqual(await student.locator('#ag16Bottom a span').allTextContents(),['Башкы бет','Тесттер','Темалар','QR таймаш','Профиль']);
     for (const target of await student.locator('#ag16Bottom a:visible, .ag-top-actions > button:visible').all()) {
@@ -213,14 +216,14 @@ async function run() {
     await goStudent('/');
     await student.locator('.ag18-hero').waitFor();
     await switchLocale(student,'ru');
-    for (const label of ['Задание дня','Средний балл','Личный рекорд','Последний тест','Завершённые тесты'])
+    for (const label of ['Тренировка на сегодня','Средний балл','Личный рекорд','Последний тест','Завершённые тесты'])
       await student.getByText(label,{exact:true}).first().waitFor();
-    assert.doesNotMatch(await student.locator('main').innerText(),/Күндүн тапшырмасы|Орточо балл|Тапшырылган тесттер/);
+    assert.doesNotMatch(await student.locator('main').innerText(),/Бүгүнкү машыгуу|Күндүн тапшырмасы|Орточо балл|Тапшырылган тесттер/);
     await student.waitForFunction(()=>document.querySelector('.ag18-metric strong').textContent==='202');
     await screenshot(student,'03-russian-mobile-light');
     const freshDevice = await open(browser,learner);
     await freshDevice.go('/');
-    await freshDevice.page.getByRole('heading',{name:'Задание дня'}).waitFor();
+    await freshDevice.page.locator('#ag18Daily').getByRole('heading',{name:'Тренировка на сегодня',exact:true}).waitFor();
     assert.equal(await freshDevice.page.locator('html').getAttribute('lang'),'ru');
     await freshDevice.context.close();
     await profile(student).click();
