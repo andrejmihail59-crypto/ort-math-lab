@@ -129,8 +129,6 @@ async function run() {
       await switchLocale(page,language);
       const daily = page.locator('#ag18Daily');
       await daily.getByRole('heading',{name:heading,exact:true}).waitFor();
-      await daily.getByRole('link',{name:language==='ru'?'Выбрать время':'Убакытты тандаңыз',exact:true}).waitFor();
-      assert.equal(await daily.locator('a[href="learning20.html#daily"]').count(),1);
       assert.equal(await page.locator('html').getAttribute('translate'),'no');
       assert.equal(await page.locator('meta[name=google]').getAttribute('content'),'notranslate');
       assert.equal(await page.locator('html').getAttribute('lang'),language);
@@ -176,6 +174,7 @@ async function run() {
     await student.locator('.ag18-metric').first().waitFor();
     const home = ['Бүгүнкү машыгуу','Орточо балл','Жеке рекорд','Акыркы тест','Тапшырылган тесттер'];
     for (const label of home) await student.getByText(label,{exact:true}).first().waitFor();
+    await student.locator('#ag18Daily a[href="learning20.html#daily"]').getByText('Убакытты тандаңыз',{exact:true}).waitFor();
     const forbiddenRu = /Добрый вечер|Тренировка на сегодня|Задание дня|Средний балл|Последний тест|Пройденные тесты|Начните подготовку/;
     assert.doesNotMatch(await student.locator('main').innerText(),forbiddenRu);
     assert.deepEqual(await student.locator('#ag16Bottom a span').allTextContents(),['Башкы бет','Тесттер','Темалар','QR таймаш','Профиль']);
@@ -218,6 +217,7 @@ async function run() {
     await switchLocale(student,'ru');
     for (const label of ['Тренировка на сегодня','Средний балл','Личный рекорд','Последний тест','Завершённые тесты'])
       await student.getByText(label,{exact:true}).first().waitFor();
+    await student.locator('#ag18Daily a[href="learning20.html#daily"]').getByText('Выбрать время',{exact:true}).waitFor();
     assert.doesNotMatch(await student.locator('main').innerText(),/Бүгүнкү машыгуу|Күндүн тапшырмасы|Орточо балл|Тапшырылган тесттер/);
     await student.waitForFunction(()=>document.querySelector('.ag18-metric strong').textContent==='202');
     await screenshot(student,'03-russian-mobile-light');
