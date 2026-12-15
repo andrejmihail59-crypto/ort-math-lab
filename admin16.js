@@ -340,6 +340,16 @@
       const parent = dropdown(fields, t("Тиешелүү предмет же тема", "Связанный предмет или тема"), [], '');
       const video = field(fields, t("YouTube же Vimeo шилтемеси", "Ссылка YouTube или Vimeo"), 'input', item?.url);
       video.type = 'url';
+      const evidence=el('fieldset');
+      evidence.append(el('legend',t('Тесттен кийинки видео сунушу','Видеорекомендация после теста')));
+      fields.append(evidence);
+      const topic=field(evidence,t('ОРТ темасынын ID’си','ID темы ОРТ'),'input',item?.videoEvidence?.topic);
+      const videoLanguage=dropdown(evidence,t('Видеонун тили','Язык видео'),[['ky','Кыргызча'],['ru','Русский']],item?.videoEvidence?.language);
+      const author=field(evidence,t('Автор','Автор'),'input',item?.videoEvidence?.author);
+      const source=field(evidence,t('Булак','Источник'),'input',item?.videoEvidence?.source);
+      const verified=field(evidence,t('Шилтеме иштейт жана аны бөлүшүүгө уруксат бар','Ссылка работает и её публикация разрешена'));
+      verified.type='checkbox'; verified.checked=item?.videoEvidence?.verified===true;
+      video.oninput=()=>{if(video.value!==item?.url)verified.checked=false;};
       const published = field(fields, t("Жарыялоо", "Опубликовать"));
       published.type = 'checkbox'; published.checked = item?.published || false;
       const options = el('section');
@@ -352,6 +362,7 @@
         video.parentElement.hidden = type !== 'video';
         video.required = type === 'video';
         video.disabled = type !== 'video';
+        evidence.hidden=type!=='video'; evidence.disabled=type!=='video';
         parent.parentElement.hidden = !['topic', 'question'].includes(type);
         parent.replaceChildren(new Option(t("Тандаңыз", "Выберите"), ''), ...items
           .filter(row => row.kind === (type === 'topic' ? 'subject' : 'topic'))
@@ -363,6 +374,7 @@
       submit(fields, t("Сактоо", "Сохранить"), async () => {
         if (await change('/content', { id: item?.id, revision: item?.revision, kind: kind.value, title: title.value,
           description: body.value, published: published.checked, parent: parent.value, url: video.value,
+          ...(kind.value==='video' && {videoEvidence:{topic:topic.value,language:videoLanguage.value,author:author.value,source:source.value,verified:verified.checked}}),
           options: values.map(input => input.value), answer: Number(answer.value) }, t("Материалды сактоо?", "Сохранить материал?"))) {
           await content();
           status.textContent = t("Материал сакталды.", "Материал сохранён.");
@@ -421,7 +433,13 @@
       info.append(el('strong', labels[key] || key), el('small', locked ? t("Сервердин конфигурациясында өчүрүлгөн", "Выключен в конфигурации сервера") : enabled ? t("Иштеп жатат", "Включён") : t("Өчүрүлгөн", "Выключен")));
       row.append(info);
       const toggle = button(row, '', async () => {
-        if (await change('/smart-flags', { key, enabled: !enabled }, (labels[key] || key) + t(" жөндөөсүн өзгөртүү?", " — изменить настройку?"))) await smart();
+        if (await change('/smart-flags', { key, enabled: !enabled }, (labels[key] || key) + t(" жөндөөсүн өзгөртүү?", " — изменить настройку?"))) {
+          if (key==='winter') {
+            window.dispatchEvent(new Event('ag:winter-setting'));
+            try { localStorage.setItem('agartuu21_winter_refresh',String(Date.now())); } catch {}
+          }
+          await smart();
+        }
       });
       toggle.className = 'admin17-switch';
       toggle.setAttribute('role', 'switch');

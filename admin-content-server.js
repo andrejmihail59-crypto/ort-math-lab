@@ -16,6 +16,12 @@ function videoUrl(value) {
     return null;
   } catch { return null; }
 }
+function videoEvidence(value) {
+  if (!value || value.verified!==true) return null;
+  const topic=text(value.topic,100), author=text(value.author,160), source=text(value.source,160);
+  if (!Object.hasOwn(require('./bank-server').byId,topic) || !author || !source || !['ky','ru'].includes(value.language)) return null;
+  return {topic,author,source,language:value.language,verified:true,reviewedAt:new Date().toISOString()};
+}
 function contentItem(body, rows, current) {
   const { kind } = body;
   if (!['subject', 'topic', 'question', 'announcement', 'video'].includes(kind) || (current && kind !== current.kind)) return null;
@@ -31,10 +37,13 @@ function contentItem(body, rows, current) {
     !Number.isInteger(body.answer) || body.answer < 0 || body.answer > 3)) return null;
   const video = kind === 'video' ? videoUrl(body.url) : null;
   if (kind === 'video' && !video) return null;
+  const evidence = kind==='video' ? videoEvidence(body.videoEvidence) : null;
+  if (kind==='video' && body.videoEvidence?.verified && !evidence) return null;
+  const retained=kind==='video' && current?.url===video && body.videoEvidence===undefined ? current.videoEvidence : null;
   return { id: current?.id || randomUUID(), revision: (current?.revision || 0) + 1,
     kind, title, description, published: body.published, parent: parent?.id,
     ...(kind === 'question' ? { options, answer: body.answer } : {}),
-    ...(video ? { url: video } : {}),
+    ...(video ? { url: video, ...((evidence || retained) && {videoEvidence:evidence || retained}) } : {}),
     updatedAt: new Date().toISOString() };
 }
 
@@ -43,7 +52,8 @@ function publicContent(rows) {
   return [...published.values()].filter(row => !row.parent || (published.has(row.parent) &&
     (row.kind !== 'question' || published.has(published.get(row.parent).parent)))).map(row => ({
     id: row.id, kind: row.kind, title: row.title, description: row.description,
-    parent: row.parent, options: row.options, answer: row.answer, url: row.kind === 'video' ? videoUrl(row.url) : undefined, updatedAt: row.updatedAt
+    parent: row.parent, options: row.options, answer: row.answer, url: row.kind === 'video' ? videoUrl(row.url) : undefined,
+    videoEvidence:row.kind==='video'?row.videoEvidence:undefined, updatedAt: row.updatedAt
   }));
 }
 module.exports = { contentItem, publicContent };

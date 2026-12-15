@@ -130,10 +130,6 @@
 .winter21 .ag-home.ag-welcome-only .ag-welcome-visual { display:none; }
 .winter21 .ag16-login .ag-auth-art { background:linear-gradient(16deg,#0a1e34 6%,#0c2139ce 26%,#122c4500 68%),
   url('/artwork/winter21.webp') right center / cover no-repeat; }
-.winter21 :is(.ag-brand,.ag16-brand,.ag-entry-brand,.ed-brand) { position:relative; }
-.winter21 :is(.ag-brand,.ag16-brand,.ag-entry-brand,.ed-brand)::after { content:''; position:absolute; pointer-events:none;
-  inset-inline-start:5px; inset-block-start:2px; width:19px; height:13px; border-radius:70% 40% 25% 12%;
-  background:#a82239; border-bottom:3px solid #f4f7ff; transform:rotate(-25deg); }
 .winter21-strand,.winter21-snow { display:none; pointer-events:none; }
 .winter21 .winter21-strand { display:block; position:absolute; z-index:0; left:0; right:0; top:0; height:29px; }
 .winter21-wire { position:absolute; width:100%; height:16px; display:block; color:#c8a775; }

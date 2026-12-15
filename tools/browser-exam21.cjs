@@ -1,0 +1,153 @@
+'use strict';
+
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const os=require('node:os');
+const {chromium,webkit}=require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const fixture=require('../tests/fixtures/assessment17.cjs');
+const output=process.env.AGARTUU_EXAM_SCREENSHOTS;
+const widths=[320,360,375,390,414,768,1024,1366,1440,1920];
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ag21-exam-'));
+for(const key of ['DATABASE_URL','RENDER','ORT_HTTPS']) delete process.env[key];
+process.env.ORT_DATA_DIR=dir;
+process.env.AGARTUU_ASSESSMENT_BANK_FILE=path.join(dir,'private.json');
+fs.writeFileSync(process.env.AGARTUU_ASSESSMENT_BANK_FILE,JSON.stringify(fixture()));
+require('../firebase-server').verify=async token=>({email:token+'@example.invalid',sub:token,exp:Math.floor(Date.now()/1000)+3600});
+const {server,io}=require('../server');
+
+async function check(browser,base,screens) {
+  const context=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:'block'});
+  const page=await context.newPage();
+  page.setDefaultTimeout(9000);
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  let winter=true;
+  await page.route('**/api/winter21',route=>route.fulfill({json:{enabled:winter,exam:false,expiresAt:new Date(Date.now()+3600000)}}));
+  const signed=await page.request.post(base+'/api/account/firebase',{data:{idToken:'exam21-'+browser.browserType().name()}});
+  const {profileId}=await signed.json();
+  assert.equal(signed.status(),200);
+  await page.addInitScript(id=>localStorage.setItem('ort12_active_profile',id),profileId);
+  const shot=async name=>{
+    if (!screens) return;
+    fs.mkdirSync(screens,{recursive:true});
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:path.join(screens,name+'.png'),animations:'disabled'});
+  };
+  const noOverflow=async name=>{
+    for(const width of widths) {
+      await page.setViewportSize({width,height:844});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' '+width);
+    }
+  };
+  const setup=base+'/ort-platform.html#setup';
+  const choose=mode=>page.locator('.ag-exam-mode').filter({has:page.locator(`input[value="${mode}"]`)}).click();
+  await page.goto(setup);
+  await page.locator('link[rel=icon][href="/icons/agartuu-winter.png"]').waitFor({state:'attached'});
+  const winterManifest=await (await page.request.get(base+'/manifest.webmanifest?edition=winter')).json();
+  const standardManifest=await (await page.request.get(base+'/manifest.webmanifest')).json();
+  assert.equal(winterManifest.id,standardManifest.id);
+  assert.equal(winterManifest.icons[0].src,'/icons/agartuu-winter.png');
+  assert.equal(standardManifest.icons[0].src,'/icons/agartuu-standard.png');
+  assert.equal(await page.locator('.ag-exam-mode').count(),4);
+  assert.equal(await page.locator('.ag-exam-setup-grid').isVisible(),false);
+  await noOverflow('setup');
+  await page.setViewportSize({width:1440,height:1000});
+  await shot('exam-setup-desktop');
+  winter=false;
+  await page.reload();
+  await page.locator('link[rel=icon][href="/icons/agartuu-standard.png"]').waitFor({state:'attached'});
+  await choose('short');
+  await page.locator('#ptSection').selectOption('B');
+  await page.locator('#ptCount').selectOption('2');
+  await page.locator('#ptLanguage').selectOption('ru');
+  await page.locator('[data-action=start]').click();
+  await page.locator('.pt-option').first().click();
+  assert.equal(await page.locator('.pt-num').count(),2);
+  assert.match(await page.locator('#ptClock').textContent(),/^\d\d:\d\d:\d\d$/);
+  page.on('dialog',dialog=>dialog.accept());
+  await page.locator('[data-action=submit]').click();
+  await page.locator('.exam21-result-card').waitFor();
+  assert.equal(await page.locator('[data-action=certificate]').count(),0);
+  await page.locator('[data-go=setup]').first().click();
+  await choose('practice');
+  await page.locator('#ptSection').selectOption('');
+  await page.locator('#ptTopic').selectOption('percent');
+  await page.locator('#ptCount').selectOption('1');
+  await page.locator('[data-action=start]').click();
+  await page.locator('.pt-option').first().waitFor();
+  assert.equal(await page.locator('#ptClock').textContent(),'Машыгуу');
+  await page.locator('[data-action=submit]').click();
+  await page.locator('.exam21-result-card').waitFor();
+  await page.locator('[data-go=setup]').first().click();
+  assert.equal(await page.locator('.exam21-diagnostic').getAttribute('href'),'smart-study.html#diagnostic');
+  await page.goto(base+'/assessment17.html');
+  await page.locator('[data-action=full]').click();
+  await page.locator('[data-choice]').first().click();
+  await page.locator('.ag-exam-numbers .answered').waitFor();
+  await page.locator('[data-action=flag]').click();
+  await page.locator('.ag-exam-numbers .flagged').waitFor();
+  const timed=async()=> (await (await page.request.get(base+'/api/account/assessment17')).json()).attempt;
+  const before=await timed();
+  await page.reload();
+  await page.locator('#assessmentClock').waitFor();
+  const after=await timed();
+  assert.equal(after.deadline,before.deadline);
+  assert.equal(after.id,before.id);
+  assert.equal(after.answered,1);
+  assert.equal(await page.locator('html.winter21-motion').count(),0);
+  await noOverflow('protected exam');
+  await page.setViewportSize({width:1440,height:1000});
+  await shot('protected-exam-desktop');
+  await page.setViewportSize({width:390,height:844});
+  await shot('protected-exam-mobile');
+  await page.locator('[data-ag-exam-map]').click();
+  await page.locator('dialog.ag181-sheet [data-index="1"]').click();
+  await page.locator('.ag-exam-heading h1').getByText('2 / 30').waitFor();
+  await page.setViewportSize({width:1440,height:1000});
+  for(let part=0;part<5;part++) {
+    await page.locator('.ag-exam-map [data-action=advance]').click();
+    if(part<4) await page.waitForFunction(async expected=>{
+      const r=await fetch('/api/account/assessment17',{cache:'no-store'});
+      return (await r.json()).attempt?.part===expected;
+    },part+1);
+    if (part<4) await page.locator('.ag-exam-heading h1').getByText('1 / 30').waitFor();
+  }
+  await page.locator('#assessmentResult .exam21-result-card').waitFor();
+  await page.locator('#assessmentResult a[href^="https://testing.kg/videolessons/"]').first().waitFor();
+  await noOverflow('protected result');
+  await page.setViewportSize({width:1440,height:1000});
+  await shot('exam-result-desktop');
+  await page.setViewportSize({width:390,height:844});
+  await shot('exam-result-mobile');
+  await page.locator('[data-action=certificate]').click();
+  const dialog=page.locator('.achievement21-dialog[open]');
+  await dialog.locator('img').evaluate(image=>image.decode());
+  await dialog.getByText('Аты-жөнүмдү жашыруу').click();
+  assert.match(await dialog.locator('img').getAttribute('src'),/anonymous=1/);
+  await dialog.locator('img').evaluate(image=>image.decode());
+  await shot('certificate-mobile');
+  assert.match(await dialog.getByRole('link',{name:'PDF'}).getAttribute('href'),/format=pdf/);
+  assert.match(await dialog.getByRole('link',{name:'Instagram Stories · 9:16'}).getAttribute('href'),/format=story/);
+  await page.goto(await dialog.getByRole('link',{name:'Аныктыгын текшерүү'}).getAttribute('href'));
+  await page.getByText('AGARTUU сертификаты ырасталды.').waitFor();
+  assert.deepEqual(errors,[]);
+  await context.close();
+}
+
+test('Stage 2 exam layouts, stable server timer, acknowledged results and certificate journey',async t=>{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(async()=>{
+    await new Promise(resolve=>io.close(resolve));
+    fs.rmSync(dir,{recursive:true,force:true});
+  });
+  const base='http://127.0.0.1:'+server.address().port;
+  const engines=[[chromium,{executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium',args:['--no-sandbox']},output]];
+  if(process.env.AGARTUU_WEBKIT==='1') engines.push([webkit,process.env.WEBKIT_PATH?{executablePath:process.env.WEBKIT_PATH}:{},null]);
+  for(const [engine,options,screens] of engines) {
+    const browser=await engine.launch(options);
+    try { await check(browser,base,screens); }
+    finally { await browser.close(); }
+  }
+});

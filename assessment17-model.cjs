@@ -153,6 +153,8 @@ function project(attempt, now) {
   const current = parts[part];
   if (!current || Number.isFinite(attempt.completed)) return null;
   return { id, mode, language, part, sections: parts.map(({ section }) => section), seconds: Math.max(0, Math.ceil((deadline - now) / 1000)),
+    deadline, serverNow:now, total:parts.reduce((sum,row)=>sum+row.questions.length,0),
+    answered:Object.values(answers).filter(Number.isInteger).length,
     questions: current.questions.map(({ key, canonicalId, topic, prompt, passage, columns, options, diagram, kind }) =>
       ({ key, ...(current.section !== 'C' && {topic}), prompt:format.prompt({canonicalId,prompt,columns,kind,section:current.section},language), passage, columns, options, diagram,
         choice: answers[key] ?? null, flagged: flags[key] === true })) };

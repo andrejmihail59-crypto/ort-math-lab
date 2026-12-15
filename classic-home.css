@@ -66,7 +66,7 @@
   .ag-home .ag-role .ed-btn svg { display: none; }
   .ag-home .ag-welcome-copy::after {
     content: ''; position: absolute; right: 16px; top: 14px; width: 30px; height: 30px;
-    background: url('icons/icon-192.png') center / cover; border-radius: 7px;
+    background: url('/icons/agartuu-standard.png') center / cover; border-radius: 7px;
   }
   .ag-home .ag-welcome p { margin-bottom: 17px; }
   .ag-home #ag16Mode { max-width: 7rem; }

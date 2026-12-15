@@ -1,6 +1,8 @@
 'use strict';
 
 const { official, openBank, availableModes, createAttempt, advance, project, result } = require('./assessment17-model.cjs');
+const { issue } = require('./achievement21-server');
+const { canonical } = require('./curriculum193');
 const statusRoute = '/api/assessment17/status';
 const accountRoute = '/api/account/assessment17';
 
@@ -25,8 +27,14 @@ function install(app, { auth, route, write, bad, archive }) {
     bank = openBank();
     console.error('AGARTUU assessment bank is unavailable.');
   }
-  const modes = availableModes(bank);
-  app.get(statusRoute, (_req, res) => res.set('Cache-Control', 'no-store').json({ ...official, ready, modes }));
+  async function currentBank() {
+    const archived = (await app.locals.ortManagedQuestionHistory?.())?._archivedTopics || [];
+    return archived.length ? {...bank,questions:bank.questions.filter(row=>!archived.includes(canonical(row.topic)))} : bank;
+  }
+  app.get(statusRoute, route(async (_req, res) => {
+    const eligible = await currentBank();
+    res.set('Cache-Control', 'no-store').json({ ...official, ready, modes:availableModes(eligible) });
+  }));
   app.locals.ortAssessmentInProgress = async req => {
     if (!req.get('Cookie')) return false;
     const account = await app.locals.ortGetAccount(req);
@@ -40,9 +48,11 @@ function install(app, { auth, route, write, bad, archive }) {
     last: record.active ? null : record.last || null,
     history: (record.history || []).slice(-20)
   });
-  const settled = async (record, next, email, client) => {
+  const settled = async (record, next, email, client, user) => {
     if (!next.completed) return { ...record, active: next };
     const last = result(next);
+    const certificate = issue(last,user.profile16?.name);
+    if (certificate) last.certificate21 = certificate;
     const { review: _review, ...summary } = last;
     summary.questionIds = next.parts.flatMap(part => part.questions.map(row => row.canonicalId).filter(Boolean));
     await archive.save(email, record.last, client);
@@ -72,7 +82,7 @@ function install(app, { auth, route, write, bad, archive }) {
     await write(res, email, async ({ users, put, client }, reply) => {
       const user = users[email], current = state(user);
       if (!current.active || now < current.active.deadline) return reply.json(response(current, now));
-      const next = await settled(current, advance(current.active, now), email, client);
+      const next = await settled(current, advance(current.active, now), email, client, user);
       await put(email, { ...user, assessment17: next });
       reply.json(response(next, now));
     });
@@ -81,16 +91,16 @@ function install(app, { auth, route, write, bad, archive }) {
     const { action, mode, language, id, key, choice, flagged, part } = req.body || {};
     if (!['start', 'choose', 'flag', 'advance'].includes(action)) return bad(res, 'Аракет жараксыз.');
     const { email } = req.account;
-    const archived = action==='start' ? (await app.locals.ortManagedQuestionHistory())?._archivedTopics || [] : [];
-    const { canonical } = require('./curriculum193');
-    const eligible = archived.length ? {...bank,questions:bank.questions.filter(row=>!archived.includes(canonical(row.topic)))} : bank;
+    const eligible = action==='start' ? await currentBank() : null;
     await write(res, email, async ({ users, put, client }, reply) => {
       const now = Date.now();
       const user = users[email], current = state(user);
       let active = current.active;
       if (action === 'start') {
         if (active) {
-          const next = await settled(current, advance(active, now), email, client);
+          const updated = advance(active, now);
+          if (updated === active) return reply.json(response(current,now));
+          const next = await settled(current, updated, email, client, user);
           if (next.active !== active) await put(email, { ...user, assessment17: next });
           return reply.json(response(next, now));
         }
@@ -110,7 +120,7 @@ function install(app, { auth, route, write, bad, archive }) {
         }
         const caughtUp = advance(active, now);
         if (caughtUp !== active) {
-          const next = await settled(current, caughtUp, email, client);
+          const next = await settled(current, caughtUp, email, client, user);
           await put(email, { ...user, assessment17: next });
           return reply.json(response(next, now));
         }
@@ -129,7 +139,7 @@ function install(app, { auth, route, write, bad, archive }) {
           }
         }
       }
-      const next = await settled(current, active, email, client);
+      const next = await settled(current, active, email, client, user);
       await put(email, { ...user, assessment17: next });
       reply.json(response(next, now));
     });

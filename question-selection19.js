@@ -238,7 +238,14 @@
     return {selected,available};
   }
 
-  const engine = { select, reading, verbal, math, mock, quotas, canonical, family, signature, conflicts, isGeometry, domainOf, topicOf };
+  function scoped(rows,count,{section,topic,level='all',...preferences}={}) {
+    const pool=rows.filter(row=>(!section || sectionOf(row)===section) && (!topic || topicOf(row)===topic) &&
+      (level==='all' || levelOf(row)===level));
+    const assemble=section==='D'?reading:section==='C'&&!topic?verbal:select;
+    return assemble(pool,count,{...preferences,section,topicMode:Boolean(topic)});
+  }
+
+  const engine = { select, reading, verbal, math, mock, scoped, quotas, canonical, family, signature, conflicts, isGeometry, domainOf, topicOf };
   if (typeof module === 'object' && module.exports) module.exports = engine;
   else global.AGARTUU_QUESTION_SELECTION = engine;
 })(typeof window === 'undefined' ? globalThis : window);

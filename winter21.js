@@ -57,6 +57,7 @@
   function paint() {
     queued=false;
     const festive=Boolean(status?.enabled && Date.now()<Date.parse(status.expiresAt));
+    root.classList.toggle('ag21-season',festive);
     const inTest=Boolean(testing());
     if (wasTesting && !inTest && status?.exam) refresh();
     wasTesting=inTest;
@@ -89,7 +90,11 @@
   document.addEventListener('visibilitychange',()=>{paint();if (!document.hidden) refresh();});
   reduced.addEventListener('change',paint);
   window.addEventListener('pageshow',refresh);
-  window.addEventListener('storage',event=>{if(event.key===key)paint();});
+  window.addEventListener('ag:winter-setting',refresh);
+  window.addEventListener('storage',event=>{
+    if(event.key===key)paint();
+    if(event.key==='agartuu21_winter_refresh')refresh();
+  });
   const observer=new MutationObserver(schedule);
   observer.observe(document.body,{attributes:true,attributeFilter:['class','hidden','data-screen'],childList:true,subtree:true});
   refresh();

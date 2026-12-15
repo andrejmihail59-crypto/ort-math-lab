@@ -10,7 +10,8 @@ const fonts = [
   'fonts/manrope-cyrillic-ext-wght-normal.woff2'
 ];
 const icons = ['nexus-agartuu.svg', 'nexus-core.svg', 'nexus-trophy.svg', 'icon-192.png', 'icon-512.png',
-  'maskable-192.png', 'maskable-512.png', 'agartuu-logo.png', 'google-sign-in.svg'].map(name => 'icons/' + name);
+  'maskable-192.png', 'maskable-512.png', 'agartuu-logo.png', 'agartuu-standard.png', 'agartuu-winter.png',
+  'agartuu-standard-192.png', 'agartuu-standard-512.png', 'agartuu-winter-192.png', 'agartuu-winter-512.png', 'google-sign-in.svg'].map(name => 'icons/' + name);
 const pdfDirectory=path.dirname(require.resolve('pdfjs-dist/package.json'));
 const scriptFiles = {
   'assets/katex.js': path.join(path.dirname(require.resolve('katex')), 'katex.min.js'),
@@ -37,6 +38,8 @@ function installWebAssets(app, express, directory = __dirname) {
   const documents = new Map();
   const staticFiles = express.static(directory, { dotfiles: 'ignore', cacheControl: false });
   const worker = fs.readFileSync(path.join(directory, 'sw.js'), 'utf8').replace('__AGARTUU_RELEASE__', release);
+  const winterManifest = fs.readFileSync(path.join(directory,'manifest.webmanifest'),'utf8')
+    .replaceAll('/icons/agartuu-standard','/icons/agartuu-winter');
   for (const subdirectory of ['cmaps','standard_fonts']) app.use('/assets/pdfjs/'+subdirectory,
     express.static(path.join(pdfDirectory,subdirectory),{dotfiles:'deny',index:false,redirect:false,maxAge:'1h'}));
 
@@ -45,6 +48,7 @@ function installWebAssets(app, express, directory = __dirname) {
       const html = fs.readFileSync(path.join(directory, filename), 'utf8')
         .replace(/<html\b([^>]*)>/i, '<html$1 translate="no">')
         .replace(/<head>/i, '<head><meta name="google" content="notranslate">')
+        .replace(/\b(src|href)=(['"])\/?icons\/(?:icon-(?:192|512)|agartuu-logo)\.png\2/gi,'$1$2/icons/agartuu-standard.png$2')
         .replace(/(<meta\s+name=["']viewport["']\s+content=["'])([^"']+)(["'])/i,
           (tag, prefix, value, quote) => value.includes('viewport-fit=') ? tag : prefix + value + ',viewport-fit=cover' + quote);
       const sharedShell = /data-ag-page=|id=["'](?:authStatus|joinStage)["']/.test(html) ||
@@ -54,7 +58,9 @@ function installWebAssets(app, express, directory = __dirname) {
           .replace(/<\/head>/i, '<link rel="stylesheet" href="/mobile181.css"><link rel="stylesheet" href="/winter21.css"></head>')
           .replace(/<\/body>/i, '<script defer src="/footer-contacts.js"></script><script defer src="/mobile181.js"></script><script defer src="/winter21.js"></script></body>')
         : html;
-      const stamped = prepared.replace(/(<(?:link|script)\b[^>]*?\b(?:href|src)\s*=\s*)(["'])([^"']+)\2/gi,
+      const branded = /rel=["']icon["']/i.test(prepared) ? prepared :
+        prepared.replace(/<\/head>/i,'<link rel="icon" href="/icons/agartuu-standard.png"></head>');
+      const stamped = branded.replace(/<\/body>/i,'<script defer src="/brand21.js"></script></body>').replace(/(<(?:link|script)\b[^>]*?\b(?:href|src)\s*=\s*)(["'])([^"']+)\2/gi,
         (tag, prefix, quote, reference) => {
           if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(reference)) return tag;
           const url = new URL(reference, 'https://assets.invalid/');
@@ -76,7 +82,11 @@ function installWebAssets(app, express, directory = __dirname) {
     res.set('X-AGARTUU-Release', release);
     if (name === 'sw.js') return res.set('Cache-Control', 'no-store').type('application/javascript').send(worker);
     if (name.endsWith('.html')) return res.set('Cache-Control', 'no-store').type('html').send(document(name));
-    if (name === 'manifest.webmanifest') return staticFiles(req, res.set('Cache-Control', 'no-store'), next);
+    if (name === 'manifest.webmanifest') {
+      res.set('Cache-Control','no-store');
+      if (req.query.edition==='winter') return res.type('application/manifest+json').send(winterManifest);
+      return staticFiles(req,res,next);
+    }
     const currentAsset = assetFiles.has(name) && req.query.v === release;
     res.set('Cache-Control', currentAsset ? 'public, max-age=31536000, immutable' : 'no-cache');
     if (dependency) {

@@ -170,6 +170,7 @@
         [row.total, row.correct, Math.round(row.correct / row.total * 100) + '%']))));
     }
     plan(report, result);
+    window.AGARTUU_EXAM21?.mountDiagnostic(result,review.map(row=>({...row,answer:row.right})),report.language || lang);
     const reviewList = element('ol');
     review.forEach(row => {
       const item = element('li'), title = element('p'), answer = element('p'), explanation = element('div');

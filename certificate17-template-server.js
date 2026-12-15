@@ -238,4 +238,4 @@ function renderAward(award, lang, url) {
     number: award.id.toUpperCase(), qr: qrCode(url) });
 }
 
-module.exports = { certificate, renderAward };
+module.exports = { certificate, renderAward, lettering, qrCode };

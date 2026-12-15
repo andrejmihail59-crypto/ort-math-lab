@@ -120,7 +120,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
         [artwork,stylesheet,manifest].some(asset=>asset.headers.get('X-AGARTUU-Release')!==release))
       throw Error('Winter settings or versioned assets do not match the staging release.');
     const app = await manifest.json();
-    if (app.id!=='/' || app.name!==`AGARTUU ${require('../package.json').version} — Winter Edition`)
+    if (app.id!=='/' || app.name!==`AGARTUU ${require('../package.json').version.replace(/\.0$/,'')} — Winter Edition`)
       throw Error('The installed app identity or name does not match the staging release.');
   }
 

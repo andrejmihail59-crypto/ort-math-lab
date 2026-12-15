@@ -93,7 +93,7 @@
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="icons/icon-192.png" alt=""><span><b>AGARTUU</b><small>21.0.1</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 21.0.1</div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="/icons/agartuu-standard.png" alt=""><span><b>AGARTUU</b><small>21.1</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 21.1</div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';
@@ -113,7 +113,7 @@
   const brand = document.createElement('a');
   brand.className = 'ag181-mobile-brand';
   brand.href = 'index.html';
-  brand.innerHTML = '<img src="icons/icon-192.png" width="27" height="27" alt=""><b>AGARTUU</b>';
+  brand.innerHTML = '<img src="/icons/agartuu-standard.png" width="27" height="27" alt=""><b>AGARTUU</b>';
   id('ag16Toggle').after(brand);
   const toolbarActions = document.querySelector(classic ? '.ag-top-actions' : '.ag16-toolbar-actions');
   const profileMenu = document.createElement('details');

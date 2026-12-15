@@ -190,7 +190,7 @@ async function run() {
 
     await phone.goto(base + '/ort-platform.html#setup');
     await phone.locator('.ag-exam-mode').filter({ has: phone.locator('input[value="full"]') }).click();
-    await phone.getByText('150 суроо · 215 мүнөт · 5 бөлүм · 245 балл', { exact: true }).waitFor();
+    await phone.getByText('150 суроо · 215 мүнөт · 5 бөлүм', { exact: true }).waitFor();
     await phone.locator('.ag-exam-mode').filter({ has: phone.locator('input[value="practice"]') }).click();
     await phone.getByText(/убакыт чектелбейт/).waitFor();
     await phone.locator('.ag-exam-mode').filter({ has: phone.locator('input[value="short"]') }).click();
@@ -225,6 +225,7 @@ async function run() {
     await phone.evaluate(() => navigator.serviceWorker.ready);
     await phone.context().setOffline(true);
     await phone.goto(base + '/ort-platform.html#setup');
+    await phone.locator('.ag-exam-mode').filter({ has: phone.locator('input[value="short"]') }).click();
     await phone.locator('[data-action=start]').waitFor();
     await phone.goto(base + '/subject15.html?subject=biology');
     await phone.getByRole('tab', { name: 'Теория' }).focus();

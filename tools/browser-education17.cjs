@@ -136,8 +136,8 @@ async function run() {
       }
       if (mobile) {
         await page.locator('[data-go="setup"]').last().click();
-        await page.locator('#ptLanguage').selectOption('ru');
         await page.locator('label').filter({has:page.locator('input[name=ptMode][value="short"]')}).click();
+        await page.locator('#ptLanguage').selectOption('ru');
         await page.locator('#ptCount').selectOption('1');
         await page.locator('[data-action=start]').press('Enter');
         await page.getByText('Сравните величины в колонках А и Б.').waitFor();
@@ -332,7 +332,7 @@ async function run() {
       assert.equal(await page.locator('.ag-exam-numbers .flagged').count(),1);
       await openQuestionMap();
       await page.locator('[data-action=advance]').click();
-      await page.getByText('Математика',{exact:true}).first().waitFor();
+      await page.locator('.ag-exam-heading').getByText(/ · Математика$/).waitFor();
       assert.equal(await page.locator('[data-choice]').count(),5);
       await shot('12-mathematics',true);
       await openQuestionMap();

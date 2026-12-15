@@ -152,6 +152,11 @@
       });
       links.append(practice);
       root.append(links);
+      if (choice!==row.answer && global.AGARTUU_EXAM21) {
+        const video=element('div',null,'ag16-actions');
+        root.append(video);
+        global.AGARTUU_EXAM21.exactVideo(video,id,language);
+      }
     }
   }
 

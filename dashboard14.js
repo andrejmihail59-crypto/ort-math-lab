@@ -60,7 +60,7 @@
       <p>${t('Негизги жана кошумча ОРТга даярдануу, интерактивдүү тесттер жана темалар бир платформада.',
         'Подготовка к основному и предметным тестам ОРТ, интерактивные задания и темы в одной платформе.')}</p>
       <div class="ag-welcome-stats">${bannerCounts(values)}</div></div>
-      <div class="ag-welcome-visual" aria-hidden="true"><img src="icons/icon-512.png" alt="" width="184" height="184" decoding="async"></div></section>`;
+      <div class="ag-welcome-visual" aria-hidden="true"><img src="/icons/agartuu-standard.png" alt="" width="184" height="184" decoding="async"></div></section>`;
   }
 
   function roles() {

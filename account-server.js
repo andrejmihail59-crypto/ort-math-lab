@@ -25,7 +25,7 @@ function cleanResult(r){
  const completedAt=typeof r.completedAt==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(r.completedAt)&&Number.isFinite(Date.parse(r.completedAt))?new Date(r.completedAt).toISOString():null;
  const elapsed=Number.isInteger(r.elapsed)&&r.elapsed>=0&&r.elapsed<=604800?r.elapsed:null;
  const unanswered=Number.isInteger(r.unanswered)&&r.unanswered>=0&&r.unanswered<=total-correct?r.unanswered:null;
- return {id:String(r.id),completedAt,elapsed,unanswered,mode:['full','exam','short-exam','mistakes','assignment','coach','daily','practice'].includes(r.mode)?r.mode:'full',student:String(r.student||'Окуучу').slice(0,80),date:String(r.date||day).slice(0,80),day,correct,total,percent:Math.round(correct/total*100),score,maxScore,breakdown,timeout:!!r.timeout,items:[],remoteSummary:true};
+ return {id:String(r.id),completedAt,elapsed,unanswered,mode:['full','exam','short-exam','mistakes','assignment','coach','daily','practice','quick'].includes(r.mode)?r.mode:'full',student:String(r.student||'Окуучу').slice(0,80),date:String(r.date||day).slice(0,80),day,correct,total,percent:Math.round(correct/total*100),score,maxScore,breakdown,timeout:!!r.timeout,items:[],remoteSummary:true};
 }
 module.exports=function(app,express){
  const cloud=!!process.env.DATABASE_URL,storage=cloud?'postgres':process.env.RENDER?'ephemeral':'local';
@@ -257,11 +257,13 @@ module.exports=function(app,express){
   });
  }));
  require('./smart-study-server').installSmartStudy(app,{auth,route,write,bad});
- require('./assessment17-server').install(app,{auth,route,write,bad,archive:assessmentHistory(pool)});
+ const assessments=assessmentHistory(pool);
+ require('./assessment17-server').install(app,{auth,route,write,bad,archive:assessments});
+ require('./achievement21-server').install(app,{auth,route,limit,archive:assessments,readAll});
  require('./guide-progress17-server').installGuideProgress(app,{auth,route,write,bad});
  require('./topic-learning193-server').install(app,{auth,route,write,bad});
  require('./learning20-server').install(app,{auth,route,write,bad});
- require('./ai20-server').install(app,{auth,route,bad,write,store,read,directory,profileId,role,archive:assessmentHistory(pool)});
+ require('./ai20-server').install(app,{auth,route,bad,write,store,read,directory,profileId,role,archive:assessments});
  require('./practice-exposure194-server').install(app,{auth,route,write,bad});
  signature17.install(app,{auth,route,write,role,bad,limit,profileId});
  require('./mistakes17-server').install(app,{auth,route,write,bad});

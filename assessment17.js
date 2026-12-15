@@ -17,6 +17,7 @@
   let current, settings, me, index = 0, timer, serverTime, sending = false, status = '', questionLanguage;
 
   const { t, date:dateText } = window.AGARTUU_I18N;
+  const examView=window.AGARTUU_EXAM21;
   const partName = code => t(...sections[code]);
   async function api(path, payload) {
     const response = await fetch(path, { cache: 'no-store', ...(payload && {
@@ -68,13 +69,13 @@
   const readingView = {open:true, numbered:false};
   function questionMarkup(attempt) {
     const question = attempt.questions[index];
-    const answered = attempt.questions.filter(row => row.choice !== null).length;
+    const answered = attempt.answered;
     const title = partName(attempt.sections[attempt.part]);
     return `<div class="ag-exam-grid">
       <section class="ag16-panel ag-exam-work">
-        <header class="ag-exam-heading"><div><p>${title}</p><h1>${index + 1} / ${attempt.questions.length}</h1></div>
-          <output class="ag-exam-clock" id="assessmentClock" role="timer"></output></header>
-        <progress max="${attempt.questions.length}" value="${answered}" aria-label="${t('Жооптор', 'Ответы')}"></progress>
+        <header class="ag-exam-heading exam21-live-header"><div><p>${modeName(attempt.mode)} · ${title}</p><h1>${index + 1} / ${attempt.questions.length}</h1></div>
+          <output class="ag-exam-clock" id="assessmentClock" role="timer"></output><span class="exam21-timer-note" role="status" hidden>${t('Бир мүнөттөн аз убакыт калды','Осталось меньше минуты')}</span></header>
+        <p class="exam21-progress-label">${t('Жооп берилген','Есть ответ')} · ${answered} / ${attempt.total}</p><progress max="${attempt.total}" value="${answered}" aria-label="${t('Жооптор', 'Ответы')}"></progress>
         ${attempt.sections[attempt.part] === 'A' && index === 0 ? `<p class="ag-comparison-instruction">${t('А жана Б колонкаларындагы чоңдуктарды салыштырыңыз.', 'Сравните величины в колонках А и Б.')}</p>` : ''}
         <p class="ag-question-prompt ag-clean-prompt" id="assessmentPrompt" ${question.prompt ? '' : 'hidden'}></p>
         ${question.passage ? '<details class="ag-exam-passage"><summary>' + t('Текстти окуу', 'Открыть текст') + '</summary></details>' : ''}
@@ -87,11 +88,11 @@
         <div class="ag16-actions ag181-exam-actions">${index ? btn(t('Мурунку', 'Назад'), 'previous') : ''}
         <button type="button" class="ag16-btn ag16-plain" data-ag-exam-map aria-expanded="false">${t('Суроолор','Вопросы')}</button>
         ${btn(question.flagged ? t('Белгини алып салуу', 'Снять отметку') : t('Белгилөө', 'Отметить'), 'flag')}
-        ${index + 1 < attempt.questions.length ? btn(t('Кийинки', 'Далее'), 'next', 'ag16-primary') : ''}</div>
+        ${index + 1 < attempt.questions.length ? btn(t('Кийинки', 'Далее'), 'next', 'ag16-primary') : btn(t('Аяктоо','Завершить'),'advance','ag16-primary')}</div>
       </section>
       <aside class="ag16-panel ag-exam-map" data-ag-exam-questions><h2>${t('Суроолор', 'Вопросы')}</h2>
       <div class="ag-exam-numbers">${attempt.questions.map((row, i) => `<button type="button" data-index="${i}"
-          class="${row.choice === null ? '' : 'answered'}${row.flagged ? ' flagged' : ''}" aria-label="${i+1} · ${row.choice === null ? t('Жооп жок','Без ответа') : t('Жооп берилген','Есть ответ')}" ${i === index ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('')}</div>
+          class="${row.choice === null ? '' : 'answered'}${row.flagged ? ' flagged' : ''}" aria-label="${i+1} · ${row.choice === null ? t('Жооп жок','Без ответа') : t('Жооп берилген','Есть ответ')}" ${i === index ? 'aria-current="step"' : ''}>${i + 1}${examView.answerMark(row.choice!==null,row.flagged)}</button>`).join('')}</div>
       ${btn(attempt.part + 1 === attempt.sections.length ? t('Тестти аяктоо', 'Завершить тест') :
         t('Бөлүмдү аяктоо', 'Завершить раздел'), 'advance')}</aside></div>`;
   }
@@ -108,38 +109,21 @@
         </div>` : `<p>${t('Аяктаган сынак азырынча жок.', 'Завершённых экзаменов пока нет.')}</p>`}
     </section>`;
   }
-  function topicReport(record) {
-    const byTopic = new Map();
-    for (const row of record.review || []) {
-      if (!row.topic) continue;
-      const key = row.section + ':' + row.topic;
-      const topic = byTopic.get(key) || { name: row.topic, section: row.section, right: 0, total: 0 };
-      topic.right += Number(row.choice === row.answer);
-      topic.total++;
-      byTopic.set(key, topic);
-    }
-    const strong = [...byTopic.values()].filter(row=>row.total>=3 && row.right/row.total >= .75)
-      .sort((a,b)=>b.right/b.total-a.right/a.total).slice(0,3);
-    const improve = [...byTopic.values()].filter(row=>row.total>=3 && row.right/row.total < .75)
-      .sort((a,b)=>a.right/a.total-b.right/b.total).slice(0,3);
-    const format = rows => `<ul>${rows.map(row=>`<li>${esc(row.name)} · ${row.right}/${row.total}</li>`).join('')}</ul>`;
-    return `${strong.length ? `<h3>${t('Күчтүү темалар','Сильные темы')}</h3>${format(strong)}` : ''}
-    ${improve.length ? `<h3>${t('Кайталоо планы','План повторения')}</h3>${format(improve)}
-      <p>${t('Алгач тиешелүү эрежени окуп, жооп берилбеген жана жаңылыш суроолорду кайра чыгарып көрүңүз.',
-        'Повторите правило для этих тем и разберите пропущенные задания и ошибки.')}</p>
-      <div class="ag16-actions">${[...new Set(improve.map(row=>row.section))].map(code=>
-        `<a class="ag16-btn ag16-plain" href="topics.html#section-${code}">${partName(code)}</a>`).join('')}</div>` : ''}`;
-  }
   function review(record) {
-    const detail = record.review;
+    const previous=(current?.history || []).filter(row=>row.id!==record.id && row.mode===record.mode &&
+      row.language===record.language && row.maximum===record.maximum && row.total===record.total && Date.parse(row.date)<Date.parse(record.date))
+      .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))[0];
+    const unanswered=record.breakdown.every(row=>Number.isInteger(row.answered))
+      ? record.breakdown.reduce((sum,row)=>sum+row.total-row.answered,0) : null;
+    const certificate=record.certificate21;
     return `<section class="ag16-panel ag-study-panel" id="assessmentResult">
-      <h1>${t('Тесттин жыйынтыгы', 'Результат теста')} · ${record.score} / ${record.maximum}</h1>
-      <p>${modeName(record.mode)} · ${esc(dateText(record.date,{time:true}))} · ${elapsed(record.elapsed)}</p>
-      ${record.mode === 'full' ? `<p>${t('AGARTUU машыгуу баллы','Тренировочная шкала AGARTUU')}</p>` : ''}
-      <ul>${record.breakdown.map(row => `<li>${partName(row.section)} · ${row.correct} ${t('туура','верных')}
-        · ${row.answered - row.correct} ${t('туура эмес','ошибок')} · ${row.total - row.answered} ${t('жоопсуз','пропущено')}
-        · ${elapsed(row.elapsed)}</li>`).join('')}</ul>
-      ${detail ? topicReport(record) + '<section data-answer-review></section>'  :
+      <h1>${t('Тесттин жыйынтыгы', 'Результат теста')}</h1>
+      <p>${modeName(record.mode)} · ${esc(dateText(record.date,{time:true}))}</p>
+      ${examView.report({...record,unanswered,name:certificate?.name || me?.profile?.name,rows:record.review,
+        previous:previous?.score,target:me?.profile?.target})}
+      ${certificate ? `<div class="exam21-award"><strong>${esc(certificate.level)}</strong>
+        ${btn(t('Сертификатты көрүү','Посмотреть сертификат'),'certificate','ag16-primary')}</div>` : ''}
+      ${record.review ? '<section data-answer-review></section>' :
           `<p>${t('Бул эски сынакта суроо деңгээлиндеги материал сакталган эмес.',
             'Для этой ранней попытки подробный разбор заданий не сохранился.')}</p>`}</section>`;
   }
@@ -160,7 +144,7 @@
     document.body.classList.toggle('ag-study-testing', Boolean(attempt));
     root.lang = window.AGARTUU_I18N.language;
     root.setAttribute('aria-busy', String(sending));
-    root.innerHTML = attempt ? questionMarkup(attempt) : setup() + (last ? review(last) : '') +
+    root.innerHTML = attempt ? questionMarkup(attempt) : (last ? review(last) : '') + setup() +
       (historyOpen && me?.email ? historyMarkup(historyPage) : me?.email ? `<p><a class="ag16-btn ag16-plain" href="?history=1">${t(
         'Сынактардын тарыхы','История экзаменов')}</a></p>` : '');
     const state = `<p role="status" class="ag-study-status">${esc(status)}</p>`;
@@ -182,6 +166,7 @@
         last.review.map(row=>({...row,aiSource:'assessment',resultId:last.id})),{
         language:last.language, figure:row=>Object.hasOwn(svg,row.diagram) ? svg[row.diagram] : ''
       });
+      if (last) examView.mountVideos(root,last.language);
     }
   }
   function apply(record) {
@@ -191,7 +176,7 @@
     if (record.attempt) {
       if (previous?.id !== record.attempt.id || previous?.part !== record.attempt.part) index = position(record.attempt);
       questionLanguage = record.attempt.language;
-      serverTime = performance.now() + record.attempt.seconds * 1000;
+      serverTime = performance.now() + (record.attempt.deadline - record.attempt.serverNow);
       timer = setInterval(updateTime, 250);
     }
     if (previous && !record.attempt) try { sessionStorage.removeItem(positionKey(previous)); } catch {}
@@ -204,7 +189,9 @@
     const clock = document.getElementById('assessmentClock');
     if (!clock) return;
     const left = Math.max(0, Math.ceil((serverTime - performance.now()) / 1000));
-    clock.value = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+    clock.value=examView.clock(left);
+    clock.classList.toggle('exam21-time-low',left<=60);
+    root.querySelector('.exam21-timer-note').hidden=left>60;
     if (poll && !left && !sending) { clearInterval(timer); send(); }
   }
   async function send(payload) {
@@ -233,6 +220,11 @@
     }
     if (action === 'full' || action === 'mathematics') {
       send({ action: 'start', mode: action, language: document.getElementById('assessmentLanguage').value });
+      return;
+    }
+    if (action==='certificate') {
+      const certificate=(selected || current?.last)?.certificate21;
+      if (certificate) window.AGARTUU_ACHIEVEMENT21.show(certificate,button);
       return;
     }
     if (!attempt) return;

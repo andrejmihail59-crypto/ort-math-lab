@@ -21,9 +21,9 @@ async function run() {
     const teacher = 'teacher@example.invalid';
     const { dateInBishkek } = require('../dashboard18-server');
     const today = dateInBishkek();
-    const completedAt = new Date().toISOString();
+    const completedAt = new Date(today + 'T12:00:00+06:00').toISOString();
     const record = (id, score, ago) => ({ id, score, maxScore:245, mode:'exam', total:25, correct:19,
-      completedAt:new Date(Date.now() - ago * 86_400_000).toISOString(), breakdown:[{ id:'B', total:15, correct:13 }, { id:'D', total:10, correct:6 }] });
+      completedAt:new Date(Date.parse(completedAt) - 60_000 - ago * 86_400_000).toISOString(), breakdown:[{ id:'B', total:15, correct:13 }, { id:'D', total:10, correct:6 }] });
     await fs.writeFile(path.join(data, 'accounts.json'), JSON.stringify({
       [learner]: { role:'student', verified:true, firebaseUid:'learner', results:[record('first', 168, 5), record('second', 192, 2), record('last', 216, 0)],
         profile16:{name:'Айдана Токтосунова', target:230}, assessment17:{ history:[{ id:'math', date:completedAt,

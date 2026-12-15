@@ -92,6 +92,32 @@ test('private assessment uses account locks and never returns its active answers
   assert.deepEqual((await request(route + '/history/' + id, alice)).body.result, completed.last);
   const secondDevice = (await request('/api/account/firebase', null, { idToken: 'alice' })).cookie;
   assert.equal((await request(route + '/history/' + id, secondDevice)).body.result.id, id);
+  assert.equal((await request('/api/account/achievements21',alice)).body.items.length,0);
+  let full = (await request(route,alice,{action:'start',mode:'full',language:'ky'})).body.attempt;
+  assert.equal(full.total,150);
+  assert.equal(full.answered,0);
+  assert.equal(full.deadline-full.serverNow,1800000);
+  const fullId=full.id;
+  for (const part of [0,1,2,3]) {
+    full=(await request(route,alice,{id:fullId,part,action:'advance'})).body.attempt;
+    assert.equal(full.part,part+1);
+  }
+  const completions=await Promise.all([alice,secondDevice].map(cookie=>request(route,cookie,{id:fullId,part:4,action:'advance'})));
+  const issued=completions[0].body.last.certificate21;
+  assert.equal(issued.level,'STARTER');
+  assert.equal(completions[1].body.last.certificate21.id,issued.id);
+  assert.deepEqual((await request('/api/account/achievements21',alice)).body.items,[issued]);
+  assert.deepEqual((await request('/api/account/achievements21',bob)).body.items,[]);
+  const publicLookup='/api/achievements21/verify?id='+issued.id;
+  assert.deepEqual((await request(publicLookup)).body,{valid:true});
+  assert.deepEqual((await request(publicLookup.slice(0,-1)+'z')).body,{valid:false});
+  const document='/api/account/achievements21/'+issued.id;
+  assert.equal((await fetch(base+document,{headers:{Cookie:bob}})).status,404);
+  assert.equal((await fetch(base+document)).status,401);
+  const signed = await fetch(base+document+'?format=pdf&anonymous=1&score=245',{headers:{Cookie:alice}});
+  assert.equal(signed.status,200);
+  assert.match(signed.headers.get('content-type'),/application\/pdf/);
+  assert.equal(signed.headers.get('cache-control'),'no-store');
   const guide = '/api/account/guide-progress';
   const profileId=(await request('/api/account/me',alice)).body.profileId;
   assert.equal((await request(guide, null)).status,401);
