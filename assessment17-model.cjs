@@ -91,6 +91,10 @@ function readingGroups(rows) {
 }
 
 function availableModes(bank) {
+  if (bank.forms) {
+    const available = bank.forms.length > 0;
+    return { mathematics:available, full:available };
+  }
   const [a, b, c, d, e] = buildPools(bank, Object.keys(official.sections));
   const mathematics = enough(a,30) && enough(b,30);
   return { mathematics, full: mathematics && enough(e,30) && readingGroups(d).length >= 3 &&
@@ -101,20 +105,28 @@ function createAttempt(bank, mode, language, now, seen = [], exposures) {
   if (!languages.includes(language) || !Object.hasOwn(availableModes(bank), mode) || !availableModes(bank)[mode]) return null;
   const sections = mode === 'mathematics' ? ['A', 'B'] : Object.keys(official.sections);
   const used = [];
+  const eligible = new Map(bank.questions.map(row => [row.id,row]));
+  const usage = form => form.questionIds.reduce((sum,id) => sum + (exposures?.[quality.canonical(eligible.get(id))] || 0),0);
+  const form = bank.forms?.length ? shuffle(bank.forms).sort((a,b) => usage(a)-usage(b))[0] : null;
+  const fixed = form ? form.questionIds.map(id => eligible.get(id)) : null;
   const parts = buildPools(bank, sections).map((rows, index) => {
     const section = sections[index];
     const [count, minutes] = official.sections[section];
+    const localize = row => ({ ...row, ...row.languages[language], ...(row.diagram && { diagram:{kind:row.diagram} }) });
     const select = (subset, amount) => {
-      const picks = quality.select(subset.map(row => ({
-        ...row, ...row.languages[language], ...(row.diagram && { diagram:{kind:row.diagram} })
-      })), amount, { used, seen, language, section, exposures, hardGeometry:true });
+      const picks = quality.select(subset.map(localize), amount, { used, seen, language, section, exposures, hardGeometry:true });
       used.push(...picks);
       return picks;
     };
     const viewTotal=group=>group.reduce((sum,row)=>sum+(exposures?.[quality.canonical(row)] || 0),0);
-    const selected = section === 'D' ? shuffle(readingGroups(rows)).sort((a,b)=>viewTotal(a)-viewTotal(b)).slice(0,3).flatMap(group=>select(group,10)) :
+    const fixedRows = fixed?.filter(row => row.section === section).map(localize);
+    if (fixedRows && section === 'D') {
+      const passages = [...new Set(fixedRows.map(row=>row.passage))];
+      fixedRows.sort((a,b)=>passages.indexOf(a.passage)-passages.indexOf(b.passage));
+    }
+    const selected = fixedRows || (section === 'D' ? shuffle(readingGroups(rows)).sort((a,b)=>viewTotal(a)-viewTotal(b)).slice(0,3).flatMap(group=>select(group,10)) :
       section === 'C' ? [...select(rows.filter(q => q.kind === 'analogy'), 20),
-        ...select(rows.filter(q => q.kind === 'completion'), 10)] : select(rows, count);
+        ...select(rows.filter(q => q.kind === 'completion'), 10)] : select(rows, count));
     if (selected.length !== count || selected.filter(row=>row.difficulty==='easy').length > Math.round(count*.2)) return null;
     const questions = selected.map(question => {
       const value = question.languages[language];

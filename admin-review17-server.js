@@ -6,7 +6,8 @@ const { openBank, validateBank, languages } = require('./assessment17-model.cjs'
 const statuses = ['pending', 'approved', 'archived'];
 const keyFor = (bank, id) => createHash('sha256').update(JSON.stringify([bank.version, id])).digest('hex');
 
-function load() {
+function load(user) {
+  if (user?.assessmentReview21?.candidate) return { state:'ready', bank:user.assessmentReview21.candidate };
   if (!process.env.AGARTUU_REVIEW_BANK_FILE) return { state: 'unconfigured' };
   try {
     const bank = openBank(process.env.AGARTUU_REVIEW_BANK_FILE);
@@ -30,8 +31,9 @@ function edit(bank, entries, source, fields) {
   for (const language of languages) {
     const text = fields.languages[language];
     if (!text) return null;
+    const { solution, ...previous } = source.languages[language];
     next.languages[language] = {
-      ...source.languages[language], prompt: text.prompt, explanation: text.explanation,
+      ...previous, ...(text.solution && { solution:text.solution }), prompt: text.prompt, explanation: text.explanation,
       ...(source.section === 'A' ? { columns: text.columns } : { options: text.options })
     };
   }

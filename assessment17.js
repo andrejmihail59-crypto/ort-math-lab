@@ -67,6 +67,8 @@
         ${!historyOpen && modes.mathematics ? btn(t('Математика I–II · 60 суроо', 'Математика I–II · 60 заданий'), 'mathematics', 'ag16-primary') : ''}
         ${tools()}</div>` : `<a class="ag16-btn ag16-primary" href="login14.html?next=%2Fassessment17.html">${t('Аккаунтка кирүү', 'Войти в аккаунт')}</a> ${tools()}`}
       ${!modes.full ? `<p>${bankMessages[settings?.readiness] || t('Сынактын жеткиликтүүлүгү ырастала элек.', 'Доступность экзамена пока не подтверждена.')}</p>` : ''}
+      ${Number.isInteger(settings?.variants) && settings.variants > 0
+        ? `<p>${t('Жеткиликтүү варианттар','Доступные варианты')} · ${settings.variants}</p>` : ''}
       ${settings?.source ? `<a href="${esc(settings.source)}">${t('ЦООМОнун 2026-жылкы брошюрасы', 'Брошюра ЦООМО за 2026 год')}</a>` : ''}
       </section>`;
   }

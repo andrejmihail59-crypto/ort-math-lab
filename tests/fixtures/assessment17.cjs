@@ -11,7 +11,7 @@ function fixture() {
     return { id: section + i, section, topic: 'fixture', difficulty: 'medium', assessment: true, answer: 0,
       ...(section === 'C' && { kind: i < 20 ? 'analogy' : 'completion' }), languages: { ky: row, ru: row } };
   }));
-  return validateBank({ version: 'fixture', questions });
+  return validateBank({ version: 'fixture', purpose:'fixture', questions });
 }
 
 module.exports = fixture;

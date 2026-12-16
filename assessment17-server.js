@@ -2,6 +2,7 @@
 
 const { official, openBank, availableModes, createAttempt, advance, project, result } = require('./assessment17-model.cjs');
 const { issue } = require('./achievement21-server');
+const { rejectPublic, usesFixture } = require('./assessment-publication-server');
 const { canonical } = require('./curriculum193');
 const statusRoute = '/api/assessment17/status';
 const accountRoute = '/api/account/assessment17';
@@ -12,15 +13,9 @@ function install(app, { auth, route, write, bad, archive }) {
   try {
     bank = openBank(process.env.AGARTUU_ASSESSMENT_BANK_FILE);
     if (process.env.AGARTUU_ASSESSMENT_BANK_FILE) {
-      const legacy = require('./bank-server');
-      const shape = (section, prompt, columns) =>
-        JSON.stringify([section, prompt.normalize('NFC').trim(), columns || null]);
-      for (const [language, rows] of Object.entries({ ky: legacy.all, ru: legacy.russian })) {
-        const exposed = new Set(rows.map(q => shape(q.sec, q.question, q.columns)));
-        if (bank.questions.some(row => row.assessment === true && exposed.has(
-          shape(row.section, row.languages[language].prompt, row.languages[language].columns))))
-          throw Error('Private assessment includes public questions');
-      }
+      if ((process.env.RENDER || process.env.DATABASE_URL) && usesFixture(bank))
+        throw Error('Test bank is local only');
+      rejectPublic({...bank,questions:bank.questions.filter(row=>row.assessment===true)});
     }
   } catch {
     bankState = 'invalid';
@@ -28,14 +23,25 @@ function install(app, { auth, route, write, bad, archive }) {
     console.error('AGARTUU assessment bank is unavailable.');
   }
   async function currentBank() {
-    const archived = (await app.locals.ortManagedQuestionHistory?.())?._archivedTopics || [];
-    return archived.length ? {...bank,questions:bank.questions.filter(row=>!archived.includes(canonical(row.topic)))} : bank;
+    const publication = await app.locals.ortPublishedAssessment?.();
+    const history = await app.locals.ortManagedQuestionHistory?.();
+    const archived = history?._archivedTopics || [];
+    const source = publication || bank;
+    const eligible = archived.length
+      ? source.questions.filter(row=>!archived.includes(canonical(row.topic))) : source.questions;
+    if (!source.forms) return { ...source, questions: eligible };
+    const ids = new Set(eligible.map(row=>row.id));
+    const forms = source.forms.filter(form=>form.questionIds.every(id=>ids.has(id)));
+    const used = new Set(forms.flatMap(form=>form.questionIds));
+    return { ...source, forms, questions:eligible.filter(row=>used.has(row.id)) };
   }
   app.get(statusRoute, route(async (_req, res) => {
     const eligible = await currentBank();
     const modes = availableModes(eligible);
-    const readiness = bankState === 'configured' ? (modes.full ? 'available' : 'insufficient') : bankState;
-    res.set('Cache-Control', 'no-store').json({ ...official, ready:bankState !== 'invalid', readiness, modes });
+    const configured = eligible.forms ? 'configured' : bankState;
+    const readiness = configured === 'configured' ? (modes.full ? 'available' : 'insufficient') : configured;
+    res.set('Cache-Control', 'no-store').json({ ...official, ready:configured !== 'invalid', readiness, modes,
+      variants: eligible.forms?.length ?? (modes.full ? null : 0) });
   }));
   app.locals.ortAssessmentInProgress = async req => {
     if (!req.get('Cookie')) return false;

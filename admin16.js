@@ -559,6 +559,40 @@
     panel.append(el('h1', t("Суроолордун сапатын текшерүү", "Проверка качества вопросов")));
     const counts = { ...legacy.counts, archive: legacy.counts.stored - legacy.counts.active + (fresh.counts?.archived || 0), pending: fresh.counts?.pending ?? '—' };
     statsGrid(panel, counts, { stored: t("Сакталган", "Сохранённые"), active: t("Активдүү", "Активные"), repeats: t("Кайталанган", "Повторяющиеся"), reported: t("Ката билдирилген ID", "ID с жалобой на ошибку"), archive: t("Архив", "Архив"), pending: t("Кароодогу жаңы суроолор", "Новые вопросы на рассмотрении") });
+    const assessment = el('details');
+    assessment.append(el('summary',t('Купуя сынак банкы','Закрытый экзаменационный банк')));
+    const upload = field(assessment,t('Купуя JSON файлы','Закрытый JSON-файл'),'input');
+    upload.type = 'file';
+    upload.accept = 'application/json,.json';
+    const publishActions = el('div',undefined,'ag16-actions');
+    const bankStatus = el('p');
+    assessment.append(bankStatus,publishActions);
+    panel.append(assessment);
+    async function showAssessment() {
+      const { draft,live } = await api('/assessment-bank');
+      bankStatus.textContent = (live ? t('Жарыяланган варианттар: ','Опубликовано вариантов: ')+live.variants :
+        t('Жарыяланган банк жок.','Опубликованного банка пока нет.')) +
+        (draft ? ' · '+t('Бекитилген суроолор: ','Одобрено заданий: ')+draft.approved+'/'+draft.questions : '');
+      publishActions.replaceChildren();
+      button(publishActions,t('Кароого жүктөө','Загрузить на проверку'),()=>{
+        const file = upload.files[0];
+        if (!file || file.size > 2_900_000) throw Error(t('3 МБга чейинки JSON файлын тандаңыз.','Выберите JSON-файл до 3 МБ.'));
+        return file.text().then(async raw=>{
+          let bank;
+          try { bank = JSON.parse(raw); }
+          catch { throw Error(t('JSON форматы туура эмес.','Некорректный JSON.')); }
+          if (await change('/assessment-bank/import',{bank},t('Файлды купуя кароого жүктөө?','Загрузить файл на закрытую проверку?'))) {
+            upload.value = '';
+            await Promise.all([showAssessment(),renderList()]);
+          }
+        });
+      });
+      if (draft && draft.approved === draft.questions) button(publishActions,t('Варианттарды жарыялоо','Опубликовать варианты'),async()=>{
+        if (await change('/assessment-bank/publish',{revision:draft.revision},
+          t('Бекитилген варианттарды сынакка ачуу?','Открыть одобренные варианты для экзамена?'))) await showAssessment();
+      });
+    }
+    assessment.ontoggle = ()=>{ if (assessment.open) run(showAssessment); };
     const coveragePanel = el('details');
     coveragePanel.append(el('summary',t('Темалардын жетиштүүлүгү','Покрытие тем')));
     const coverageControls = form(coveragePanel);
@@ -812,15 +846,19 @@
         fields[key] = { prompt: field(edit, `${label} · Шарт`, 'textarea', lang.prompt),
           explanation: field(edit, `${label} · Чыгарылыш`, 'textarea', lang.explanation),
           [type]: field(edit, `${label} · ${type === 'columns' ? t("Колонкалар", "Колонки") : t("Варианттар", "Варианты")} · ар бири өзүнчө сапта`, 'textarea', lang[type].join('\n')) };
+        if(lang.solution) fields[key].solution = field(edit,`${label} · ${t('Кадамдык чыгарылыш (JSON)','Пошаговое решение (JSON)')}`,
+          'textarea',JSON.stringify(lang.solution,null,2));
       }
       async function save(status, message, fields) {
-        if (await change(route, { status, version, revision, fields }, message)) await Promise.all([open(id), renderList(Number(args.get('offset')))]);
+        if (await change(route, { status, version, revision, fields }, message))
+          await Promise.all([open(id),renderList(Number(args.get('offset'))),assessment.open && showAssessment()]);
       }
       submit(edit, t("Түзөтүүнү сактоо", "Сохранить правку"), () => save('pending', t("Оңдолгон суроону кайра кароого жөнөтүү?", "Отправить исправленный вопрос на повторную проверку?"), {
         topic: topic.value.trim(), difficulty: tier.value, answer: Number(answer.value) - 1,
         languages: Object.fromEntries(Object.entries(fields).map(([key, controls]) => [key,
           Object.fromEntries(Object.entries(controls).map(([name, control]) => [name,
-            name === 'options' || name === 'columns' ? control.value.split('\n').map(line => line.trim()) : control.value.trim()]))]))
+            name === 'solution' ? JSON.parse(control.value || 'null') :
+              name === 'options' || name === 'columns' ? control.value.split('\n').map(line => line.trim()) : control.value.trim()]))]))
       }));
       const actions = el('div', undefined, 'ag16-actions');
       info.append(actions);

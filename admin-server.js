@@ -7,6 +7,7 @@ const { contentItem, publicContent } = require('./admin-content-server');
 const { names: flagNames, resolveFlags } = require('./smart-flags-server');
 const questionAudit = require('./question-audit-server');
 const review = require('./admin-review17-server');
+const assessmentPublication = require('./assessment-publication-server');
 const managed = require('./managed-question-bank17-server');
 const explanations = require('./answer-explanation1944');
 const { channels, normalize } = require('./footer-contacts');
@@ -309,8 +310,62 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
       repeats: findings.filter(row => row.codes.includes('duplicate')).length, reported: reported.size };
     res.json({ ...boundedPage(req, rows), sources, counts, issueLabels: questionAudit.issues, recurringTemplates });
   });
+  app.locals.ortPublishedAssessment = async () => {
+    const owner = ownerEmail();
+    return owner ? (await read(owner))?.assessmentReview21?.published || null : null;
+  };
+  function assessmentDraft(user) {
+    const { bank } = review.load(user);
+    if (!bank?.forms || bank.purpose !== 'assessment-review') return null;
+    const rows = bank.questions.map(row=>review.current(bank,user.questionReviews17,row));
+    const approved = rows.filter(row=>row.status==='approved').length;
+    const revision = crypto.createHash('sha256').update(JSON.stringify([bank,rows.map(row=>row.revision)])).digest('hex');
+    return { bank, rows, approved, revision };
+  }
+  function assessmentSummary(user) {
+    const draft = assessmentDraft(user);
+    const live = user.assessmentReview21?.published;
+    return {
+      draft: draft && { version:draft.bank.version, revision:draft.revision, approved:draft.approved,
+        questions:draft.rows.length, variants:draft.bank.forms.length },
+      live: live ? { version:live.version,variants:live.forms.length } : null
+    };
+  }
+  get('/assessment-bank', (req,res)=>res.json(assessmentSummary(req.account.user)));
+  change('/assessment-bank/import', async (req,res,{users,actor,put})=>{
+    const user = users[actor], state = user.assessmentReview21 || {};
+    let bank;
+    try { bank = assessmentPublication.importCandidate(req.body.bank,managed.accountHistory(user)); }
+    catch { return invalid(res,'Форматты, булактарды, чыгарылыштарды жана варианттарды текшериңиз.'); }
+    if (isDeepStrictEqual(state.candidate,bank)) return res.json(assessmentSummary(user));
+    const source = review.load(user).bank;
+    if (source?.version === bank.version || state.versions?.includes(bank.version) ||
+        bank.questions.some(row=>Object.hasOwn(user.questionReviews17 || {},review.keyFor(bank,row.id))))
+      return bad(res,'Банктын жаңы версиясын көрсөтүңүз.',409);
+    const next = { ...user, assessmentReview21:{...state,candidate:bank,versions:[...new Set([...(state.versions || []),bank.version])] } };
+    await put(actor,audit(next,profileId(actor),'assessment-bank.import',bank.version,{variants:bank.forms.length,count:bank.questions.length}));
+    res.status(201).json(assessmentSummary(next));
+  });
+  change('/assessment-bank/publish', async (req,res,{users,actor,put})=>{
+    const user = users[actor], draft = assessmentDraft(user);
+    if (!draft || draft.revision !== req.body.revision) return bad(res,'Банктын кароосу өзгөрдү. Баракты кайра ачыңыз.',409);
+    if (draft.approved !== draft.rows.length) return invalid(res,'Ар бир суроону бекитүү керек.');
+    const reviewed = { ...draft.bank, questions:draft.rows.map(row=>row.question) };
+    try {
+      assessmentPublication.importCandidate(reviewed,managed.accountHistory(user));
+    } catch { return invalid(res,'Бекитилген материал варианттын талаптарына жооп бербейт.'); }
+    const archived = user.archivedTopics193 || [];
+    if (reviewed.questions.some(row=>archived.includes(curriculum.canonical(row.topic))))
+      return invalid(res,'Банкта архивдеги темалар бар.');
+    const current = user.assessmentReview21 || {};
+    if (current.published?.revision === draft.revision) return res.json(assessmentSummary(user));
+    const published = { ...reviewed, revision:draft.revision, questions:reviewed.questions.map(question=>({...question,assessment:true,status:'approved'})) };
+    const next = { ...user, assessmentReview21:{...current,published} };
+    await put(actor,audit(next,profileId(actor),'assessment-bank.publish',published.version,{variants:published.forms.length}));
+    res.json(assessmentSummary(next));
+  });
   get('/question-review', async (req, res) => {
-    const { state, bank } = review.load();
+    const { state, bank } = review.load(req.account.user);
     if (!bank) return res.json({ state, items: [], offset: 0, total: 0 });
     const query = text(req.query.q, 100).toLowerCase();
     const { status, difficulty, section } = req.query;
@@ -329,16 +384,16 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     })) });
   });
   get('/question-review/:id', async (req, res) => {
-    const { bank } = review.load();
+    const { bank } = review.load(req.account.user);
     const source = bank?.questions.find(row => row.id === req.params.id);
     if (!source) return bad(res, 'Суроо табылган жок.', 404);
     res.json({ ...review.current(bank, req.account.user.questionReviews17, source), source, version: bank.version });
   });
   change('/question-review/:id', async (req, res, { users, actor, put }) => {
-    const { bank } = review.load();
+    const user = users[actor], entries = user.questionReviews17 || {};
+    const { bank } = review.load(user);
     const source = bank?.questions.find(row => row.id === req.params.id);
     if (!source) return bad(res, 'Суроо табылган жок.', 404);
-    const user = users[actor], entries = user.questionReviews17 || {};
     const current = review.current(bank, entries, source);
     const { revision, version, status, fields } = req.body;
     if (revision !== current.revision || version !== bank.version) return bad(res, 'Суроо өзгөрдү. Баракты кайра ачыңыз.', 409);
@@ -348,7 +403,12 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     const record = { date: new Date().toISOString(), status, ...(fields && { question }) };
     if (!fields && status === current.status) return res.json({ status, revision });
     const history = [...current.history, record];
-    await put(actor, audit({ ...user, questionReviews17: { ...entries, [review.keyFor(bank, source.id)]: history } },
+    const assessment = user.assessmentReview21;
+    const live = assessment?.published;
+    const withdrawn = status === 'archived' && live?.version === bank.version
+      ? live.forms.filter(form=>!form.questionIds.includes(source.id)) : null;
+    const publication = withdrawn ? { assessmentReview21:{...assessment,published:{...live,forms:withdrawn,revision:null}} } : {};
+    await put(actor, audit({ ...user, ...publication, questionReviews17: { ...entries, [review.keyFor(bank, source.id)]: history } },
       profileId(actor), fields ? 'question.edit' : 'question.' + status, source.id, { revision: history.length }));
     res.json({ status, revision: history.length });
   });
@@ -457,6 +517,10 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     const question = action==='edit' || recheck
       ? managed.edit(entries,language,create ? null : id,submitted,old, lessons.published(user.topicLessons193)) : old;
     if (!question) return invalid(res,'Маалыматты, жоопту жана кайталанган суроолорду текшериңиз.');
+    if (action==='publish' && assessmentPublication.matchesPrivate([
+      user.assessmentReview21?.published, review.load(user).bank
+    ],language,question))
+      return invalid(res,'Бул суроо купуя сынак банкына тиешелүү.');
     const solutionRequired = create || current?.history.some(entry=>entry.workflow==='19.4.4');
     if (recheck && solutionRequired && !explanations.valid(question,question.solution))
       return invalid(res,'Ар бир бөлүмгө ылайык кадамдык түшүндүрмөнү толтуруңуз.');
