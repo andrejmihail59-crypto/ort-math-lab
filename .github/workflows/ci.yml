@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Node.js ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20, 22]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
+
+  package:
+    name: Build review archive
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build ZIP from tracked files
+        run: git archive --format=zip --prefix=AGARTUU_15_PREMIUM_UI/ --output=AGARTUU_15_PREMIUM_UI.zip HEAD
+      - name: Verify lockfile is included
+        run: unzip -Z1 AGARTUU_15_PREMIUM_UI.zip | grep -Fx 'AGARTUU_15_PREMIUM_UI/package-lock.json'
+      - name: Upload review archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: AGARTUU_15_PREMIUM_UI-${{ github.sha }}
+          path: AGARTUU_15_PREMIUM_UI.zip
+          if-no-files-found: error
+          retention-days: 7

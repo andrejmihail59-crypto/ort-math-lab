@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "test": "node --test tests/center15.test.cjs tests/ui15.test.cjs"
   },
   "dependencies": {
     "express": "^4.21.2",
