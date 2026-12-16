@@ -232,7 +232,7 @@
     const groups = new Map();
     const recent = new Set(seen.map(String));
     for (const row of rows) {
-      if (!row.passageId || !row.passage) continue;
+      if (!row.passageId || !row.passage || (full && row.practiceOnly)) continue;
       const passage = normalize(row.passage);
       const group = groups.get(passage) || [];
       if (!conflicts(row, group)) group.push(row);
