@@ -176,7 +176,7 @@
     medal.width=160;medal.height=170;medal.setAttribute('aria-hidden','true');
     drawMedal(medal.getContext('2d'),80,72,49,data.rank);
     card.append(head,medal,node('p',data.rank[lang],'short213-rank'),
-      node('h3',row.student||t.student),node('strong',`${data.score} / ${data.maximum} · ${data.percent}%`,'short213-score'));
+      node('h3',row.student||t.student),node('strong',`${data.score} / ${data.maximum} · ${data.percent}%`,'short213-score pt-result'));
     if(display.record) card.append(node('p',display.record,'short213-record'));
     const metrics=node('dl',undefined,'short213-metrics');
     for(const [title,value] of display.metrics) {
