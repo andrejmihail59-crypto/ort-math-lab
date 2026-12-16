@@ -64,6 +64,19 @@ async function check(browser,base,screens) {
       graph:math?.diagram.startsWith('<svg'),text:reading?.passage.split('\n\n').length,columns:comparison?.columns.length};
   });
   assert.deepEqual(authored215,{total:70,skills:7,graph:true,text:2,columns:2});
+  const authored216=await page.evaluate(()=>{
+    const rows=window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
+      .filter(row=>String(row.id).startsWith('ort216-'));
+    const byId=new Map(rows.map(row=>[row.id,row]));
+    return {
+      total:rows.length, families:new Set(rows.map(row=>row.skillFamilyId)).size,
+      columns:byId.get('ort216-a-median-areas')?.columns.length,
+      diagram:byId.get('ort216-a-median-areas')?.figure.includes('<svg'),
+      table:byId.get('ort216-b-split-odometer')?.figure.includes('<table'),
+      passage:rows.filter(row=>row.passageId==='ort216-reading-market-bell').length
+    };
+  });
+  assert.deepEqual(authored216,{total:410,families:41,columns:2,diagram:true,table:true,passage:5});
   await page.locator('link[rel=icon][href="/icons/agartuu-winter.png"]').waitFor({state:'attached'});
   const winterManifest=await (await page.request.get(base+'/manifest.webmanifest?edition=winter')).json();
   const standardManifest=await (await page.request.get(base+'/manifest.webmanifest')).json();
