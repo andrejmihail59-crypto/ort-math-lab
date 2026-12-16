@@ -11,6 +11,7 @@
       filled:'Толук сүйлөм',example:'Кошумча мисал',options:'Варианттарды талдоо',excerpt:'Текст жана далилдер',
       line:'Сап',topic:'Теманы үйрөнүү',similar:'Окшош тапшырманы чыгаруу',empty:'Бул топто суроо жок.',
       legacy:'Кадамдык чыгарылыш каралууда.',missing:'Түшүндүрмө азырынча жок.',summary:'Суроо',column:'Колонка',
+      retry:'Каталарды кайра чыгаруу',next:'Кийинки суроо',exit:'Талдоого кайтуу',done:'Кайталоонун жыйынтыгы',
       values:['А чоң','Б чоң','Экөө барабар','Маалымат жетишсиз']},
     ru:{review:'Разбор ответов',all:'Все',correct:'Верно',incorrect:'Ошибка',unanswered:'Без ответа',
       chosen:'Ваш ответ',answer:'Верный ответ',solution:'Решение',reason:'Объяснение',rule:'Правило или формула',
@@ -18,6 +19,7 @@
       filled:'Полное предложение',example:'Дополнительный пример',options:'Разбор вариантов',excerpt:'Текст и доказательства',
       line:'Строка',topic:'Изучить тему',similar:'Решить похожее задание',empty:'В этой группе нет вопросов.',
       legacy:'Подробное решение проходит проверку.',missing:'Объяснение пока отсутствует.',summary:'Вопрос',column:'Колонка',
+      retry:'Решить ошибки заново',next:'Следующий вопрос',exit:'Вернуться к разбору',done:'Результат повторения',
       values:['А больше','Б больше','Величины равны','Недостаточно данных']}
   };
   const letters = 'АБВГД';
@@ -191,6 +193,66 @@
     block(root,labels.pitfall,solution.pitfall);
   }
 
+  function retry(root, rows, config, labels, restore) {
+    let index = 0;
+    let correct = 0;
+    const actions = element('div', null, 'ag16-actions');
+    const exit = element('button', labels.exit, 'secondary-btn');
+    exit.type = 'button';
+    exit.onclick = restore;
+    actions.append(exit);
+    function render() {
+      const heading = element('h2', index < rows.length ? labels.retry + ' · ' + (index + 1) + ' / ' + rows.length : labels.done);
+      heading.tabIndex = -1;
+      root.replaceChildren(heading);
+      if (index === rows.length) {
+        root.append(element('p', labels.correct + ' · ' + correct + ' / ' + rows.length), actions);
+        heading.focus();
+        return;
+      }
+      const row = rows[index];
+      const choices = optionsFor(row, labels);
+      root.append(rich('p', row.question ?? row.prompt));
+      if (row.passage) root.append(passageReader(row, null, labels));
+      const svg = config.figure?.(row) || row.figure;
+      if (typeof svg === 'string' && svg.startsWith('<svg')) {
+        const image = element('img', null, 'ag-review-figure');
+        image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        image.alt = uiLanguage(config.language) === 'ru' ? 'Чертёж к задаче' : 'Тапшырманын чиймеси';
+        root.append(image);
+      }
+      if (row.columns) {
+        const columns = element('div', null, 'ag-compare');
+        row.columns.forEach((value, i) => columns.append(rich('p', labels.column + ' ' + letters[i] + ' · ' + format.notation(value))));
+        root.append(columns);
+      }
+      const options = element('div', null, 'ag-exam-choices');
+      const feedback = element('div', null, 'ag-review-body');
+      const announcement = element('p');
+      announcement.setAttribute('role','status');
+      choices.forEach((value, choice) => {
+        const button = rich('button', letters[choice] + '. ' + value);
+        button.type = 'button';
+        button.onclick = () => {
+          const right = choice === row.answer;
+          correct += Number(right);
+          for (const control of options.children) control.disabled = true;
+          announcement.textContent = (right ? labels.correct : labels.incorrect) + ' · ' + labels.answer + ': ' + choices[row.answer];
+          appendSolution(feedback, row, config.language, true);
+          const next = element('button', index + 1 < rows.length ? labels.next : labels.done, 'primary-btn');
+          next.type = 'button';
+          next.onclick = () => { index++; render(); };
+          feedback.append(next);
+          next.focus();
+        };
+        options.append(button);
+      });
+      root.append(options, announcement, feedback, actions);
+      heading.focus();
+    }
+    render();
+  }
+
   function mount(root,rows,config) {
     if (!root || !rows?.length) return;
     const language = uiLanguage(config.language);
@@ -231,6 +293,19 @@
     }
     root.lang=language;
     root.replaceChildren(element('h2',labels.review),filters,live,...cards);
+    const mistakes = rows.filter(row => core.status(row) !== 'correct' && !row.qualityExcluded &&
+      Number.isInteger(row.answer) && row.answer >= 0 && row.answer < optionsFor(row, labels).length &&
+      (!row.figure || row.figure.startsWith('<svg')));
+    if (mistakes.length) {
+      const start = element('button', labels.retry + ' · ' + mistakes.length, 'primary-btn');
+      start.type = 'button';
+      start.dataset.reviewRetry = 'start';
+      start.onclick = () => retry(root, mistakes, config, labels, () => {
+        mount(root, rows, config);
+        root.querySelector('[data-review-retry]').focus();
+      });
+      filters.before(start);
+    }
   }
 
   global.AGARTUU_ANSWER_REVIEW = { mount, details, appendSolution };

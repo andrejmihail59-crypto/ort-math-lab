@@ -8,7 +8,7 @@ const accountRoute = '/api/account/assessment17';
 
 function install(app, { auth, route, write, bad, archive }) {
   let bank;
-  let ready = true;
+  let bankState = process.env.AGARTUU_ASSESSMENT_BANK_FILE ? 'configured' : 'missing';
   try {
     bank = openBank(process.env.AGARTUU_ASSESSMENT_BANK_FILE);
     if (process.env.AGARTUU_ASSESSMENT_BANK_FILE) {
@@ -23,7 +23,7 @@ function install(app, { auth, route, write, bad, archive }) {
       }
     }
   } catch {
-    ready = false;
+    bankState = 'invalid';
     bank = openBank();
     console.error('AGARTUU assessment bank is unavailable.');
   }
@@ -33,7 +33,9 @@ function install(app, { auth, route, write, bad, archive }) {
   }
   app.get(statusRoute, route(async (_req, res) => {
     const eligible = await currentBank();
-    res.set('Cache-Control', 'no-store').json({ ...official, ready, modes:availableModes(eligible) });
+    const modes = availableModes(eligible);
+    const readiness = bankState === 'configured' ? (modes.full ? 'available' : 'insufficient') : bankState;
+    res.set('Cache-Control', 'no-store').json({ ...official, ready:bankState !== 'invalid', readiness, modes });
   }));
   app.locals.ortAssessmentInProgress = async req => {
     if (!req.get('Cookie')) return false;

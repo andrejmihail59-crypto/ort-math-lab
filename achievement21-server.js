@@ -13,6 +13,13 @@ const palettes = {
   BRONZE: ['#ffeddf','#ac643b','#67391e','M0 -26 22 -13 22 13 0 26 -22 13 -22 -13Z'],
   STARTER: ['#dfedff','#376bb3','#183863','M-20 -18 0 -7 20 -18 20 9 0 25 -20 9Z']
 };
+const ornaments = {
+  STARTER: '<path d="M0 50V0H50 M10 40V10H40" />',
+  BRONZE: '<path d="M0 71V0H71L0 71ZM10 47V10H47Z M18 24L24 18" />',
+  SILVER: '<path d="M0 72V0H72 M12 56V12H56 M25 42V25H42"/><circle cx="25" cy="25" r="7"/>',
+  GOLD: '<path d="M0 80V0H80 M0 54Q0 18 18 18Q18 0 54 0 M15 52Q19 19 52 15 M23 38L38 23"/>',
+  DIAMOND: '<path d="M0 88V0H88L65 34L35 65Z M23 0L35 65L0 23 M0 44L44 0L65 34L34 65Z"/>'
+};
 const logos = Object.fromEntries(['standard','winter'].map(edition=>
   [edition,readFileSync(path.join(__dirname,'icons/agartuu-'+edition+'.png')).toString('base64')]));
 
@@ -26,7 +33,10 @@ function tier(correct,total) {
 
 function issue(result,name) {
   if (result?.mode !== 'full' || result.maximum !== 245 || result.total !== 150 ||
-      result.breakdown?.map(row=>row.section).join('') !== 'ABCDE' || !result.breakdown.every(row=>row.total===30)) return null;
+      result.breakdown?.map(row=>row.section).join('') !== 'ABCDE' || !result.breakdown.every(row=>row.total===30 && Number.isInteger(row.answered) &&
+        Number.isInteger(row.correct) && 0 <= row.correct && row.correct <= row.answered && row.answered <= row.total) ||
+      !result.breakdown.some(row=>row.answered > 0) ||
+      result.correct !== result.breakdown.reduce((sum,row)=>sum+row.correct,0)) return null;
   const level = tier(result.correct,result.total);
   if (!level || !Number.isInteger(result.score) || result.score<0 || result.score>245 || !Number.isFinite(Date.parse(result.date))) return null;
   return { id:randomUUID(), attemptId:result.id, level, name:typeof name==='string' ? name.normalize('NFC').replace(/\p{C}/gu,'').trim().slice(0,100) : '',
@@ -38,6 +48,8 @@ function design(row,language,url,{story=false,anonymous=false,winter=false}={}) 
   const ru = language==='ru';
   const width = story ? 1080 : 1491, height = story ? 1920 : 1055, center=width/2;
   const qr = qrCode(url);
+  const corners = [[62,62,1,1],[width-62,62,-1,1],[62,height-62,1,-1],[width-62,height-62,-1,-1]]
+    .map(([x,y,sx,sy])=>`<g transform="translate(${x} ${y}) scale(${sx} ${sy})">${ornaments[row.level]}</g>`).join('');
   const text = (value,y,size,weight=600,fill=ink) => lettering(value,{x:center,y,size,weight,fill,maxWidth:width-180});
   const offset = story ? 300 : 0;
   const date = new Intl.DateTimeFormat(ru?'ru-RU':'ky-KG',{dateStyle:'long',timeZone:'Asia/Bishkek'}).format(new Date(row.date));
@@ -48,6 +60,7 @@ function design(row,language,url,{story=false,anonymous=false,winter=false}={}) 
     <defs><linearGradient id="emblem" x1="0" x2="1" y1="0" y2="1"><stop stop-color="${tint}"/><stop offset=".54" stop-color="${accent}"/><stop offset="1" stop-color="${ink}"/></linearGradient></defs>
     <rect width="${width}" height="${height}" fill="${tint}"/><rect x="42" y="42" width="${width-84}" height="${height-84}" rx="31" fill="#fcfdff" stroke="${accent}" stroke-width="3"/>
     <path d="M42 205Q${center} 108 ${width-42} 205V42H42Z" fill="${tint}" opacity=".68"/>
+    <g fill="none" stroke="${accent}" stroke-width="2" opacity=".74">${corners}</g>
     <image href="data:image/png;base64,${logos[winter?'winter':'standard']}" x="${center-40}" y="${78+offset}" width="80" height="80"/>
     ${text('AGARTUU',190+offset,30,800)}${text('ACHIEVEMENT CERTIFICATE',249+offset,22,780,accent)}
     ${text(ru?'Сертификат достижения':'Жетишкендик сертификаты',311+offset,52,820)}

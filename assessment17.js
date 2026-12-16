@@ -51,6 +51,11 @@
   }
   function setup() {
     const modes = settings?.modes || {};
+    const bankMessages = {
+      missing: t('Купуя сынак банкы туташтырылган эмес.', 'Закрытый банк экзамена пока не подключён.'),
+      invalid: t('Купуя сынак банкы текшерүүдөн өткөн жок.', 'Закрытый банк экзамена не прошёл проверку.'),
+      insufficient: t('Толук сынак үчүн бекитилген суроолор жетишсиз.', 'Для полного экзамена недостаточно допущенных заданий.')
+    };
     return `<header class="ag-study-header"><h1>${t('Сервердик сынак', 'Серверный экзамен')}</h1>
       <p>${t('Жооптор жыйынтык чыккандан кийин ачылат.', 'Ответы открываются после завершения попытки.')}</p></header>
       <section class="ag16-panel ag-study-panel">
@@ -61,8 +66,7 @@
         ${!historyOpen && modes.full ? btn(t('Толук сынакты баштоо', 'Начать полный экзамен'), 'full', 'ag16-primary') : ''}
         ${!historyOpen && modes.mathematics ? btn(t('Математика I–II · 60 суроо', 'Математика I–II · 60 заданий'), 'mathematics', 'ag16-primary') : ''}
         ${tools()}</div>` : `<a class="ag16-btn ag16-primary" href="login14.html?next=%2Fassessment17.html">${t('Аккаунтка кирүү', 'Войти в аккаунт')}</a> ${tools()}`}
-      ${!modes.full ? `<p>${t('Толук сервердик сынак үчүн беш бөлүмдүн купуя суроолору текшерилип бүтүшү керек.',
-        'Для полного серверного экзамена требуется проверенный закрытый банк всех пяти разделов.')}</p>` : ''}
+      ${!modes.full ? `<p>${bankMessages[settings?.readiness] || t('Сынактын жеткиликтүүлүгү ырастала элек.', 'Доступность экзамена пока не подтверждена.')}</p>` : ''}
       ${settings?.source ? `<a href="${esc(settings.source)}">${t('ЦООМОнун 2026-жылкы брошюрасы', 'Брошюра ЦООМО за 2026 год')}</a>` : ''}
       </section>`;
   }
@@ -116,13 +120,14 @@
     const unanswered=record.breakdown.every(row=>Number.isInteger(row.answered))
       ? record.breakdown.reduce((sum,row)=>sum+row.total-row.answered,0) : null;
     const certificate=record.certificate21;
+    const empty=record.mode==='full' && unanswered===record.total;
     return `<section class="ag16-panel ag-study-panel" id="assessmentResult">
       <h1>${t('Тесттин жыйынтыгы', 'Результат теста')}</h1>
       <p>${modeName(record.mode)} · ${esc(dateText(record.date,{time:true}))}</p>
       ${examView.report({...record,unanswered,name:certificate?.name || me?.profile?.name,rows:record.review,
         previous:previous?.score,target:me?.profile?.target})}
       ${certificate ? `<div class="exam21-award"><strong>${esc(certificate.level)}</strong>
-        ${btn(t('Сертификатты көрүү','Посмотреть сертификат'),'certificate','ag16-primary')}</div>` : ''}
+        ${btn(t('Сертификатты көрүү','Посмотреть сертификат'),'certificate','ag16-primary')}</div>` : empty ? `<p>${t('Сертификат алуу үчүн сынакта жооп берүү керек.','Для получения сертификата необходимо ответить хотя бы на одно задание.')}</p>` : ''}
       ${record.review ? '<section data-answer-review></section>' :
           `<p>${t('Бул эски сынакта суроо деңгээлиндеги материал сакталган эмес.',
             'Для этой ранней попытки подробный разбор заданий не сохранился.')}</p>`}</section>`;

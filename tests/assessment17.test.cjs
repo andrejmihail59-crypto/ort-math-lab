@@ -98,6 +98,7 @@ test('private assessment uses account locks and never returns its active answers
   assert.equal(full.answered,0);
   assert.equal(full.deadline-full.serverNow,1800000);
   const fullId=full.id;
+  await request(route,alice,{id:fullId,part:0,action:'choose',key:full.questions[0].key,choice:0});
   for (const part of [0,1,2,3]) {
     full=(await request(route,alice,{id:fullId,part,action:'advance'})).body.attempt;
     assert.equal(full.part,part+1);
