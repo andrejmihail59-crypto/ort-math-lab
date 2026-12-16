@@ -7,6 +7,11 @@ const buildBank = require('./bank_core');
 const token = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const languages = ['ky','ru'];
 const levels = ['all','Жеңил','Орто','Кыйын','Өтө кыйын'];
+const historyIndex = Object.fromEntries(languages.map(language=>{
+  const rows = language==='ky'?bank.all:bank.russian;
+  return [language, {canonical:new Map(rows.map(row=>[quality.canonical(row),row])),
+    id:new Map(rows.map(row=>[String(row.id),row]))}];
+}));
 const stateOf = user => user.questionExposure194 || {revision:0, counts:{}, receipts:[]};
 const summaryOf = state => ({revision:state.revision,counts:state.counts,recent:state.recent || []});
 
@@ -73,7 +78,15 @@ function install(app,{auth,route,write,bad}) {
         items=prior.keys.map(key=>indexed.get(key));
         if (items.some(row=>!row)) return bad(reply,'Тесттин суроолору жаңырды.',409);
       } else {
-        const preferences={language,level,section,topic,exposures:state.counts,seen:state.recent || []};
+        const catalog = historyIndex[language];
+        const rowById = new Map(pool.map(row=>[String(row.id),row]));
+        const batches = state.receipts.filter(receipt=>receipt.language===language && receipt.keys).slice(-3)
+          .map(receipt=>receipt.keys.map(key=>rowById.get(key) || catalog.id.get(key)).filter(Boolean).map(quality.canonical));
+        if ((state.recent || []).some(key=>!batches.at(-1)?.includes(key))) batches.push(state.recent);
+        const recent = quality.recentPractice(batches);
+        const rotationHistory = Object.keys(state.counts).map(key=>catalog.canonical.get(key)).filter(Boolean);
+        const preferences={language,level,section,topic,exposures:state.counts,seen:recent,rotationHistory,
+          targetLevel:!full && level==='all' ? quality.mathReadiness(user.results) : undefined};
         const scoped=Boolean(section || topic);
         const result=scoped ? {selected:quality.scoped(pool,count,preferences)} : quality.mock(pool,count,{...preferences,full});
         const selected=result.selected;

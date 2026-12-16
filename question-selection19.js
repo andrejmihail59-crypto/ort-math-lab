@@ -22,6 +22,26 @@
     return topic && topic!=='fixture' ? 'algebra' : 'unclassified';
   }
   const levelOf = row => row.difficulty || row.level || '';
+  const tier = row => ({'Жеңил':1,easy:1,'Орто':2,'Орточо':2,medium:2,
+    'Кыйын':3,'Татаал':3,hard:3,'Өтө кыйын':4,advanced:4})[levelOf(row)] || 0;
+
+  function mathReadiness(results) {
+    const samples = (results || []).filter(row=>['quick','short-exam','exam','practice'].includes(row.mode))
+      .map(row=>{
+        const math=(row.breakdown || []).filter(part=>['A','B'].includes(part.id ?? part.section));
+        return {n:math.reduce((sum,part)=>sum+part.total,0),correct:math.reduce((sum,part)=>sum+part.correct,0),
+          at:Date.parse(row.completedAt || row.day)};
+      }).filter(row=>row.n>=4 && row.correct>=0 && row.correct<=row.n && Number.isFinite(row.at))
+      .sort((a,b)=>b.at-a.at).slice(0,5);
+    const total=samples.reduce((sum,row)=>sum+row.n,0);
+    const correct=samples.reduce((sum,row)=>sum+row.correct,0);
+    if (samples.length<3 || total<15) return 2;
+    if (total>=30 && samples.length>=4 && samples.slice(0,3).every(row=>row.correct/row.n>=.8) && correct/total>=.9) return 4;
+    if (correct/total>=.75) return 3;
+    return correct/total<.47 ? 1 : 2;
+  }
+
+  const recentPractice = batches => [...new Set(batches.slice(-3).flat())];
   const canonical = row => String(row.canonicalId || row.id || signature(row));
   const verifiedFamilies = {
     700006:'pythagoras-hypotenuse', 700056:'pythagoras-hypotenuse',
@@ -42,6 +62,23 @@
     return JSON.stringify([sectionOf(row),...fragments.map(expression)]);
   }
   const family = row => row.templateFamilyId || row.templateId || verifiedFamilies[row.id] || derivedFamily(row);
+  // Editorially related methods are rotated together without discarding valid problems.
+  const rotationGroups = [
+    ['700006','700056','ort193-circumcenter-hypotenuse'],
+    ['ort192-absolute-threshold','ort193-opposite-neighbours','ort194r-interval-midpoint-distance'],
+    ['ort192-clock-remainder','ort193-lcm-multiple','ort214-circular-chimes'],
+    ['ort192-reverse-rate','ort194r-length-with-shared-rate'],
+    ['ort194-variable-area','ort213-variable-area'],
+    ['ort192-inequality-reversal','ort214-reciprocal-gap'],
+    ['ort192-unbalanced-mean','ort194-one-value-above-mean','ort194r-mean-deviation-shift','ort214-table-unknown-median'],
+    ['700089','710295','1211235','1211237'],
+    ['700087','710299','1211244'],
+    ['700086','700099','710289','1211238','1211239','1211240'],
+    ['700106','1211251'],
+    ['700112','710306','1211250']
+  ];
+  const reviewedRotation = new Map(rotationGroups.flatMap(([first,...rest])=>[first,...rest].map(id=>[id,first])));
+  const rotationFamily = row => reviewedRotation.get(canonical(row)) || family(row) || canonical(row);
   const appearances = (counts, id) => counts && Object.hasOwn(counts,id) ? counts[id] : 0;
   const isGeometry = row => row.domain === 'geometry' || domainOf(row) === 'geometry' || geometry.has(topicOf(row));
   const signature = row => JSON.stringify([normalize(row.question ?? row.prompt), row.columns?.map(normalize),
@@ -80,19 +117,28 @@
   }
 
   function select(rows, count, { used = [], seen = [], exposures, topicMode = false, random = Math.random,
-    language = 'ky', section = sectionOf(rows[0] || {}), geometryLimit, hardGeometry = false, distribution } = {}) {
+    language = 'ky', section = sectionOf(rows[0] || {}), geometryLimit, hardGeometry = false, distribution, rotationHistory, targetLevel, languageMix } = {}) {
     const recent = new Set(seen.map(String));
     const ids = new Set(), signatures = new Set(), families = new Set(), shapes = new Set();
-    const topics = new Map(), methods = new Map(), levels = new Map(), domains = new Map(), pastTopics = new Map();
+    const topics = new Map(), methods = new Map(), rotations = new Map(), levels = new Map(), domains = new Map(), pastTopics = new Map();
     const chosen = [];
+    const recentFamilies=new Set(), recentPassages=new Set(), recentSignatures=new Set();
+    if (rotationHistory) for (const row of [...rows,...rotationHistory]) {
+      if (!recent.has(canonical(row))) continue;
+      recentFamilies.add(rotationFamily(row));
+      recentSignatures.add(signature(row));
+      if (row.passage) recentPassages.add(normalize(row.passage));
+    }
     let geometryCount = 0;
     const weights = distribution?.weights || (!topicMode && evidence?.byLanguage[language]?.[section]);
     const targets = weights ? quotas(weights,count) : null;
+    const languageTargets = languageMix && language==='ky' && ['C','E'].includes(section)
+      ? quotas({1:10,2:25,3:35,4:30},count) : null;
     const limit = geometryLimit ?? (weights?.geometry ? Math.round(count * weights.geometry / Object.values(weights).reduce((a,b)=>a+b,0)) : Infinity);
     const describe = row => ({
-      row, id:canonical(row), signature:signature(row), family:family(row), shape:derivedFamily(row),
-      topic:topicOf(row), method:row.solutionPatternId || verbalRelationship(row), level:levelOf(row),
-      geometry:isGeometry(row), domain:distribution ? distribution.classify(row) : domainOf(row)
+      row, id:canonical(row), signature:signature(row), family:family(row), shape:derivedFamily(row), rotation:rotationFamily(row),
+      topic:topicOf(row), method:row.solutionPatternId || verbalRelationship(row),
+      passage:row.passage ? normalize(row.passage) : '', geometry:isGeometry(row), domain:distribution ? distribution.classify(row) : domainOf(row)
     });
     const increment = (map, key, amount=1) => map.set(key, (map.get(key) || 0) + amount);
     function track(candidate) {
@@ -102,16 +148,24 @@
       if (candidate.shape) shapes.add(candidate.shape);
       increment(topics,candidate.topic);
       if (candidate.method) increment(methods,candidate.method);
+      increment(rotations,candidate.rotation);
     }
     used.map(describe).forEach(track);
     const pool = rows.map(row => ({ ...describe(row), views:appearances(exposures,canonical(row)), tie:random() }));
-    const familyViews = new Map(), shapeViews = new Map(), counted = new Set();
+    const familyViews = new Map(), shapeViews = new Map(), rotationViews=new Map(), counted = new Set();
     for (const candidate of pool) {
       if (recent.has(candidate.id)) increment(pastTopics,candidate.topic);
       if (!candidate.views || counted.has(candidate.id)) continue;
       counted.add(candidate.id);
       if (candidate.family) increment(familyViews,candidate.family,candidate.views);
       if (candidate.shape) increment(shapeViews,candidate.shape,candidate.views);
+    }
+    const recorded=new Set();
+    if(rotationHistory) for (const row of [...rows,...rotationHistory]) {
+      const id=canonical(row);
+      if (recorded.has(id)) continue;
+      recorded.add(id);
+      increment(rotationViews,rotationFamily(row),appearances(exposures,id));
     }
     while (chosen.length < count) {
       let best;
@@ -125,9 +179,15 @@
         const overTarget = targets && candidate.domain!=='unclassified' &&
           usedDomain >= (targets[candidate.domain] || 0);
         const balance = usedTopic * (topicMode ? 10 : 780) + Number(Boolean(overTarget)) * (distribution ? 3000 : 280) +
-          (methods.get(candidate.method) || 0) * 30 + (pastTopics.get(candidate.topic) || 0) * 3 + (levels.get(candidate.level) || 0) * 2;
+          (methods.get(candidate.method) || 0) * 30 + (pastTopics.get(candidate.topic) || 0) * 3 + (levels.get(tier(candidate.row)) || 0) * 2;
         const familyCount = Math.max(familyViews.get(candidate.family) || 0,shapeViews.get(candidate.shape) || 0);
-        const rank = exposures ? [candidate.views,Number(recent.has(candidate.id)),Number(overGeometry),familyCount,balance,candidate.tie] :
+        const recentMatch=recent.has(candidate.id) || recentFamilies.has(candidate.rotation) ||
+          recentSignatures.has(candidate.signature) || recentPassages.has(candidate.passage);
+        const distance=targetLevel && ['A','B'].includes(section) ? Math.abs((tier(candidate.row) || 2)-targetLevel) : 0;
+        const band=tier(candidate.row);
+        const overBand=languageTargets ? Number((levels.get(band)||0)>=(languageTargets[band]||0)) : 0;
+        const rank = rotationHistory ?
+          [Number(recentMatch),candidate.views,rotationViews.get(candidate.rotation)||0,Number(overGeometry),rotations.get(candidate.rotation)||0,overBand,distance,balance,candidate.tie] : exposures ? [candidate.views,Number(recent.has(candidate.id)),Number(overGeometry),familyCount,balance,candidate.tie] :
           [Number(recent.has(candidate.id)),balance,candidate.tie];
         if (!bestRank || compareRank(rank,bestRank)<0) {
           bestRank = rank;
@@ -137,7 +197,7 @@
       if (!best) break;
       chosen.push(best.row);
       track(best);
-      increment(levels,best.level);
+      increment(levels,tier(best.row));
       if (best.domain) increment(domains,best.domain);
       geometryCount += Number(best.geometry);
     }
@@ -148,7 +208,8 @@
     return left.reduce((order,value,index)=>order || value-right[index],0);
   }
 
-  function reading(rows, count, { full = false, seen = [], exposures, random = Math.random, used = [], officialReading = false } = {}) {
+  function reading(rows, count, { full = false, seen = [], exposures, random = Math.random, used = [],
+    officialReading = false, rotationHistory } = {}) {
     const groups = new Map();
     const recent = new Set(seen.map(String));
     for (const row of rows) {
@@ -159,17 +220,19 @@
       groups.set(passage, group);
     }
     if (exposures || officialReading) {
+      const recentTexts = new Set((rotationHistory || []).filter(row=>row.passage && recent.has(canonical(row)))
+        .map(row=>normalize(row.passage)));
       const passages = [...groups.values()].filter(group=>!full || group.length>=10);
       const chosen = [];
       let blocks = 0;
       while (passages.length && chosen.length<count) {
         const role = officialReading ? (blocks < 2 ? 'standalone' : 'paired') : null;
         const ranked = passages.flatMap((group,index)=>{
-          if (role && !group.every(row=>row.readingRole===role)) return [];
-          const items=select(group,Math.min(count-chosen.length,full?10:group.length),{exposures,seen,random,used:[...used,...chosen]});
-          if (role && items.length!==10) return [];
+          if (role && !group.every(row=>row.readingRole===role && !row.practiceOnly)) return [];
+          const items=select(group,Math.min(count-chosen.length,full?10:group.length),{exposures,seen,random,rotationHistory,used:[...used,...chosen]});
+          if (!items.length || (role && items.length!==10)) return [];
           const counts=items.map(row=>appearances(exposures,canonical(row)));
-          return [{index,items,rank:[items.length ? counts.filter(Boolean).length/items.length : Infinity,
+          return [{index,items,rank:[Number(recentTexts.has(normalize(group[0].passage))),items.length ? counts.filter(Boolean).length/items.length : Infinity,
             counts.reduce((sum,value)=>sum+value,0)/Math.max(1,items.length),
             items.filter(row=>recent.has(canonical(row))).length/Math.max(1,items.length),-items.length,random()]}];
         }).sort((a,b)=>compareRank(a.rank,b.rank));
@@ -195,7 +258,7 @@
       analogy:total.analogy+form.analogy, completion:total.completion+form.completion
     }),{analogy:0,completion:0});
     if (!weights) return select(rows,count,options);
-    if (options.exposures) return select(rows,count,{...options,distribution:{weights,classify:row=>completion(row)?'completion':'analogy'}});
+    if (options.exposures && !options.full) return select(rows,count,{...options,distribution:{weights,classify:row=>completion(row)?'completion':'analogy'}});
     const target = quotas(weights,count);
     const analogies = rows.filter(row=>!completion(row));
     const completions = rows.filter(completion);
@@ -230,7 +293,7 @@
     for (const section of 'ABCDE') {
       const pool=rows.filter(row=>sectionOf(row)===section && (level==='all' || levelOf(row)===level));
       const assemble=section==='D'?reading:section==='C'?verbal:select;
-      const part=assemble(pool,count,{...preferences,full,section,used:selected,
+      const part=assemble(pool,count,{...preferences,full,section,used:selected,languageMix:!full && level==='all',
         officialReading:section==='D' && full && count===30 && preferences.language==='ky'});
       selected.push(...part);
       available.push(part.length);
@@ -242,10 +305,10 @@
     const pool=rows.filter(row=>(!section || sectionOf(row)===section) && (!topic || topicOf(row)===topic) &&
       (level==='all' || levelOf(row)===level));
     const assemble=section==='D'?reading:section==='C'&&!topic?verbal:select;
-    return assemble(pool,count,{...preferences,section,topicMode:Boolean(topic)});
+    return assemble(pool,count,{...preferences,section,topicMode:Boolean(topic),languageMix:level==='all'});
   }
 
-  const engine = { select, reading, verbal, math, mock, scoped, quotas, canonical, family, signature, conflicts, isGeometry, domainOf, topicOf };
+  const engine = { select, reading, verbal, math, mock, scoped, quotas, canonical, family, signature, conflicts, isGeometry, domainOf, topicOf, rotationFamily, recentPractice, mathReadiness };
   if (typeof module === 'object' && module.exports) module.exports = engine;
   else global.AGARTUU_QUESTION_SELECTION = engine;
 })(typeof window === 'undefined' ? globalThis : window);

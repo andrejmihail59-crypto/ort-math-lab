@@ -2,7 +2,7 @@
   'use strict';
 
   const profile = window.ORT_PROFILE12;
-  const canonical = window.AGARTUU_QUESTION_SELECTION.canonical;
+  const {canonical,recentPractice} = window.AGARTUU_QUESTION_SELECTION;
   const endpoint = '/api/account/question-exposure';
   const stateKey=profile.key('agartuu194_exposure_counts');
   const eventPrefix=profile.key('agartuu194_exposure_event_');
@@ -34,7 +34,17 @@
         .filter(row=>row && typeof row.id==='string' && Array.isArray(row.ids)).sort((a,b)=>a.time-b.time);
     } catch { return []; }
   }
-  function recent() { return queue().at(-1)?.ids || state().recent || legacyBatches().at(-1) || []; }
+  function batchesFor(local) { return local.batches || (local.recent?.length?[local.recent]:[]); }
+  function appendBatch(batches,ids) {
+    if (!Array.isArray(ids) || !ids.length || (batches.at(-1)?.length===ids.length && ids.every(id=>batches.at(-1).includes(id)))) return batches;
+    return [...batches,ids].slice(-3);
+  }
+  function recent() {
+    const local=state();
+    const stored=batchesFor(local);
+    const recent=stored.length ? stored : legacyBatches();
+    return recentPractice(queue().map(event=>event.ids).reduce(appendBatch,recent));
+  }
   function counts() {
     const result=new Map(Object.entries(state().counts));
     for (const [id,minimum] of Object.entries(floor())) result.set(id,Math.max(result.get(id) || 0,minimum));
@@ -42,7 +52,11 @@
     return Object.fromEntries(result);
   }
   function received(data, events, legacy) {
-    if (data.revision>=state().revision) write(stateKey,{revision:data.revision,counts:data.counts,recent:data.recent});
+    const previous=state();
+    if (data.revision>=previous.revision) {
+      const batches=[...events.map(event=>event.ids),data.recent].reduce(appendBatch,batchesFor(previous));
+      write(stateKey,{revision:data.revision,counts:data.counts,recent:data.recent,batches});
+    }
     for (const event of events) localStorage.removeItem(eventPrefix+event.id);
     if (legacy) write(importedKey,true);
   }
@@ -82,7 +96,7 @@
     if (!profile.id) {
       const next=new Map(Object.entries(counts()));
       for (const id of ids) next.set(id,(next.get(id) || 0)+1);
-      write(stateKey,{revision:0,counts:Object.fromEntries(next),recent:ids});
+      write(stateKey,{revision:0,counts:Object.fromEntries(next),recent:ids,batches:appendBatch(batchesFor(state()),ids)});
       return;
     }
     const id=crypto.randomUUID();

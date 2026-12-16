@@ -12,6 +12,7 @@
   const profile = window.ORT_PROFILE12;
   const pendingKey = profile.key('agartuu16_subject_pending');
   const resultKey = profile.key('agartuu16_subject_results');
+  const rotationKey = profile.key('agartuu214_subject_rotation');
   const labels = 'АБВГ';
   const practice = document.getElementById('subjectPractice');
   const mock = document.getElementById('subjectMock');
@@ -54,7 +55,7 @@
   choices(subjects, Object.entries(bank).map(([key, value]) => [key, t(value.name,subjectTitle[key])]));
   const initial = new URLSearchParams(location.search).get('subject');
   if (Object.hasOwn(bank, initial)) subjects.value = initial;
-  choices(level, [['all', t("Бардык деңгээлдер","Все уровни")], ['easy', t("Жеңил","Лёгкий")], ['medium', t("Орточо","Средний")], ['hard', t("Кыйын","Сложный")]]);
+  choices(level, [['all', t("Бардык деңгээлдер","Все уровни")], ['easy', t("Жеңил","Лёгкий")], ['medium', t("Орточо","Средний")], ['hard', t("Кыйын","Сложный")], ['advanced', t("Өтө кыйын","Повышенный")]]);
   const actions = el('div', undefined, 'ag16-actions');
   actions.append(button(t("Машыгууну баштоо","Начать практику"), () => start()), button(t("Алсыз темалар","Слабые темы"), () => start(true)), button(t("PDF тест жана жооп барагы","Тест и бланк ответов PDF"), printTest));
 
@@ -298,6 +299,15 @@
     }
   }
 
+  function inPracticeOrder(entries,subject,weakness=new Map()) {
+    const enabled = subject==='math' || subject==='kyrgyz';
+    const rounds = enabled ? read(rotationKey).filter(row=>row.subject===subject).slice(-3) : [];
+    const counts = new Map();
+    for (const round of rounds) for (const index of round.indices) counts.set(index,(counts.get(index)||0)+1);
+    return entries.map(entry=>({ ...entry, order:Math.random(), views:counts.get(entry.index)||0,
+      weight:weakness.get(entry.question[0])||0 })).sort((a,b)=>a.views-b.views || b.weight-a.weight || a.order-b.order);
+  }
+
   function selectQuestions(adaptive) {
     const recent = read(resultKey).filter(row => row.subject === subjects.value).slice(-5);
     const weakness = new Map();
@@ -305,24 +315,26 @@
       const topic = bank[subjects.value].rows[index]?.[0];
       weakness.set(topic, (weakness.get(topic) || 0) + 1);
     }
-    return pool().map(entry => ({ ...entry, order: Math.random(), weight: adaptive ? weakness.get(entry.question[0]) || 0 : 0 }))
-      .sort((a, b) => b.weight - a.weight || a.order - b.order).slice(0, Number(count.value));
+    return inPracticeOrder(pool(),subjects.value,adaptive?weakness:undefined).slice(0,Number(count.value));
   }
 
   function mockQuestions(rows, maximum) {
     const groups = new Map();
-    rows.forEach(({ question, index }) => {
+    inPracticeOrder(rows,selectedSubject).forEach(({ question, index, views }) => {
       if (!groups.has(question[0])) groups.set(question[0], []);
-      groups.get(question[0]).push({ question, index });
+      groups.get(question[0]).push({ question, index, views });
     });
     const ordered = [...groups.values()].map(group => ({ group, order: Math.random() })).sort((a, b) => a.order - b.order);
     const selected = [];
     const limit = Math.min(maximum, rows.length);
     while (selected.length < limit) {
-      for (const { group } of ordered) {
-        if (!group.length) continue;
-        selected.push(group.splice(Math.floor(Math.random() * group.length), 1)[0]);
-        if (selected.length === limit) break;
+      // Balance topics among equally fresh questions before taking repeats.
+      const available=ordered.filter(({group})=>group.length);
+      const minimum=Math.min(...available.map(({group})=>group[0].views));
+      for (const { group } of available) {
+        if (group[0].views!==minimum) continue;
+        selected.push(group.shift());
+        if (selected.length===limit) break;
       }
     }
     return selected;
@@ -334,6 +346,10 @@
     const [officialCount, minutes] = officialSpecs[selected];
     const entries = timed ? mockQuestions(activeEntries(selected), officialCount) : selectQuestions(adaptive);
     if (!entries.length || !clearAttempt()) return;
+    if (selected==='math' || selected==='kyrgyz') {
+      try { store(rotationKey,[...read(rotationKey),{subject:selected,indices:entries.map(row=>row.index)}].slice(-12)); }
+      catch { /* The test remains playable when local storage is unavailable. */ }
+    }
     print.replaceChildren();
     const started = Date.now();
     const deadline = started + Math.ceil(entries.length * minutes / officialCount) * 60000;

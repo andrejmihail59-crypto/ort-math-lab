@@ -573,7 +573,10 @@ $('#ptMain').addEventListener('click',async e=>{
  finally { b.disabled=false; }
  if(!selection.isConnected)return;
  const pool=remote ? null : eligible();
- const preferences={exposures:exposure.counts(),seen:exposure.recent(),language,section,topic,level};
+ const counts=exposure.counts();
+ const rotationHistory=(language==='ru'?RU_QUESTIONS:ORT_QUESTIONS).filter(row=>Object.hasOwn(counts,quality.canonical(row)));
+ const preferences={exposures:counts,seen:exposure.recent(),language,section,topic,level,rotationHistory,
+   targetLevel:!full && level==='all' ? quality.mathReadiness(data.history) : undefined};
  const picked=remote ? {selected:remote.items,available:remote.available} : scoped ? {selected:quality.scoped(pool,count,preferences)} : quality.mock(pool,count,{...preferences,full});
  const {selected,available=[picked.selected.length]}=picked;
  const shortage = $('#ptBankShortage');
