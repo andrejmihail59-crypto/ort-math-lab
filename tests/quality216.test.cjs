@@ -108,3 +108,75 @@ test('all 200 new math designs have valid solutions, independently checked answe
   assert(a.some(row=>row.figure?.startsWith('<svg')));
   assert(b.some(row=>row.figure?.startsWith('<table')));
 });
+
+test('the 210 Kyrgyz originals have structured explanations, evidence and distinct choices',()=>{
+  const active=managed.teacherRows(null,'ky');
+  const rows=active.filter(row=>String(row.id).startsWith('ort216-ky-'));
+  assert.equal(rows.length,210);
+  assert.deepEqual(inspect(rows,'ky').findings,[]);
+  const old=active.filter(row=>!String(row.id).startsWith('ort216-ky-'));
+  const groups=new Map(), passages=new Map();
+  const counts={analogy:0,completion:0,D:0,E:0};
+  for (const [i,row] of rows.entries()) {
+    assert.equal(bank.byId[row.topicId]?.sec,row.sec,row.id);
+    assert(valid(row,row.solution),row.id);
+    assert.equal(row.options.length,4);
+    assert.equal(row.solution.options[row.answer],row.solution.reason);
+    assert(!q.conflicts(row,old),row.id);
+    assert(!q.conflicts(row,rows.slice(0,i)),row.id);
+    const kind=row.kind || row.sec;
+    counts[kind]++;
+    groups.set(row.skillFamilyId,(groups.get(row.skillFamilyId)||0)+1);
+    if (kind==='completion') {
+      const inserts=row.options[row.answer].split(' / ');
+      let next=0;
+      const filled=row.question.replace(/____/g,()=>inserts[next++]).replace(/ +([.,;])/g,'$1');
+      assert.equal(next,inserts.length,row.id);
+      assert.equal(row.solution.filled,filled,row.id);
+      assert(!filled.includes('undefined'),row.id);
+    }
+    if (kind==='D') passages.set(row.passageId,(passages.get(row.passageId)||0)+1);
+  }
+  assert.deepEqual(counts,{analogy:60,completion:50,D:50,E:50});
+  assert.equal(groups.size,21);
+  assert([...groups.values()].every(count=>count===10));
+  assert.equal(passages.size,10);
+  assert([...passages.values()].every(count=>count===5));
+});
+
+test('ten consecutive tests exhaust each new family without same-form or recent repeats',()=>{
+  const rows=managed.teacherRows(null,'ky').filter(row=>String(row.id).startsWith('ort216-'));
+  const groups=[
+    ['A',rows.filter(row=>row.sec==='A'),10],
+    ['B',rows.filter(row=>row.sec==='B'),10],
+    ['C',rows.filter(row=>row.sec==='C'),11],
+    ['D',rows.filter(row=>row.sec==='D'),5],
+    ['E',rows.filter(row=>row.sec==='E'),5]
+  ];
+  for (const [section,pool,size] of groups) {
+    const exposures={}, previous=[];
+    const passages=new Set();
+    for (let turn=0;turn<10;turn++) {
+      const preferences={section,language:'ky',exposures,seen:q.recentPractice(previous),rotationHistory:pool,random:()=>0};
+      const chosen=q.scoped(pool,size,preferences);
+      const ids=chosen.map(q.canonical);
+      assert.equal(chosen.length,size,section);
+      assert.equal(new Set(chosen.map(row=>row.skillFamilyId)).size,size,section);
+      if(section==='D') {
+        assert.equal(new Set(chosen.map(row=>row.passageId)).size,1);
+        assert(!passages.has(chosen[0].passageId),chosen[0].id);
+        passages.add(chosen[0].passageId);
+      }
+      for (const id of ids) {
+        assert(!Object.hasOwn(exposures,id),id);
+        exposures[id]=1;
+      }
+      previous.push(ids);
+    }
+    assert.equal(Object.keys(exposures).length,pool.length,section);
+  }
+  const full=q.mock(managed.teacherRows(null,'ky'),30,{language:'ky',full:true,exposures:{},rotationHistory:[],random:()=>0});
+  assert.deepEqual(full.available,[30,30,30,30,30]);
+  assert(!full.selected.some(row=>row.practiceOnly));
+  assert(full.selected.every((row,i)=>!q.testConflicts(row,full.selected.slice(0,i))));
+});
