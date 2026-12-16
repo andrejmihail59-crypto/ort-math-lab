@@ -275,7 +275,7 @@ function renderTest(){
    ${headingA ? `<p class="ag-comparison-instruction">${exerciseText('А жана Б колонкаларындагы чоңдуктарды салыштырыңыз.','Сравните величины в колонках А и Б.')}</p>` : ''}
    ${q.passage?`<details class="ag-exam-passage"><summary>${esc(q.passageTitle||exerciseText('Текстти окуу','Открыть текст'))}</summary></details>`:''}
    <div class="pt-question ag-clean-prompt" lang="${language}" tabindex="-1" ${prompt ? '' : 'hidden'}></div>${(q.columns ? q.figure : q.diagram)||''}
-   <div lang="${language}" class="pt-options ${q.columns?'ort-letters':''}">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" aria-pressed="${d.answers[i]===j}" data-answer="${j}">${q.columns?'АБВГ'[j]+'. '+exerciseText(...[['А чоң','А больше'],['Б чоң','Б больше'],['Экөө барабар','Равны'],['Маалымат жетишсиз','Недостаточно данных']][j]):'АБВГД'[j]+'. '+esc(o)}</button>`).join('')}</div>
+   <div lang="${language}" class="pt-options">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" aria-pressed="${d.answers[i]===j}" data-answer="${j}">${q.columns?'АБВГ'[j]+'. '+exerciseText(...[['А чоң','А больше'],['Б чоң','Б больше'],['Экөө барабар','Равны'],['Маалымат жетишсиз','Недостаточно данных']][j]):'АБВГД'[j]+'. '+esc(o)}</button>`).join('')}</div>
    <div class="toolbar ag181-exam-actions" style="margin-top:18px">
      <button class="secondary-btn" data-action="prev" ${i===first?'disabled':''}>${translate('← Мурунку','← Назад')}</button>
      <button class="secondary-btn" data-ag-exam-map aria-expanded="false">${translate('Суроолор','Вопросы')}</button>

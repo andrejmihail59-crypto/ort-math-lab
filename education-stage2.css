@@ -100,7 +100,6 @@ body.ag16-shell #app input.search { color: var(--ag17-ink); }
 #ptMain .ort-columns { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
 #ptMain .ort-columns > div { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
 #ptMain .ort-columns .ort-column-box { padding: 16px 6px; min-height: 70px; overflow-wrap: anywhere; font-size: clamp(.97rem, 2.5vw, 1.25rem); }
-#ptMain .pt-options.ort-letters { grid-template-columns: repeat(2,minmax(0,1fr)); }
 @media (max-width: 660px) {
  .ag-exam-mode { padding: 9px; min-width: 0; }
  .ag-exam-mode strong { font-size: .8rem; }
