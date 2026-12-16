@@ -93,7 +93,7 @@
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="/icons/agartuu-standard.png" alt=""><span><b>AGARTUU</b><small>21.4</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 21.4</div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="/icons/agartuu-standard.png" alt=""><span><b>AGARTUU</b><small>21.5</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 21.5</div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';

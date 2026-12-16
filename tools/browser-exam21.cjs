@@ -54,6 +54,16 @@ async function check(browser,base,screens) {
       reading:rows.filter(row=>row.passageId==='ort214-museum-fiction').length};
   });
   assert.deepEqual(active214,{archived:true,math:true,reading:10});
+  const authored215=await page.evaluate(()=>{
+    const rows=window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
+      .filter(row=>String(row.id).startsWith('ort215-'));
+    const math=rows.find(row=>row.id==='ort215-two-directions-ky');
+    const reading=rows.find(row=>row.id==='ort215-ky-seed-cards');
+    const comparison=rows.find(row=>row.id==='ort215-strict-negative-ky');
+    return {total:rows.length,skills:new Set(rows.map(row=>row.skillFamilyId)).size,
+      graph:math?.diagram.startsWith('<svg'),text:reading?.passage.split('\n\n').length,columns:comparison?.columns.length};
+  });
+  assert.deepEqual(authored215,{total:70,skills:7,graph:true,text:2,columns:2});
   await page.locator('link[rel=icon][href="/icons/agartuu-winter.png"]').waitFor({state:'attached'});
   const winterManifest=await (await page.request.get(base+'/manifest.webmanifest?edition=winter')).json();
   const standardManifest=await (await page.request.get(base+'/manifest.webmanifest')).json();
