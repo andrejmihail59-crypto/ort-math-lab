@@ -168,21 +168,26 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
     if (!/^dep-[a-z0-9]+$/.test(id || '')) throw Error('Invalid Render deployment ID.');
     return '/deploys/' + id;
   };
-  async function awaitDeploy(id, commit) {
-    for (let i = 0; i < 45; i++) {
+  async function awaitDeploy(id, commit, attempts = 45) {
+    let previousStatus;
+    for (let i = 0; i < attempts; i++) {
       const build = await api(pathFor(id));
+      const status = /^[a-z_]{1,40}$/.test(build.status || '') ? build.status : 'unknown';
+      if (target === 'staging' && status !== previousStatus)
+        console.log('Render deployment status: ' + status + '.');
+      previousStatus = status;
       if (build.status === 'live') {
         if (build.commit?.id !== commit) throw Error('Render activated an unexpected commit.');
         return;
       }
-      if (terminal.has(build.status)) throw Error('Render deployment failed.');
+      if (terminal.has(build.status)) throw Error('Render deployment failed (' + status + ').');
       await wait(10000);
     }
-    throw Error('Timed out waiting for Render deployment.');
+    throw Error('Timed out waiting for Render deployment (' + previousStatus + ').');
   }
   const candidate = await api('/deploys', 'POST', { commitId: sha });
   try {
-    await awaitDeploy(candidate.id, sha);
+    await awaitDeploy(candidate.id, sha, target === 'staging' ? 90 : 45);
     await verify(sha, true);
   } catch (error) {
     const candidateState = await api(pathFor(candidate.id));
@@ -198,7 +203,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
     const active = await live();
     if (active?.id === previous.id) {
       await verify(previous.commit.id, false);
-      throw Error('Release failed. The previously verified deployment is still live.');
+      throw Error('Release failed. The previously verified deployment is still live. ' + error.message);
     }
     if (active?.id !== candidate.id) throw Error('The live deployment changed outside this workflow. Check Render before rolling back.');
     const rollback = await api('/rollback', 'POST', { deployId: previous.id });
