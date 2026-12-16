@@ -14,7 +14,7 @@ test('reviewed explanations match exact bilingual questions and every distractor
   for(const language of ['ky','ru']){
     const rows=bank.teacherRows(null,language);
     coverage[language]=Object.fromEntries([...new Set(rows.map(row=>row.sec))].map(section=>
-      [section,rows.filter(row=>row.sec===section && explanation.lookup(row,catalog)).length]));
+      [section,rows.filter(row=>row.sec===section && Object.hasOwn(catalog,row.id) && explanation.lookup(row,catalog)).length]));
     for(const row of rows.filter(row=>Object.hasOwn(catalog,row.id))) {
       const solution=explanation.lookup(row,catalog);
       assert.ok(solution,row.id);

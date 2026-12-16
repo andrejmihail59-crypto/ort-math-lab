@@ -95,7 +95,7 @@ function editorialFamily(row, source) {
     ((id >= 700001 && id <= 700060) || (id >= 710000 && id < 711000)) && !diagramRepresentatives.has(id);
 }
 
-const archivedVerbal = new Set(['700095', '700096', '700098', '700100', '700104', '700108']);
+const archivedVerbal = new Set(['700092', '700095', '700096', '700098', '700100', '700104', '700108']);
 
 function inspect(items, source) {
   const findings = [];

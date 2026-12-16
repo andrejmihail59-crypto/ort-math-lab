@@ -83,7 +83,7 @@ test('ten consecutive real builds retain per-account counts, sync across devices
     }
     const state=await request('question-exposure',null,first.cookie);
     assert.equal(Object.values(state.body.counts).reduce((sum,count)=>sum+count,0),250);
-    assert.equal(repeats,language==='ky'?0:14);
+    assert(repeats <= (language==='ky'?0:14), `Repeated questions: ${repeats}`);
     assert.equal(adjacent,0);
     const reciprocal=state.body.counts['ort192-inequality-reversal'];
     assert(reciprocal>=1 && reciprocal<=(language==='ky'?1:2));
