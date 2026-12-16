@@ -41,10 +41,12 @@
       if (!labels[section]) continue;
       const code=topicCode(row.topicId || row.topic);
       const id=topicTitle(code,language) ? code : 'section-'+section;
-      const item=topics.get(id) || {id,section,right:0,total:0,kind:row.kind};
+      const kind = row.kind || (['analogy','completion'].includes(code) ? code : null);
+      const key = id === 'section-C' && kind ? id + ':' + kind : id;
+      const item=topics.get(key) || {id,section,right:0,total:0,kind};
       item.right+=Number((row.choice ?? row.chosen)===row.answer);
       item.total++;
-      topics.set(id,item);
+      topics.set(key,item);
     }
     const items=[...topics.values()];
     const compare=(a,b)=>a.right/a.total-b.right/b.total || b.total-a.total;
@@ -58,7 +60,7 @@
     const href='topics.html#'+encodeURIComponent(item.id);
     const course=officialCourses[language==='ru'?'ru':'ky'][item.section==='C'?item.kind:item.section];
     return `<article><h3>${esc(title)}</h3><p>${item.right} / ${item.total}</p><div class="ag16-actions">
-      <a href="${href}">${t('Теория','Теория')}</a>
+      ${topicTitle(item.id,language) ? `<a href="${href}">${t('Теория','Теория')}</a>` : ''}
       <a href="${escapePractice(item,href)}">${t('Машыгуу','Практика')}</a>
       ${course ? `<a href="https://testing.kg/videolessons/${course}">${t('Бөлүмдүн видеокурсу · ЦООМО','Видеокурс по разделу · ЦООМО')}</a>` : ''}
     </div><div data-exam21-video="${esc(item.id)}"></div></article>`;

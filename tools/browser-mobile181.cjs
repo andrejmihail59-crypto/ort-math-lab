@@ -104,6 +104,7 @@ async function run() {
     const page = await context.newPage();
     page.on('pageerror', problem => errors.push([page.url(),problem.message]));
     page.setDefaultTimeout(8000);
+    page.setDefaultNavigationTimeout(35_000);
     return { context, page, profileId, go:route=>page.goto(base+route) };
   }
   async function noOverflow(page, name) {

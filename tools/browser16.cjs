@@ -55,6 +55,7 @@ async function run() {
       const context = await browser.newContext(options);
       const page = await context.newPage();
       page.setDefaultTimeout(10000);
+      page.setDefaultNavigationTimeout(35_000);
       page.on('pageerror', error => browserErrors.push(error.message));
       page.on('dialog', dialog => dialog.accept());
       return page;

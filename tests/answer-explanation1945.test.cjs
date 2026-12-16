@@ -200,7 +200,7 @@ test('verbal explanations cover all four choices and have the scored sentence in
       counted.add(String(row.id));
     }
   }
-  assert.deepEqual(missing,[700100]);
+  assert.deepEqual(missing,[]);
   assert.equal(counted.size,117);
   assert.equal(counted.size,Object.values(solutions).filter(entry=>entry.solution).length);
   assert.match(solutions['700100'].reviewNote,/Сүйлөм : текст|сүйлөм : текст/u);

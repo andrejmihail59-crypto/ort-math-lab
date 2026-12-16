@@ -87,6 +87,17 @@
     return reader;
   }
 
+  function appendFigure(root, row, config, language, solution) {
+    const svg = solution?.figure || config.figure?.(row) || row.figure;
+    const raster = typeof svg === 'string' && svg.match(/^<img class="ag194-raster" src="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/u)?.[1];
+    if (raster || (typeof svg==='string' && svg.startsWith('<svg'))) {
+      const drawing=element('img',null,'ag-review-figure');
+      drawing.src=raster || 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      drawing.alt=solution?.figureAlt || (language==='ru' ? 'Чертёж к задаче' : 'Тапшырманын чиймеси');
+      root.append(drawing);
+    }
+  }
+
   function details(root,row,config) {
     const language = uiLanguage(config.language);
     const labels = words[language];
@@ -97,14 +108,7 @@
       if(solution?.evidence?.length)reader.open=true;
       root.append(reader);
     }
-    const svg = solution?.figure || config.figure?.(row) || row.figure;
-    const raster = typeof svg === 'string' && svg.match(/^<img class="ag194-raster" src="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/u)?.[1];
-    if (raster || (typeof svg==='string' && svg.startsWith('<svg'))) {
-      const drawing=element('img',null,'ag-review-figure');
-      drawing.src=raster || 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-      drawing.alt=solution?.figureAlt || (language==='ru' ? 'Чертёж к задаче' : 'Тапшырманын чиймеси');
-      root.append(drawing);
-    }
+    appendFigure(root, row, config, language, solution);
     if (row.columns) {
       const columns=element('div',null,'ag-compare');
       row.columns.forEach((column,index)=>{
@@ -214,13 +218,7 @@
       const choices = optionsFor(row, labels);
       root.append(rich('p', row.question ?? row.prompt));
       if (row.passage) root.append(passageReader(row, null, labels));
-      const svg = config.figure?.(row) || row.figure;
-      if (typeof svg === 'string' && svg.startsWith('<svg')) {
-        const image = element('img', null, 'ag-review-figure');
-        image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-        image.alt = uiLanguage(config.language) === 'ru' ? 'Чертёж к задаче' : 'Тапшырманын чиймеси';
-        root.append(image);
-      }
+      appendFigure(root, row, config, uiLanguage(config.language), core.lookup(row, global.AGARTUU_AUTHORED_EXPLANATIONS));
       if (row.columns) {
         const columns = element('div', null, 'ag-compare');
         row.columns.forEach((value, i) => columns.append(rich('p', labels.column + ' ' + letters[i] + ' · ' + format.notation(value))));
@@ -295,7 +293,7 @@
     root.replaceChildren(element('h2',labels.review),filters,live,...cards);
     const mistakes = rows.filter(row => core.status(row) !== 'correct' && !row.qualityExcluded &&
       Number.isInteger(row.answer) && row.answer >= 0 && row.answer < optionsFor(row, labels).length &&
-      (!row.figure || row.figure.startsWith('<svg')));
+      !global.AGARTUU_LEGACY_ARCHIVE?.(language, row.id));
     if (mistakes.length) {
       const start = element('button', labels.retry + ' · ' + mistakes.length, 'primary-btn');
       start.type = 'button';

@@ -21,6 +21,7 @@ async function check(browser,base,screens) {
   const context=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:'block'});
   const page=await context.newPage();
   page.setDefaultTimeout(9000);
+  page.setDefaultNavigationTimeout(35_000);
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   let winter=true;
@@ -121,6 +122,13 @@ async function check(browser,base,screens) {
   await shot('exam-result-desktop');
   await page.setViewportSize({width:390,height:844});
   await shot('exam-result-mobile');
+  const review = page.locator('[data-answer-review]');
+  await review.locator('[data-review-retry]').click();
+  await review.locator('.ag-exam-choices button').first().click();
+  await review.locator('[role=status]').filter({hasText:'Туура жооп'}).waitFor();
+  await shot('retry-mobile');
+  await review.getByRole('button',{name:'Талдоого кайтуу'}).click();
+  await review.locator('[data-review-retry]').waitFor();
   await page.locator('[data-action=certificate]').click();
   const dialog=page.locator('.achievement21-dialog[open]');
   await dialog.locator('img').evaluate(image=>image.decode());

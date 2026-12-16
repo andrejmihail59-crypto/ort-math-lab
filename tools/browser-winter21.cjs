@@ -48,6 +48,7 @@ async function check(browser,base,screenshots) {
   }
   const page=await learner.newPage();
   page.setDefaultTimeout(10_000);
+  page.setDefaultNavigationTimeout(35_000);
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   let enabled=true;

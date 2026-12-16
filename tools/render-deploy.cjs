@@ -124,6 +124,15 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
       throw Error('The installed app identity or name does not match the staging release.');
   }
 
+  async function verifyAssessment() {
+    const { readiness, modes } = await request(destination.url+'/api/assessment17/status');
+    if (!['missing','invalid','insufficient','available'].includes(readiness) ||
+        typeof modes?.mathematics !== 'boolean' || modes.full !== (readiness === 'available') ||
+        (modes.full && !modes.mathematics))
+      throw Error('Staging assessment availability response is inconsistent.');
+    console.log('Staging assessment bank: ' + readiness + ' (mathematics: ' + modes.mathematics + ', full: ' + modes.full + ').');
+  }
+
   async function verify(commit, strict) {
     let reason = 'Health, commit or PostgreSQL write-fence verification failed.';
     for (let i = 0; i < 6; i++) {
@@ -137,6 +146,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
               await verifyPractice(health.assetRelease);
               await verifyLearning(health.assetRelease);
               await verifyWinter(health.assetRelease);
+              await verifyAssessment();
             }
           }
           return;

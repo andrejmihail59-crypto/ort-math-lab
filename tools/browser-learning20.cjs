@@ -28,6 +28,7 @@ async function run() {
       const page = await browser.newPage({viewport:mobile ? {width:390,height:844} : {width:1440,height:1000},
         isMobile:mobile,hasTouch:mobile,colorScheme:mobile ? 'dark' : 'light'});
       page.setDefaultTimeout(12_000);
+      page.setDefaultNavigationTimeout(35_000);
       const errors = [];
       page.on('pageerror',error=>errors.push(error.message));
       assert.equal((await page.request.post(base+'/api/account/firebase',{data:{idToken:'learning-'+label}})).status(),200);

@@ -27,6 +27,8 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
       if (url.endsWith('/api/account/learning20/map') || url.endsWith('/api/account/ai20/status'))
         return new Response(null,{status:401});
       const headers = { 'X-AGARTUU-Release': release };
+      if (url.endsWith('/api/assessment17/status'))
+        return reply({readiness:'missing',modes:{mathematics:false,full:false}});
       if (url.endsWith('/api/winter21')) return reply({enabled:true,expiresAt:require('../winter21-server').expiresAt});
       if (url.endsWith('/artwork/winter21.webp')) return new Response(null,{headers:{...headers,'Content-Type':'image/webp'}});
       if (url===site+'/winter21.css?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'text/css'}});
