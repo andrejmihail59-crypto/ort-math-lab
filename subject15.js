@@ -179,7 +179,8 @@
     for (const lesson of lessons) {
       const section = el('details', undefined, 'ag16-theory-lesson');
       section.dataset.topic = lesson.topic;
-      const summary = el('summary', t(lesson.topic,lesson.translation?.topic||lesson.topic));
+      const summary = el('summary');
+      summary.append(el('span', t(lesson.topic,lesson.translation?.topic||lesson.topic)));
       const badge = el('small', '', 'ag16-muted');
       lessonBadges.set(lesson.topic, {section, badge});
       summary.append(badge);

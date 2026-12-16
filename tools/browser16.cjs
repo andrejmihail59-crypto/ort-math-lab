@@ -279,7 +279,7 @@ async function run() {
     assert.equal(signIn.status(), 200);
     async function drawSignature(page, scope) {
       const pad = scope.locator('canvas');
-      await pad.waitFor();
+      await pad.waitFor({ timeout: 30_000 });
       await pad.scrollIntoViewIfNeeded();
       const rect = await pad.boundingBox();
       await page.mouse.move(rect.x + 30, rect.y + 70);
