@@ -141,7 +141,7 @@ test('Beta 3 chapters add 15 worked cases each and preserve the complete Beta 2 
     'subject15-bank.js', 'subject-theory.js', 'subject-lessons-stem.js',
     'subject-lessons-humanities.js', 'subject-lessons-languages.js', 'subject-number-practice.js'
   ];
-  const expanded = ['subject-chapters-stem.js', 'subject-chapters-humanities.js', 'subject-chapters-languages.js','subject-syllabus17.js'];
+  const expanded = ['subject-chapters-stem.js', 'subject-chapters-humanities.js', 'subject-chapters-languages.js','subject-syllabus17.js','subject-foundations21.js'];
   const load = file => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
   base.forEach(load);
   const before = Object.fromEntries(Object.entries(context.window.ORT15_SUBJECTS).map(([subject, { rows }]) =>
@@ -154,6 +154,12 @@ test('Beta 3 chapters add 15 worked cases each and preserve the complete Beta 2 
     const oldRows = JSON.parse(before[subject]);
     assert.equal(JSON.stringify(rows.slice(0, oldRows.length)), before[subject]);
     assert.equal(JSON.stringify(rows), JSON.stringify(subjects[subject].rows));
+    const activeTopics = new Set(subjects[subject].activeRows.map(row => row[0]));
+    assert.deepEqual([...activeTopics].filter(topic => !chapters[subject].some(lesson => lesson.topic === topic)), [], subject);
+    for (const lesson of chapters[subject].filter(row => row.id.startsWith('foundation-'))) {
+      assert(activeTopics.has(lesson.topic), lesson.topic);
+      assert(lesson.theory[0] && lesson.worked[1] && lesson.pitfall && lesson.translation.pitfall, lesson.topic);
+    }
     const lessons = chapters[subject].filter(lesson => lesson.chapter);
     assert(lessons.length >= 1, subject);
     count += lessons.length;

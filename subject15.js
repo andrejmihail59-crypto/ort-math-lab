@@ -83,7 +83,7 @@
     pick.dataset.subject = key;
     const mark = el('span', undefined, 'ag-tile-icon');
     mark.innerHTML = window.AG_UI.icon(['chart','board','subject','logic','school','users','book','exam'][index]);
-    const topics = new Set(value.rows.map(row=>row[0])).size;
+    const topics = new Set(activeEntries(key).map(({question})=>question[0])).size;
     pick.append(mark, el('b', t(value.name, subjectTitle[key])), el('small',
       topics + t(' тема · ',' тем · ') + activeEntries(key).length + t(' суроо',' заданий')));
     const arrow=el('span',undefined,'ag-catalog-arrow');
@@ -151,7 +151,7 @@
   function refresh() {
     selectedSubject = subjects.value;
     const subject = bank[selectedSubject];
-    choices(topics, [['all', t("Бардык темалар","Все темы")], ...[...new Set(subject.rows.map(row => row[0]))].map(topic => [topic, topic])]);
+    choices(topics, [['all', t("Бардык темалар","Все темы")], ...[...new Set(activeEntries(selectedSubject).map(({question}) => question[0]))].map(topic => [topic, topic])]);
     picks.forEach(([key, pick]) => pick.setAttribute('aria-pressed', String(selectedSubject === key)));
     const [officialCount, minutes] = officialSpecs[selectedSubject];
     const size = Math.min(officialCount, activeEntries(selectedSubject).length);
@@ -192,6 +192,8 @@
           const [prompt, solution] = lesson.worked;
           section.append(el('h3', t('Чыгарылган мисал','Разобранный пример')),
             el('p', t(prompt,lesson.translation?.worked[0]||prompt)), el('p', t(solution,lesson.translation?.worked[1]||solution)));
+          if (lesson.pitfall) section.append(el('h3', t('Типтүү ката', 'Типичная ошибка')),
+            el('p', t(lesson.pitfall,lesson.translation?.pitfall || lesson.pitfall)));
         }
         const video = el('div', '', 'ag16-actions');
         section.append(video);
