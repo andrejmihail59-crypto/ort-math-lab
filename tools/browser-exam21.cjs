@@ -45,6 +45,15 @@ async function check(browser,base,screens) {
   const setup=base+'/ort-platform.html#setup';
   const choose=mode=>page.locator('.ag-exam-mode').filter({has:page.locator(`input[value="${mode}"]`)}).click();
   await page.goto(setup);
+  const active214 = await page.evaluate(async()=>{
+    await window.AGARTUU_PRACTICE.ready('ky');
+    const raw=window.ORT_buildBank(window).all;
+    const rows=window.AGARTUU_PRACTICE.apply(raw,'ky');
+    return {archived:raw.some(row=>String(row.id)==='1211320') && !rows.some(row=>String(row.id)==='1211320'),
+      math:rows.find(row=>row.id==='ort214-walk-on-graph-ky')?.figure?.startsWith('<svg'),
+      reading:rows.filter(row=>row.passageId==='ort214-museum-fiction').length};
+  });
+  assert.deepEqual(active214,{archived:true,math:true,reading:10});
   await page.locator('link[rel=icon][href="/icons/agartuu-winter.png"]').waitFor({state:'attached'});
   const winterManifest=await (await page.request.get(base+'/manifest.webmanifest?edition=winter')).json();
   const standardManifest=await (await page.request.get(base+'/manifest.webmanifest')).json();
