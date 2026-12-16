@@ -18,8 +18,9 @@
   }
 
   async function exactVideo(root,topic,language) {
-    const id=topicCode(topic);
-    if (!topicTitle(id,language)) return;
+    const subjectTopic = typeof topic === 'string' && topic.startsWith('subject:');
+    const id = subjectTopic ? topic : topicCode(topic);
+    if (!subjectTopic && !topicTitle(id,language)) return;
     const found=(await videos()).find(item=>item.videoEvidence.topic===id && item.videoEvidence.language===language);
     if (!found || !root.isConnected) return;
     const link=document.createElement('a');

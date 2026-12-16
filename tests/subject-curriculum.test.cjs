@@ -81,7 +81,7 @@ test('all eight expanded banks retain legacy indexes and contain unique, valid a
     }
   }
   assert.equal(generated, 528);
-  assert.equal([...ids].filter(id => !id.includes('-chapter-')).length, 744 + 24);
+  assert.equal([...ids].filter(id => !id.includes('-chapter-')).length, 744 + 48);
 });
 
 const oldMath = {

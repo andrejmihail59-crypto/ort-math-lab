@@ -343,7 +343,7 @@
       const evidence=el('fieldset');
       evidence.append(el('legend',t('Тесттен кийинки видео сунушу','Видеорекомендация после теста')));
       fields.append(evidence);
-      const topic=field(evidence,t('ОРТ темасынын ID’си','ID темы ОРТ'),'input',item?.videoEvidence?.topic);
+      const topic=field(evidence,t('Теманын ID’си (ОРТ же subject:предмет:сабак)','ID темы (ОРТ или subject:предмет:урок)'),'input',item?.videoEvidence?.topic);
       const videoLanguage=dropdown(evidence,t('Видеонун тили','Язык видео'),[['ky','Кыргызча'],['ru','Русский']],item?.videoEvidence?.language);
       const author=field(evidence,t('Автор','Автор'),'input',item?.videoEvidence?.author);
       const source=field(evidence,t('Булак','Источник'),'input',item?.videoEvidence?.source);

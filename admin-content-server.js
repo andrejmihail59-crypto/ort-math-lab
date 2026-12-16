@@ -19,7 +19,10 @@ function videoUrl(value) {
 function videoEvidence(value) {
   if (!value || value.verified!==true) return null;
   const topic=text(value.topic,100), author=text(value.author,160), source=text(value.source,160);
-  if (!Object.hasOwn(require('./bank-server').byId,topic) || !author || !source || !['ky','ru'].includes(value.language)) return null;
+  const subject = /^subject:([a-z]+):([a-z0-9-]+)$/.exec(topic);
+  const known = subject ? require('./subjects-server').hasLesson(subject[1],subject[2])
+    : Object.hasOwn(require('./bank-server').byId,topic);
+  if (!known || !author || !source || !['ky','ru'].includes(value.language)) return null;
   return {topic,author,source,language:value.language,verified:true,reviewedAt:new Date().toISOString()};
 }
 function contentItem(body, rows, current) {

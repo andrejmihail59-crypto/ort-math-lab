@@ -45,6 +45,9 @@
     select.replaceChildren(...rows.map(([value, text]) => new Option(text, value)));
   }
   const subjects = el('select'), topics = el('select'), count = el('select'), level = el('select');
+  const courseProgress = el('section', undefined, 'lesson-course-progress');
+  const lessonBadges = new Map();
+  const videoTopic = lesson => 'subject:' + selectedSubject + ':' + lesson.id;
   const notice = el('p', '', 'ag16-muted');
   const status = el('p', '', 'ag16-muted');
   status.setAttribute('role', 'status');
@@ -150,11 +153,12 @@
     const subject = bank[selectedSubject];
     choices(topics, [['all', t("Бардык темалар","Все темы")], ...[...new Set(subject.rows.map(row => row[0]))].map(topic => [topic, topic])]);
     picks.forEach(([key, pick]) => pick.setAttribute('aria-pressed', String(selectedSubject === key)));
-    const size = Math.min(30, activeEntries(selectedSubject).length);
-    mockSummary.textContent = t(
-      `${size} суроо · ${size} мүнөт. Убакыт бүткөндө жооптор текшерилип, балл AGARTUU шкаласы менен эсептелет.`,
-      `${size} заданий · ${size} минут. Когда время истечёт, ответы будут проверены по шкале AGARTUU.`);
     const [officialCount, minutes] = officialSpecs[selectedSubject];
+    const size = Math.min(officialCount, activeEntries(selectedSubject).length);
+    const time = Math.ceil(size * minutes / officialCount);
+    mockSummary.textContent = t(
+      `${size} суроо · ${time} мүнөт. Убакыт бүткөндө жооптор текшерилип, балл AGARTUU шкаласы менен эсептелет.`,
+      `${size} заданий · ${time} мин.. Когда время истечёт, ответы будут проверены по шкале AGARTUU.`);
     officialNote.textContent = t(`Расмий предметтик тест: ${officialCount} суроо, ${minutes} мүнөт.`,
       `Официальный предметный тест: ${officialCount} заданий, ${minutes} минут.`);
     mockStart.disabled = !size;
@@ -170,10 +174,16 @@
       el('p', t(`${lessons.length} сабак · ${expanded} кеңейтилген бөлүм`,`${lessons.length} уроков · ${expanded} расширенных разделов`), 'ag16-muted'));
     const scope = window.AGARTUU_SUBJECT_STANDARDS[selectedSubject];
     if(scope)theory.append(el('p', t(...scope.focus)),el('small',t('ЦООМО 2026, б. ','ЦООМО 2026, с. ')+scope.pages,'ag16-muted'));
+    theory.append(courseProgress);
+    lessonBadges.clear();
     for (const lesson of lessons) {
       const section = el('details', undefined, 'ag16-theory-lesson');
       section.dataset.topic = lesson.topic;
-      section.append(el('summary', t(lesson.topic,lesson.translation?.topic||lesson.topic)));
+      const summary = el('summary', t(lesson.topic,lesson.translation?.topic||lesson.topic));
+      const badge = el('small', '', 'ag16-muted');
+      lessonBadges.set(lesson.topic, {section, badge});
+      summary.append(badge);
+      section.append(summary);
       section.addEventListener('toggle', () => {
         if (!section.open || section.childElementCount > 1) return;
         if (lesson.chapter) section.append(window.AGARTUU_LESSON_BOOK.render(lesson.chapter));
@@ -183,6 +193,9 @@
           section.append(el('h3', t('Чыгарылган мисал','Разобранный пример')),
             el('p', t(prompt,lesson.translation?.worked[0]||prompt)), el('p', t(solution,lesson.translation?.worked[1]||solution)));
         }
+        const video = el('div', '', 'ag16-actions');
+        section.append(video);
+        window.AGARTUU_EXAM21.exactVideo(video, videoTopic(lesson), window.AGARTUU_I18N.language);
         section.append(button(t("Ушул темадан машыгуу","Практиковаться по этой теме"), () => {
           selectTab('practice', true);
           topics.value = lesson.topic;
@@ -214,8 +227,37 @@
   practice.append(el('h2', t("Тема боюнча машыгуу","Практика по теме")), form, notice, actions);
   topics.onchange = level.onchange = refreshCount;
 
+  function showCourseProgress(rows) {
+    const latest = new Map();
+    for (const row of rows) for (const [topic, grade] of Object.entries(row.topics || {}))
+      latest.set(topic, grade);
+    let practiced = 0;
+    let next;
+    for (const [topic, {section, badge}] of lessonBadges) {
+      const result = latest.get(topic);
+      if (result?.total > 0) {
+        practiced++;
+        badge.textContent = ' · ' + result.correct + '/' + result.total;
+      } else {
+        next ||= section;
+        badge.textContent = '';
+      }
+    }
+    const label = t('Машыгылган темалар', 'Темы с выполненной практикой');
+    const meter = el('progress');
+    meter.max = Math.max(1, lessonBadges.size);
+    meter.value = practiced;
+    meter.setAttribute('aria-label', label);
+    courseProgress.replaceChildren(el('p', label + ' · ' + practiced + '/' + lessonBadges.size), meter);
+    if (next) courseProgress.append(button(t('Кийинки теманы ачуу', 'Открыть следующую тему'), () => {
+      next.open = true;
+      next.querySelector('summary').focus();
+    }));
+  }
+
   function showHistory() {
     const rows = read(resultKey).filter(row => row.subject === selectedSubject);
+    showCourseProgress(rows);
     history.replaceChildren(el('h2', t("Предметтик жыйынтыктар","Предметные результаты")));
     if (!rows.length) {
       history.append(el('p', t("Бул предметтен сакталган тест жок.","По этому предмету пока нет сохранённых тестов."), 'ag16-empty'));
@@ -264,7 +306,7 @@
       .sort((a, b) => b.weight - a.weight || a.order - b.order).slice(0, Number(count.value));
   }
 
-  function mockQuestions(rows) {
+  function mockQuestions(rows, maximum) {
     const groups = new Map();
     rows.forEach(({ question, index }) => {
       if (!groups.has(question[0])) groups.set(question[0], []);
@@ -272,7 +314,7 @@
     });
     const ordered = [...groups.values()].map(group => ({ group, order: Math.random() })).sort((a, b) => a.order - b.order);
     const selected = [];
-    const limit = Math.min(30, rows.length);
+    const limit = Math.min(maximum, rows.length);
     while (selected.length < limit) {
       for (const { group } of ordered) {
         if (!group.length) continue;
@@ -286,11 +328,12 @@
   function start(adaptive = false, mode = 'practice') {
     const selected = selectedSubject;
     const timed = mode === 'mock';
-    const entries = timed ? mockQuestions(activeEntries(selected)) : selectQuestions(adaptive);
+    const [officialCount, minutes] = officialSpecs[selected];
+    const entries = timed ? mockQuestions(activeEntries(selected), officialCount) : selectQuestions(adaptive);
     if (!entries.length || !clearAttempt()) return;
     print.replaceChildren();
     const started = Date.now();
-    const deadline = started + entries.length * 60000;
+    const deadline = started + Math.ceil(entries.length * minutes / officialCount) * 60000;
     const current = { timer: null };
     attempt = current;
     (timed ? mock : practice).append(quiz);
@@ -332,7 +375,7 @@
     }
     function tick() {
       const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      timer.textContent = `Калган убакыт · ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+      timer.textContent = t('Калган убакыт', 'Оставшееся время') + ' · ' + window.AGARTUU_EXAM21.clock(remaining);
       if (!remaining) finish(true);
     }
     form.onsubmit = event => {
@@ -370,9 +413,33 @@
     const score = Math.round(150 * correct / total);
     const percent = Math.round(100 * correct / total);
     quiz.replaceChildren(el('h2', `${score} / 150 · ${percent}%`), el('p', t("AGARTUU машыгуу баллы","Тренировочный балл AGARTUU")),
-      el('p', `Туура: ${correct} · Ката: ${total - correct - unanswered} · Жоопсуз: ${unanswered} · ${item.elapsed} сек`));
+      el('p', t('Туура', 'Верно') + `: ${correct} · ` + t('Ката', 'Ошибок') + `: ${total - correct - unanswered} · ` + t('Жоопсуз', 'Без ответа') + `: ${unanswered} · ` + window.AGARTUU_EXAM21.clock(item.elapsed)));
     if (expired) quiz.append(el('p', t("Убакыт бүттү. Тест автоматтык түрдө аяктады.","Время вышло. Тест завершён автоматически.")));
     for (const [topic, result] of byTopic) quiz.append(el('p', `${topic} · ${result.correct}/${result.total}`));
+    const weak = [...byTopic].filter(([, grade]) => grade.correct < grade.total)
+      .sort((a, b) => a[1].correct / a[1].total - b[1].correct / b[1].total).slice(0, 3);
+    if (weak.length) {
+      const plan = el('section', undefined, 'exam21-topics');
+      plan.append(el('h3', t('Кайталоо планы', 'План повторения')));
+      for (const [topic] of weak) {
+        const lesson = window.AGARTUU_SUBJECT_THEORY[selectedSubject].find(item => item.topic === topic);
+        const practiceTopic = button(t('Машыгуу: ', 'Практика: ') + t(topic,lesson?.translation?.topic || topic), () => {
+          topics.value = topic;
+          level.value = 'all';
+          refreshCount();
+          selectTab('practice', true);
+        });
+        const row = el('div', '', 'ag16-actions');
+        row.append(practiceTopic);
+        plan.append(row);
+        if (lesson) {
+          const video = el('span');
+          row.append(video);
+          window.AGARTUU_EXAM21.exactVideo(video, videoTopic(lesson), window.AGARTUU_I18N.language);
+        }
+      }
+      quiz.append(plan);
+    }
     quiz.append(review, button(t("Кайра машыгуу","Повторить практику"), () => start(true)),
       button(t("Статистиканы көрүү","Посмотреть статистику"), () => selectTab('statistics', true)));
     try {

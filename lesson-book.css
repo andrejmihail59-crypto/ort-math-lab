@@ -49,3 +49,17 @@
   height: .7rem;
   width: var(--bar-width);
 }
+
+.lesson-course-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: .6rem 1rem;
+  margin-block: 1rem;
+}
+.lesson-course-progress p { margin: 0; grid-column: 1 / -1; }
+.lesson-course-progress progress { width: 100%; accent-color: var(--ag17-link, #2163ae); }
+.ag16-theory-lesson summary small { margin-inline-start: .4rem; }
+@media (max-width: 420px) {
+  .lesson-course-progress { grid-template-columns: 1fr; }
+}

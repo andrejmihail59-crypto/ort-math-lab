@@ -15,4 +15,9 @@ for (const [id, subject] of Object.entries(context.window.ORT15_SUBJECTS)) {
   const excluded = new Set(archive[id] || []);
   subject.activeRows = subject.rows.filter((_row, index) => !excluded.has(String(index)));
 }
-module.exports = context.window.ORT15_SUBJECTS;
+const subjects = context.window.ORT15_SUBJECTS;
+Object.defineProperty(subjects, 'hasLesson', { value(subject, id) {
+  const courses = context.window.AGARTUU_SUBJECT_THEORY;
+  return Object.hasOwn(courses, subject) && courses[subject].some(lesson => lesson.id === id);
+} });
+module.exports = subjects;
