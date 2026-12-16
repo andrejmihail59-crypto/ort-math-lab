@@ -246,13 +246,13 @@ async function run() {
     await phone.getByRole('tab', { name: 'Сынамык тест' }).click();
     await phone.getByRole('button', { name: 'Сынамык тестти баштоо' }).click();
     await phone.getByRole('timer').waitFor();
-    assert.equal(await phone.locator('#quiz fieldset').count(), 30);
+    assert.equal(await phone.locator('#quiz fieldset').count(), 40);
     assert.equal(await phone.locator('#quiz details').count(), 0);
     await phone.locator('#quiz input[name=q0]').first().check();
     await phone.getByRole('tab', { name: 'Статистика' }).click();
     await phone.getByRole('tab', { name: 'Сынамык тест' }).click();
     assert.equal(await phone.locator('#quiz input[name=q0]').first().isChecked(), true);
-    await phone.evaluate(() => { window.realDateNow = Date.now; Date.now = () => window.realDateNow() + 31 * 60000; });
+    await phone.evaluate(() => { window.realDateNow = Date.now; Date.now = () => window.realDateNow() + 61 * 60000; });
     await phone.getByText('Убакыт бүттү. Тест автоматтык түрдө аяктады.').waitFor();
     await phone.evaluate(() => { Date.now = window.realDateNow; delete window.realDateNow; });
     await phone.getByRole('button', { name: 'Статистиканы көрүү' }).click();
