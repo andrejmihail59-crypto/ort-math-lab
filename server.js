@@ -96,7 +96,7 @@ app.get('/api/qr', async (req, res) => {
   } catch (error) { res.status(500).json({ ok: false, error: 'QR түзүлбөй калды' }); }
 });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 21.2', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 21.3', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
 
 const searchIndex = [
   ...bank.topics.map(({ id, title, summary }) => ({ area: 'topics', title, summary, url: 'topics.html#' + encodeURIComponent(id) })),
@@ -109,18 +109,22 @@ const searchIndex = [
 ];
 app.get('/api/search-index', (_req, res) => res.set('Cache-Control', 'public, max-age=300').json({ items: searchIndex }));
 
-app.get('/api/catalog', (_req, res) => {
+app.get('/api/catalog', async (_req, res, next) => {
+ try {
+  const history = await app.locals.ortManagedQuestionHistory();
+  const mainLanguages = {ky:pickBank(history,'ky').all.length,ru:pickBank(history,'ru').all.length};
   const modules = Object.entries(subjects).map(([id, subject]) => ({
-    id, name: subject.name, questions: subject.activeRows.length, topics: new Set(subject.rows.map(row => row[0])).size
+    id, name: subject.name, questions: subject.activeRows.length, topics: new Set(subject.activeRows.map(row => row[0])).size
   }));
   res.json({
-    mainQuestions: activeMainQuestions.ky + activeMainQuestions.ru,
-    mainLanguages: activeMainQuestions,
+    mainQuestions: mainLanguages.ky + mainLanguages.ru,
+    mainLanguages,
     mainTopics: bank.topics.length,
     subjects: modules.length,
     subjectQuestions: modules.reduce((sum, subject) => sum + subject.questions, 0),
     subjectModules: modules
   });
+ } catch(error) { next(error); }
 });
 
 // Мугалимдин компьютери localhost'то ачылса, окуучулар үчүн Wi-Fi дарегин (LAN) көрсөтөбүз.
@@ -644,7 +648,7 @@ if (require.main === module) {
     });
   });
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`\nAGARTUU 21.2 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
+    console.log(`\nAGARTUU 21.3 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
     const lan = []; for (const l of Object.values(os.networkInterfaces())) for (const i of l || []) if (i.family === 'IPv4' && !i.internal) lan.push(i.address);
     lan.forEach(a => console.log(`Окуучулар (бир Wi-Fi): http://${a}:${PORT}/join.html`));
   });

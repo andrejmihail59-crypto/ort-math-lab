@@ -10,7 +10,7 @@ const base = {
   RENDER_SERVICE_ID: 'srv-testfixture', RENDER_API_KEY: 'fake-key-for-ci-test'
 };
 const head = () => sha, wait = async () => {};
-const practiceFiles = ['ort1942-ky.js','question-format1942.js','answer-explanation1944.js','answer-review1944.js','ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js','ort1945-grammar.js'];
+const practiceFiles = ['ort1942-ky.js','ort213-practice.js','short-result213.js','question-format1942.js','answer-explanation1944.js','answer-review1944.js','ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js','ort1945-grammar.js'];
 const reply = data => new Response(JSON.stringify(data), { status: 200 });
 
 function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankReady = true) {
@@ -28,7 +28,7 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
         return new Response(null,{status:401});
       const headers = { 'X-AGARTUU-Release': release };
       if (url.endsWith('/api/assessment17/status'))
-        return reply({readiness:'missing',modes:{mathematics:false,full:false}});
+        return reply({readiness:'missing',variants:0,modes:{mathematics:false,full:false}});
       if (url.endsWith('/api/winter21')) return reply({enabled:true,expiresAt:require('../winter21-server').expiresAt});
       if (url.endsWith('/artwork/winter21.webp')) return new Response(null,{headers:{...headers,'Content-Type':'image/webp'}});
       if (url===site+'/winter21.css?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'text/css'}});

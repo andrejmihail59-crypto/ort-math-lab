@@ -75,7 +75,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
   }
 
   async function verifyPractice(release) {
-    const files = ['ort1942-ky.js', 'question-format1942.js', 'answer-explanation1944.js', 'answer-review1944.js', 'ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js','ort1945-grammar.js'];
+    const files = ['ort1942-ky.js','ort213-practice.js','short-result213.js', 'question-format1942.js', 'answer-explanation1944.js', 'answer-review1944.js', 'ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js','ort1945-grammar.js'];
     const [page, worker, bank, ...scripts] = await Promise.all([
       resource(destination.url + '/ort-platform.html'),
       resource(destination.url + '/sw.js'),
@@ -125,12 +125,13 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
   }
 
   async function verifyAssessment() {
-    const { readiness, modes } = await request(destination.url+'/api/assessment17/status');
+    const { readiness, modes, variants } = await request(destination.url+'/api/assessment17/status');
     if (!['missing','invalid','insufficient','available'].includes(readiness) ||
         typeof modes?.mathematics !== 'boolean' || modes.full !== (readiness === 'available') ||
-        (modes.full && !modes.mathematics))
+        (modes.full && !modes.mathematics) || (variants !== null && (!Number.isInteger(variants) || variants < 0)) ||
+        (variants !== null && modes.full !== (variants > 0)))
       throw Error('Staging assessment availability response is inconsistent.');
-    console.log('Staging assessment bank: ' + readiness + ' (mathematics: ' + modes.mathematics + ', full: ' + modes.full + ').');
+    console.log('Staging assessment bank: ' + readiness + ' (mathematics: ' + modes.mathematics + ', full: ' + modes.full + ', variants: ' + (variants ?? 'unreported') + ').');
   }
 
   async function verify(commit, strict) {
