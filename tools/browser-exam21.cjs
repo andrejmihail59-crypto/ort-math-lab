@@ -69,7 +69,16 @@ async function check(browser,base,screens) {
   assert.match(await page.locator('#ptClock').textContent(),/^\d\d:\d\d:\d\d$/);
   page.on('dialog',dialog=>dialog.accept());
   await page.locator('[data-action=submit]').click();
-  await page.locator('.exam21-result-card').waitFor();
+  const quick=page.locator('.short213-card');
+  await quick.getByRole('heading',{ name:'Ыкчам тесттин жыйынтыгы' }).waitFor();
+  assert.equal(await quick.locator('.short213-medal').count(),1);
+  assert.match(await quick.getByRole('link',{ name:'Толук сынамык ОРТ' }).getAttribute('href'),/assessment17/);
+  for (const [format,size] of [['png',[1440,960]],['story',[1080,1920]]]) {
+    const [file] = await Promise.all([page.waitForEvent('download'),quick.locator(`[data-short-image="${format}"]`).click()]);
+    const metadata = await require('sharp')(await file.path()).metadata();
+    assert.deepEqual([metadata.width,metadata.height],size);
+  }
+  await shot('short-test-achievement');
   assert.equal(await page.locator('[data-action=certificate]').count(),0);
   await page.locator('[data-go=setup]').first().click();
   await choose('practice');

@@ -79,7 +79,7 @@
     mountVideos(panel,language);
   }
 
-  function report({score,maximum,correct,total,unanswered,elapsed,name,previous,target,breakdown,rows,language}) {
+  function report({score,maximum,correct,total,unanswered,elapsed,name,previous,target,breakdown,rows,language,hideSummary=false}) {
     const percent=total>0 && Number.isInteger(correct) ? Math.min(100,Math.max(0,Math.round(correct/total*100))) : null;
     const knownUnanswered=Number.isInteger(unanswered);
     const delta=Number.isFinite(previous) && Number.isFinite(score) ? score-previous : null;
@@ -91,14 +91,14 @@
     const focus=recommendations(rows,language);
     const reviewMissing=(rows || []).filter(row=>(row.choice ?? row.chosen)!==row.answer &&
       !window.AGARTUU_EXPLANATION?.lookup(row,window.AGARTUU_AUTHORED_EXPLANATIONS) && !row.explanation?.trim()).length;
-    return `<div class="exam21-result-card">
+    return `${hideSummary?'':`<div class="exam21-result-card">
       <div class="exam21-result-score">${percent!==null?`<div class="exam21-ring" role="img" aria-label="${t('Туура жооптордун үлүшү','Доля верных ответов')} · ${percent}%">
         <svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="37"/>${percent?`<circle cx="44" cy="44" r="37" class="exam21-ring-fill" pathLength="100" stroke-dasharray="${percent} 100" transform="rotate(-90 44 44)"/>`:''}</svg><b>${percent}%</b></div>`:''}
         <div>${name?`<p>${esc(name)}</p>`:''}<strong class="pt-result">${esc(score)} / ${esc(maximum)}</strong>
         ${maximum===245?`<p>${t('AGARTUU машыгуу шкаласы','Тренировочная шкала AGARTUU')}</p>`:''}
         ${delta!==null?`<p>${t('Мурунку салыштырууга жарактуу тесттен айырма','Разница с предыдущим сопоставимым тестом')} · ${delta>0?'+':''}${delta}</p>`:''}
         ${gap!==null?`<p>${gap===0?t('Максатка жеттиңиз','Цель достигнута'):t('Максатка чейин','До цели')+' · '+gap}</p>`:''}</div></div>
-      <dl class="exam21-metrics">${metrics.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value ?? '—')}</dd></div>`).join('')}</dl></div>
+      <dl class="exam21-metrics">${metrics.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value ?? '—')}</dd></div>`).join('')}</dl></div>`}
       <section class="exam21-breakdown"><h2>${t('Бөлүмдөр боюнча','По разделам')}</h2><ul>${(breakdown || []).filter(row=>row.total>0).map(row=>{
         const code=row.section || row.id; return labels[code]?`<li><span>${t(...labels[code])}</span><progress max="${row.total}" value="${row.correct}" aria-label="${t(...labels[code])}"></progress><b>${row.correct} / ${row.total}</b>${Number.isInteger(row.elapsed)?`<small>${clock(row.elapsed)}</small>`:''}</li>`:'';
       }).join('')}</ul></section>

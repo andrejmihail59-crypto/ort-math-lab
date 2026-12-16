@@ -78,3 +78,34 @@ body[data-ag-page="exam"] :is(.ag-exam-center,.ag-study) { --exam21-line:var(--a
   .ag-exam-mode { transition:none; }
   .achievement21-motion { animation:none; }
 }
+
+.short213-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #ffffff29;
+  border-radius: clamp(16px, 4vw, 28px);
+  color: #f7faff;
+  background: radial-gradient(ellipse at 50% 14%, #416296, transparent 56%), linear-gradient(145deg, #102442, #203966);
+  text-align: center;
+  box-shadow: 0 15px 36px #10244230;
+}
+.short213-head { display: flex; justify-content: center; align-items: center; gap: .7rem; }
+.short213-card :is(h2,h3) { color: inherit; margin: .2rem 0; overflow-wrap: anywhere; }
+.short213-head h2 { font-size: clamp(1rem, 3.4vw, 1.35rem); }
+.short213-medal { width: min(115px, 42%); height: auto; margin-block-start: .9rem; }
+.short213-rank { color: var(--short213-accent); font-weight: 780; margin: 0 0 .55rem; }
+.short213-score { font-size: clamp(1.65rem, 5.6vw, 3.4rem); font-variant-numeric: tabular-nums; }
+.short213-record,.short213-goal { color: var(--short213-accent); font-weight: 750; }
+.short213-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; }
+.short213-metrics div { background: #0d1b3470; border: 1px solid #ffffff27; border-radius: 12px; padding: .6rem; }
+.short213-metrics dt { color: #d4e2f6; font-size: .82rem; }
+.short213-metrics dd { margin: .24rem 0 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.short213-secret ul,.short213-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; }
+.short213-secret ul { padding: 0; list-style: none; }
+.short213-secret li { border: 1px solid #ffffff40; border-radius: 999px; padding: .25rem .65rem; font-size: .85rem; }
+.short213-actions .ag16-plain { background: #fff; color: #163050; }
+.short213-actions .ag16-primary { background: var(--short213-accent); color: #142541; }
+.short213-card [role=status]:empty { display: none; }
+@media (max-width: 650px) {
+  .short213-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

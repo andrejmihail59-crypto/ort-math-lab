@@ -230,10 +230,10 @@ function updateExamSetup(){
    (full ? 215 : scoped ? count*(examState.section==='A'?1:2) : count * 9) + translate(' мүнөт',' мин');
  $('#ptMinutes').textContent = translate(`${total} суроо · ${time}${scoped?'':' · 5 бөлүм'}`,`${total} заданий · ${time}${scoped?'':' · 5 разделов'}`);
 }
-function startTest(items,minutes,mode='full',assignment=null,tracked=false,language=document.documentElement.lang==='ru'?'ru':'ky'){
+function startTest(items,minutes,mode='full',assignment=null,tracked=false,language=document.documentElement.lang==='ru'?'ru':'ky',shortLevel){
  data.student=accountName||$('#ptStudent')?.value.trim()||data.student||'Окуучу';
  const now=Date.now();
- data.draft={items,answers:Array(items.length).fill(null),flags:[],index:0,seconds:minutes*60,deadline:mode==='practice'?null:now+minutes*60000,mode,started:now,assignment,language}; if(['exam','short-exam'].includes(data.draft.mode)){data.draft.part=0;data.draft.deadline=now+(mode==='exam'?30:items.length/5)*60000;}
+ data.draft={items,answers:Array(items.length).fill(null),flags:[],index:0,seconds:minutes*60,deadline:mode==='practice'?null:now+minutes*60000,mode,started:now,assignment,language,shortLevel}; if(['exam','short-exam'].includes(data.draft.mode)){data.draft.part=0;data.draft.deadline=now+(mode==='exam'?30:items.length/5)*60000;}
  if(!tracked) exposure.remember(items);
  save();goto('resume');
 }
@@ -321,6 +321,11 @@ function finish(timeout=false){
  const isMistakeTest=['mistakes','assignment','coach','practice','quick'].includes(d.mode);
  const finalScore=isMistakeTest?correct:score;
  const record={id:(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2)),mode:d.mode,assignment:d.assignment||null,student:data.student,date:new Date().toLocaleString('ky-KG'),completedAt:new Date().toISOString(),language:d.language,elapsed:Math.max(0,Math.round((Date.now()-d.started)/1000))||0,unanswered:d.answers.filter(x=>x===null).length,day:new Date().toISOString().slice(0,10),correct,total:d.items.length,percent,score:finalScore,maxScore:isMistakeTest?d.items.length:245,breakdown:by,items:d.items.map((q,i)=>({...q,chosen:d.answers[i]})),timeout};
+ const short=window.AGARTUU_SHORT213;
+ if (short.short(record)) {
+   record.shortLevel=d.shortLevel;
+   record.shortStreak=short.longest(record);
+ }
  data.history.push(record);
  updateMistakes(record);
  data.points+=correct*2+10;
@@ -336,12 +341,15 @@ function finish(timeout=false){
  data.draft=null;save();
  if(location.hash==='#resume')history.replaceState(null,'','#setup');
  showResult(record);
- if(percent>=80&&record.total>=5)window.AGARTUU_MOTION?.celebrate(document.getElementById("ptMain"),"practice:"+record.id);
+ const celebrate=short.short(record) ? short.calculate(record,data.history)?.newRecord : percent>=80&&record.total>=5;
+ if(celebrate)window.AGARTUU_MOTION?.celebrate(document.getElementById("ptMain"),"practice:"+record.id);
  window.dispatchEvent(new Event("ort12:finished"));
 }
 function showResult(r){
  displayedResult=r;
  document.body.classList.remove('ag17-testing');
+ const short=window.AGARTUU_SHORT213;
+ const personal=short.short(r) && short.calculate(r,data.history);
  const practice = ['mistakes','assignment','coach','practice','quick'].includes(r.mode);
  const mode = {exam:translate('Толук сынамык','Полный пробный тест'), 'short-exam':translate('Кыска сынамык','Короткий пробный тест'),
    quick:translate('Ыкчам тест','Быстрый тест'),practice:translate('Машыгуу','Практика'), mistakes:translate('Каталарды кайталоо','Повторение ошибок')}[r.mode]||'ОРТ';
@@ -350,10 +358,10 @@ function showResult(r){
    row.maxScore===r.maxScore && shape(row)===shape(r) && Date.parse(row.completedAt)<Date.parse(r.completedAt))
    .sort((a,b)=>Date.parse(b.completedAt)-Date.parse(a.completedAt))[0];
 
- $('#ptMain').innerHTML = `<div class="card"><div class="eyebrow">${translate('Тест жыйынтыгы','Результат теста')}</div>
+ $('#ptMain').innerHTML = `<div class="card">${personal?'<div data-short-result></div>':`<div class="eyebrow">${translate('Тест жыйынтыгы','Результат теста')}</div>
    <h2>${r.timeout?translate('Убакыт аяктады','Время вышло'):translate('Тест ийгиликтүү аяктады!','Тест завершён!')}</h2>
-   <p>${esc(resultDateText(r))} · ${mode}</p>
-   ${examView.report({...r,maximum:r.maxScore??245,name:r.student,rows:r.items,previous:previous?.score,target:accountTarget})}
+   <p>${esc(resultDateText(r))} · ${mode}</p>`}
+   ${examView.report({...r,maximum:r.maxScore??245,name:r.student,rows:r.items,previous:previous?.score,target:accountTarget,hideSummary:Boolean(personal)})}
    <div class="pt-warning" style="margin-top:15px">${practice?translate(
      'Бул машыгуу тестинин жыйынтыгы, ОРТнын 245 баллдык шкаласына кирбейт.',
      'Это результат практики, он рассчитывается вне шкалы ОРТ на 245 баллов.'
@@ -365,6 +373,7 @@ function showResult(r){
    <div class="toolbar" style="margin-top:18px"><button class="primary-btn" data-go="setup">${translate('Жаңы тест','Новый тест')}</button>
      <button class="secondary-btn" data-go="mistakes">${translate('Каталарды кайталоо','Повторить ошибки')}</button>
      <button class="secondary-btn" data-go="home">${translate('Жыйынтыктар','Результаты')}</button></div></div>`;
+ short.mount($('[data-short-result]'),r,data.history);
  const sample = r.items?.[0];
  const language = r.language || sample?.lang || sample?.language || (String(sample?.id).endsWith('-ru') ? 'ru' : document.documentElement.lang);
  window.AGARTUU_ANSWER_REVIEW.mount($('[data-answer-review]'),r.items,{language});
@@ -592,7 +601,7 @@ $('#ptMain').addEventListener('click',async e=>{
    return;
  }
  startTest(selected,full?215:scoped?count*(section==='A'?1:2):count*9,
-   full?'exam':practice?'practice':scoped?'quick':'short-exam',null,Boolean(remote),language);
+   full?'exam':practice?'practice':scoped?'quick':'short-exam',null,Boolean(remote),language,level);
  break}
 
  case'resume':if(data.draft)goto('resume');break;

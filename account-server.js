@@ -25,7 +25,13 @@ function cleanResult(r){
  const completedAt=typeof r.completedAt==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(r.completedAt)&&Number.isFinite(Date.parse(r.completedAt))?new Date(r.completedAt).toISOString():null;
  const elapsed=Number.isInteger(r.elapsed)&&r.elapsed>=0&&r.elapsed<=604800?r.elapsed:null;
  const unanswered=Number.isInteger(r.unanswered)&&r.unanswered>=0&&r.unanswered<=total-correct?r.unanswered:null;
- return {id:String(r.id),completedAt,elapsed,unanswered,mode:['full','exam','short-exam','mistakes','assignment','coach','daily','practice','quick'].includes(r.mode)?r.mode:'full',student:String(r.student||'Окуучу').slice(0,80),date:String(r.date||day).slice(0,80),day,correct,total,percent:Math.round(correct/total*100),score,maxScore,breakdown,timeout:!!r.timeout,items:[],remoteSummary:true};
+ const short=['quick','short-exam'].includes(r.mode);
+ const shortMeta=short ? {
+  ...(['ky','ru'].includes(r.language)&&{language:r.language}),
+  ...(['all','easy','medium','hard','advanced'].includes(r.shortLevel)&&{shortLevel:r.shortLevel}),
+  ...(Number.isInteger(r.shortStreak)&&r.shortStreak>=0&&r.shortStreak<=correct&&{shortStreak:r.shortStreak})
+ } : {};
+ return {id:String(r.id),completedAt,elapsed,unanswered,...shortMeta,mode:['full','exam','short-exam','mistakes','assignment','coach','daily','practice','quick'].includes(r.mode)?r.mode:'full',student:String(r.student||'Окуучу').slice(0,80),date:String(r.date||day).slice(0,80),day,correct,total,percent:Math.round(correct/total*100),score,maxScore,breakdown,timeout:!!r.timeout,items:[],remoteSummary:true};
 }
 module.exports=function(app,express){
  const cloud=!!process.env.DATABASE_URL,storage=cloud?'postgres':process.env.RENDER?'ephemeral':'local';
