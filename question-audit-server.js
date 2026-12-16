@@ -90,12 +90,23 @@ function editorialFamily(row, source) {
   const id = Number(row.id);
   if ([700056,1211231,1211233].includes(id)) return true;
   if (id >= 14900000 && id <= 14900296) return true;
+  // The original case generator changes the noun, leaving the same suffix-identification task.
+  if (id>=1211315 && id<=1211364) return ![1211315,1211318,1211319,1211337,1211361].includes(id);
   if (row.topicId === 'case' && /^«[^»]+» кайсы жөндөмөдө\?/u.test(row.question)) return true;
   return row.figure && (row.sec === 'A' || row.sec === 'B') &&
     ((id >= 700001 && id <= 700060) || (id >= 710000 && id < 711000)) && !diagramRepresentatives.has(id);
 }
 
-const archivedVerbal = new Set(['700092', '700095', '700096', '700098', '700100', '700104', '700108']);
+const archivedVerbal = new Set([
+  '700092','700095','700096','700098','700100','700104','700108',
+  '700105','710302','710304','710305','710306','1211251','1211244',
+  '700156','710332','710333','710334','710338','710339','710340',
+  '710344','710345','710346','710350','710351','710352'
+]);
+const archivedKyrgyzCourse = new Set(['6','16','19']);
+function redundantLanguage(source,id) {
+  return source==='ky' ? archivedVerbal.has(id) : source==='kyrgyz' && archivedKyrgyzCourse.has(id);
+}
 
 function inspect(items, source) {
   const findings = [];
@@ -118,7 +129,7 @@ function inspect(items, source) {
     if (main && (options.length !== (item.sec==='B'?5:4) || !text(item.explanation) ||
         (item.sec==='A' && (item.columns?.length !== 2 || item.columns.some(column=>!text(column)))) ||
         (item.sec==='D' && (!text(item.passage) || !item.passageId)))) codes.push('ortFormat');
-    if (source === 'ky' && archivedVerbal.has(id)) codes.push('languageQuality');
+    if (redundantLanguage(source,id)) codes.push('languageQuality');
     if (editorialFamily(item, source)) codes.push('editorialFamily');
     if (templates.has(templateKey(item))) codes.push('templateVariant');
     if (options.length < 2 || options.length > 5 || options.some(option => !option)) codes.push('options');
