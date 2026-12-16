@@ -31,7 +31,7 @@ function importCandidate(bank, history) {
       typeof bank.version !== 'string' || !code.test(bank.version) || usesFixture(bank) || !Array.isArray(bank.forms) ||
       bank.forms.length < 2 || bank.forms.length > 20 || !Array.isArray(bank.questions) ||
       bank.questions.length < 300) throw Error('ASSESSMENT_FORMAT');
-  const questionKeys = new Set(['id','section','topic','kind','difficulty','assessment','scope','origin','source','license','diagram','readingRole','answer','languages']);
+  const questionKeys = new Set(['id','section','topic','kind','difficulty','assessment','scope','origin','source','license','diagram','readingRole','answer','languages','skillFamilyId','preserveOptionOrder']);
   const textKeys = new Set(['prompt','explanation','columns','options','passage','solution']);
   if (bank.questions.some(row => !row || Object.keys(row).some(key=>!questionKeys.has(key)) ||
       Object.keys(row.languages || {}).some(key=>!languages.includes(key)) ||
@@ -64,6 +64,8 @@ function validateForms(bank) {
       allUsed.add(id);
       return questions.get(id);
     });
+    const skills=rows.map(row=>row.skillFamilyId).filter(Boolean);
+    if (new Set(skills).size!==skills.length) invalid();
     for (const [section,[count]] of Object.entries(official.sections)) {
       const part = rows.filter(row => row.section === section);
       const spread = ['easy','medium','hard'].map(level => part.filter(row => row.difficulty === level).length);

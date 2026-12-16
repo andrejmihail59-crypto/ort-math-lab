@@ -41,6 +41,8 @@ function validateBank(input) {
   for (const question of input.questions) {
     if (!question || !cleanText(question.id, 80) || ids.has(question.id) || !Object.hasOwn(official.sections, question.section) ||
         !tiers.includes(question.difficulty) || !cleanText(question.topic, 100) || !verifyLocales(question) ||
+        (question.skillFamilyId!==undefined && !cleanText(question.skillFamilyId,100)) ||
+        (question.preserveOptionOrder!==undefined && typeof question.preserveOptionOrder!=='boolean') ||
         !Number.isInteger(question.answer) || question.answer < 0 || question.answer >= (question.section === 'B' ? 5 : 4) ||
         (question.section === 'C' && !['analogy', 'completion'].includes(question.kind)) ||
         (question.section === 'D' && !languages.every(language => question.languages[language].passage)) ||
@@ -131,7 +133,8 @@ function createAttempt(bank, mode, language, now, seen = [], exposures) {
     const questions = selected.map(question => {
       const value = question.languages[language];
       const options = section === 'A' ? comparisonLabels[language] : value.options;
-      const order = section === 'A' ? [0, 1, 2, 3] : shuffle(options.map((_, i) => i));
+      const indexes=options.map((_,i)=>i);
+      const order=section==='A' || question.preserveOptionOrder ? indexes : shuffle(indexes);
       const solution=explanations.submitted({...value,section,kind:question.kind,options},value.solution);
       if (solution?.options) solution.options=order.map(index=>solution.options[index]);
       return { key: randomUUID(), canonicalId:quality.canonical(question), topic: question.topic, kind:question.kind, prompt: value.prompt, passage: value.passage,

@@ -78,7 +78,7 @@
     ['700112','710306','1211250']
   ];
   const reviewedRotation = new Map(rotationGroups.flatMap(([first,...rest])=>[first,...rest].map(id=>[id,first])));
-  const rotationFamily = row => reviewedRotation.get(canonical(row)) || family(row) || canonical(row);
+  const rotationFamily = row => row.skillFamilyId || reviewedRotation.get(canonical(row)) || family(row) || canonical(row);
   const appearances = (counts, id) => counts && Object.hasOwn(counts,id) ? counts[id] : 0;
   const isGeometry = row => row.domain === 'geometry' || domainOf(row) === 'geometry' || geometry.has(topicOf(row));
   const signature = row => JSON.stringify([normalize(row.question ?? row.prompt), row.columns?.map(normalize),
@@ -89,6 +89,23 @@
     const shape = derivedFamily(row);
     return selected.some(other => canonical(row) === canonical(other) || signature(row) === signature(other) ||
       (family(row) && family(row) === family(other)) || (shape && shape===derivedFamily(other)));
+  }
+
+  function testConflicts(row, selected) {
+    return conflicts(row,selected) || Boolean(row.skillFamilyId &&
+      selected.some(other=>other.skillFamilyId===row.skillFamilyId));
+  }
+
+  function shuffleOptions(row, random=Math.random) {
+    if (row.shuffleOptions!==true || row.preserveOptionOrder || row.columns || !Array.isArray(row.options)) return row;
+    const order = row.options.map((_,i)=>i);
+    for (let i=order.length-1;i>0;i--) {
+      const j=Math.floor(random()*(i+1));
+      [order[i],order[j]]=[order[j],order[i]];
+    }
+    const solution=row.solution?.options?.length===order.length
+      ? {...row.solution,options:order.map(index=>row.solution.options[index])} : row.solution;
+    return {...row,options:order.map(index=>row.options[index]),answer:order.indexOf(row.answer),solution};
   }
 
   function quotas(weights, count) {
@@ -119,7 +136,7 @@
   function select(rows, count, { used = [], seen = [], exposures, topicMode = false, random = Math.random,
     language = 'ky', section = sectionOf(rows[0] || {}), geometryLimit, hardGeometry = false, distribution, rotationHistory, targetLevel, languageMix } = {}) {
     const recent = new Set(seen.map(String));
-    const ids = new Set(), signatures = new Set(), families = new Set(), shapes = new Set();
+    const ids = new Set(), signatures = new Set(), families = new Set(), skills = new Set(), shapes = new Set();
     const topics = new Map(), methods = new Map(), rotations = new Map(), levels = new Map(), domains = new Map(), pastTopics = new Map();
     const chosen = [];
     const recentFamilies=new Set(), recentPassages=new Set(), recentSignatures=new Set();
@@ -145,6 +162,7 @@
       ids.add(candidate.id);
       signatures.add(candidate.signature);
       if (candidate.family) families.add(candidate.family);
+      if (candidate.row.skillFamilyId) skills.add(candidate.row.skillFamilyId);
       if (candidate.shape) shapes.add(candidate.shape);
       increment(topics,candidate.topic);
       if (candidate.method) increment(methods,candidate.method);
@@ -172,7 +190,7 @@
       let bestRank;
       for (const candidate of pool) {
         const overGeometry = candidate.geometry && geometryCount >= limit;
-        if (ids.has(candidate.id) || signatures.has(candidate.signature) || families.has(candidate.family) ||
+        if (ids.has(candidate.id) || signatures.has(candidate.signature) || families.has(candidate.family) || skills.has(candidate.row.skillFamilyId) ||
             shapes.has(candidate.shape) || ((!exposures || hardGeometry) && overGeometry)) continue;
         const usedTopic = topics.get(candidate.topic) || 0;
         const usedDomain = domains.get(candidate.domain) || 0;
@@ -186,8 +204,9 @@
         const distance=targetLevel && ['A','B'].includes(section) ? Math.abs((tier(candidate.row) || 2)-targetLevel) : 0;
         const band=tier(candidate.row);
         const overBand=languageTargets ? Number((levels.get(band)||0)>=(languageTargets[band]||0)) : 0;
+        const alreadySeen=Number(candidate.views>0 || recent.has(candidate.id));
         const rank = rotationHistory ?
-          [Number(recentMatch),candidate.views,rotationViews.get(candidate.rotation)||0,Number(overGeometry),rotations.get(candidate.rotation)||0,overBand,distance,balance,candidate.tie] : exposures ? [candidate.views,Number(recent.has(candidate.id)),Number(overGeometry),familyCount,balance,candidate.tie] :
+          [alreadySeen,Number(recentMatch),candidate.views,rotationViews.get(candidate.rotation)||0,Number(overGeometry),rotations.get(candidate.rotation)||0,overBand,distance,balance,candidate.tie] : exposures ? [alreadySeen,candidate.views,Number(recent.has(candidate.id)),Number(overGeometry),familyCount,balance,candidate.tie] :
           [Number(recent.has(candidate.id)),balance,candidate.tie];
         if (!bestRank || compareRank(rank,bestRank)<0) {
           bestRank = rank;
@@ -231,8 +250,8 @@
           if (role && !group.every(row=>row.readingRole===role && !row.practiceOnly)) return [];
           const items=select(group,Math.min(count-chosen.length,full?10:group.length),{exposures,seen,random,rotationHistory,used:[...used,...chosen]});
           if (!items.length || (role && items.length!==10)) return [];
-          const counts=items.map(row=>appearances(exposures,canonical(row)));
-          return [{index,items,rank:[Number(recentTexts.has(normalize(group[0].passage))),items.length ? counts.filter(Boolean).length/items.length : Infinity,
+          const counts=items.map(row=>appearances(exposures,canonical(row)) || Number(recent.has(canonical(row))));
+          return [{index,items,rank:[counts.filter(Boolean).length/items.length,Number(recentTexts.has(normalize(group[0].passage))),
             counts.reduce((sum,value)=>sum+value,0)/Math.max(1,items.length),
             items.filter(row=>recent.has(canonical(row))).length/Math.max(1,items.length),-items.length,random()]}];
         }).sort((a,b)=>compareRank(a.rank,b.rank));
@@ -247,9 +266,12 @@
     const ordered = [...groups.values()].filter(group => !full || group.length >= 10)
       .map(group => ({ group, unseen: group.filter(row => !recent.has(canonical(row))).length, tie: random() }))
       .sort((a,b) => b.unseen - a.unseen || b.group.length - a.group.length || a.tie - b.tie);
-    return ordered.flatMap(({ group }) => {
-      return select(group,full ? 10 : Math.min(group.length,count),{ seen, random });
-    }).slice(0, count);
+    const chosen=[];
+    for (const {group} of ordered) {
+      if (chosen.length>=count) break;
+      chosen.push(...select(group,Math.min(full?10:group.length,count-chosen.length),{seen,random,used:[...used,...chosen]}));
+    }
+    return chosen;
   }
 
   function verbal(rows,count,options={}) {
@@ -308,7 +330,8 @@
     return assemble(pool,count,{...preferences,section,topicMode:Boolean(topic),languageMix:level==='all'});
   }
 
-  const engine = { select, reading, verbal, math, mock, scoped, quotas, canonical, family, signature, conflicts, isGeometry, domainOf, topicOf, rotationFamily, recentPractice, mathReadiness };
+  const engine = { select, reading, verbal, math, mock, scoped, quotas, canonical, family, signature, conflicts, testConflicts,
+    shuffleOptions, isGeometry, domainOf, topicOf, rotationFamily, recentPractice, mathReadiness };
   if (typeof module === 'object' && module.exports) module.exports = engine;
   else global.AGARTUU_QUESTION_SELECTION = engine;
 })(typeof window === 'undefined' ? globalThis : window);

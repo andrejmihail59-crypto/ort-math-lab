@@ -35,6 +35,7 @@ function pickQuestion(attempt, pools = questionPools) {
   const target = attempt.difficulty[section] ?? 1;
   const used = new Set(attempt.responses.flatMap(row => [row.canonicalId,row.questionId]).filter(Boolean));
   const families = new Set(attempt.responses.map(row => row.templateFamilyId).filter(Boolean));
+  const skills = new Set(attempt.responses.map(row=>row.skillFamilyId).filter(Boolean));
   const geometry = attempt.responses.filter(row => row.geometry).length;
   const weights = Object.values(byLanguage[attempt.language]);
   const geometryShare = weights.reduce((sum,row)=>sum+(row.geometry || 0),0) /
@@ -44,7 +45,7 @@ function pickQuestion(attempt, pools = questionPools) {
   const order = levels.map((_value, index) => index).sort((a, b) => Math.abs(a - target) - Math.abs(b - target));
   const signatures = new Set(attempt.responses.map(row => row.signature).filter(Boolean));
   const available = order.flatMap(level => pool[level].filter(row => !used.has(String(row.id)) &&
-    !used.has(quality.canonical(row)) && !families.has(quality.family(row)) &&
+    !used.has(quality.canonical(row)) && !families.has(quality.family(row)) && !skills.has(row.skillFamilyId) &&
     !signatures.has(signatureOf(row)) && (!quality.isGeometry(row) || geometry < limit))
     .map(row => {
       const id = quality.canonical(row);
@@ -56,12 +57,13 @@ function pickQuestion(attempt, pools = questionPools) {
     const best = Math.min(...available.map(item=>item.priority));
     const equal = available.filter(item=>item.priority===best);
     const {row,level,solution} = equal[crypto.randomInt(equal.length)];
+    const shown=quality.shuffleOptions({...row,solution});
     return {
       key: crypto.randomUUID(), bankId: String(row.id), canonicalId:quality.canonical(row),
-      templateFamilyId:quality.family(row), signature:signatureOf(row), geometry:quality.isGeometry(row),
+      templateFamilyId:quality.family(row), skillFamilyId:row.skillFamilyId, signature:signatureOf(row), geometry:quality.isGeometry(row),
       section: row.sec, difficulty: level,
-      question: row.question, options: Array.from(row.options), right: row.answer,
-      explanation: row.explanation || '', solution, diagram: row.diagram || '', columns:row.columns,
+      question: row.question, options: Array.from(shown.options), right: shown.answer,
+      explanation: row.explanation || '', solution:shown.solution, diagram: row.diagram || '', columns:row.columns,
       passage: row.passage || '', passageTitle: row.passageTitle || '', readingRole:row.readingRole,
       topic: curriculum.canonical(row.topicId) || null, shownAt: Date.now()
     };
@@ -159,7 +161,7 @@ function installSmartStudy(app, { auth, route, write, bad }) {
         return bad(res, 'Жооп жараксыз.');
       const correct = choice === current.right;
       const response = {
-        questionId: current.bankId, canonicalId:current.canonicalId, templateFamilyId:current.templateFamilyId,
+        questionId: current.bankId, canonicalId:current.canonicalId, templateFamilyId:current.templateFamilyId, skillFamilyId:current.skillFamilyId,
         signature:current.signature, geometry:current.geometry, section: current.section, topic: current.topic, difficulty: current.difficulty,
         question: current.question, options: current.options, explanation: current.explanation,
         passage: current.passage, passageTitle: current.passageTitle, readingRole:current.readingRole,

@@ -233,6 +233,7 @@ function updateExamSetup(){
 function startTest(items,minutes,mode='full',assignment=null,tracked=false,language=document.documentElement.lang==='ru'?'ru':'ky',shortLevel){
  data.student=accountName||$('#ptStudent')?.value.trim()||data.student||'Окуучу';
  const now=Date.now();
+ if (['quick','practice','exam','short-exam'].includes(mode)) items=items.map(row=>quality.shuffleOptions(row));
  data.draft={items,answers:Array(items.length).fill(null),flags:[],index:0,seconds:minutes*60,deadline:mode==='practice'?null:now+minutes*60000,mode,started:now,assignment,language,shortLevel}; if(['exam','short-exam'].includes(data.draft.mode)){data.draft.part=0;data.draft.deadline=now+(mode==='exam'?30:items.length/5)*60000;}
  if(!tracked) exposure.remember(items);
  save();goto('resume');

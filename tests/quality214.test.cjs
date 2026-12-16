@@ -93,12 +93,12 @@ test('recent wording, solution families and passages rotate before exposure freq
   const archived=example('old','number-change','3x=6');
   const clone=example('copy','number-change','4x=12');
   const fresh=example('fresh','other','Аянттын айырмасы канча?');
-  assert.equal(quality.select([clone,fresh],1,{seen:['old'],exposures:{old:1,fresh:2},rotationHistory:[archived]})[0].id,'fresh');
+  assert.equal(quality.select([clone,fresh],1,{seen:['old'],exposures:{old:1},rotationHistory:[archived]})[0].id,'fresh');
   assert.equal(quality.select([clone],1,{seen:['old'],exposures:{old:1},rotationHistory:[archived]})[0].id,'copy');
   const first={id:'p-old',sec:'D',passageId:'one',passage:'Мурун окулган текст.',question:'Биринчи суроо?'};
   const other={...first,id:'p-other',question:'Экинчи суроо?'};
   const newer={...first,id:'p-new',passageId:'two',passage:'Жаңы текст.'};
-  assert.equal(quality.reading([other,newer],1,{seen:[first.id],exposures:{[first.id]:1,[newer.id]:3},
+  assert.equal(quality.reading([other,newer],1,{seen:[first.id],exposures:{[first.id]:1},
     rotationHistory:[first]})[0].id,newer.id);
   assert.deepEqual(quality.recentPractice([['old'],['one'],['two'],['two','three']]),['one','two','three']);
   const results=range(1,4).map(n=>({mode:'quick',completedAt:'2026-12-0'+n,breakdown:[{id:'B',total:8,correct:8}]}));

@@ -31,6 +31,8 @@ const fields = row => ({
   columns: row.columns || null, passage: row.passage || null, figure: row.figure || null,
   ...(row.canonicalId && { canonicalId:row.canonicalId }),
   ...(row.templateFamilyId && { templateFamilyId:row.templateFamilyId }),
+  ...(row.skillFamilyId && { skillFamilyId:row.skillFamilyId }),
+  ...(row.preserveOptionOrder && { preserveOptionOrder:true }),
   ...(row.solutionPatternId && { solutionPatternId:row.solutionPatternId }),
   ...(row.seconds && { seconds:row.seconds }), ...(row.source && { source:row.source }),
   ...(row.license && { license:row.license }),
@@ -87,6 +89,8 @@ function edit(entries, language, id, draft, original, lessons = []) {
     explanation, level:levelName[draft.difficulty],
     canonicalId:original?.canonicalId || original?.templateId || original?.id || id,
     templateFamilyId:original?.templateFamilyId || original?.templateId,
+    ...(original?.skillFamilyId && { skillFamilyId:original.skillFamilyId }),
+    ...(original?.preserveOptionOrder && { preserveOptionOrder:true }),
     solutionPatternId:original?.solutionPatternId,
     seconds:Number.isInteger(draft.seconds) && draft.seconds >= 15 && draft.seconds <= 600 ? draft.seconds :
       original?.seconds || (sec==='B'?120:60),
