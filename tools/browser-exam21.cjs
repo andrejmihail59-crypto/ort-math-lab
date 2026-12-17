@@ -87,6 +87,14 @@ async function check(browser,base,screens) {
       table:table?.figure.startsWith('<table'),passage:passage.length,paragraphs:passage[0]?.passage.split('\n\n').length};
   });
   assert.deepEqual(authored217,{total:200,columns:2,diagram:true,table:true,passage:5,paragraphs:3});
+  const expansion = await page.evaluate(()=>{
+    const rows=window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
+      .filter(row=>String(row.id).startsWith('ort217b-'));
+    return {total:rows.length, families:new Set(rows.map(row=>row.skillFamilyId)).size,
+      figure:rows.find(row=>row.id==='ort217b-b-coordinate-space-diagonal-missing-edge')?.figure?.startsWith('<svg'),
+      passages:new Set(rows.filter(row=>row.sec==='D').map(row=>row.passageId)).size};
+  });
+  assert.deepEqual(expansion,{total:240,families:24,figure:true,passages:10});
   await page.locator('link[rel=icon][href="/icons/agartuu-winter.png"]').waitFor({state:'attached'});
   const winterManifest=await (await page.request.get(base+'/manifest.webmanifest?edition=winter')).json();
   const standardManifest=await (await page.request.get(base+'/manifest.webmanifest')).json();
