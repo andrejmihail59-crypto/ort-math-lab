@@ -103,6 +103,13 @@ async function check(browser,base,screens) {
       table:rows.find(row=>row.id==='ort217c-a-graph-or-rate-meet-speed')?.figure?.startsWith('<table')};
   });
   assert.deepEqual(batch4A,{total:100,families:10,columns:2,table:true});
+  const batch4B = await page.evaluate(()=>{
+    const rows=window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
+      .filter(row=>String(row.id).startsWith('ort217d-'));
+    return {total:rows.length,families:new Set(rows.map(row=>row.skillFamilyId)).size,
+      graph:rows.find(row=>row.id==='ort217d-b-journey-interpolation-intersection')?.figure?.startsWith('<svg')};
+  });
+  assert.deepEqual(batch4B,{total:50,families:5,graph:true});
   await page.locator('link[rel=icon][href="/icons/agartuu-winter.png"]').waitFor({state:'attached'});
   const winterManifest=await (await page.request.get(base+'/manifest.webmanifest?edition=winter')).json();
   const standardManifest=await (await page.request.get(base+'/manifest.webmanifest')).json();
