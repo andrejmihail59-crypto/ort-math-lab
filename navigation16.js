@@ -465,9 +465,12 @@
   });
   chrome();
 
-  const account = fetch('/api/account/me', { cache: 'no-store' }).then(async response => {
+  async function fetchAccount() {
+    const response = await fetch('/api/account/me', {cache:'no-store'});
     if (!response.ok) throw Error('Account unavailable');
-    const me = await response.json();
+    return response.json();
+  }
+  const account = fetchAccount().then(me => {
     const actual = ['admin', 'teacher', 'student'].includes(me.role) ? me.role : null;
     const modes = me.superAdmin && actual === 'admin' ? ['admin', 'teacher', 'student'] : actual === 'teacher' ? ['teacher','student'] : [];
     const modeKey = 'agartuu16_mode_' + (me.profileId || '');
@@ -579,8 +582,9 @@
 
   async function reservePractice(mode, questions) {
     if (!navigator.onLine) return;
-    const me = await account.catch(()=>null);
-    if (!me && window.ORT_PROFILE12?.id) throw Error(tariffMessage());
+    const me = await account.catch(fetchAccount).catch(()=>null);
+    const localId = window.ORT_PROFILE12?.id;
+    if (localId && localId!==me?.profileId) throw Error(tariffMessage());
     if (!me?.profileId || !me.tariffs) return;
     const body = JSON.stringify({profileId:me.profileId,mode,questions,requestId:crypto.randomUUID()});
     const send = () => fetch('/api/account/subscription/topic-start',{
