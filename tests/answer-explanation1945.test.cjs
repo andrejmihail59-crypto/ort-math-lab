@@ -69,7 +69,7 @@ test('the completed comparison stage preserves keys and has independent mathemat
   };
   const checked = new Set();
   for (const [language,total] of [['ky',50],['ru',45]]) {
-    const rows=bank.teacherRows(null,language).filter(row=>!/^ort21[34567][bcde]?-/.test(String(row.id))).filter(row=>row.sec==='A');
+    const rows=bank.teacherRows(null,language).filter(row=>!/^ort21[34567][bcdef]?-/.test(String(row.id))).filter(row=>row.sec==='A');
     assert.equal(rows.length,total);
     for(const row of rows) {
       if(old[row.id]) {
@@ -157,7 +157,7 @@ test('completed mathematics solutions match independently derived answers and ke
   };
   const checked = new Set();
   for (const [laneIndex,language] of ['ky','ru'].entries()) {
-    const rows=bank.teacherRows(null,language).filter(row=>!/^ort21[34567][bcde]?-/.test(String(row.id))).filter(row=>row.sec==='B');
+    const rows=bank.teacherRows(null,language).filter(row=>!/^ort21[34567][bcdef]?-/.test(String(row.id))).filter(row=>row.sec==='B');
     assert.equal(rows.length,language==='ky'?70:59);
     for(const row of rows) {
       if(old[row.id]) {
@@ -184,7 +184,7 @@ test('verbal explanations cover all four choices and have the scored sentence in
   const missing = [];
   const counted = new Set();
   for (const language of ['ky','ru']) {
-    for (const row of bank.teacherRows(null,language).filter(row=>!/^ort21[34567][bcde]?-/.test(String(row.id))).filter(row=>row.sec==='C')) {
+    for (const row of bank.teacherRows(null,language).filter(row=>!/^ort21[34567][bcdef]?-/.test(String(row.id))).filter(row=>row.sec==='C')) {
       if (old[row.id]) continue;
       const solution = core.lookup(row,solutions);
       if (!solution) { missing.push(row.id); continue; }
@@ -226,7 +226,7 @@ test('reading reviews cite verifiable lines in the required excerpts',()=>{
   }
   const reviewed = new Set();
   for (const language of ['ky','ru']) {
-    const rows = bank.teacherRows(null,language).filter(row=>!/^ort21[34567][bcde]?-/.test(String(row.id))).filter(row=>row.sec==='D');
+    const rows = bank.teacherRows(null,language).filter(row=>!/^ort21[34567][bcdef]?-/.test(String(row.id))).filter(row=>row.sec==='D');
     for (const row of rows) {
       if (old[row.id]) continue;
       const solution = core.lookup(row,reading);
@@ -243,7 +243,7 @@ test('practical grammar reviews cover the bilingual bank and keep the existing s
   const grammar = require('../ort1945-grammar');
   const reviewed = new Set();
   for (const language of ['ky','ru']) {
-    const rows = bank.teacherRows(null,language).filter(row=>!/^ort21[34567][bcde]?-/.test(String(row.id))).filter(row=>row.sec==='E');
+    const rows = bank.teacherRows(null,language).filter(row=>!/^ort21[34567][bcdef]?-/.test(String(row.id))).filter(row=>row.sec==='E');
     for (const row of rows) {
       if (old[row.id]) continue;
       const solution = core.lookup(row,grammar);

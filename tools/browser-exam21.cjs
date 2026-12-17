@@ -117,6 +117,14 @@ async function check(browser,base,screens) {
       intact:rows.every(row=>row.passage.startsWith('I үзүндү.') && row.passage.includes('\n\nII үзүндү.\n\n'))};
   });
   assert.deepEqual(pairedReading,{total:50,passages:10,intact:true});
+  const lastExpansion = await page.evaluate(()=>{
+    const rows=window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
+      .filter(row=>String(row.id).startsWith('ort217f-'));
+    return {total:rows.length,families:new Set(rows.map(row=>row.skillFamilyId)).size,
+      columns:rows.find(row=>row.id==='ort217f-a-bounded-algebra-operand-order')?.columns.length,
+      table:rows.find(row=>row.id==='ort217f-b-sample-space-restricted-colors')?.figure?.startsWith('<table')};
+  });
+  assert.deepEqual(lastExpansion,{total:50,families:5,columns:2,table:true});
   await page.locator('link[rel=icon][href="/icons/agartuu-winter.png"]').waitFor({state:'attached'});
   const winterManifest=await (await page.request.get(base+'/manifest.webmanifest?edition=winter')).json();
   const standardManifest=await (await page.request.get(base+'/manifest.webmanifest')).json();
