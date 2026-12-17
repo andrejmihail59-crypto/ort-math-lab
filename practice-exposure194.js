@@ -69,7 +69,10 @@
     const result=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(6000),...(body && {
       method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,profileId:profile.id})
     })});
-    if (!result.ok) throw Error('Question exposure request failed.');
+    if (!result.ok) {
+      const data = await result.json().catch(()=>({}));
+      throw Object.assign(Error('Question exposure request failed.'),{code:data.code});
+    }
     return result.json();
   }
 
@@ -111,7 +114,7 @@
     const body={action:'build',id:crypto.randomUUID(),events,legacy,...settings};
     let data;
     try { data=await request(body); }
-    catch { data=await request(body); }
+    catch (error) { if (error.code) throw error; data=await request(body); }
     received(data,events,legacy);
     return data;
   }

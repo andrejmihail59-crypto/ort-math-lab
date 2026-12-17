@@ -133,8 +133,8 @@
     selectTab(tabs[(next + tabs.length) % tabs.length].key, true);
   });
 
-  function clearAttempt() {
-    if (attempt && !confirm(t("Учурдагы тест бүтө элек. Андан чыгасыңбы?","Тест ещё не завершён. Выйти?"))) return false;
+  function clearAttempt(confirmExit = true) {
+    if (confirmExit && attempt && !confirm(t("Учурдагы тест бүтө элек. Андан чыгасыңбы?","Тест ещё не завершён. Выйти?"))) return false;
     clearInterval(attempt?.timer);
     attempt = null;
     quiz.hidden = true;
@@ -340,12 +340,21 @@
     return selected;
   }
 
-  function start(adaptive = false, mode = 'practice') {
+  let startingPractice = false;
+  async function start(adaptive = false, mode = 'practice') {
+    if (startingPractice) return;
     const selected = selectedSubject;
     const timed = mode === 'mock';
     const [officialCount, minutes] = officialSpecs[selected];
     const entries = timed ? mockQuestions(activeEntries(selected), officialCount) : selectQuestions(adaptive);
-    if (!entries.length || !clearAttempt()) return;
+    if (!entries.length || attempt && !confirm(t('Учурдагы тест бүтө элек. Андан чыгасыңбы?','Тест ещё не завершён. Выйти?'))) return;
+    startingPractice = true;
+    try { await window.AGARTUU16.reservePractice(timed?'test':'practice',entries.length); }
+    catch (error) { status.textContent = error.message; return; }
+    finally { startingPractice = false; }
+    if (selected!==selectedSubject) return;
+    clearAttempt(false);
+    status.textContent = '';
     if (selected==='math' || selected==='kyrgyz') {
       try { store(rotationKey,[...read(rotationKey),{subject:selected,indices:entries.map(row=>row.index)}].slice(-12)); }
       catch { /* The test remains playable when local storage is unavailable. */ }

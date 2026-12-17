@@ -1,5 +1,7 @@
 'use strict';
 
+const tariff = require('./subscription-runtime-server');
+
 const bank = require('./bank-server');
 const curriculum = require('./curriculum193');
 const { randomUUID } = require('node:crypto');
@@ -124,6 +126,7 @@ function install(app,{auth,route,bad,write}) {
         restDays.some(value=>!Number.isInteger(value) || value<1 || value>7))) return bad(res,'Маалымат жараксыз.');
     const history = action==='start' ? await app.locals.ortManagedQuestionHistory() : null;
     const rows = action==='start' ? teacherRows(history,language) : [];
+    const config = action==='start' && mode==='practice' ? await app.locals.ortTariffs?.snapshot() : null;
     await write(res,email,async({users,put},reply)=>{
       const user = users[email];
       if (blockedByExam(user)) return bad(reply,'Сынак учурунда машыгуу жабык.',409);
@@ -142,10 +145,14 @@ function install(app,{auth,route,bad,write}) {
         const items = training.choose(rows,{map,exposures:exposure.counts,topic:mode==='practice'?topic:null,
           count:mode==='daily'?durations.get(minutes):6,mode});
         if (!items.length) return reply.status(409).json({code:'BANK_SHORTAGE'});
+        const plan = app.locals.ortTariffs?.plan(config,email,user);
+        const key = 'practiceQuestionsPerDay';
+        const account = plan?.role==='student' ? tariff.spend(user,key,plan.limits[key],items.length) : user;
+        if (!account) return tariff.denied(reply,key);
         const active = {id:randomUUID(),language,mode,items,responses:[],shownAt:Date.now(),
           ...(mode==='daily' && {minutes,day:today})};
         const next = {...state,active:{...state.active,[mode]:active}};
-        await put(email,{...user,learning20:next,questionExposure194:tallyExposure(exposure,[items[0].canonicalId])});
+        await put(email,{...account,learning20:next,questionExposure194:tallyExposure(exposure,[items[0].canonicalId])});
         return reply.json(trainingView(next,mode));
       }
       if (!current || current.id!==id) {

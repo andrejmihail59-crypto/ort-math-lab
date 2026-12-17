@@ -95,7 +95,7 @@
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="/icons/agartuu-standard.png" alt=""><span><b>AGARTUU</b><small>21.7</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 21.7</div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="/icons/agartuu-standard.png" alt=""><span><b>AGARTUU</b><small>22.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 22.0</div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';
@@ -357,6 +357,7 @@
     dialog.showModal();
     const labels = { newApplication: ['Жаңы роль өтүнмөсү', 'Новая заявка на роль'], roleApproved: ['Өтүнмө кабыл алынды', 'Заявка одобрена'],
       roleRejected: ['Өтүнмө четке кагылды', 'Заявка отклонена'], rolePending: ['Өтүнмө кароодо', 'Заявка на рассмотрении'],
+      trialEnding: ['Белек мөөнөтү аяктап жатат','Приветственный подарок скоро закончится'],
       groupJoined: ['Группага кошулдуң', 'Вы вступили в группу'], assignment: ['Жаңы тапшырма', 'Новое задание'], certificate: ['Сертификат берилди', 'Сертификат выдан'] };
     try {
       const response = await fetch('/api/account/notifications', { cache: 'no-store' });
@@ -523,7 +524,7 @@
     lang.disabled = true;
     try {
       await setLanguage(value);
-      if (!['home','support','legal','exam','control','account','smart-study','plans'].includes(page) ||
+      if (!['home','support','legal','exam','control','account','smart-study','plans','checkout'].includes(page) ||
           (page==='exam' && !document.getElementById('ptMain') && !document.getElementById('assessment17'))) location.reload();
     } catch {
       lang.value = locale.language;
@@ -570,5 +571,26 @@
     currentAccount.profile = profile;
     chrome();
   }
-  window.AGARTUU16 = { account, t, entry, isPractice, setAdminPending, setLanguage, updateProfile };
+  function tariffMessage(code) {
+    return code==='TARIFF_LIMIT'
+      ? t('Тарифтин чегине жеттиңиз. «Тарифтер» бөлүмүн караңыз.', 'Лимит тарифа исчерпан. Подробности в разделе «Тарифы».')
+      : t('Машыгууну баштоо үчүн интернет байланышын текшериңиз.', 'Проверьте подключение к интернету, чтобы начать тренировку.');
+  }
+
+  async function reservePractice(mode, questions) {
+    if (!navigator.onLine) return;
+    const me = await account.catch(()=>null);
+    if (!me && window.ORT_PROFILE12?.id) throw Error(tariffMessage());
+    if (!me?.profileId || !me.tariffs) return;
+    const body = JSON.stringify({profileId:me.profileId,mode,questions,requestId:crypto.randomUUID()});
+    const send = () => fetch('/api/account/subscription/topic-start',{
+      method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(6000)
+    });
+    let response;
+    try { response = await send().catch(send); }
+    catch { throw Error(tariffMessage()); }
+    if (!response.ok) throw Error(tariffMessage((await response.json().catch(()=>({}))).code));
+  }
+
+  window.AGARTUU16 = { account, t, entry, isPractice, setAdminPending, setLanguage, updateProfile, reservePractice, tariffMessage };
 })();

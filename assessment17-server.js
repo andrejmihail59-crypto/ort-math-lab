@@ -1,6 +1,7 @@
 'use strict';
 
 const { official, openBank, availableModes, createAttempt, advance, project, result } = require('./assessment17-model.cjs');
+const tariff = require('./subscription-runtime-server');
 const { issue } = require('./achievement21-server');
 const { rejectPublic, usesFixture } = require('./assessment-publication-server');
 const { canonical } = require('./curriculum193');
@@ -100,6 +101,7 @@ function install(app, { auth, route, write, bad, archive }) {
     if (!['start', 'choose', 'flag', 'advance'].includes(action)) return bad(res, 'Аракет жараксыз.');
     const { email } = req.account;
     const eligible = action==='start' ? await currentBank() : null;
+    const config = action==='start' ? await app.locals.ortTariffs?.snapshot() : null;
     await write(res, email, async ({ users, put, client }, reply) => {
       const now = Date.now();
       const user = users[email], current = state(user);
@@ -117,6 +119,8 @@ function install(app, { auth, route, write, bad, archive }) {
         if (!current.exposureCounts) for (const key of past) exposures.set(key,(exposures.get(key) || 0)+1);
         active = createAttempt(eligible,mode,language,now,past.slice(-150),Object.fromEntries(exposures));
         if (!active) return bad(reply, 'Текшерилген купуя суроолор банкы жеткиликсиз.', 409);
+        const plan=app.locals.ortTariffs?.plan(config,email,user);
+        if (mode==='full' && plan?.role==='student' && !plan.features.includes('fullMock')) return tariff.denied(reply,'fullMock');
         for (const row of active.parts.flatMap(part=>part.questions))
           exposures.set(row.canonicalId,(exposures.get(row.canonicalId) || 0)+1);
         await put(email,{...user,assessment17:{...current,active,exposureCounts:Object.fromEntries(exposures)}});

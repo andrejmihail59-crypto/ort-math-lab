@@ -5,7 +5,7 @@
   const form = $('testForm');
   const rows = $('questions');
   const letters = 'АБВГ';
-  let tests = [], current = null;
+  let tests = [], current = null, questionLimit = 30;
   const create = (type, text, className) => {
     const node = document.createElement(type);
     if (text !== undefined) node.textContent = text;
@@ -23,7 +23,7 @@
       cache: 'no-store', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
     });
     const result = await response.json();
-    if (!response.ok) throw Error(result.error);
+    if (!response.ok) throw Error(result.code==='TARIFF_LIMIT' ? window.AGARTUU16.tariffMessage(result.code) : result.error);
     return result;
   }
   function field(parent, text, control) {
@@ -34,7 +34,7 @@
   }
   function markNumbers() {
     [...rows.children].forEach((row, index) => { row.querySelector('legend').textContent = 'Суроо ' + (index + 1); });
-    $('addQuestion').disabled = rows.children.length >= 30;
+    $('addQuestion').disabled = rows.children.length >= questionLimit;
   }
   function addQuestion(question) {
     const item = create('fieldset', undefined, 'ag16-form');
@@ -173,6 +173,10 @@
     const request = current;
     const count = Math.max(1, Math.min(10, Math.round(Number($('variantsCount').value) || 1)));
     const output = $('print');
+    if (rows.children.length>30) {
+      status.textContent = window.AGARTUU_I18N.t('Сканер үчүн жооп барагы 30 суроого чейин.','Бланк для сканирования поддерживает до 30 вопросов.');
+      return;
+    }
     $('printTest').disabled = true;
     try {
       const { variants } = await api('', { id: request.id, updated: request.updated, count }, '/api/account/paper-variants');
@@ -238,7 +242,7 @@
       try {
         const count = Number($('poolCount').value);
         const empty = rows.children.length === 1 && !rows.querySelector('[data-field=question]').value;
-        if (!Number.isInteger(count) || count < 1 || count + rows.children.length - Number(empty) > 30) throw Error('Тестте эң көп 30 суроо болушу керек.');
+        if (!Number.isInteger(count) || count < 1 || count + rows.children.length - Number(empty) > questionLimit) throw Error('Тестте эң көп ' + questionLimit + ' суроо болушу керек.');
         const { questions } = await api('', { subject: subjects.value, topics: [...topics.selectedOptions].map(item => item.value),
           level: $('poolLevel').value, count }, pool);
         if (empty) rows.replaceChildren();
@@ -248,7 +252,10 @@
       finally { add.disabled = false; }
     };
   }).catch(() => { $('poolAdd').disabled = true; });
-  api('').then(data => {
+  const loadLimit = window.AGARTUU16.account.then(me=>me.tariffs ? api('',undefined,'/api/account/subscription') : null);
+  Promise.all([api(''),loadLimit]).then(([data,subscription]) => {
+    if (subscription) questionLimit=Math.min(150,subscription.limits?.questionsPerTest ?? 150);
+    $('poolCount').max=questionLimit;
     tests = data.tests;
     open(null);
     list();

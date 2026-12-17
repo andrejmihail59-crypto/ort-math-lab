@@ -8,6 +8,7 @@ const {initializeAssessmentHistory,assessmentHistory}=require('./assessment-hist
 const {createAccountStore,accountWritesEnabled}=require('./account-store-server');
 const {classroomDetails,createActions}=require('./classroom16-server');
 const admin16=require('./admin-server');
+const tariff=require('./subscription-runtime-server');
 const {resolveFlags}=require('./smart-flags-server');
 const signature17=require('./signature17-server');
 const scrypt=require('util').promisify(crypto.scrypt);
@@ -140,7 +141,7 @@ module.exports=function(app,express){
     // Keep profile ID, backups, roles, scores, groups and history unchanged. Remove old credential.
     const {salt,hash:oldHash,...rest}=u;u={...rest,firebaseUid:uid,verified:true};await put(email,u);
     await sessions.revokeAccount(email,client);
-   }else if(!u){u={firebaseUid:uid,verified:true,role:'student',profile16:{language:'ky'},registeredAt:new Date().toISOString(),backup:null,updated:null,results:[]};if(!await put(email,u,true))return res.status(409).json({error:'Кайра кир.'})}
+   }else if(!u){u={firebaseUid:uid,verified:true,role:'student',profile16:{language:'ky'},registeredAt:new Date().toISOString(),welcome22:{student:'available'},backup:null,updated:null,results:[]};if(!await put(email,u,true))return res.status(409).json({error:'Кайра кир.'})}
    u={...u,lastActiveAt:new Date().toISOString()};await put(email,u);
    await sessions.issue(req,res,email,req.body?.remember===true,client);res.json({ok:true,email,profileId:profileId(email),storage,role:role(email,u),language:u.profile16?.language==='ru'?'ru':'ky',verified:true});
   });
@@ -156,7 +157,7 @@ module.exports=function(app,express){
   }
   res.json({email:a?.email||null,profileId:a?.profileId||null,updated:a?.user.updated||null,role:a?role(a.email,a.user):null,
    superAdmin:!!a&&role(a.email,a.user)==='admin',canActivateAdmin:!!a&&admin16.eligible(a.email,a.user)&&a.user.adminGranted!==true,
-   verified:!!a?.user.verified,profile:a?{...a.user.profile16,language:a.user.profile16?.language==='ru'?'ru':'ky'}:null,storage,firebaseEnabled:true});
+   verified:!!a?.user.verified,profile:a?{...a.user.profile16,language:a.user.profile16?.language==='ru'?'ru':'ky'}:null,storage,firebaseEnabled:true,tariffs:tariff.isSandbox()});
  }));
 
  app.post('/api/account/logout',route(async(req,res)=>{await sessions.revoke(req);sessions.clear(req,res);res.json({ok:true})}));
@@ -231,11 +232,45 @@ module.exports=function(app,express){
  // A class can share one public IP. Apply the daily challenge limit to the verified identity.
  const dashboardLimit=(req,res,next)=>limit(req,res,next,req.account.profileId);
  require('./dashboard18-server').install(app,{auth,limit:dashboardLimit,route,write,bad,resultHistory,groupsForDashboard,rankingAccounts});
- const classroomAction=createActions({role,groupsOf,bad});
+ const tariffs=tariff.create({read,role,ownerEmail:admin16.ownerEmail});
+ app.locals.ortTariffs=tariffs;
+ app.locals.ortNewTournament=async (email,questions,saveRoom)=>{
+  const config=await tariffs.snapshot();
+  if(!config)return {};
+  return store(email,async({users,put,client})=>{
+   const user=users[email],actual=role(email,user);
+   if(!user||admin16.blocked(user)||!['teacher','admin'].includes(actual))return {error:'Мугалим укугу керек.'};
+   const plan=tariffs.plan(config,email,user);
+   if(!tariff.within(plan,'questionsPerTest',questions))return tariff.limitBody('questionsPerTest');
+   const next=actual==='admin'?user:tariff.spend(user,'tournamentsPerMonth',plan.limits.tournamentsPerMonth);
+   if(!next)return tariff.limitBody('tournamentsPerMonth');
+   if(next!==user)await put(email,next);
+   await saveRoom(client,plan?.limits?.participantsPerTournament);
+   return {persisted:true};
+  });
+ };
+ app.post('/api/account/subscription/topic-start',auth,route(async(req,res)=>{
+  const config=await tariffs.snapshot();
+  if(!config)return res.json({ok:true});
+  const {email,profileId}=req.account;
+  if(req.body?.profileId!==profileId)return res.status(409).json({code:'PROFILE_CHANGED'});
+  const {mode,questions,requestId}=req.body;
+  if(!/^[a-f0-9-]{36}$/.test(requestId || '')||!['test','practice','ort','similar','errors','coach'].includes(mode)||!Number.isInteger(questions)||questions<1||questions>150)
+   return bad(res,'Маалымат жараксыз.');
+  const key=['test','coach'].includes(mode)?'topicTestsPerDay':'practiceQuestionsPerDay';
+  await write(res,email,async({users,put},reply)=>{
+   const user=users[email],plan=tariffs.plan(config,email,user);
+   const next=plan?.role==='student'?tariff.spend(user,key,plan.limits[key],key==='topicTestsPerDay'?1:questions,Date.now(),requestId):user;
+   if(!next)return tariff.denied(reply,key);
+   if(next!==user)await put(email,next);
+   reply.json({ok:true});
+  });
+ }));
+ const classroomAction=createActions({role,groupsOf,bad,tariffs});
  app.get('/api/account/classroom',auth,route(async(req,res)=>{const {email}=req.account,users=await readAll(),u=users[email],r=role(email,u);const groups=groupsOf(users,email).map(({owner,g})=>({id:g.id,name:g.name,owned:owner===email,teacherName:users[owner]?.profile16?.name||'',archivedAt:g.archivedAt||null,...classroomDetails(g,owner===email&&r!=='student',email),code:owner===email&&r!=='student'?g.code:undefined,members:owner===email&&r!=='student'?(g.members||[]).map(m=>({id:profileId(m.email),alias:m.alias,...summary(users[m.email]||{})})):undefined}));res.json({role:r,verified:!!u.verified,groups,roleRequests:r==='admin'?Object.entries(users).filter(([,account])=>account.requestedRole==='teacher'&&account.role!=='teacher').map(([email,account])=>({email,name:account.profile16?.name||''})):undefined,adminStats:r==='admin'?{accounts:Object.keys(users).length,teachers:Object.entries(users).filter(([e,x])=>role(e,x)==='teacher').length,groups:Object.values(users).reduce((n,x)=>n+(x.groups13||[]).length,0)}:undefined})}));
  app.post('/api/account/classroom',auth,limit,route(async(req,res)=>{const email=req.account.email,b=req.body||{};await write(res,null,async({users,put},res)=>{const u=users[email],r=role(email,u),a=b.action;
  if(await classroomAction(users,put,email,b,res))return;
- if(a==='create'){if(!['teacher','admin'].includes(r))return bad(res,'Мугалим укугу керек.',403);const name=tidy(b.name);if(!name||(u.groups13||[]).length>=50)return bad(res,'Группа аты же саны жараксыз.');const g={id:crypto.randomUUID(),name,code:crypto.randomBytes(6).toString('hex').toUpperCase(),members:[]};await put(email,{...u,groups13:[...(u.groups13||[]),g]});return res.json({ok:true})}
+ if(a==='create'){if(!['teacher','admin'].includes(r))return bad(res,'Мугалим укугу керек.',403);const name=tidy(b.name);if(!tariff.within(tariffs.plan(tariffs.locked(users),email,u),'activeGroups',(u.groups13||[]).filter(g=>!g.archivedAt).length+1))return tariff.denied(res,'activeGroups');if(!name||(u.groups13||[]).length>=50)return bad(res,'Группа аты же саны жараксыз.');const g={id:crypto.randomUUID(),name,code:crypto.randomBytes(6).toString('hex').toUpperCase(),members:[]};await put(email,{...u,groups13:[...(u.groups13||[]),g]});return res.json({ok:true})}
  if(a==='rename'){
   if(!['teacher','admin'].includes(r))return bad(res,'Мугалим укугу керек.',403);
   const group=(u.groups13||[]).find(g=>g.id===b.id),name=tidy(b.name);
@@ -243,7 +278,7 @@ module.exports=function(app,express){
   await put(email,{...u,groups13:u.groups13.map(g=>g.id===group.id?{...g,name}:g)});
   return res.json({ok:true});
  }
- if(a==='join'){const code=tidy(b.code,20).toUpperCase(),alias=tidy(b.alias,40);if(!alias||alias.includes('@')||b.consent!==true)return bad(res,'Псевдоним жана баллдарды бөлүшүүгө макулдук керек.');const found=Object.entries(users).flatMap(([owner,x])=>(x.groups13||[]).map(g=>({owner,g}))).find(x=>x.g.code===code&&!x.g.archivedAt);if(!found||found.owner===email||(admin16.blocked(users[found.owner])||!['teacher','admin'].includes(role(found.owner,users[found.owner]))))return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];if(g.members.length>=200&&!g.members.some(m=>m.email===email))return bad(res,'Группа толду.');await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:[...x.members.filter(m=>m.email!==email),{email,alias,joinedAt:g.members.find(member=>member.email===email)?.joinedAt||new Date().toISOString()}]}:x)});return res.json({ok:true})}
+ if(a==='join'){const code=tidy(b.code,20).toUpperCase(),alias=tidy(b.alias,40);if(!alias||alias.includes('@')||b.consent!==true)return bad(res,'Псевдоним жана баллдарды бөлүшүүгө макулдук керек.');const found=Object.entries(users).flatMap(([owner,x])=>(x.groups13||[]).map(g=>({owner,g}))).find(x=>x.g.code===code&&!x.g.archivedAt);if(!found||found.owner===email||(admin16.blocked(users[found.owner])||!['teacher','admin'].includes(role(found.owner,users[found.owner]))))return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];if(!g.members.some(m=>m.email===email)&&!tariff.within(tariffs.plan(tariffs.locked(users),owner,ou),'activeStudentsPerGroup',g.members.length+1))return tariff.denied(res,'activeStudentsPerGroup');if(g.members.length>=200&&!g.members.some(m=>m.email===email))return bad(res,'Группа толду.');await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:[...x.members.filter(m=>m.email!==email),{email,alias,joinedAt:g.members.find(member=>member.email===email)?.joinedAt||new Date().toISOString()}]}:x)});return res.json({ok:true})}
  if(a==='leave'){const found=groupsOf(users,email).find(x=>x.g.id===b.id&&x.owner!==email);if(!found)return bad(res,'Группа табылган жок.');const {owner,g}=found,ou=users[owner];await put(owner,{...ou,groups13:ou.groups13.map(x=>x.id===g.id?{...x,members:x.members.filter(m=>m.email!==email)}:x)});return res.json({ok:true})}
  if(a==='delete-group'){if(!['teacher','admin'].includes(r))return bad(res,'Уруксат жок.',403);await put(email,{...u,groups13:(u.groups13||[]).filter(g=>g.id!==b.id)});return res.json({ok:true})}
  if(a==='ranking'){const alias=tidy(b.alias,40);if(b.enabled===true&&(!alias||alias.includes('@')))return bad(res,'Email эмес псевдоним жаз.');await put(email,{...u,ranking13:{enabled:b.enabled===true,alias}});return res.json({ok:true})}

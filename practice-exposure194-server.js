@@ -1,5 +1,6 @@
 'use strict';
 
+const tariff = require('./subscription-runtime-server');
 const quality = require('./question-selection19');
 const managed = require('./managed-question-bank17-server');
 const bank = require('./bank-server');
@@ -48,6 +49,9 @@ function install(app,{auth,route,write,bad}) {
         typeof full!=='boolean' || !Number.isInteger(count) || count<1 || (count>25 && count!==30) || (full && count!==30) ||
         !['','A','B','C','D','E'].includes(section) || typeof topic!=='string' || (topic && !/^[\w-]{1,100}$/u.test(topic)) ||
         (full && (section || topic)))) return bad(res,'Маалымат жараксыз.');
+    const kind = req.body.kind ?? (full ? 'full' : topic ? 'practice' : 'short');
+    if (action==='build' && (!['short','practice','full'].includes(kind) || (kind==='full')!==full || kind==='short' && topic)) return bad(res,'Маалымат жараксыз.');
+    const config = action==='build' ? await app.locals.ortTariffs?.snapshot() : null;
     const history=await app.locals.ortManagedQuestionHistory();
     const pool=action==='build'?managed.teacherRows(history,language):[];
     const known=legacy || events.length ? new Set([...bank.all,...bank.russian,
@@ -55,6 +59,7 @@ function install(app,{auth,route,write,bad}) {
     const {email}=req.account;
     await write(res,email,async({users,put},reply)=>{
       const user=users[email];
+      let account = user;
       const original=stateOf(user);
       let state=withFloor(original,legacy,known);
       for (const event of events) {
@@ -62,7 +67,7 @@ function install(app,{auth,route,write,bad}) {
       }
       const persist=async()=>{
         if (state.revision===original.revision) state={...state,revision:state.revision+1};
-        await put(email,{...user,questionExposure194:state});
+        await put(email,{...account,questionExposure194:state});
       };
       if (action==='record') {
         await persist();
@@ -78,6 +83,8 @@ function install(app,{auth,route,write,bad}) {
         items=prior.keys.map(key=>indexed.get(key));
         if (items.some(row=>!row)) return bad(reply,'Тесттин суроолору жаңырды.',409);
       } else {
+        const plan = app.locals.ortTariffs?.plan(config,email,user);
+        if (plan?.role==='student' && full && !plan.features.includes('fullMock')) return tariff.denied(reply,'fullMock');
         const catalog = historyIndex[language];
         const rowById = new Map(pool.map(row=>[String(row.id),row]));
         const batches = state.receipts.filter(receipt=>receipt.language===language && receipt.keys).slice(-3)
@@ -102,6 +109,11 @@ function install(app,{auth,route,write,bad}) {
           }
           if (legacy || events.length) await persist();
           return reply.json({...summaryOf(state),available,shorter,items:[]});
+        }
+        if (plan?.role==='student' && !full) {
+          const key = kind==='practice' ? 'practiceQuestionsPerDay' : 'shortTestsPerDay';
+          account = tariff.spend(user,key,plan.limits[key],kind==='practice' ? selected.length : 1);
+          if (!account) return tariff.denied(reply,key);
         }
         items=selected;
         state=tally(state,items.map(quality.canonical),{id,language,section,topic,keys:items.map(row=>String(row.id))});

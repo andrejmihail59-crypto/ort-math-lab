@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  if (['plans','control'].includes(document.body.dataset.agPage)) return;
+  if (['plans','checkout','control'].includes(document.body.dataset.agPage)) return;
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const key = 'agartuu21_winter_motion';

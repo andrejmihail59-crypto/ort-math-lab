@@ -24,3 +24,11 @@ main.ag-plans { width: 100%; max-width: 990px; margin-inline: auto; padding: cla
 .ag-plan-settings input[type="checkbox"] { width: auto; }
 .ag-plan-period { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: .5rem; }
 @media (max-width: 660px) { .ag-plan-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.ag-checkout { max-width: 680px; }
+.ag-checkout h1 { margin: .45em 0 .2em; }
+.ag-checkout section { margin-block: 1rem; }
+.ag-checkout .ag-plan-limits { margin-top: 0; }
+.ag-checkout-order { display: flex; gap: .5rem; flex-wrap: wrap; }
+.ag-plan-welcome[hidden] { display: none; }
+.ag-plan-welcome { margin-bottom: 1rem; }

@@ -1,5 +1,6 @@
 'use strict';
 
+const tariff = require('./subscription-runtime-server');
 const crypto = require('node:crypto');
 const subjects = require('./subjects-server');
 const quality = require('./question-selection19');
@@ -41,7 +42,7 @@ function cleanTest(body) {
   const name = tidy(body?.name, 100);
   const questions = body?.questions;
   const seconds = body?.seconds;
-  if (!name || !Number.isInteger(seconds) || seconds < 5 || seconds > 180 || !Array.isArray(questions) || !questions.length || questions.length > 30) return null;
+  if (!name || !Number.isInteger(seconds) || seconds < 5 || seconds > 180 || !Array.isArray(questions) || !questions.length || questions.length > 150) return null;
   const rows = [];
   for (const row of questions) {
     if (!row || !Array.isArray(row.options) || row.options.length !== 4) return null;
@@ -181,7 +182,7 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
   async function sampleQuestions(filters, res, availabilityOnly = false) {
     const { subject, topics, level, count } = filters || {};
     if (!Array.isArray(topics) || topics.length > 200 || topics.some(topic => typeof topic !== 'string')
-      || !['all', 'easy', 'medium', 'hard'].includes(level) || !Number.isInteger(count) || count < 1 || count > 30) return void bad(res, 'Тандоону текшер.');
+      || !['all', 'easy', 'medium', 'hard'].includes(level) || !Number.isInteger(count) || count < 1 || count > 150) return void bad(res, 'Тандоону текшер.');
     const wanted = new Set(topics);
     let pool;
     if (subject === 'main') {
@@ -201,11 +202,19 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
       pool = subjects[subject].activeRows.filter(row => (!wanted.size || wanted.has(row[0])) && (level === 'all' || (row[5] || 'medium') === level))
         .map(([, question, options, answer, explanation]) => ({ question, options, answer, explanation }));
     } else return void bad(res, 'Предмет табылган жок.');
-    const picks = quality.select(pool, availabilityOnly ? Math.min(30,pool.length) : count, {topicMode:topics.length > 0});
+    const picks = quality.select(pool, availabilityOnly ? Math.min(150,pool.length) : count, {topicMode:topics.length > 0});
     if (availabilityOnly) return { available:picks.length };
     if (picks.length < count) return void bad(res, 'Бул тандоого ' + picks.length + ' суроо туура келет. Санды азайт.');
     return picks.map(({question,options,answer,explanation}) => ({question,options,answer,explanation}));
   }
+  function authorizeTest(plan,user,questions,prior) {
+    if (!tariff.within(plan,'questionsPerTest',questions) && questions>(prior?.questions.length || 0))
+      return {limit:'questionsPerTest'};
+    const key = 'authorTestsPerMonth';
+    const account = plan?.role==='teacher' && !prior ? tariff.spend(user,key,plan.limits[key]) : user;
+    return account ? {account} : {limit:key};
+  }
+
   app.post('/api/account/test-pool', auth, route(async (req, res) => {
     if (!canTeach(req.account.email, req.account.user)) return bad(res, 'Мугалим укугу керек.', 403);
     if (req.body?.availability === true) {
@@ -213,6 +222,9 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
       if (result) res.json(result);
       return;
     }
+    const config = await app.locals.ortTariffs?.snapshot();
+    const plan = app.locals.ortTariffs?.plan(config,req.account.email,req.account.user);
+    if (!tariff.within(plan,'questionsPerTest',req.body?.count)) return tariff.denied(res,'questionsPerTest');
     const questions = await sampleQuestions(req.body, res);
     if (questions) res.json({ questions });
   }));
@@ -223,13 +235,16 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
     if (!questions) return;
     const test = cleanTest({ name: req.body.name, seconds: req.body.seconds, questions });
     if (!test) return bad(res, 'Аталышты же убакытты текшер.');
+    const config = await app.locals.ortTariffs?.snapshot();
     await write(res, email, async ({ users, put }, response) => {
       const user = users[email];
       if (!canTeach(email, user)) return bad(response, 'Мугалим укугу керек.', 403);
       const tests = user.tests16 || [];
       if (tests.length >= 100) return bad(response, 'Сакталган тесттердин чегине жетти.', 413);
+      const gate = authorizeTest(app.locals.ortTariffs?.plan(config,email,user),user,test.questions.length);
+      if (!gate.account) return tariff.denied(response,gate.limit);
       const saved = { ...test, id: crypto.randomUUID(), updated: new Date().toISOString() };
-      await put(email, { ...user, tests16: [...tests, saved] });
+      await put(email, { ...gate.account, tests16: [...tests, saved] });
       response.json({ test: saved });
     });
   }));
@@ -237,15 +252,19 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
     const { email } = req.account;
     const payload = cleanTest(req.body);
     if (!payload || Buffer.byteLength(JSON.stringify(payload)) > 500000) return bad(res, 'Аталышты, суроолорду жана жоопторду текшер.');
+    const config = await app.locals.ortTariffs?.snapshot();
     await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       if (!canTeach(email, user)) return bad(res, 'Мугалим укугу керек.', 403);
       const tests = user.tests16 || [];
       const prior = req.body.id;
-      if (prior && !tests.some(test => test.id === prior)) return bad(res, 'Тест табылган жок.', 404);
+      const previous = tests.find(test=>test.id===prior);
+      if (prior && !previous) return bad(res, 'Тест табылган жок.', 404);
       if (!prior && tests.length >= 100) return bad(res, 'Сакталган тесттердин чегине жетти.', 413);
       const test = { id: prior || crypto.randomUUID(), ...payload, updated: new Date().toISOString() };
-      await put(email, { ...user, tests16: [...tests.filter(row => row.id !== test.id), test] });
+      const gate = authorizeTest(app.locals.ortTariffs?.plan(config,email,user),user,test.questions.length,previous);
+      if (!gate.account) return tariff.denied(res,gate.limit);
+      await put(email, { ...gate.account, tests16: [...tests.filter(row => row.id !== test.id), test] });
       res.json({ test });
     });
   }));

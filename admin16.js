@@ -1007,10 +1007,14 @@
     const actions = [['grant', subscription.expiresAt ? t('Узартуу', 'Продлить') : t('Берүү', 'Выдать')]];
     if (subscription.expiresAt) actions.push(['revoke', t('Алып салуу', 'Отозвать')]);
     const action = dropdown(editor, t('Аракет', 'Действие'), actions);
+    const source = dropdown(editor,t('Берүүнүн түрү','Тип выдачи'),[
+      ['manual',t('Кол менен','Вручную')],['gift',t('Белек жазылуу','Подарочная подписка')]
+    ]);
     const term = planNumber(editor, t('Мөөнөтү (күн)', 'Срок (дней)'), 30, 1, 730);
     action.onchange = () => {
       term.disabled = action.value === 'revoke';
       term.parentElement.hidden = term.disabled;
+      source.parentElement.hidden = term.disabled;
     };
     const reason = field(editor, t('Себеби', 'Причина'));
     reason.required = true;
@@ -1018,7 +1022,7 @@
     submit(editor, t('Тарифти өзгөртүү', 'Изменить тариф'), async () => {
       if (await change('/users/' + encodeURIComponent(user.id) + '/subscription', {
         role:subscription.role, revision:subscription.revision, action:action.value,
-        days:term.disabled ? undefined : Number(term.value), reason:reason.value
+        days:term.disabled ? undefined : Number(term.value), source:source.value, reason:reason.value
       }, t('Тарифти өзгөртөсүзбү?', 'Изменить тариф пользователя?'))) {
         await refresh();
         status.textContent = t('Тариф сакталды.', 'Тариф сохранён.');
@@ -1027,13 +1031,13 @@
   }
 
   async function subscriptions() {
-    const catalog = await api('/subscription-catalog');
+    const [catalog, promotions] = await Promise.all([api('/subscription-catalog'),api('/subscription-promotions')]);
     if (section !== 'subscriptions') return;
     const { label } = window.AGARTUU_PLANS;
     panel.replaceChildren(el('h1', t('Тарифтер жана жазылуулар', 'Тарифы и подписки')));
     const box = card(panel);
-    box.append(el('p', t('Алдын ала көрүү режими. Кирүү укугун колдонуучунун барагынан бериңиз.',
-      'Режим предпросмотра. Выдача доступа находится в карточке пользователя.')));
+    box.append(el('p', t('Жазылууну колдонуучунун барагынан бериңиз.',
+      'Выдача и подарочные подписки доступны в карточке пользователя.')));
     const editor = form(box);
     editor.id = 'subscriptionCatalog';
     editor.classList.add('ag-plan-settings');
@@ -1097,6 +1101,50 @@
         t('Тарифтерди жаңылайсызбы?', 'Обновить тарифы?'))) {
         await subscriptions();
         status.textContent = t('Тарифтер сакталды.', 'Тарифы сохранены.');
+      }
+    });
+    subscriptionPromotions(promotions);
+  }
+
+  function subscriptionPromotions(state) {
+    const box = card(panel,t('Промокоддор жана арзандатуулар','Промокоды и скидки'));
+    const editor = form(box);
+    editor.id = 'subscriptionPromotions';
+    const existing = dropdown(editor,t('Промокодду тандаңыз','Выбрать промокод'),[
+      ['',t('Жаңы промокод','Новый промокод')],...state.items.map(row=>[row.code,row.code+' · '+row.used+'/'+row.maxUses])
+    ]);
+    const code = field(editor,t('Код','Код'));
+    code.required = true;
+    code.maxLength = 24;
+    const kind = dropdown(editor,t('Арзандатуунун түрү','Тип скидки'),[
+      ['percent',t('Пайыз','Процент')],['fixed',t('Сом','Сумма в сомах')]
+    ]);
+    const value = planNumber(editor,t('Өлчөмү','Размер скидки'),10,1,100);
+    const role = dropdown(editor,t('Кимге','Для кого'),[
+      ['all',t('Баарына','Всем')],['student',t('Окуучуларга','Ученикам')],['teacher',t('Мугалимдерге','Учителям')]
+    ]);
+    const maxUses = planNumber(editor,t('Колдонуу чеги','Лимит применений'),100,1,1000000);
+    const active = dropdown(editor,t('Абалы','Статус'),[
+      ['true',t('Активдүү','Активен')],['false',t('Өчүк','Отключён')]
+    ]);
+    kind.onchange = () => { value.max = kind.value==='percent' ? 100 : 1000000; };
+    existing.onchange = () => {
+      const row = state.items.find(item=>item.code===existing.value);
+      code.value = row?.code || '';
+      code.readOnly = Boolean(row);
+      kind.value = row?.kind || 'percent';
+      kind.onchange();
+      value.value = row?.value || 10;
+      role.value = row?.role || 'all';
+      maxUses.value = row?.maxUses || 100;
+      active.value = String(row?.active ?? true);
+    };
+    submit(editor,t('Промокодду сактоо','Сохранить промокод'),async()=>{
+      if (await change('/subscription-promotions',{revision:state.revision,promotion:{
+        code:code.value,kind:kind.value,value:Number(value.value),role:role.value,maxUses:Number(maxUses.value),active:active.value==='true'
+      }},t('Промокодду сактайсызбы?','Сохранить промокод?'))) {
+        await subscriptions();
+        status.textContent = t('Промокод сакталды.','Промокод сохранён.');
       }
     });
   }

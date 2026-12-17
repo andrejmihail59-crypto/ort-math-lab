@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const tariff = require('./subscription-runtime-server');
 const text = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
 
 function classroomDetails(group, owner, viewer) {
@@ -23,7 +24,7 @@ function classroomDetails(group, owner, viewer) {
   return { assignments, attendance, paperGrades };
 }
 
-function createActions({ role, groupsOf, bad }) {
+function createActions({ role, groupsOf, bad, tariffs }) {
   async function update(users, put, owner, group) {
     const user = users[owner];
     await put(owner, { ...user, groups13: user.groups13.map(row => row.id === group.id ? group : row) });
@@ -31,6 +32,10 @@ function createActions({ role, groupsOf, bad }) {
   const actions = {
     'archive-group': async ({ users, put, email, group, body, res }) => {
       if (typeof body.archived !== 'boolean') return bad(res, 'Архив абалы жараксыз.');
+      const user = users[email], plan = tariffs?.plan(tariffs.locked(users),email,user);
+      if (!body.archived && group.archivedAt &&
+          !tariff.within(plan,'activeGroups',user.groups13.filter(row=>!row.archivedAt).length+1))
+        return tariff.denied(res,'activeGroups');
       await update(users, put, email, { ...group, archivedAt: body.archived ? group.archivedAt || new Date().toISOString() : null });
       res.json({ ok: true });
     },
@@ -61,7 +66,11 @@ function createActions({ role, groupsOf, bad }) {
         return bad(res, 'Бул тестке уруксат жок.', 403);
       }
       const task = { id: crypto.randomUUID(), title, instructions, due, createdAt: new Date().toISOString(), submissions: [], ...(shareId && { shareId }) };
-      await update(users, put, email, { ...group, assignments16: [...(group.assignments16 || []), task] });
+      const user = users[email], plan = tariffs?.plan(tariffs.locked(users),email,user);
+      const next = plan?.role==='teacher' ? tariff.spend(user,'assignmentsPerWeek',plan.limits.assignmentsPerWeek) : user;
+      if (!next) return tariff.denied(res,'assignmentsPerWeek');
+      const changed = { ...group, assignments16:[...(group.assignments16 || []), task] };
+      await put(email,{...next,groups13:user.groups13.map(row=>row.id===group.id ? changed : row)});
       res.json({ ok: true });
     },
     'assignment-submit': async ({ users, put, email, owner, group, body, res }) => {

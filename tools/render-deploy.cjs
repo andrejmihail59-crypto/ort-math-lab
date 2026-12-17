@@ -127,22 +127,25 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
   }
 
   async function verifySubscriptions(release) {
-    const [page, asset, catalog, account] = await Promise.all([
+    const [page, asset, catalog, account, checkout, script, orders] = await Promise.all([
       resource(destination.url+'/plans.html'),
       resource(destination.url+'/plans.js?v='+release,{method:'HEAD'}),
       resource(destination.url+'/api/plans'),
-      fetcher(destination.url+'/api/account/subscription',{redirect:'error',signal:AbortSignal.timeout(15000)})
+      fetcher(destination.url+'/api/account/subscription',{redirect:'error',signal:AbortSignal.timeout(15000)}),
+      resource(destination.url+'/checkout.html'),
+      resource(destination.url+'/checkout.js?v='+release,{method:'HEAD'}),
+      fetcher(destination.url+'/api/account/subscription/orders',{redirect:'error',signal:AbortSignal.timeout(15000)})
     ]);
     const data = await catalog.json();
     const ids = ['studentFree','studentPremium','teacherFree','teacherPro'];
-    if (page.headers.get('X-AGARTUU-Release')!==release || asset.headers.get('X-AGARTUU-Release')!==release ||
-        !(await page.text()).includes('/plans.js?v='+release) ||
+    if ([page,asset,checkout,script].some(response=>response.headers.get('X-AGARTUU-Release')!==release) ||
+        !(await page.text()).includes('/plans.js?v='+release) || !(await checkout.text()).includes('/checkout.js?v='+release) ||
         !/javascript/i.test(asset.headers.get('Content-Type') || '') ||
-        !catalog.headers.get('Cache-Control')?.includes('no-store') || account.status!==401 ||
-        data.mode!=='preview' || data.currency!=='KGS' || !Array.isArray(data.plans) ||
+        !catalog.headers.get('Cache-Control')?.includes('no-store') || account.status!==401 || orders.status!==401 ||
+        data.mode!=='preview' || data.sandbox!==true || data.currency!=='KGS' || !Array.isArray(data.plans) ||
         data.plans.map(plan=>plan.id).join(',')!==ids.join(',') || Object.hasOwn(data,'settings') || Object.hasOwn(data,'examPacks'))
       throw Error('Staging subscription preview, assets or access controls are not ready.');
-    console.log('Staging subscription preview: four plans, private account access, exam packs unpublished.');
+    console.log('Staging subscription sandbox: four plans, protected orders, checkout assets, exam packs unpublished.');
   }
 
   async function verifyAssessment() {

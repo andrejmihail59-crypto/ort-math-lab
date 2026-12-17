@@ -23,7 +23,7 @@
     const response = await fetch(path, { cache: 'no-store', ...(payload && {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
     }) });
-    if (!response.ok) throw Error('Request failed');
+    if (!response.ok) throw Object.assign(Error('Request failed'),await response.json().catch(()=>({})));
     return response.json();
   }
   const accountPath = '/api/account/assessment17';
@@ -209,9 +209,10 @@
       const data = await api(accountPath, payload);
       sending = false;
       apply(data);
-    } catch {
+    } catch (error) {
       sending = false;
-      status = t('Байланыш үзүлдү. Дагы аракет кылыңыз.', 'Связь прервана. Попробуйте ещё раз.');
+      status = error.code==='TARIFF_LIMIT' ? window.AGARTUU16.tariffMessage(error.code) :
+        t('Байланыш үзүлдү. Дагы аракет кылыңыз.', 'Связь прервана. Попробуйте ещё раз.');
       display();
       if (payload === undefined) timer = setTimeout(() => send(), 5000);
     }

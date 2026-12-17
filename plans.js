@@ -5,6 +5,7 @@
   const { label, days, money } = window.AGARTUU_PLANS;
   const cards = document.getElementById('planCards');
   const status = document.getElementById('planStatus');
+  const welcome = document.getElementById('planWelcome');
   const active = document.getElementById('activePlan');
   const tabs = [...document.querySelectorAll('[data-plan-role]')];
   let catalog, me, subscription, audience = 'student';
@@ -27,6 +28,12 @@
 
   function render() {
     if (!catalog) return;
+    if (catalog.sandbox) {
+      const text = document.getElementById('planMode');
+      delete text.dataset.ky; delete text.dataset.ru;
+      text.textContent = t('Тариф чектөөлөрү колдонулат. Төлөм сыноо режиминде.', 'Лимиты тарифов действуют. Оплата работает в тестовом режиме.');
+    }
+    renderWelcome();
     active.hidden = !subscription?.name;
     if (!active.hidden) {
       active.textContent = t('Учурдагы тариф', 'Текущий тариф') + ' · ' + subscription.name +
@@ -70,7 +77,13 @@
       result.textContent = '';
     };
     form.append(wrap);
-    if (me?.role === plan.role) {
+    if (me?.role === plan.role && catalog.sandbox) {
+      const checkout = node('a',t('Сыноо заказын тариздөө','Оформить тестовый заказ'),'ag16-btn');
+      const target = () => { checkout.href = '/checkout.html?offer=' + encodeURIComponent(picker.value); };
+      picker.addEventListener('change',target);
+      target();
+      form.append(checkout);
+    } else if (me?.role === plan.role) {
       const calculate = node('button', t('Сыноо режиминде эсептөө', 'Рассчитать в тестовом режиме'), 'ag16-btn');
       calculate.type = 'submit';
       form.append(calculate);
@@ -95,6 +108,33 @@
     }
     form.append(result);
     panel.append(cost, form);
+  }
+
+  function renderWelcome() {
+    const offer = catalog.sandbox && subscription?.welcome;
+    welcome.replaceChildren();
+    welcome.hidden = !offer && !subscription?.trialEndingSoon;
+    if (welcome.hidden) return;
+    if (!offer) {
+      welcome.append(node('p',t('Белек мөөнөтү 24 сааттын ичинде аяктайт.','Приветственный подарок закончится в течение 24 часов.')));
+      return;
+    }
+    welcome.append(node('p',t('Саламдашуу белеги','Приветственный подарок') + ' · ' + days(offer.days) +
+      ' ' + (offer.role==='teacher' ? 'PRO' : 'PREMIUM')));
+    const activate = node('button',t('Белекти алуу','Активировать подарок'),'ag16-btn');
+    activate.type = 'button';
+    activate.onclick = async () => {
+      activate.disabled = true;
+      try {
+        await get('/api/account/subscription/welcome',{profileId:me.profileId});
+        subscription = await get('/api/account/subscription');
+        render();
+        status.textContent = t('Белек активдешти.','Подарок активирован.');
+      } catch {
+        status.textContent = t('Белекти активдештирүү мүмкүн болгон жок.','Не удалось активировать подарок.');
+      } finally { activate.disabled = false; }
+    };
+    welcome.append(activate);
   }
 
   for (const tab of tabs) tab.onclick = () => { audience = tab.dataset.planRole; render(); };

@@ -24,14 +24,14 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
       assert.equal(options.headers, undefined);
       if (url.endsWith('/health')) return reply({ ok: true, commit: current === 'dep-new' ? sha : old, assetRelease: release });
       if (url.endsWith('/api/account/status')) return reply({ ok: true, storage: 'postgres', durable: true, writeReady: current !== 'dep-new' || ready });
-      if (url.endsWith('/api/account/learning20/map') || url.endsWith('/api/account/ai20/status') || url.endsWith('/api/account/subscription'))
+      if (url.endsWith('/api/account/learning20/map') || url.endsWith('/api/account/ai20/status') || url.endsWith('/api/account/subscription') || url.endsWith('/api/account/subscription/orders'))
         return new Response(null,{status:401});
       const headers = { 'X-AGARTUU-Release': release };
       if (url.endsWith('/api/assessment17/status'))
         return reply({readiness:'missing',variants:0,modes:{mathematics:false,full:false}});
       if (url.endsWith('/api/plans')) {
         const plans = require('../subscription-catalog-server');
-        return Response.json(plans.view(plans.settings()), {headers:{'Cache-Control':'no-store'}});
+        return Response.json({...plans.view(plans.settings()),sandbox:true}, {headers:{'Cache-Control':'no-store'}});
       }
       if (url.endsWith('/api/winter21')) return reply({enabled:true,expiresAt:require('../winter21-server').expiresAt});
       if (/\/artwork\/winter21(?:7-(?:banner|footer))?\.webp$/.test(url)) return new Response(null,{headers:{...headers,'Content-Type':'image/webp'}});
@@ -43,7 +43,7 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
 const CORE = [${practiceFiles.map(file=>"'/"+file+"'").join(', ')}];`, { headers });
       if (url.endsWith('/ort-platform.html')) return new Response(
         practiceFiles.map(file=>`<script src="/${file}?v=${release}"></script>`).join(''), {headers});
-      for (const name of ['learning20','ai20','plans']) {
+      for (const name of ['learning20','ai20','plans','checkout']) {
         if (url===site+'/'+name+'.html') return new Response(`<script src="/${name}.js?v=${release}"></script>`,{headers});
         if (url===site+'/'+name+'.js?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'application/javascript'}});
       }

@@ -99,6 +99,12 @@ async function openLiveRoomStore(dataDirectory, pool) {
 
   return {
     load,
+    async saveNew(room, client) {
+      const state = snapshot(room);
+      if (!client) return update(room.code,state);
+      await client.query('INSERT INTO ort_live_rooms_v16 (code,expires_at,state) VALUES ($1,$2,$3)',
+        [room.code,state.createdAt+lifetime,JSON.stringify(state)]);
+    },
     save: room => queue(room.code, snapshot(room)),
     remove: code => queue(code, null),
     drain: () => Promise.all(writers.values())

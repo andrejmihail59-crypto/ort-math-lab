@@ -26,7 +26,7 @@ function postgresCommand(binary, args) {
   return execFileSync(path.join(binaries, binary), args, { encoding: 'utf8', timeout: 15000 });
 }
 
-async function startApp(children, url) {
+async function startApp(children, url, sandbox = false) {
   const script = `
     require('./firebase-server').verify = async email => ({ email, sub: email, exp: Math.floor(Date.now() / 1000) + 3600 });
     const { server } = require('./server');
@@ -35,7 +35,8 @@ async function startApp(children, url) {
   const child = spawn(process.execPath, ['-e', script], {
     cwd: project,
     env: { ...process.env, DATABASE_URL: url, RENDER: 'true', ORT15_ENABLE: '',
-      ORT_ADMIN_EMAIL: teacher, ORT_ADMIN_UID: teacher, ORT_ADMIN_SETUP_KEY: adminKey },
+      ORT_ADMIN_EMAIL: teacher, ORT_ADMIN_UID: teacher, ORT_ADMIN_SETUP_KEY: adminKey,
+      RENDER_EXTERNAL_HOSTNAME:sandbox?'agartuu-staging.onrender.com':'' },
     stdio: ['ignore', 'ignore', 'inherit', 'ipc']
   });
   children.push(child);
@@ -337,5 +338,28 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
     assert.equal((await next('admin/audit',teacherSession.cookie)).body.items[0].action,'subscription.grant');
     assert.equal((await restarted(grantPath,teacherSession.cookie,{...grant, revision:1, action:'revoke'})).status,200);
     assert.equal((await first('subscription',freshSession.cookie)).body.plan,'studentFree');
+    const billing = await startApp(children,dbUrl('postgres'),true);
+    const parallel = await startApp(children,dbUrl('postgres'),true);
+    const offers = await billing('admin/subscription-promotions',teacherSession.cookie,{
+      confirmation:'ЫРАСТАЙМ',revision:0,promotion:{code:'PGFIXTURE',kind:'fixed',value:49,role:'student',maxUses:1,active:true}
+    });
+    assert.equal(offers.status,200);
+    const quoteBody = {profileId:freshSession.profileId,revision:0,offer:'studentPremium-30',promo:'PGFIXTURE'};
+    const quote = (await billing('subscription/quote',freshSession.cookie,quoteBody)).body;
+    assert.equal(quote.total,250);
+    const order = (await billing('subscription/orders',freshSession.cookie,{
+      ...quoteBody,requestId:randomUUID(),provider:'freedomPay',total:quote.total,promotionRevision:quote.promotionRevision
+    })).body;
+    const event = {profileId:freshSession.profileId,outcome:'paid'};
+    const replies = await Promise.all([billing,parallel].map(app=>
+      app('subscription/orders/'+order.id+'/simulate',freshSession.cookie,event)));
+    assert(replies.every(reply=>reply.status===200 && reply.body.state==='paid'));
+    const persisted = await account(students[0]);
+    assert.equal(persisted.testOrders22.length,1);
+    assert.deepEqual(persisted.results,studentBefore.results);
+    assert.equal((await account()).subscriptionPromotions22.items[0].used,1);
+    assert.equal((await parallel('subscription',freshSession.cookie)).body.plan,'studentPremium');
+    assert.equal((await next('subscription',freshSession.cookie)).body.plan,'studentFree');
+
   } finally { legacy.release(); }
 });

@@ -297,7 +297,8 @@ function enhance(t,lesson) {
     <p class="ans" data-topic-math>${esc(lesson.example.a)}</p>`);
   window.AGARTUU_TOPIC_VISUAL193.draw(theory,lessons[t.id].widget);
 }
-function startPractice(t,mode='practice'){
+let pendingTopicStart;
+async function startPractice(t,mode='practice'){
   const test=mode==='test';
   const locale=language();
   const mistakes=new Set(progress193.state().topics[t.id]?.mistakes?.[locale] || []);
@@ -337,6 +338,13 @@ function startPractice(t,mode='practice'){
       : translate('Бул режимге ылайыктуу тапшырмалар жетишсиз.','Недостаточно заданий для этого режима.');
     return;
   }
+  const container = $('#practice');
+  if (pendingTopicStart===container) return;
+  pendingTopicStart = container;
+  try { await window.AGARTUU16.reservePractice(mode,n); }
+  catch (error) { if (container.isConnected) container.textContent = error.message; return; }
+  finally { if (pendingTopicStart===container) pendingTopicStart=null; }
+  if (!container.isConnected) return;
   const target=mode==='practice'?5:10;
   const shortage=!['errors','similar'].includes(mode) && n<target ? `<p>${translate('Бул темада азырынча жеткиликтүү тапшырма','Пока доступно заданий по теме')} · ${n}/${target}</p>` : '';
   const comparisons=[translate('А чоң','А больше'),translate('Б чоң','Б больше'),translate('Экөө тең','Величины равны'),translate('Маалымат жетишсиз','Недостаточно данных')];

@@ -12,6 +12,7 @@ const managed = require('./managed-question-bank17-server');
 const explanations = require('./answer-explanation1944');
 const { channels, normalize } = require('./footer-contacts');
 const subscriptions = require('./subscription-catalog-server');
+const billing = require('./subscription-billing-server');
 
 const ownerEmail = () => String(process.env.ORT_ADMIN_EMAIL || '').trim().toLowerCase();
 const text = (value, max) => typeof value === 'string' ? value.normalize('NFC').trim().slice(0, max) : '';
@@ -83,7 +84,7 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     }));
   }
 
-  subscriptions.install(app, {auth, route, read, role, ownerEmail});
+  billing.install(app, {auth, route, write, read, role, ownerEmail});
   const subscriptionError = (res, status, code) => res.status(status).json({code, error:
     status===409 ? 'Маалымат өзгөргөн. Баракты жаңылаңыз.' : 'Тариф маалыматы жараксыз.'});
   get('/subscription-catalog', (req,res)=>res.json(subscriptions.view(subscriptions.settings(req.account.user),true)));
@@ -98,6 +99,18 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     await put(actor,audit({ ...users[actor], subscriptionCatalog22:saved },profileId(actor),
       'subscription.catalog.update','subscription-catalog',{revision:saved.revision}));
     res.json(subscriptions.view(saved,true));
+  });
+
+  get('/subscription-promotions', (req,res)=>res.json(billing.promotions(req.account.user)));
+  change('/subscription-promotions', async (req,res,{users,actor,put})=>{
+    const owner = users[actor], state = billing.promotions(owner);
+    if (req.body.revision!==state.revision) return subscriptionError(res,409,'PLAN_CONFLICT');
+    const promo = billing.changePromotion(state,req.body.promotion || {});
+    if (!promo) return subscriptionError(res,400,'PLAN_INVALID');
+    const next = {revision:state.revision+1,items:[...state.items.filter(row=>row.code!==promo.code),promo]};
+    await put(actor,audit({...owner,subscriptionPromotions22:next},profileId(actor),
+      'subscription.promotion.update',promo.code,{revision:next.revision,active:promo.active}));
+    res.json(next);
   });
 
   function footerContacts(user) {
@@ -302,9 +315,11 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     if (req.body.role!==actualRole || req.body.revision!==current.revision)
       return subscriptionError(res,409,'PLAN_CONFLICT');
     const { action, days } = req.body;
+    const source = req.body.source==='gift' ? 'gift' : 'manual';
     const reason = text(req.body.reason,160);
     const state = reason && subscriptions.applyGrant(user,actualRole,action,days);
     if (!state) return subscriptionError(res,400,'PLAN_INVALID');
+    state.history.at(-1).source = source;
     const updated = { ...user, subscriptions22:state };
     await put(email,updated);
     await log('subscription.'+action,req.params.id,{ subscription:state.history.at(-1), reason });
@@ -609,6 +624,8 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
       next = { ...user, blockedUntil16: action === 'block' ? new Date(Date.now() + hours * 3600000).toISOString() : null };
       if (action === 'block') await sessions().revokeAccount(email, client);
     } else return invalid(res);
+    if (before==='student' && role(email,next)==='teacher' && !user.welcome22?.teacher)
+      next.welcome22 = {...user.welcome22,teacher:'available'};
     if (!isDeepStrictEqual(user, next)) {
       await put(email, next);
       await log('account.' + action, req.params.id, { before, after: role(email, next), blockedUntil: next.blockedUntil16 || null });
@@ -678,4 +695,4 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
   }));
 }
 
-module.exports = { install, eligible, role, blocked, dateMs, pendingApplication, audit };
+module.exports = { install, ownerEmail, eligible, role, blocked, dateMs, pendingApplication, audit };

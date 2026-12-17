@@ -1,5 +1,6 @@
 'use strict';
 const { createHash } = require('node:crypto');
+const {isSandbox} = require('./subscription-runtime-server');
 
 function install(app, { auth, route, write, readAll, groupsOf, role, bad, pendingApplication }) {
   const endpoint = '/api/account/notifications';
@@ -16,6 +17,12 @@ function install(app, { auth, route, write, readAll, groupsOf, role, bad, pendin
       const id = createHash('sha256').update([type, key, stamp].join(':')).digest('hex').slice(0, 32);
       items.push({ id, type, date: stamp, url, title, read: seen.has(id) });
     }
+    const actual = role(email,user);
+    const expiresAt = user.welcome22?.[actual]?.expiresAt;
+    const reminderAt = Date.parse(expiresAt)-864e5;
+    const activeTrial = user.subscriptions22?.grants?.[actual]?.expiresAt===expiresAt;
+    if (isSandbox() && activeTrial && reminderAt <= Date.now() && Date.parse(expiresAt)>Date.now())
+      push('trialEnding',actual,new Date(reminderAt).toISOString(),'plans.html',actual==='teacher'?'TEACHER PRO':'STUDENT PREMIUM');
     for (const [property, anchor] of [['teacherApplication16', 'teacherApplication'], ['studentApplication17', 'studentApplication17']]) {
       const application = user[property];
       if (!application) continue;

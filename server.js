@@ -96,7 +96,7 @@ app.get('/api/qr', async (req, res) => {
   } catch (error) { res.status(500).json({ ok: false, error: 'QR түзүлбөй калды' }); }
 });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 21.7', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 22.0', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
 
 const searchIndex = [
   ...bank.topics.map(({ id, title, summary }) => ({ area: 'topics', title, summary, url: 'topics.html#' + encodeURIComponent(id) })),
@@ -399,10 +399,15 @@ io.on('connection', socket => {
       const contest = cleanLabel(opts?.contest, 100) || (variant === 'saved' ? cleanLabel(questions[0].category, 100) : '') || 'AGARTUU NEXUS';
       const organizer = cleanLabel(account?.user.profile16?.name) || cleanLabel(opts?.organizer) || 'AGARTUU';
       const room = { code, gameId: crypto.randomUUID(), owner: account?.email || null, review: [], hostSocketId: socket.id, hostKey: rid(), hostSocketRoom: code + ':host', questions, seconds, players: new Map(), status: 'lobby', current: -1, answers: new Map(), timer: null, createdAt: Date.now(), meta: { contest, organizer, theme: nexusTheme(opts?.theme), variant,playMode, topicIds, topicId: opts?.topicId || null, title: variant === 'topic' ? bank.byId[opts?.topicId]?.title : undefined } };
+      const saved = account ? await app.locals.ortNewTournament(account.email,questions.length,(client,participants)=>{
+        room.participantLimit = participants;
+        return roomStore.saveNew(room,client);
+      }) : {};
+      if (saved.error) return cb?.({ok:false,...saved});
       rooms.set(code, room);
       socket.join(code); socket.join(room.hostSocketRoom);
       socket.data.hostRoom = code;
-      await persistRoom(room);
+      if (!saved.persisted) await persistRoom(room);
       cb?.({ ok: true, code, hostKey: room.hostKey, total: questions.length, seconds, state: lobbyState(room) });
     } catch (e) { console.error(e); cb?.({ ok: false, error: 'Бөлмө түзүүдө ката кетти' }); }
   });
@@ -560,7 +565,7 @@ io.on('connection', socket => {
       return;
     }
     if (room.status !== 'lobby') return cb?.({ ok: false, error: 'Таймаш башталып кеткен. Кийинки жолу эртерээк кошул.' });
-    if(room.players.size>=(room.meta.playMode==='duel'?2:100))return cb?.({ok:false,error:'Бөлмө толду'});
+    if(room.players.size>=(room.meta.playMode==='duel'?2:Math.min(100,room.participantLimit ?? 100)))return cb?.({ok:false,error:'Бөлмө толду'});
     const clean = cleanLabel(name, 20) || (account ? 'Окуучу' : '');
     if (!clean) return cb?.({ ok: false, error: 'Атыңды жаз' });
     const taken = new Set([...room.players.values()].map(p => p.name.toLowerCase()));
@@ -648,7 +653,7 @@ if (require.main === module) {
     });
   });
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`\nAGARTUU 21.7 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
+    console.log(`\nAGARTUU 22.0 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
     const lan = []; for (const l of Object.values(os.networkInterfaces())) for (const i of l || []) if (i.family === 'IPv4' && !i.internal) lan.push(i.address);
     lan.forEach(a => console.log(`Окуучулар (бир Wi-Fi): http://${a}:${PORT}/join.html`));
   });

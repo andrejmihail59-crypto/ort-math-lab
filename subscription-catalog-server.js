@@ -115,16 +115,19 @@ function view(config, admin = false) {
   };
 }
 
-function access(config, account, role, now = Date.now()) {
+function access(config, account, role, now = Date.now(), sandbox = false) {
   const state = account?.subscriptions22;
   const revision = state?.revision || 0;
   if (!Object.hasOwn(free,role)) return { role: role ?? null, revision, plan: null, expiresAt: null };
   const grant = state?.grants?.[role];
-  const isPaid = grant?.plan === paid[role] && Date.parse(grant.expiresAt) > now;
+  const sandboxExpiry = sandbox ? (account?.testOrders22 || []).filter(order=>order.state==='paid').sort((a,b)=>a.settledAt.localeCompare(b.settledAt)).reduce((expiry, order) =>
+    order.state==='paid' && order.plan===paid[role] ? Math.max(expiry,Date.parse(order.settledAt),Date.parse(order.creditBase) || 0) + order.days*day : expiry,0) : 0;
+  const expiry = Math.max(grant?.plan===paid[role] ? Date.parse(grant.expiresAt) || 0 : 0,sandboxExpiry);
+  const isPaid = expiry > now;
   const id = isPaid ? paid[role] : free[role];
   const plan = config.plans[id];
   return {
-    role, revision, plan: id, name: catalogue[id].name, expiresAt: isPaid ? grant.expiresAt : null,
+    role, revision, plan: id, name: catalogue[id].name, expiresAt: isPaid ? new Date(expiry).toISOString() : null,
     limits: plan.limits, features: role==='student' ? [...studentEssentials, ...plan.features] : plan.features
   };
 }
@@ -146,30 +149,8 @@ function applyGrant(user, role, action, days, now = Date.now()) {
     ...(action==='grant' && {days})
   };
   return {
-    revision: (previous.revision || 0)+1, grants, history: [...(previous.history || []),event]
+    ...previous, revision: (previous.revision || 0)+1, grants, history: [...(previous.history || []),event]
   };
 }
 
-function install(app, {auth, route, read, role, ownerEmail}) {
-  const config = async () => settings(ownerEmail() ? await read(ownerEmail()) : null);
-  app.get('/api/plans', route(async (_req,res)=>{
-    res.set('Cache-Control','no-store').json(view(await config()));
-  }));
-  app.get('/api/account/subscription', auth, route(async (req,res)=>{
-    const {email,user} = req.account;
-    const current = await config();
-    res.json({ ...access(current,user,role(email,user)), history:(user.subscriptions22?.history || []).slice(-25).reverse() });
-  }));
-  app.post('/api/account/subscription/quote', auth, route(async (req,res)=>{
-    const { email, user, profileId } = req.account;
-    if (req.body?.profileId!==profileId) return res.status(409).json({code:'PROFILE_CHANGED'});
-    const current = await config();
-    if (req.body?.revision!==current.revision) return res.status(409).json({code:'PLAN_CONFLICT'});
-    const id = paid[role(email,user)];
-    const offer = current.plans[id]?.offers.find(row=>row.id===req.body?.offer);
-    if (!offer) return res.status(400).json({code:'PLAN_INVALID'});
-    res.json({ mode:'preview', currency:'KGS', plan:id, offer, total:offer.price, revision:current.revision });
-  }));
-}
-
-module.exports = { settings, normalize, view, access, applyGrant, install };
+module.exports = { settings, normalize, view, access, applyGrant, paid };
