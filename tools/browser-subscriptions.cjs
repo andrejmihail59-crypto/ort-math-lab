@@ -47,7 +47,7 @@ async function verify(browser, base, output) {
     if (!output) return;
     fs.mkdirSync(output,{recursive:true});
     await page.evaluate(()=>document.fonts.ready);
-    await page.screenshot({path:path.join(output,name+'.png'),animations:'disabled',fullPage:name!=='plans-mobile'});
+    await page.screenshot({path:path.join(output,name+'.png'),animations:'disabled',fullPage:false});
   }
   const noOverflow = async page => assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   try {
@@ -60,31 +60,30 @@ async function verify(browser, base, output) {
       teacher.goto(base+'/plans.html')
     ]);
 
-    await student.getByRole('heading',{name:'Тарифы AGARTUU'}).waitFor();
-    await student.getByText('Текущий тариф · STUDENT FREE').waitFor();
+    await student.getByRole('heading',{name:'Тарифы для ученика'}).waitFor();
+    await student.locator('#activePlan').getByText('STUDENT FREE').waitFor();
     await student.getByLabel('Срок',{exact:true}).selectOption('studentPremium-90');
     await student.getByRole('button',{name:'Рассчитать в тестовом режиме'}).click();
     await student.getByText(/Предварительная сумма.*90.*799/).waitFor();
-    await noOverflow(student);
-    await capture(student,'plans-desktop');
-
     await teacher.getByRole('heading',{name:'TEACHER PRO'}).waitFor();
-    await teacher.getByRole('button',{name:'Учителям',exact:true}).waitFor();
-    assert.equal(await teacher.getByRole('button',{name:'Учителям',exact:true}).getAttribute('aria-pressed'),'true');
-    await teacher.getByRole('button',{name:'Ученикам',exact:true}).click();
-    await teacher.getByRole('heading',{name:'STUDENT PREMIUM'}).waitFor();
-    assert.equal(await teacher.getByRole('button',{name:'Рассчитать в тестовом режиме'}).count(),0);
-    await teacher.getByRole('button',{name:'Учителям',exact:true}).click();
-    await teacher.getByRole('heading',{name:'TEACHER PRO'}).waitFor();
-    await noOverflow(teacher);
-    await capture(teacher,'plans-mobile');
-    await teacher.setViewportSize({width:320,height:768});
-    await noOverflow(teacher);
+    await teacher.getByLabel('Срок',{exact:true}).selectOption('teacherPro-180');
+    for (const [page,role,unavailable] of [[student,'student','TEACHER PRO'],[teacher,'teacher','PREMIUM']]) {
+      assert.equal(await page.getByRole('heading',{name:unavailable,exact:true}).count(),0);
+      assert.equal(await page.locator('.ag-plan-card').count(),2);
+      const {plans} = await (await page.request.get(base+'/api/plans?role=admin')).json();
+      assert.deepEqual([...new Set(plans.map(plan=>plan.role))],[role]);
+      for (const [width,height,label] of [[1440,1000,'desktop'],[820,1050,'tablet'],[390,900,'mobile'],[320,768,'narrow']]) {
+        await page.setViewportSize({width,height});
+        await noOverflow(page);
+        if (label!=='narrow') await capture(page,'plans-'+role+'-'+label);
+      }
+    }
+    await student.setViewportSize({width:1440,height:1000});
     await teacher.evaluate(()=>window.AGARTUU16.setLanguage('ky'));
-    await teacher.getByRole('heading',{name:'AGARTUU тарифтери'}).waitFor();
+    await teacher.getByRole('heading',{name:'Мугалимдин тарифтери'}).waitFor();
     assert.equal(await teacher.locator('.winter21-strand').count(),0);
     await teacher.evaluate(()=>window.AGARTUU16.setLanguage('ru'));
-    await teacher.getByRole('heading',{name:'Тарифы AGARTUU'}).waitFor();
+    await teacher.getByRole('heading',{name:'Тарифы для учителя'}).waitFor();
 
     await owner.getByRole('heading',{name:'Тарифы и подписки',exact:true}).waitFor();
     await owner.getByText('STUDENT PREMIUM',{exact:true}).click();
@@ -101,16 +100,16 @@ async function verify(browser, base, output) {
     await owner.getByRole('button',{name:'Изменить тариф',exact:true}).click();
     await owner.getByText('Тариф сохранён.',{exact:true}).waitFor();
     await student.reload();
-    await student.getByText(/Текущий тариф · STUDENT PREMIUM/).waitFor();
+    await student.locator('#activePlan').getByText('STUDENT PREMIUM').waitFor();
     await student.getByRole('button',{name:'Рассчитать в тестовом режиме'}).click();
     await student.getByText(new RegExp('Предварительная сумма.*30.*' + newPrice)).waitFor();
-    assert.equal(await student.getByRole('heading',{name:'STUDENT PREMIUM'}).count(),1);
+    assert.equal(await student.getByRole('heading',{name:'PREMIUM',exact:true}).count(),1);
     await owner.locator('#subscriptionGrant').getByRole('combobox',{name:/Действие/}).selectOption('revoke');
     await owner.locator('#subscriptionGrant').getByLabel('Причина').fill('Проверка отзыва');
     await owner.getByRole('button',{name:'Изменить тариф',exact:true}).click();
     await owner.getByText('Тариф сохранён.',{exact:true}).waitFor();
     await student.reload();
-    await student.getByText('Текущий тариф · STUDENT FREE').waitFor();
+    await student.locator('#activePlan').getByText('STUDENT FREE').waitFor();
     assert.deepEqual(errors,[]);
   } finally {
     await Promise.all(contexts.map(context=>context.close()));

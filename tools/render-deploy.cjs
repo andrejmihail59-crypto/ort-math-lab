@@ -122,7 +122,8 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
         [artwork,banner,footer,stylesheet,manifest].some(asset=>asset.headers.get('X-AGARTUU-Release')!==release))
       throw Error('Winter settings or versioned assets do not match the staging release.');
     const app = await manifest.json();
-    if (app.id!=='/' || app.name!==`AGARTUU ${require('../package.json').version.replace(/\.0$/,'')} — Winter Edition`)
+    if (app.id!=='/' || app.name!==`AGARTUU ${require('../package.json').version.replace(/\.0$/,'')}` ||
+        !app.icons?.some(icon=>icon.src==='/icons/agartuu-app22-maskable-512.png' && icon.purpose==='maskable'))
       throw Error('The installed app identity or name does not match the staging release.');
   }
 
@@ -140,16 +141,15 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
       resource(destination.url+'/school-bank22.js?v='+release,{method:'HEAD'})
     ]);
     const data = await catalog.json();
-    const ids = ['studentFree','studentPremium','teacherFree','teacherPro'];
     if ([page,asset,checkout,script,school,schoolBank].some(response=>response.headers.get('X-AGARTUU-Release')!==release) ||
         !(await page.text()).includes('/plans.js?v='+release) || !(await checkout.text()).includes('/checkout.js?v='+release) ||
         !(await school.text()).includes('/school-bank22.js?v='+release) ||
         !/javascript/i.test(asset.headers.get('Content-Type') || '') ||
         !catalog.headers.get('Cache-Control')?.includes('no-store') || account.status!==401 || orders.status!==401 || rewards.status!==401 ||
         data.mode!=='preview' || data.sandbox!==true || data.currency!=='KGS' || !Array.isArray(data.plans) ||
-        data.plans.map(plan=>plan.id).join(',')!==ids.join(',') || Object.hasOwn(data,'settings') || Object.hasOwn(data,'examPacks'))
+        data.plans.length!==0 || data.audience!==null || Object.hasOwn(data,'settings') || Object.hasOwn(data,'examPacks'))
       throw Error('Staging subscription preview, assets or access controls are not ready.');
-    console.log('Staging subscription sandbox: four plans, protected orders and rewards, school and checkout assets, exam packs unpublished.');
+    console.log('Staging subscription sandbox: role-scoped catalog, protected orders and rewards, school and checkout assets, exam packs unpublished.');
   }
 
   async function verifyAssessment() {

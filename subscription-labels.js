@@ -63,6 +63,12 @@
     students:['Активдүү окуучулар','Активные ученики']
   };
   window.AGARTUU_PLANS = {
+    saving: (offer, offers) => {
+      const first = offers.reduce((shortest,row)=>row.days<shortest.days ? row : shortest);
+      const comparison = Math.round(first.price*offer.days/first.days);
+      return {comparison, amount:Math.max(0,comparison-offer.price),
+        percent:Math.max(0,Math.floor(100*(comparison-offer.price)/comparison)), days:first.days};
+    },
     achievement: id => t(...achievementNames[id]),
     metric: key => t(...metrics[key]),
     label: key => labels[key] ? t(...labels[key]) : key,

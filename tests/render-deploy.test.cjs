@@ -31,12 +31,12 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
         return reply({readiness:'missing',variants:0,modes:{mathematics:false,full:false}});
       if (url.endsWith('/api/plans')) {
         const plans = require('../subscription-catalog-server');
-        return Response.json({...plans.view(plans.settings()),sandbox:true}, {headers:{'Cache-Control':'no-store'}});
+        return Response.json({...plans.view(plans.settings()),plans:[],audience:null,sandbox:true}, {headers:{'Cache-Control':'no-store'}});
       }
       if (url.endsWith('/api/winter21')) return reply({enabled:true,expiresAt:require('../winter21-server').expiresAt});
       if (/\/artwork\/winter21(?:7-(?:banner|footer))?\.webp$/.test(url)) return new Response(null,{headers:{...headers,'Content-Type':'image/webp'}});
       if (url===site+'/winter21.css?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'text/css'}});
-      if (url===site+'/manifest.webmanifest') return Response.json({id:'/',name:`AGARTUU ${require('../package.json').version.replace(/\.0$/,'')} — Winter Edition`},
+      if (url===site+'/manifest.webmanifest') return Response.json(JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../manifest.webmanifest'),'utf8')),
         {headers:{...headers,'Cache-Control':'no-store'}});
       if (url === site + '/') return new Response(`<link href="/classic-home.css?v=${release}"><script src="/navigation16.js?v=${release}"></script>`, { headers });
       if (url.endsWith('/sw.js')) return new Response(`const RELEASE = '${release}';

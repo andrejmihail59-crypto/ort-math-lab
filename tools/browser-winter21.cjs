@@ -32,7 +32,7 @@ async function check(browser,base,screenshots) {
   assert.match(manifest.headers.get('cache-control'),/no-store/);
   const installed=await manifest.json();
   assert.equal(installed.id,'/');
-  assert.equal(installed.name,`AGARTUU ${require('../package.json').version.replace(/\.0$/,'')} — Winter Edition`);
+  assert.equal(installed.name,`AGARTUU ${require('../package.json').version.replace(/\.0$/,'')}`);
   const learner=await browser.newContext({serviceWorkers:'block'});
   const owner=await browser.newContext();
   const signIn=(ctx,id)=>ctx.request.post(base+'/api/account/firebase',{data:{idToken:id}});

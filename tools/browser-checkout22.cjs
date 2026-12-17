@@ -43,7 +43,7 @@ test('Mobile checkout, school and Olympiad practice, AI link and QR from the tes
       await page.goto(base+'/plans.html');
       await page.getByRole('button',{name:'Активировать подарок'}).click();
       await page.getByText('Подарок активирован.').waitFor();
-      await page.getByRole('link',{name:'Оформить тестовый заказ'}).click();
+      await page.getByRole('link',{name:'Подключить тариф'}).click();
       await page.getByRole('heading',{name:'Оформление подписки'}).waitFor();
       await page.getByRole('button',{name:'Создать тестовый заказ'}).click();
       const qr = page.getByRole('img',{name:'Тестовый QR-код для открытия заказа'});
@@ -59,7 +59,7 @@ test('Mobile checkout, school and Olympiad practice, AI link and QR from the tes
       await page.getByRole('button',{name:'Выполнить тестовый возврат'}).click();
       await page.getByRole('heading',{name:'Тестовый возврат выполнен'}).waitFor();
       await page.getByRole('button',{name:'Новый заказ'}).click();
-      await page.getByRole('combobox').selectOption('freedomPay');
+      await page.getByRole('radio',{name:'Freedom Pay'}).check();
       await page.getByRole('button',{name:'Создать тестовый заказ'}).click();
       await page.getByRole('heading',{name:'Ожидает подтверждения'}).waitFor();
       assert.equal(await qr.count(),0);
@@ -69,7 +69,7 @@ test('Mobile checkout, school and Olympiad practice, AI link and QR from the tes
       if (screenshots && engine.name()==='chromium')
         await page.screenshot({path:path.join(screenshots,'checkout-freedom-desktop.png'),animations:'disabled'});
       await page.reload();
-      await page.getByRole('heading',{name:'Тестовые заказы'}).waitFor();
+      await page.getByText(/Тестовые заказы ·/).click();
       await page.getByRole('button',{name:/Freedom Pay.*Отменён/}).click();
       await page.getByRole('heading',{name:'Отменён',exact:true}).waitFor();
       await page.setViewportSize({width:390,height:844});

@@ -22,7 +22,11 @@ const scriptFiles = {
 
 function installWebAssets(app, express, directory = __dirname) {
   const files = fs.readdirSync(directory).filter(name => /\.(html|css|js|webmanifest)$/.test(name) && !/server\.js$/.test(name));
-  const publicFiles = new Set([...files, ...fonts, ...icons, 'artwork/winter21.webp', 'artwork/winter217-banner.webp', 'artwork/winter217-footer.webp']);
+  const manifest = JSON.parse(fs.readFileSync(path.join(directory,'manifest.webmanifest'),'utf8'));
+  const installIcons = manifest.icons.map(icon=>icon.src.slice(1));
+  installIcons.push('icons/agartuu-app22.ico','icons/agartuu-app22-16.png','icons/agartuu-app22-32.png',
+    'icons/agartuu-app22-48.png','icons/agartuu-app22-apple.png');
+  const publicFiles = new Set([...files, ...fonts, ...icons, ...installIcons, 'artwork/winter21.webp', 'artwork/winter217-banner.webp', 'artwork/winter217-footer.webp']);
   const assetFiles = new Set([...publicFiles].filter(name => /\.(css|js)$/.test(name)).concat(Object.keys(scriptFiles)));
   function releaseId() {
     const hash = createHash('sha256');
@@ -38,8 +42,6 @@ function installWebAssets(app, express, directory = __dirname) {
   const documents = new Map();
   const staticFiles = express.static(directory, { dotfiles: 'ignore', cacheControl: false });
   const worker = fs.readFileSync(path.join(directory, 'sw.js'), 'utf8').replace('__AGARTUU_RELEASE__', release);
-  const winterManifest = fs.readFileSync(path.join(directory,'manifest.webmanifest'),'utf8')
-    .replaceAll('/icons/agartuu-standard','/icons/agartuu-winter');
   for (const subdirectory of ['cmaps','standard_fonts']) app.use('/assets/pdfjs/'+subdirectory,
     express.static(path.join(pdfDirectory,subdirectory),{dotfiles:'deny',index:false,redirect:false,maxAge:'1h'}));
 
@@ -58,8 +60,12 @@ function installWebAssets(app, express, directory = __dirname) {
           .replace(/<\/head>/i, '<link rel="stylesheet" href="/mobile181.css"><link rel="stylesheet" href="/winter21.css"></head>')
           .replace(/<\/body>/i, '<script defer src="/footer-contacts.js"></script><script defer src="/mobile181.js"></script><script defer src="/winter21.js"></script></body>')
         : html;
-      const branded = /rel=["']icon["']/i.test(prepared) ? prepared :
-        prepared.replace(/<\/head>/i,'<link rel="icon" href="/icons/agartuu-standard.png"></head>');
+      const branded = prepared
+        .replace(/<link\b[^>]*\brel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]*>/gi,'')
+        .replace(/(<link\b[^>]*\brel=["']manifest["'][^>]*\bhref=["'])[^"']+/, '$1/manifest.webmanifest?v='+release)
+        .replace(/<\/head>/i,'<link rel="icon" sizes="any" href="/icons/agartuu-app22.ico?v='+release+'">' +
+          '<link rel="icon" type="image/png" sizes="32x32" href="/icons/agartuu-app22-32.png?v='+release+'">' +
+          '<link rel="apple-touch-icon" sizes="180x180" href="/icons/agartuu-app22-apple.png?v='+release+'"></head>');
       const stamped = branded.replace(/<\/body>/i,'<script defer src="/brand21.js"></script></body>').replace(/(<(?:link|script)\b[^>]*?\b(?:href|src)\s*=\s*)(["'])([^"']+)\2/gi,
         (tag, prefix, quote, reference) => {
           if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(reference)) return tag;
@@ -77,6 +83,7 @@ function installWebAssets(app, express, directory = __dirname) {
   app.use((req, res, next) => {
     if (!['GET', 'HEAD'].includes(req.method)) return next();
     const name = req.path === '/' ? 'index.html' : req.path.slice(1);
+    if (name==='favicon.ico') return res.set('Cache-Control','no-cache').sendFile(path.join(directory,'icons/agartuu-app22.ico'));
     const dependency = Object.hasOwn(scriptFiles, name) ? scriptFiles[name] : null;
     if (!dependency && !publicFiles.has(name)) return next();
     res.set('X-AGARTUU-Release', release);
@@ -84,10 +91,9 @@ function installWebAssets(app, express, directory = __dirname) {
     if (name.endsWith('.html')) return res.set('Cache-Control', 'no-store').type('html').send(document(name));
     if (name === 'manifest.webmanifest') {
       res.set('Cache-Control','no-store');
-      if (req.query.edition==='winter') return res.type('application/manifest+json').send(winterManifest);
-      return staticFiles(req,res,next);
+      return res.type('application/manifest+json').send(JSON.stringify(manifest));
     }
-    const currentAsset = assetFiles.has(name) && req.query.v === release;
+    const currentAsset = (assetFiles.has(name) || installIcons.includes(name)) && req.query.v === release;
     res.set('Cache-Control', currentAsset ? 'public, max-age=31536000, immutable' : 'no-cache');
     if (dependency) {
       if (name.endsWith('.mjs')) res.type('application/javascript');

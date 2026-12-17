@@ -2,7 +2,7 @@
   'use strict';
 
   const { t, date } = window.AGARTUU_I18N;
-  const { days, money } = window.AGARTUU_PLANS;
+  const { days, money, saving } = window.AGARTUU_PLANS;
   const content = document.getElementById('checkoutContent');
   const status = document.getElementById('checkoutStatus');
   const path = '/api/account/subscription';
@@ -84,13 +84,12 @@
       add(panel,'p',t('Заказдын мөөнөтү өттү.','Срок тестового заказа истёк.'));
     } else if (order.state==='pending') {
       if (order.provider==='finik') {
-        const image = add(panel,'img');
+        const image = add(panel,'img',undefined,'ag-checkout-qr');
         image.width = image.height = 192;
         image.alt = t('Заказды ачуу үчүн сыноо QR-коду','Тестовый QR-код для открытия заказа');
         image.src = path+'/orders/'+encodeURIComponent(order.id)+'/test-qr';
       }
       line(list,t('Заказдын мөөнөтү','Заказ действует до'),date(order.expiresAt,{time:true}));
-      add(panel,'p',t('Сыноо жыйынтыгын тандаңыз.', 'Выберите исход симуляции.'));
       const buttons = add(panel,'div',undefined,'ag-checkout-order');
       for (const [outcome,title] of [
         ['paid',t('Төлөмдү ырастоо','Подтвердить тестовую оплату')],
@@ -115,20 +114,29 @@
 
   function renderForm(panel) {
     add(panel,'h2',offer.name);
+    const summary = add(panel,'p',undefined,'ag-checkout-summary');
+    add(summary,'strong',money(quote?.total ?? offer.price));
+    add(summary,'span',days(offer.days));
     const list = add(panel,'dl',undefined,'ag-plan-limits');
-    line(list,t('Мөөнөт','Срок'),days(offer.days));
-    line(list,t('Баштапкы баа','Исходная цена'),money(quote?.offer.price ?? offer.price));
-    line(list,t('Арзандатуу','Скидка'),money(quote?.discount ?? 0));
-    line(list,t('Жыйынтык сумма','Итоговая сумма'),money(quote?.total ?? offer.price));
+    const reduced = saving(offer,offer.available);
+    if (reduced.amount) line(list,t('Мөөнөт үчүн үнөмдөө','Экономия за срок'),money(reduced.amount));
+    if (quote?.discount) {
+      line(list,t('Баштапкы баа','Цена тарифа'),money(quote.offer.price));
+      line(list,t('Промокод боюнча арзандатуу','Скидка по промокоду'),money(quote.discount));
+    }
     const form = add(panel,'form',undefined,'ag16-form');
+    const methods = add(form,'fieldset',undefined,'ag-checkout-methods');
+    add(methods,'legend',t('Төлөм ыкмасы','Способ оплаты'));
+    const grid = add(methods,'div',undefined,'ag-checkout-method-grid');
+    for (const [id,name] of Object.entries(providerNames)) {
+      const choice = add(grid,'label',undefined,'ag-checkout-method');
+      const radio = add(choice,'input');
+      radio.type = 'radio'; radio.name = 'provider'; radio.value = id; radio.checked = provider===id;
+      add(choice,'span',name);
+      radio.onchange = () => { provider = id; requestId = crypto.randomUUID(); };
+    }
     const code = add(add(form,'label',t('Промокод','Промокод')),'input');
-    code.value = promo;
-    code.maxLength = 24;
-    code.autocomplete = 'off';
-    const methods = add(add(form,'label',t('Төлөм ыкмасы','Способ оплаты')),'select');
-    for (const [id,name] of Object.entries(providerNames)) methods.add(new Option(name,id));
-    methods.value = provider;
-    methods.onchange = () => { provider = methods.value; requestId = crypto.randomUUID(); };
+    code.value = promo; code.maxLength = 24; code.autocomplete = 'off';
     const buttons = add(form,'div',undefined,'ag-checkout-order');
     const update = add(buttons,'button',t('Сумманы эсептөө','Рассчитать сумму'),'ag16-btn ag16-plain');
     update.type = 'submit';
@@ -156,13 +164,13 @@
       return;
     }
     if (!catalog?.sandbox) return;
-    const panel = add(content,'section',undefined,'ag16-panel');
+    const panel = add(content,'section',undefined,'ag16-panel ag-checkout-panel');
     if (order) renderOrder(panel);
     else if (offer) renderForm(panel);
     else add(panel,'a',t('Тарифти тандоо','Выбрать тариф'),'ag16-btn').href = '/plans.html';
     if (orders.length) {
-      const history = add(content,'section',undefined,'ag16-panel');
-      add(history,'h2',t('Сыноо заказдары','Тестовые заказы'));
+      const history = add(content,'details',undefined,'ag16-panel ag-checkout-history');
+      add(history,'summary',t('Сыноо заказдары','Тестовые заказы')+' · '+orders.length);
       for (const previous of orders) {
         const row = add(history,'p');
         actions(row,providerNames[previous.provider]+' · '+money(previous.total)+' · '+caption(previous.state),async()=>{order = previous;},'ag16-btn ag16-plain');
@@ -176,7 +184,7 @@
       [account,catalog] = await Promise.all([window.AGARTUU16.account,api('/api/plans')]);
       if (catalog.sandbox && account?.email) {
         const plan = catalog.plans.find(plan=>plan.role===account.role && plan.offers.some(row=>row.id===offerId));
-        if (plan) offer = {name:plan.name,...plan.offers.find(row=>row.id===offerId)};
+        if (plan) offer = {name:plan.name,...plan.offers.find(row=>row.id===offerId),available:plan.offers};
         await refreshOrders();
         order = orders.find(row=>row.id===params.get('order'));
         if (offer) {

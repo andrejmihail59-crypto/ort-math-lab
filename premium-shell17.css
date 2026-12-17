@@ -13,7 +13,9 @@ body.ag17-premium.dark { --ag17-shadow: 0 8px 24px #050b1640; }
 .ag17-profile-menu { position: relative; flex: 0 0 auto; }
 .ag17-profile-menu > summary { cursor: pointer; list-style: none; }
 .ag17-profile-menu > summary::-webkit-details-marker, .ag17-more summary::-webkit-details-marker { display: none; }
-#ag17Avatar { display: grid; place-items: center; color: var(--ag17-link); background: var(--ag17-soft); border-radius: 50%; width: 29px; height: 29px; font-size: .75rem; font-weight: 850; }
+#ag17ProfileToggle.ag-square { border: 0; border-radius: 50%; background: transparent; box-shadow: none; padding: 0; }
+#ag17ProfileToggle:focus-visible { outline: 2px solid var(--ag17-link); outline-offset: 2px; }
+#ag17Avatar { display: grid; place-items: center; color: var(--ag17-link); background: var(--ag17-soft); border-radius: 50%; width: 36px; height: 36px; overflow: hidden; font-size: .8rem; font-weight: 850; }
 #ag17Avatar .ag-svg { width: 19px; height: 19px; }
 #ag17Avatar > img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 #ag17Avatar .ag17-avatar-fallback:not([hidden]) { display: grid; place-items: center; }

@@ -3,7 +3,7 @@
   const root=document.documentElement;
   const standard='/icons/agartuu-standard.png';
   const winter='/icons/agartuu-winter.png';
-  const candidates='img[src$="icons/agartuu-standard.png"],img[src$="icons/agartuu-winter.png"],link[rel="icon"],link[rel="apple-touch-icon"]';
+  const candidates='img[src$="icons/agartuu-standard.png"],img[src$="icons/agartuu-winter.png"]';
   let pending=false;
   function sync() {
     pending=false;
@@ -13,9 +13,7 @@
       const attribute=element.tagName==='IMG'?'src':'href';
       if (element.getAttribute(attribute)!==source) element.setAttribute(attribute,source);
     }
-    const manifest=document.querySelector('link[rel="manifest"]');
-    const href='/manifest.webmanifest'+(seasonal?'?edition=winter':'');
-    if (manifest && manifest.getAttribute('href')!==href) manifest.setAttribute('href',href);
+
   }
   function schedule() { if (!pending) { pending=true;requestAnimationFrame(sync); } }
   const observer=new MutationObserver(schedule);

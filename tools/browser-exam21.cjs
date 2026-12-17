@@ -125,12 +125,12 @@ async function check(browser,base,screens) {
       table:rows.find(row=>row.id==='ort217f-b-sample-space-restricted-colors')?.figure?.startsWith('<table')};
   });
   assert.deepEqual(lastExpansion,{total:50,families:5,columns:2,table:true});
-  await page.locator('link[rel=icon][href="/icons/agartuu-winter.png"]').waitFor({state:'attached'});
+  await page.locator('link[rel=icon][href^="/icons/agartuu-app22-32.png?v="]').waitFor({state:'attached'});
   const winterManifest=await (await page.request.get(base+'/manifest.webmanifest?edition=winter')).json();
   const standardManifest=await (await page.request.get(base+'/manifest.webmanifest')).json();
   assert.equal(winterManifest.id,standardManifest.id);
-  assert.equal(winterManifest.icons[0].src,'/icons/agartuu-winter.png');
-  assert.equal(standardManifest.icons[0].src,'/icons/agartuu-standard.png');
+  assert.deepEqual(winterManifest.icons,standardManifest.icons);
+  assert(standardManifest.icons.some(icon=>icon.src==='/icons/agartuu-app22-512.png'));
   assert.equal(await page.locator('.ag-exam-mode').count(),4);
   assert.equal(await page.locator('.ag-exam-setup-grid').isVisible(),false);
   await noOverflow('setup');
@@ -138,7 +138,7 @@ async function check(browser,base,screens) {
   await shot('exam-setup-desktop');
   winter=false;
   await page.reload();
-  await page.locator('link[rel=icon][href="/icons/agartuu-standard.png"]').waitFor({state:'attached'});
+  await page.locator('link[rel=icon][href^="/icons/agartuu-app22-32.png?v="]').waitFor({state:'attached'});
   await choose('short');
   await page.locator('#ptSection').selectOption('B');
   await page.locator('#ptCount').selectOption('2');

@@ -12,18 +12,15 @@
 <body data-ag-page="plans">
   <main class="ag16-wrap ag-plans">
     <header class="ag-plan-intro">
-      <img src="/icons/agartuu-standard.png" alt="AGARTUU" width="46" height="46">
-      <h1 data-ky="AGARTUU тарифтери" data-ru="Тарифы AGARTUU">AGARTUU тарифтери</h1>
-      <p id="planMode" data-ky="Бул алдын ала көрүү. Төлөм кабыл алынбайт. Тарифтердеги мүмкүнчүлүктөр жана чектөөлөр этап менен ишке киргизилет." data-ru="Это предварительный просмотр. Оплата недоступна. Возможности и лимиты тарифов будут вводиться поэтапно.">Бул алдын ала көрүү. Төлөм кабыл алынбайт. Тарифтердеги мүмкүнчүлүктөр жана чектөөлөр этап менен ишке киргизилет.</p>
-      <p id="activePlan" hidden></p>
+      <div>
+        <img src="/icons/agartuu-standard.png" alt="AGARTUU" width="40" height="40">
+        <h1 id="planHeading" data-ky="AGARTUU тарифтери" data-ru="Тарифы AGARTUU">AGARTUU тарифтери</h1>
+        <p id="planMode"></p>
+      </div>
+      <div id="activePlan" hidden></div>
     </header>
     <section id="planWelcome" class="ag16-panel ag-plan-welcome" hidden></section>
-    <div class="ag-plan-switch" role="group" aria-labelledby="planAudience">
-      <span id="planAudience" class="ag-plan-visually-hidden" data-ky="Тарифтер кимдер үчүн" data-ru="Для кого тарифы">Тарифтер кимдер үчүн</span>
-      <button type="button" class="ag16-btn ag16-plain" data-plan-role="student" aria-pressed="true" data-ky="Окуучуларга" data-ru="Ученикам">Окуучуларга</button>
-      <button type="button" class="ag16-btn ag16-plain" data-plan-role="teacher" aria-pressed="false" data-ky="Мугалимдерге" data-ru="Учителям">Мугалимдерге</button>
-    </div>
-    <div id="planCards" class="ag-plan-grid"></div>
+    <div id="planCards"></div>
     <p id="planStatus" role="status"></p>
     <section id="planRewards" class="ag16-panel ag-plan-welcome" hidden></section>
   </main>

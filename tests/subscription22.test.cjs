@@ -62,13 +62,16 @@ test('HTTP catalog, preview quote and Super Admin grants preserve account histor
   }
   const login = email => request('/api/account/firebase', null, {idToken:email});
   const [admin, staff, pupil] = await Promise.all([login(owner),login(teacher),login(student)]);
-  const publicCatalog = () => request('/api/plans');
+  const publicCatalog = (session = admin, query = '') => request('/api/plans'+query,session?.cookie);
   const editor = '/api/account/admin/subscription-catalog';
   const personal = '/api/account/subscription';
   const quote = (session, data) => request(personal+'/quote', session.cookie, {profileId:session.data.profileId,...data});
   const data = await publicCatalog();
   assert.equal(data.status, 200);
-  assert.equal(data.cache, 'no-store');
+  assert.match(data.cache, /private, no-store/);
+  assert.deepEqual((await publicCatalog(null)).data.plans,[]);
+  assert.deepEqual((await publicCatalog(pupil,'?role=teacher')).data.plans.map(plan=>plan.id),['studentFree','studentPremium']);
+  assert.deepEqual((await publicCatalog(staff,'?role=admin')).data.plans.map(plan=>plan.id),['teacherFree','teacherPro']);
   assert.equal(data.data.mode, 'preview');
   assert.equal(data.data.currency, 'KGS');
   assert.equal(data.data.settings, undefined);

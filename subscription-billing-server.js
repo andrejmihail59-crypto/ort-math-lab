@@ -57,8 +57,12 @@ function install(app,{auth,route,write,read,role,ownerEmail}) {
     if (req.body?.profileId!==req.account.profileId) return fail(res,409,'PROFILE_CHANGED');
     next();
   }
-  app.get('/api/plans',route(async (_req,res)=>{
-    res.set('Cache-Control','no-store').json({...catalog.view(catalog.settings(await current())),sandbox:isSandbox()});
+  app.get('/api/plans',route(async (req,res)=>{
+    const account = req.get('Cookie') ? await app.locals.ortGetAccount(req) : null;
+    const audience = account ? role(account.email,account.user) : null;
+    const data = catalog.view(catalog.settings(await current()));
+    const plans = audience==='admin' ? data.plans : data.plans.filter(plan=>plan.role===audience);
+    res.vary('Cookie').set('Cache-Control','private, no-store').json({...data,plans,audience,sandbox:isSandbox()});
   }));
   app.get(path,auth,route(async (req,res)=>{
     const {email,user} = req.account;
@@ -67,13 +71,15 @@ function install(app,{auth,route,write,read,role,ownerEmail}) {
     const welcome = trialOffer(user,actual);
     const trialEnd = user.welcome22?.[actual]?.expiresAt;
     const remind = access.expiresAt===trialEnd && Date.parse(trialEnd)-Date.now()<=864e5 && Date.parse(trialEnd)>Date.now();
-    res.json({...access,welcome,trialEndingSoon:remind,history:(user.subscriptions22?.history || []).slice(-25).reverse()});
+    res.json({...access,welcome,trialEndingSoon:remind,history:(user.subscriptions22?.history || []).filter(event=>event.plan===catalog.paid[actual]).slice(-25).reverse()});
   }));
   app.post(path+'/welcome',auth,sandboxOnly,bound,route(async(req,res)=>{
     const {email} = req.account;
     await write(res,email,async({users,put},reply)=>{
       const user = users[email], actual = role(email,user);
       const offer = trialOffer(user,actual);
+      if (req.body.role!=null && req.body.role!==actual || req.body.plan!=null && req.body.plan!==catalog.paid[actual])
+        return fail(reply,403,'PLAN_ROLE');
       if (!offer) return fail(reply,409,'GIFT_UNAVAILABLE');
       const state = catalog.applyGrant(user,actual,'grant',offer.days);
       const {expiresAt} = state.grants[actual];
@@ -94,10 +100,13 @@ function install(app,{auth,route,write,read,role,ownerEmail}) {
     res.json(info);
   }));
   app.get(path+'/orders',auth,sandboxOnly,(req,res)=>{
-    res.json({orders:(req.account.user.testOrders22 || []).slice(-25).reverse().map(orderData)});
+    const {email,user} = req.account;
+    const activeRole = role(email,user);
+    res.json({orders:(user.testOrders22 || []).filter(order=>order.role===activeRole).slice(-25).reverse().map(orderData)});
   });
   app.get(path+'/orders/:id/test-qr',auth,sandboxOnly,route(async(req,res)=>{
-    const order = (req.account.user.testOrders22 || []).find(row=>row.id===req.params.id);
+    const {email,user} = req.account;
+    const order = (user.testOrders22 || []).find(row=>row.id===req.params.id && row.role===role(email,user));
     if (order?.provider!=='finik' || order.state!=='pending' || Date.parse(order.expiresAt)<=Date.now())
       return fail(res,404,'ORDER_MISSING');
     const origin = process.env.RENDER==='true' ? 'https://agartuu-staging.onrender.com' : req.protocol+'://'+req.get('host');
@@ -113,13 +122,14 @@ function install(app,{auth,route,write,read,role,ownerEmail}) {
     await write(res,null,async({users,put},reply)=>{
       const user = users[email], owner = users[ownerEmail()], config = catalog.settings(owner);
       const orders = user.testOrders22 || [];
+      const actual = role(email,user);
       const existing = orders.find(row=>row.requestId===requestId);
       if (existing) {
-        if (existing.provider!==provider || existing.offerId!==offer || existing.total!==total ||
+        if (existing.role!==actual || existing.provider!==provider || existing.offerId!==offer || existing.total!==total ||
             existing.promo!==(codeOf(promo) || null)) return fail(reply,409,'ORDER_INVALID');
         return reply.json(orderData(existing));
       }
-      const state = promotions(owner), actual = role(email,user);
+      const state = promotions(owner);
       const pricing = quote(config,state,actual,offer,promo,user);
       if (!pricing || pricing.revision!==revision || (pricing.promo && !pricing.rewardId && pricing.promotionRevision!==promotionRevision) ||
           pricing.total!==total) return fail(reply,409,'PLAN_CONFLICT');
@@ -140,13 +150,13 @@ function install(app,{auth,route,write,read,role,ownerEmail}) {
     await write(res,null,async({users,put},reply)=>{
       const user = users[email], owner = users[ownerEmail()];
       const orders = user.testOrders22 || [];
-      const order = orders.find(row=>row.id===req.params.id);
+      const actual = role(email,user);
+      const order = orders.find(row=>row.id===req.params.id && row.role===actual && row.plan===catalog.paid[actual]);
       if (!order) return fail(reply,404,'ORDER_MISSING');
       if (order.state===outcome) return reply.json(orderData(order));
       const refund = outcome==='refunded';
       if (refund ? order.state!=='paid' : order.state!=='pending' || Date.parse(order.expiresAt)<=Date.now())
         return fail(reply,409,'ORDER_STATE');
-      if (outcome==='paid' && role(email,user)!==order.role) return fail(reply,409,'ORDER_STATE');
       const event = {id:order.id,provider:order.provider,currency:order.currency,total:order.total,outcome};
       // Only this local simulator produces provider events. No provider endpoints or credentials are used.
       if (!confirmEvent(order,event,sign(order,event))) return fail(reply,400,'ORDER_INVALID');

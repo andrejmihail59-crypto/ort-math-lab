@@ -2,14 +2,14 @@
   'use strict';
 
   const { t, date } = window.AGARTUU_I18N;
-  const { label, days, money, achievement, metric } = window.AGARTUU_PLANS;
+  const { label, days, money, saving, achievement, metric } = window.AGARTUU_PLANS;
   const cards = document.getElementById('planCards');
   const status = document.getElementById('planStatus');
   const rewards = document.getElementById('planRewards');
   const welcome = document.getElementById('planWelcome');
   const active = document.getElementById('activePlan');
-  const tabs = [...document.querySelectorAll('[data-plan-role]')];
-  let catalog, me, subscription, achievementRows = [], audience = 'student';
+  let catalog, me, subscription, achievementRows = [];
+  const selectedOffers = new Map();
 
   function node(tag, value, className) {
     const element = document.createElement(tag);
@@ -27,66 +27,128 @@
     return data;
   }
 
+  const roleTitle = role => role==='teacher'
+    ? t('Мугалимдин тарифтери','Тарифы для учителя')
+    : t('Окуучунун тарифтери','Тарифы для ученика');
+  const cardName = plan => plan.role==='student' ? plan.name.replace(/^STUDENT /,'') : plan.name;
+
   function render() {
     if (!catalog) return;
-    if (catalog.sandbox) {
-      const text = document.getElementById('planMode');
-      delete text.dataset.ky; delete text.dataset.ru;
-      text.textContent = t('Тариф чектөөлөрү колдонулат. Төлөм сыноо режиминде.', 'Лимиты тарифов действуют. Оплата работает в тестовом режиме.');
-    }
+    const heading = document.getElementById('planHeading');
+    delete heading.dataset.ky; delete heading.dataset.ru;
+    heading.textContent = catalog.audience==='student' || catalog.audience==='teacher'
+      ? roleTitle(catalog.audience) : t('AGARTUU тарифтери','Тарифы AGARTUU');
+    document.getElementById('planMode').textContent = catalog.plans.length && catalog.sandbox
+      ? t('Төлөм сыноо режиминде','Оплата в тестовом режиме') : '';
     renderWelcome();
     renderRewards();
+    active.replaceChildren();
     active.hidden = !subscription?.name;
     if (!active.hidden) {
-      active.textContent = t('Учурдагы тариф', 'Текущий тариф') + ' · ' + subscription.name +
-        (subscription.expiresAt ? t(' · Мөөнөтү ', ' · До ') + date(subscription.expiresAt) : '');
+      active.append(node('span',t('Учурдагы тариф','Текущий тариф')),node('strong',subscription.name));
+      if (subscription.expiresAt) active.append(node('small',t('Мөөнөтү ','До ')+date(subscription.expiresAt)));
     }
-    for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.planRole === audience));
     cards.replaceChildren();
-    for (const plan of catalog.plans.filter(row => row.role === audience)) {
-      const panel = node('section', undefined, 'ag16-panel ag-plan-card');
-      panel.append(node('h2', plan.name));
-      if (plan.offers.length) renderOffers(panel, plan);
-      else panel.append(node('p', money(0), 'ag-plan-cost'));
-      const limits = node('dl', undefined, 'ag-plan-limits');
-      for (const [key, quantity] of Object.entries(plan.limits)) {
-        const row = node('div');
-        row.append(node('dt', label(key)), node('dd', quantity ?? t('Чектөөсүз', 'Без лимита')));
-        limits.append(row);
-      }
-      const features = node('details');
-      features.append(node('summary', t('Пландалган мүмкүнчүлүктөр', 'Запланированные возможности')));
-      const list = node('ul');
-      for (const key of plan.features) list.append(node('li', label(key)));
-      features.append(list);
-      panel.append(limits, features);
+    if (!catalog.audience) {
+      const panel = node('section',undefined,'ag16-panel');
+      panel.append(node('p',t('Өз тарифиңизди көрүү үчүн аккаунтка кириңиз.','Войдите, чтобы увидеть тарифы для своего аккаунта.')));
+      const link = node('a',t('Аккаунтка кирүү','Войти в аккаунт'),'ag16-btn');
+      link.href = '/login14.html?next=%2Fplans.html';
+      panel.append(link);
       cards.append(panel);
+      return;
     }
+    if (catalog.audience==='admin') {
+      const link = node('a',t('Тарифтерди башкаруу','Управлять тарифами'),'ag16-btn');
+      link.href = '/admin16.html#subscriptions';
+      cards.append(link);
+    }
+    for (const role of new Set(catalog.plans.map(plan=>plan.role))) renderPlanPair(role);
+  }
+
+  function renderPlanPair(role) {
+    const group = node('section',undefined,'ag-plan-group');
+    if (catalog.audience==='admin') group.append(node('h2',roleTitle(role)));
+    const [free,paid] = catalog.plans.filter(plan=>plan.role===role);
+    const grid = node('div',undefined,'ag-plan-grid');
+    for (const plan of [free,paid]) {
+      const isPaid = Boolean(plan.offers.length);
+      const panel = node('section',undefined,'ag16-panel ag-plan-card');
+      if (isPaid) panel.classList.add('ag-plan-paid');
+      const title = node('header',undefined,'ag-plan-card-head');
+      title.append(node('h2',cardName(plan)));
+      if (plan.id===subscription?.plan) title.append(node('span',t('Активдүү','Активен'),'ag-plan-current'));
+      panel.append(title);
+      if (isPaid) renderOffers(panel,plan);
+      else {
+        panel.append(node('p',money(0),'ag-plan-cost'));
+        panel.append(node('p',t('Мөөнөтсүз негизги мүмкүнчүлүктөр','Основные возможности без срока действия'),'ag-plan-term'));
+      }
+      const features = node('ul',undefined,'ag-plan-highlights');
+      const filtered = plan.features.filter(key=>!isPaid || !free.features.includes(key));
+      for (const key of filtered.slice(0,3)) features.append(node('li',label(key)));
+      panel.append(features);
+      grid.append(panel);
+    }
+    group.append(grid,comparison(free,paid));
+    cards.append(group);
+  }
+
+  function comparison(free,paid) {
+    const details = node('details',undefined,'ag16-panel ag-plan-comparison');
+    details.append(node('summary',t('Тарифтерди салыштыруу','Сравнить тарифы')));
+    const table = node('table');
+    const row = node('tr');
+    for (const title of [t('Мүмкүнчүлүк','Возможность'),cardName(free),cardName(paid)]) {
+      const cell = node('th',title); cell.scope = 'col'; row.append(cell);
+    }
+    const head = node('thead'); head.append(row);
+    const body = node('tbody');
+    const data = Object.keys(free.limits).map(key=>[key,free.limits[key],paid.limits[key]]);
+    const available = plan => key => plan.features.includes(key) ? t('Бар','Есть') : '—';
+    for (const key of new Set([...free.features,...paid.features])) data.push([key,available(free)(key),available(paid)(key)]);
+    for (const [key,a,b] of data) {
+      const line = node('tr'), name = node('th',label(key));
+      name.scope = 'row';
+      line.append(name,...[a,b].map(value=>node('td',value ?? t('Чектөөсүз','Без лимита'))));
+      body.append(line);
+    }
+    table.append(head,body);
+    details.append(table);
+    return details;
   }
 
   function renderOffers(panel, plan) {
-    const cost = node('p', money(plan.offers[0].price), 'ag-plan-cost');
+    const cost = node('p',undefined,'ag-plan-cost');
     const picker = node('select');
-    for (const offer of plan.offers) picker.add(new Option(days(offer.days), offer.id));
-    const wrap = node('label', t('Мөөнөт', 'Срок'));
-    picker.setAttribute('aria-label', wrap.textContent);
+    for (const offer of [...plan.offers].sort((a,b)=>a.days-b.days)) picker.add(new Option(days(offer.days),offer.id));
+    if (selectedOffers.has(plan.id)) picker.value = selectedOffers.get(plan.id);
+    const term = node('p',undefined,'ag-plan-term');
+    const wrap = node('label',t('Мөөнөт','Срок'));
+    picker.setAttribute('aria-label',wrap.textContent);
     wrap.append(picker);
-    const form = node('form', undefined, 'ag16-form');
+    const form = node('form',undefined,'ag16-form');
     const result = node('output');
     result.setAttribute('role','status');
-    picker.onchange = () => {
-      cost.textContent = money(plan.offers.find(row => row.id === picker.value).price);
+    const checkout = me?.role===plan.role && catalog.sandbox
+      ? node('a',t('Тарифти кошуу','Подключить тариф'),'ag16-btn ag-plan-cta') : null;
+    function update() {
+      const offer = plan.offers.find(row=>row.id===picker.value) || plan.offers[0];
+      const reduced = saving(offer,plan.offers);
+      selectedOffers.set(plan.id,offer.id);
+      cost.textContent = money(offer.price);
+      term.textContent = t('Мөөнөтү ','За ')+days(offer.days);
+      if (reduced.amount) term.append(' · ',node('strong',t('Үнөмдөө ','Экономия ')+money(reduced.amount),'ag-plan-saving'));
+      term.title = reduced.amount ? t('Салыштыруу мөөнөтү ','По цене за ')+days(reduced.days) : '';
+      if (checkout) checkout.href = '/checkout.html?offer='+encodeURIComponent(offer.id);
       result.textContent = '';
-    };
+    }
+    picker.onchange = update;
+    update();
     form.append(wrap);
-    if (me?.role === plan.role && catalog.sandbox) {
-      const checkout = node('a',t('Сыноо заказын тариздөө','Оформить тестовый заказ'),'ag16-btn');
-      const target = () => { checkout.href = '/checkout.html?offer=' + encodeURIComponent(picker.value); };
-      picker.addEventListener('change',target);
-      target();
-      form.append(checkout);
-    } else if (me?.role === plan.role) {
-      const calculate = node('button', t('Сыноо режиминде эсептөө', 'Рассчитать в тестовом режиме'), 'ag16-btn');
+    if (checkout) form.append(checkout);
+    else if (me?.role===plan.role) {
+      const calculate = node('button',t('Сыноо режиминде эсептөө','Рассчитать в тестовом режиме'),'ag16-btn');
       calculate.type = 'submit';
       form.append(calculate);
       form.onsubmit = async event => {
@@ -95,21 +157,17 @@
         result.textContent = '';
         try {
           const quote = await get('/api/account/subscription/quote',
-            {profileId:me.profileId, revision:catalog.revision, offer:picker.value});
-          result.textContent = t('Алдын ала сумма', 'Предварительная сумма') + ' · ' + days(quote.offer.days) + ' · ' + money(quote.total);
+            {profileId:me.profileId,revision:catalog.revision,offer:picker.value});
+          result.textContent = t('Алдын ала сумма','Предварительная сумма')+' · '+days(quote.offer.days)+' · '+money(quote.total);
         } catch (error) {
           result.textContent = ['PLAN_CONFLICT','PROFILE_CHANGED'].includes(error.code)
-            ? t('Маалымат өзгөрдү. Баракты жаңылаңыз.', 'Данные изменились. Обновите страницу.')
-            : t('Сумманы эсептөө мүмкүн болгон жок.', 'Не удалось рассчитать сумму.');
+            ? t('Маалымат өзгөрдү. Баракты жаңылаңыз.','Данные изменились. Обновите страницу.')
+            : t('Сумманы эсептөө мүмкүн болгон жок.','Не удалось рассчитать сумму.');
         } finally { calculate.disabled = picker.disabled = false; }
       };
-    } else if (!me?.email) {
-      const login = node('a', t('Аккаунтка кирүү', 'Войти в аккаунт'), 'ag16-btn ag16-plain');
-      login.href = '/login14.html';
-      form.append(login);
     }
     form.append(result);
-    panel.append(cost, form);
+    panel.append(cost,term,form);
   }
 
   function renderWelcome() {
@@ -128,7 +186,7 @@
     activate.onclick = async () => {
       activate.disabled = true;
       try {
-        await get('/api/account/subscription/welcome',{profileId:me.profileId});
+        await get('/api/account/subscription/welcome',{profileId:me.profileId,role:me.role});
         subscription = await get('/api/account/subscription');
         render();
         status.textContent = t('Белек активдешти.','Подарок активирован.');
@@ -193,12 +251,10 @@
     }
   }
 
-  for (const tab of tabs) tab.onclick = () => { audience = tab.dataset.planRole; render(); };
   window.addEventListener('ag:language', render);
   (async () => {
     try {
       [catalog, me] = await Promise.all([get('/api/plans'), window.AGARTUU16.account]);
-      if (me?.role === 'teacher') audience = 'teacher';
       render();
       if (me?.email) {
         subscription = await get('/api/account/subscription');
