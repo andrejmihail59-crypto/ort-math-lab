@@ -47,8 +47,9 @@ const CORE = [${practiceFiles.map(file=>"'/"+file+"'").join(', ')}];`, { headers
         if (url===site+'/'+name+'.html') return new Response(`<script src="/${name}.js?v=${release}"></script>`,{headers});
         if (url===site+'/'+name+'.js?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'application/javascript'}});
       }
-      if (url===site+'/school22.html') return new Response('<script src="/school-bank22.js?v='+release+'"></script>',{headers});
-      if (url===site+'/school-bank22.js?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'application/javascript'}});
+      if ([site+'/school22.html',site+'/olympiad22.html'].includes(url)) return new Response('<script src="/school22.js?v='+release+'"></script>',{headers});
+      if (url===site+'/school22.js?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'application/javascript'}});
+      if (url.endsWith('/api/school22/catalog')) return reply(require('../school-program22-server').metadata());
       if (url.endsWith('/api/question-bank17/practice?language=ky')) return new Response(
         JSON.stringify({revision:bankReady ? require('../package.json').version : '19.4.1'}), {headers:{'Cache-Control':'no-store'}});
       if (practiceFiles.some(file=>url===site+'/'+file+'?v='+release))

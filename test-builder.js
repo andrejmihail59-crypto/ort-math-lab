@@ -279,11 +279,20 @@
     };
   }).catch(() => { $('poolAdd').disabled = true; });
   const loadLimit = window.AGARTUU16.account.then(me=>me.tariffs ? api('',undefined,'/api/account/subscription') : null);
-  Promise.all([api(''),loadLimit]).then(([data,subscription]) => {
+  const schoolLesson = new URLSearchParams(location.search).get('schoolLesson');
+  const loadMaterial = schoolLesson ? window.AGARTUU16.account.then(()=>
+    api('/material/'+encodeURIComponent(schoolLesson)+'?language='+window.AGARTUU_I18N.language,undefined,'/api/account/school22')) : null;
+  Promise.all([api(''),loadLimit,loadMaterial]).then(([data,subscription,material]) => {
     if (subscription) questionLimit=Math.min(150,subscription.limits?.questionsPerTest ?? 150);
     $('poolCount').max=questionLimit;
     tests = data.tests;
     open(null);
+    if (material) {
+      form.elements.name.value = material.name;
+      form.elements.seconds.value = material.seconds;
+      rows.replaceChildren();
+      material.questions.forEach(addQuestion);
+    }
     list();
     $('builder').hidden = false;
     status.textContent = '';

@@ -60,46 +60,60 @@ test('Mobile checkout, school and Olympiad practice, AI link and QR from the tes
       await page.getByRole('heading',{name:'Тестовый возврат выполнен'}).waitFor();
       await page.getByRole('button',{name:'Новый заказ'}).click();
       await page.getByRole('radio',{name:'Freedom Pay'}).check();
+      await page.setViewportSize({width:1440,height:960});
+      if (screenshots && engine.name()==='chromium')
+        await page.screenshot({path:path.join(screenshots,'checkout-freedom-desktop.png'),animations:'disabled'});
       await page.getByRole('button',{name:'Создать тестовый заказ'}).click();
       await page.getByRole('heading',{name:'Ожидает подтверждения'}).waitFor();
       assert.equal(await qr.count(),0);
       await page.getByRole('button',{name:'Отменить заказ'}).click();
       await page.getByRole('heading',{name:'Отменён',exact:true}).waitFor();
-      await page.setViewportSize({width:1440,height:960});
-      if (screenshots && engine.name()==='chromium')
-        await page.screenshot({path:path.join(screenshots,'checkout-freedom-desktop.png'),animations:'disabled'});
       await page.reload();
       await page.getByText(/Тестовые заказы ·/).click();
       await page.getByRole('button',{name:/Freedom Pay.*Отменён/}).click();
       await page.getByRole('heading',{name:'Отменён',exact:true}).waitFor();
       await page.setViewportSize({width:390,height:844});
       await page.goto(base+'/school22.html');
-      await page.getByRole('button',{name:'Начать',exact:true}).click();
-      await page.getByRole('radio',{name:'12',exact:true}).check();
-      await page.getByRole('button',{name:'Проверить ответы'}).click();
-      await page.getByText('Лучший результат · 1/1').waitFor();
-      await page.getByRole('button',{name:'Олимпиады',exact:true}).click();
-      await page.getByRole('combobox').selectOption('2');
-      await page.getByRole('button',{name:'Начать',exact:true}).click();
+      await page.getByRole('button',{name:'Практика',exact:true}).click();
+      await Promise.all([
+        page.waitForResponse(response=>response.url().endsWith('/api/account/school22') && response.request().method()==='POST'),
+        page.getByRole('radio',{name:'9',exact:true}).check()
+      ]);
+      await page.reload();
+      assert(await page.getByRole('radio',{name:'9',exact:true}).isChecked());
+      await page.getByRole('button',{name:'Завершить',exact:true}).click();
+      await page.getByText('Результат · 1 / 1').waitFor();
+      if (screenshots && engine.name()==='chromium') {
+        await page.setViewportSize({width:1250,height:1000});
+        await page.screenshot({path:path.join(screenshots,'school-curriculum.png'),animations:'disabled',fullPage:true});
+        await page.setViewportSize({width:390,height:844});
+      }
+      await page.getByRole('link',{name:'Подсказка AI'}).click();
+      await page.waitForURL('**/ai20.html?draft=school');
+      await page.goto(base+'/olympiad22.html');
+      await page.getByRole('combobox',{name:'Уровень подготовки'}).selectOption('2');
+      await page.getByRole('button',{name:'Начать олимпиаду',exact:true}).click();
+      await page.getByRole('timer').waitFor();
       await page.getByRole('radio',{name:'Нет, клеток двух цветов стало разное число',exact:true}).check();
-      await page.getByRole('radio',{name:'4',exact:true}).check();
-      await page.getByRole('button',{name:'Проверить ответы'}).click();
-      await page.getByText('Лучший результат · 2/2').waitFor();
+      await page.getByRole('group',{name:/На сетке идут/}).getByRole('radio',{name:'4',exact:true}).check();
+      await page.getByRole('radio',{name:'Вторник',exact:true}).check();
+      await page.getByRole('group',{name:/Из девяти монет/}).getByRole('radio',{name:'2',exact:true}).check();
+      await page.getByRole('button',{name:'Завершить',exact:true}).click();
+      await page.getByText('Результат · 4 / 4').waitFor();
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       if (screenshots && engine.name()==='chromium')
         await page.screenshot({path:path.join(screenshots,'olympiad-school.png'),animations:'disabled'});
-      await page.getByRole('link',{name:'Попросить подсказку у AI'}).first().click();
-      await page.waitForURL('**/ai20.html?draft=school');
 
       const teacher = await browser.newContext({serviceWorkers:'block'});
       assert.equal((await teacher.request.post(base+'/api/account/firebase',{data:{idToken:'teacher-'+engine.name()}})).status(),200);
       const host = await teacher.newPage();
       host.setDefaultTimeout(10000);
       host.on('pageerror',error=>errors.push(error.message));
-      await host.goto(base+'/test-builder.html');
+      await host.goto(base+'/test-builder.html?schoolLesson=physics-7-2');
+      assert.equal(await host.locator('[data-field=question]').first().inputValue(),'Масса 240 г, объём 80 см³. Какова плотность?');
       await host.locator('#testForm input[name=name]').fill('Proba');
-      await host.locator('[data-field=kind]').selectOption('boolean');
-      await host.locator('[data-field=question]').fill('3 × 3 = 9');
+      await host.locator('[data-field=kind]').first().selectOption('boolean');
+      await host.locator('[data-field=question]').first().fill('3 × 3 = 9');
       await host.locator('#testForm button[type=submit]').click();
       await host.waitForFunction(()=>document.querySelector('#liveTest').href.includes('?test='));
       await host.locator('#liveTest').click();

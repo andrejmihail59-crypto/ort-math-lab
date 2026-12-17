@@ -28,7 +28,8 @@
     logic: ['logic', 'logic14.html', 'Логикалык табышмактар', 'Логические задачи'],
     calculator: ['chart', 'smart-study.html#calculator', 'ЖРТ калькулятору', 'Калькулятор ОРТ'],
     mistakes: ['logic', 'ort-platform.html#mistakes', 'Каталарым', 'Мои ошибки'],
-    school: ['school','school22.html','Мектеп жана олимпиадалар','Школа и олимпиады'],
+    school: ['school','school22.html','Мектеп','Школа'],
+    olympiad: ['exam','olympiad22.html','Олимпиадалар','Олимпиады'],
     university: ['school', 'university.html', 'Университеттер', 'Университеты'],
     join: ['qr', 'join.html', 'QR таймашка кошулуу', 'Войти в QR-турнир'],
     groups: ['users', 'classroom13.html', 'Менин группам', 'Моя группа'],
@@ -81,16 +82,16 @@
     if (role === 'teacher') return [
       ['study', ['home', 'exam', 'topics']],
       ['tools', ['teacher', 'live', 'classroom', 'bank', ...(currentAccount?.tariffs ? ['testBuilder'] : [])]],
-      ['more', ['school', 'plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
+      ['more', ['school', 'olympiad', 'plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
     ];
     if (role === 'student') return [
       ['study', ['home', 'exam', 'topics', 'calculator', 'mistakes']],
-      ['platform', ['groups', 'results', 'join']], ['more', ['school', 'plans', 'subjects', 'guide', 'logic', 'university']]
+      ['platform', ['groups', 'results', 'join']], ['more', ['school', 'olympiad', 'plans', 'subjects', 'guide', 'logic', 'university']]
     ];
     if (isPractice()) return [
       ['study', study], ['smart', ['calculator', 'mistakes', 'university']], ['platform', ['join']]
     ];
-    return [['study', ['home', 'topics', 'subjects', 'school', 'join', 'plans']]];
+    return [['study', ['home', 'topics', 'subjects', 'school', 'olympiad', 'join', 'plans']]];
   }
 
   if (!classic) {
@@ -529,7 +530,7 @@
     lang.disabled = true;
     try {
       await setLanguage(value);
-      if (!['home','support','legal','exam','control','account','smart-study','plans','checkout','school'].includes(page) ||
+      if (!['home','support','legal','exam','control','account','smart-study','plans','checkout','school','olympiad'].includes(page) ||
           (page==='exam' && !document.getElementById('ptMain') && !document.getElementById('assessment17'))) location.reload();
     } catch {
       lang.value = locale.language;

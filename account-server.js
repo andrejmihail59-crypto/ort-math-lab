@@ -313,5 +313,6 @@ module.exports=function(app,express){
  require('./learning16-server').install(app,{auth,route,write,store,read,readAll,role,bad});
  require('./paper-variants-server').install(app,{auth,route,write,store,read,readAll,role,bad,profileId});
  require('./cup-server').install(app,{auth,route,write,store,read,readAll,role,bad});
+ require('./school-program22-server').install(app,{auth,route,write,role});
 };
 module.exports.cleanResult=cleanResult;

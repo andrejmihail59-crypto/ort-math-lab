@@ -128,7 +128,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
   }
 
   async function verifySubscriptions(release) {
-    const [page, asset, catalog, account, checkout, script, orders, rewards, school, schoolBank] = await Promise.all([
+    const [page, asset, catalog, account, checkout, script, orders, rewards, school, schoolBank, olympiad, schoolCatalog] = await Promise.all([
       resource(destination.url+'/plans.html'),
       resource(destination.url+'/plans.js?v='+release,{method:'HEAD'}),
       resource(destination.url+'/api/plans'),
@@ -138,12 +138,16 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
       fetcher(destination.url+'/api/account/subscription/orders',{redirect:'error',signal:AbortSignal.timeout(15000)}),
       fetcher(destination.url+'/api/account/subscription/rewards',{redirect:'error',signal:AbortSignal.timeout(15000)}),
       resource(destination.url+'/school22.html'),
-      resource(destination.url+'/school-bank22.js?v='+release,{method:'HEAD'})
+      resource(destination.url+'/school22.js?v='+release,{method:'HEAD'}),
+      resource(destination.url+'/olympiad22.html'),
+      resource(destination.url+'/api/school22/catalog')
     ]);
     const data = await catalog.json();
-    if ([page,asset,checkout,script,school,schoolBank].some(response=>response.headers.get('X-AGARTUU-Release')!==release) ||
+    const curriculum = await schoolCatalog.json();
+    if ([page,asset,checkout,script,school,schoolBank,olympiad].some(response=>response.headers.get('X-AGARTUU-Release')!==release) ||
         !(await page.text()).includes('/plans.js?v='+release) || !(await checkout.text()).includes('/checkout.js?v='+release) ||
-        !(await school.text()).includes('/school-bank22.js?v='+release) ||
+        !(await school.text()).includes('/school22.js?v='+release) || !(await olympiad.text()).includes('/school22.js?v='+release) ||
+        curriculum.grades?.length!==11 || curriculum.units?.length<52 || curriculum.olympiads?.length<4 ||
         !/javascript/i.test(asset.headers.get('Content-Type') || '') ||
         !catalog.headers.get('Cache-Control')?.includes('no-store') || account.status!==401 || orders.status!==401 || rewards.status!==401 ||
         data.mode!=='preview' || data.sandbox!==true || data.currency!=='KGS' || !Array.isArray(data.plans) ||

@@ -167,6 +167,12 @@ async function check(browser,base,screenshots) {
   const uploaded=(await me()).profile.photo;
   assert.match(uploaded,/^data:image\/webp;base64,/);
   assert.equal(await headerPhoto.getAttribute('src'),uploaded);
+  const avatarStyle=await headerPhoto.evaluate(image=>{
+    const parent=image.closest('summary'), bounds=image.getBoundingClientRect();
+    return {circle:getComputedStyle(parent).borderRadius, border:getComputedStyle(parent).borderTopWidth,
+      fit:getComputedStyle(image).objectFit, square:Math.abs(bounds.height-bounds.width)<1};
+  });
+  assert.deepEqual(avatarStyle,{circle:'50%',border:'0px',fit:'cover',square:true});
   await fixed('index.html');
   await headerPhoto.waitFor();
   assert.equal(await headerPhoto.getAttribute('src'),uploaded);
