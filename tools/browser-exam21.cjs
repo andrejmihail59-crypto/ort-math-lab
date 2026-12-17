@@ -77,6 +77,16 @@ async function check(browser,base,screens) {
     };
   });
   assert.deepEqual(authored216,{total:410,families:41,columns:2,diagram:true,table:true,passage:5});
+  const authored217=await page.evaluate(()=>{
+    const rows=window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
+      .filter(row=>String(row.id).startsWith('ort217-'));
+    const graph=rows.find(row=>row.id==='ort217-a-graph-duration');
+    const table=rows.find(row=>row.id==='ort217-b-graph-wait-resume');
+    const passage=rows.filter(row=>row.passageId==='ort217-reading-reed-roof');
+    return {total:rows.length,columns:graph?.columns.length,diagram:graph?.figure.startsWith('<svg'),
+      table:table?.figure.startsWith('<table'),passage:passage.length,paragraphs:passage[0]?.passage.split('\n\n').length};
+  });
+  assert.deepEqual(authored217,{total:200,columns:2,diagram:true,table:true,passage:5,paragraphs:3});
   await page.locator('link[rel=icon][href="/icons/agartuu-winter.png"]').waitFor({state:'attached'});
   const winterManifest=await (await page.request.get(base+'/manifest.webmanifest?edition=winter')).json();
   const standardManifest=await (await page.request.get(base+'/manifest.webmanifest')).json();
@@ -139,6 +149,7 @@ async function check(browser,base,screens) {
   assert.equal(after.id,before.id);
   assert.equal(after.answered,1);
   assert.equal(await page.locator('html.winter21-motion').count(),0);
+  assert.equal(await page.locator('.winter21-snow:visible,.winter21-strand:visible,.winter21-tree:visible').count(),0);
   await noOverflow('protected exam');
   await page.setViewportSize({width:1440,height:1000});
   await shot('protected-exam-desktop');
