@@ -43,10 +43,10 @@ async function startApp(children, url) {
     once(child, 'message').then(([port]) => port),
     once(child, 'exit').then(([code]) => { throw Error('Test server exited before startup: ' + code); })
   ]);
-  return async (endpoint, cookie, body) => {
+  return async (endpoint, cookie, body, raw) => {
     const response = await fetch(`http://127.0.0.1:${port}/api/account/${endpoint}`, {
-      ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
-      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}) },
+      ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), ...raw,
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}), ...raw?.headers },
       signal: AbortSignal.timeout(7000)
     });
     return {
@@ -263,6 +263,14 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
     assert.equal((await next('certificates/organized', teacherSession.cookie)).body.certificates.length, 3);
     assert.equal((await next('certificates/organized', members[0].cookie)).status, 403);
 
+    const image = await require('sharp')({create:{width:40,height:32,channels:3,background:'#4666aa'}}).png().toBuffer();
+    const photo = await first('profile-photo', members[0].cookie, null, {
+      method:'POST', body:image, headers:{'Content-Type':'image/png','X-AGARTUU-Profile':members[0].profileId}
+    });
+    assert.equal(photo.status,200);
+    assert.match(photo.body.profile.photo,/^data:image\/webp;base64,/);
+    assert.equal((await next('me', members[0].cookie)).body.profile.photo,photo.body.profile.photo);
+
     const backup = path.join(root, 'backup.dump');
     postgresCommand('pg_dump', [...args, '-Fc', '-f', backup, 'postgres']);
     postgresCommand('createdb', [...args, 'restored']);
@@ -304,6 +312,7 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
     assert.equal((await restarted('me', members[0].cookie)).body.role, 'teacher');
     const freshSession = await login(restarted, students[0]);
     assert.equal((await restarted('me', freshSession.cookie)).body.role, 'teacher');
+    assert.equal((await restarted('me', freshSession.cookie)).body.profile.photo,photo.body.profile.photo);
     assert.equal((await action('revoke')).status, 200);
     assert.equal((await restarted('me', freshSession.cookie)).body.role, 'student');
     const studentAfter = await account(students[0]);
