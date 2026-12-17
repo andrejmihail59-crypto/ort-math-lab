@@ -145,8 +145,8 @@
   box-shadow:0 2px 9px var(--bulb-color); opacity:.87; }
 .winter21-strand i::before { content:''; position:absolute; width:7px; height:4px; top:-3px; left:1px;
   border:1px solid #252f3b; border-radius:3px 3px 1px 1px; background:linear-gradient(90deg,#2e3c47,#a69475 45%,#434b50); }
-.winter21 :is(.ag181-footer,#ag16Sidebar) .winter21-strand i { width:6px; height:8px; }
-.winter21 :is(.ag181-footer,#ag16Sidebar) .winter21-strand i::before { width:6px; left:0; }
+.winter21 .ag181-footer .winter21-strand i { width:6px; height:8px; }
+.winter21 .ag181-footer .winter21-strand i::before { width:6px; left:0; }
 .winter21 .ag181-footer { padding-top:clamp(33px,4vw,53px); padding-bottom:17px; overflow:hidden;
   border-top:1px solid #96b3d55c; background:linear-gradient(135deg,#071931f5,#071931b0 62%,#0a2039a1),
     url('/artwork/winter217-footer.webp') center 67% / cover no-repeat,#091d34; }
@@ -160,7 +160,7 @@
   background:radial-gradient(circle at 87% 23%,#fff 0 14%,transparent 16%),
     radial-gradient(ellipse 47% 16% at 45% 83%,#fff 89%,transparent 100%),
     radial-gradient(ellipse 33% 46% at 47% 49%,#e53b49 80%,transparent 98%); }
-.winter21 .ag181-footer-emblem::after { width:26px!important; height:21px!important; top:-8px!important; right:-5px!important; }
+.winter21 .ag181-footer .ag181-footer-emblem::after { width:26px; height:21px; right:-5px; }
 .winter21-motion .winter21-strand i { animation:winter21-glow var(--bulb-speed) var(--bulb-delay) ease-in-out infinite alternate; }
 .winter21-motion .winter21-snow { display:block; position:absolute; z-index:0; inset:0; overflow:hidden; container-type:size; }
 .winter21-offscreen :is(.winter21-strand,.winter21-snow,.winter21-artwork) i { animation-play-state:paused!important; }

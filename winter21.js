@@ -14,6 +14,7 @@
   const testing = () => document.body.matches('.ag17-testing,.ag-study-testing,[data-screen="q"]') ||
     document.querySelector('#diagnosticQuestion:not([hidden]),#learningMain .learning20-question,#quiz:not([hidden]) .b15-q');
   const targets = '.ag-auth-art,.ag-hero,.ag-welcome,.ag181-footer';
+  const observed = new Set();
   const nearby = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
     for (const {target,isIntersecting} of entries) target.classList.toggle('winter21-offscreen',!isIntersecting);
   },{rootMargin:'100px'}) : null;
@@ -78,10 +79,18 @@
       }
       host.prepend(snow);
     }
-    nearby?.observe(host);
+    if (nearby && !observed.has(host)) {
+      nearby.observe(host);
+      observed.add(host);
+    }
   }
   function paint() {
     queued=false;
+    for (const host of observed) {
+      if (host.isConnected) continue;
+      nearby.unobserve(host);
+      observed.delete(host);
+    }
     const festive=Boolean(status?.enabled && Date.now()<Date.parse(status.expiresAt));
     root.classList.toggle('ag21-season',festive);
     const inTest=Boolean(testing());
