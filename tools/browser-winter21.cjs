@@ -172,6 +172,7 @@ async function check(browser,base,screenshots) {
   assert.equal(await headerPhoto.getAttribute('src'),uploaded);
   assert.equal((await learner.request.post(base+'/api/account/logout',{data:{}})).status(),200);
   await fixed('index.html');
+  await page.locator('#roleSelection').waitFor();
   await headerPhoto.waitFor({state:'detached'});
   assert.equal((await signIn(learner,'winter-student')).status(),200);
   await fixed('account.html#settings');
