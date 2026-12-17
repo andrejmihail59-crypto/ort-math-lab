@@ -99,7 +99,12 @@
     if (graph) {
       g.moveTo(20,100);g.lineTo(280,100);g.moveTo(150,15);g.lineTo(150,157);g.stroke();
       g.fillText('x',278,95);g.fillText('y',155,18);
-      if (lesson.id==='math-7-4') {g.beginPath();g.moveTo(98,160);g.lineTo(199,20);g.stroke();}
+      if (lesson.id==='math-7-4') {
+        g.beginPath(); g.moveTo(130,160); g.lineTo(190,40); g.stroke();
+        for (const [x,y] of [[0,-1],[1,1],[2,3]]) {
+          g.beginPath(); g.arc(150+x*20,100-y*20,3,0,2*Math.PI);g.fill();
+        }
+      }
       else {g.beginPath();g.arc(110,40,4,0,2*Math.PI);g.fill();}
     } else {
       g.moveTo(45,139);g.lineTo(45,34);g.lineTo(185,139);g.closePath();g.stroke();

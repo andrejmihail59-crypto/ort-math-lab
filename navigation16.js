@@ -42,6 +42,7 @@
     classroom: ['users', 'classroom13.html', 'Менин группаларым', 'Мои группы'],
     groupResults: ['chart', 'classroom13.html#groupResults', 'Группалардын жыйынтыктары', 'Результаты групп'],
     plans: ['book', 'plans.html', 'Тарифтер', 'Тарифы'],
+    checkout: ['book', 'checkout.html', 'Жазылууну тариздөө', 'Оформление подписки'],
     account: ['account', 'account.html', 'Жеке кабинет', 'Личный кабинет'],
     settings: ['account', 'account.html#settings', 'Жөндөөлөр', 'Настройки'],
     control: ['chart', 'admin16.html', 'Жалпы маалымат', 'Обзор'],
