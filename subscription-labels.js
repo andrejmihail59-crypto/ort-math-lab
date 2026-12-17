@@ -44,7 +44,27 @@
     earnedCertificates: ['Алынган сертификаттар', 'Полученные сертификаты'],
     studentDiary: ['Окуучунун күндөлүгү', 'Дневник ученика']
   };
+  const achievementNames = {
+    'student-progress':['Жеке өсүш','Личный прогресс'],
+    'student-bronze':['BRONZE','BRONZE'], 'student-silver':['SILVER','SILVER'],
+    'student-gold':['GOLD','GOLD'], 'student-diamond':['DIAMOND','DIAMOND'], 'student-elite':['ELITE','ELITE'],
+    'teacher-first':['Биринчи QR таймаш','Первый QR-турнир'],
+    'teacher-small':['Чакан топ','Малый класс'],
+    'teacher-ten':['Он активдүү окуучу','Десять активных учеников'],
+    'teacher-twenty':['Жыйырма активдүү окуучу','Двадцать активных учеников'],
+    'teacher-thirty':['Отуз активдүү окуучу','Тридцать активных учеников'],
+    'teacher-steady':['Туруктуу сабактар','Регулярные занятия'],
+    'teacher-month':['Айлык окутуу активдүүлүгү','Месяц учебной активности']
+  };
+  const metrics = {
+    days:['Активдүү күндөр','Активные дни'], exams:['Ар башка сынактар','Разные пробники'],
+    score:['Натыйжа, %','Результат, %'], gain:['Өсүш, пайыздык пункт','Рост, процентных пунктов'],
+    tournaments:['Аяктаган QR таймаштар','Завершённые QR-турниры'],
+    students:['Активдүү окуучулар','Активные ученики']
+  };
   window.AGARTUU_PLANS = {
+    achievement: id => t(...achievementNames[id]),
+    metric: key => t(...metrics[key]),
     label: key => labels[key] ? t(...labels[key]) : key,
     days: value => t(value + ' күн', new Intl.NumberFormat('ru', {style:'unit', unit:'day', unitDisplay:'long'}).format(value)),
     money: value => new Intl.NumberFormat(window.AGARTUU_I18N.language === 'ru' ? 'ru' : 'ky',

@@ -2,13 +2,14 @@
   'use strict';
 
   const { t, date } = window.AGARTUU_I18N;
-  const { label, days, money } = window.AGARTUU_PLANS;
+  const { label, days, money, achievement, metric } = window.AGARTUU_PLANS;
   const cards = document.getElementById('planCards');
   const status = document.getElementById('planStatus');
+  const rewards = document.getElementById('planRewards');
   const welcome = document.getElementById('planWelcome');
   const active = document.getElementById('activePlan');
   const tabs = [...document.querySelectorAll('[data-plan-role]')];
-  let catalog, me, subscription, audience = 'student';
+  let catalog, me, subscription, achievementRows = [], audience = 'student';
 
   function node(tag, value, className) {
     const element = document.createElement(tag);
@@ -34,6 +35,7 @@
       text.textContent = t('Тариф чектөөлөрү колдонулат. Төлөм сыноо режиминде.', 'Лимиты тарифов действуют. Оплата работает в тестовом режиме.');
     }
     renderWelcome();
+    renderRewards();
     active.hidden = !subscription?.name;
     if (!active.hidden) {
       active.textContent = t('Учурдагы тариф', 'Текущий тариф') + ' · ' + subscription.name +
@@ -137,6 +139,60 @@
     welcome.append(activate);
   }
 
+  function renderRewards() {
+    rewards.replaceChildren();
+    rewards.hidden = !achievementRows.length;
+    if (rewards.hidden) return;
+    rewards.append(node('h2',t('Жетишкендиктер жана сыйлыктар','Достижения и награды')),
+      node('p',t('Акыркы 30 күндөгү ырасталган активдүүлүк. Ар бир сыйлык бир жолу берилет.',
+        'Учитывается подтверждённая активность за последние 30 дней. Каждая награда выдаётся один раз.')));
+    for (const row of achievementRows) {
+      if (!row.available && !row.award) continue;
+      const details = node('details');
+      const prize = row.kind==='days' ? days(row.value) + (me.role==='teacher'?' PRO':' PREMIUM') : row.value+'%';
+      details.append(node('summary',achievement(row.id)+' · '+prize));
+      const criteria = node('dl',undefined,'ag-plan-limits');
+      for (const [key,threshold] of Object.entries(row.criteria)) {
+        if (!threshold) continue;
+        const value = node('div');
+        value.append(node('dt',metric(key)),node('dd',row.metrics[key]+' / '+threshold));
+        criteria.append(value);
+      }
+      details.append(criteria);
+      if (row.award) {
+        const award = row.award;
+        details.open = Boolean(award.code && !award.orderId);
+        details.append(node('p',award.expiresAt ? t('Берилди, мөөнөтү ', 'Получено, действует до ')+date(award.expiresAt) :
+          award.orderId ? t('Арзандатуу колдонулду.','Скидка применена.') : t('Промокод ', 'Промокод ')+award.code));
+        if (award.code && !award.orderId) {
+          const first = catalog.plans.find(plan=>plan.role===me.role && plan.offers.length)?.offers[0];
+          if (first) {
+            const link = node('a',t('Арзандатууну колдонуу','Применить скидку'),'ag16-btn ag16-plain');
+            link.href = '/checkout.html?' + new URLSearchParams({offer:first.id,promo:award.code});
+            details.append(link);
+          }
+        }
+      } else if (row.status==='eligible') {
+        details.open = true;
+        const claim = node('button',t('Сыйлыкты алуу','Получить награду'),'ag16-btn');
+        claim.type = 'button';
+        claim.onclick = async () => {
+          claim.disabled = true;
+          try {
+            ({items:achievementRows} = await get('/api/account/subscription/rewards',{profileId:me.profileId,id:row.id}));
+            subscription = await get('/api/account/subscription');
+            render();
+            status.textContent = t('Сыйлык берилди.','Награда получена.');
+          } catch {
+            status.textContent = t('Сыйлыкты алуу мүмкүн болгон жок.','Не удалось получить награду. Обновите страницу.');
+          } finally { claim.disabled = false; }
+        };
+        details.append(claim);
+      }
+      rewards.append(details);
+    }
+  }
+
   for (const tab of tabs) tab.onclick = () => { audience = tab.dataset.planRole; render(); };
   window.addEventListener('ag:language', render);
   (async () => {
@@ -146,6 +202,7 @@
       render();
       if (me?.email) {
         subscription = await get('/api/account/subscription');
+        if (catalog.sandbox) ({items:achievementRows} = await get('/api/account/subscription/rewards'));
         render();
       }
     } catch {

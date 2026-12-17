@@ -40,6 +40,7 @@ function install(app, { auth, route, write, role, bad, profileId }) {
       if (!staff(email, user)) return bad(res, 'Мугалим укугу керек.', 403);
       const test = (user.tests16 || []).find(row => row.id === id && row.updated === updated);
       if (!test) return bad(res, 'Сакталган тест өзгөргөн. Кайра ач.', 409);
+      if (test.questions.length>30) return bad(res,'Жооп барагы 30 суроого чейин.');
       const existing = user.paperVariants16 || [];
       if (existing.length + count > 2000) return bad(res, 'Кагаз варианттарынын чегине жетти.', 413);
       const used = new Set(existing.map(row => row.code));

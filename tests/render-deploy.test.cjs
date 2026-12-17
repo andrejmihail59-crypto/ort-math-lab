@@ -24,7 +24,7 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
       assert.equal(options.headers, undefined);
       if (url.endsWith('/health')) return reply({ ok: true, commit: current === 'dep-new' ? sha : old, assetRelease: release });
       if (url.endsWith('/api/account/status')) return reply({ ok: true, storage: 'postgres', durable: true, writeReady: current !== 'dep-new' || ready });
-      if (url.endsWith('/api/account/learning20/map') || url.endsWith('/api/account/ai20/status') || url.endsWith('/api/account/subscription') || url.endsWith('/api/account/subscription/orders'))
+      if (url.endsWith('/api/account/learning20/map') || url.endsWith('/api/account/ai20/status') || url.endsWith('/api/account/subscription') || url.endsWith('/api/account/subscription/orders') || url.endsWith('/api/account/subscription/rewards'))
         return new Response(null,{status:401});
       const headers = { 'X-AGARTUU-Release': release };
       if (url.endsWith('/api/assessment17/status'))
@@ -47,6 +47,8 @@ const CORE = [${practiceFiles.map(file=>"'/"+file+"'").join(', ')}];`, { headers
         if (url===site+'/'+name+'.html') return new Response(`<script src="/${name}.js?v=${release}"></script>`,{headers});
         if (url===site+'/'+name+'.js?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'application/javascript'}});
       }
+      if (url===site+'/school22.html') return new Response('<script src="/school-bank22.js?v='+release+'"></script>',{headers});
+      if (url===site+'/school-bank22.js?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'application/javascript'}});
       if (url.endsWith('/api/question-bank17/practice?language=ky')) return new Response(
         JSON.stringify({revision:bankReady ? require('../package.json').version : '19.4.1'}), {headers:{'Cache-Control':'no-store'}});
       if (practiceFiles.some(file=>url===site+'/'+file+'?v='+release))

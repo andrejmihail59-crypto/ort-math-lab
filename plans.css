@@ -32,3 +32,6 @@ main.ag-plans { width: 100%; max-width: 990px; margin-inline: auto; padding: cla
 .ag-checkout-order { display: flex; gap: .5rem; flex-wrap: wrap; }
 .ag-plan-welcome[hidden] { display: none; }
 .ag-plan-welcome { margin-bottom: 1rem; }
+
+#planRewards details { border-top: 1px solid var(--ag16-line); padding: .65rem 0; }
+#planRewards summary { cursor: pointer; font-weight: 700; }

@@ -204,7 +204,8 @@ function questionProgress(room) {
   return { answered: room.answers.size, players: room.players.size };
 }
 function lobbyState(room) {
-  return { code: room.code, status: room.status, total: room.questions.length, players: [...room.players.values()].filter(p => p.connected).map(p => ({ id: p.id, name: p.name, seat: p.seat, team:p.team||null })), seconds: room.seconds, variant: { ...room.meta, theme: roomTheme(room) } };
+  return { code: room.code, status: room.status, total: room.questions.length, occupied:room.players.size,
+    participantLimit:room.participantLimit, players: [...room.players.values()].filter(p => p.connected).map(p => ({ id: p.id, name: p.name, seat: p.seat, team:p.team||null })), seconds: room.seconds, variant: { ...room.meta, theme: roomTheme(room) } };
 }
 function publicQuestion(room) {
   const q = room.questions[room.current];
@@ -277,12 +278,16 @@ function playerFinish(room, id) {
 }
 
 function recordFinishedRoom(room) {
-  if (room.owner && room.current >= 0 && room.hostResult) {
-    app.locals.ortRecordGame(room.owner, {
-      id: room.gameId, date: new Date(room.finishedAt).toISOString(),
-      total: room.questions.length, players: room.hostResult.leaderboard, review: room.review, teams: room.result.teams
-    }).catch(error => console.error('AGARTUU LIVE record:', error.code || error.name));
-  }
+  if (!room.owner || room.current < 0 || !room.hostResult) return;
+  const complete = room.current===room.questions.length-1 && room.review.length===room.questions.length;
+  const minimum = Math.min(3,room.questions.length);
+  const evidence = complete ? [...new Set([...room.players.values()]
+    .filter(player=>player.rewardLearner && player.email!==room.owner && player.rewardAnswers>=minimum)
+    .map(player=>require('./subscription-rewards-server').profileKey(player.email)))] : [];
+  app.locals.ortRecordGame(room.owner, {
+    id: room.gameId, date: new Date(room.finishedAt).toISOString(),
+    total: room.questions.length, players: room.hostResult.leaderboard, review: room.review, teams: room.result.teams
+  },evidence).catch(error=>console.error('AGARTUU LIVE record:',error.code || error.name));
 }
 
 function certificatesForRoom(room) {
@@ -574,6 +579,7 @@ io.on('connection', socket => {
     const seat = (room.lastSeat ?? Math.max(room.players.size, ...[...room.players.values()].map(player => player.seat || 0))) + 1;
     room.lastSeat = seat;
     const p = { id: rid(), name: finalName, team, seat, email: account?.email || null,
+      rewardLearner:account?.user?.verified===true && account.user.role!=='teacher' && account.user.adminGranted!==true,
       certificateName: cleanLabel(account?.user.profile16?.name) || cleanLabel(certificateName), shareName: shareName === true, socketId: socket.id, connected: true, score: 0, correct: 0, streak: 0 };
     room.players.set(p.id, p);
     persistRoom(room);
@@ -593,6 +599,8 @@ io.on('connection', socket => {
     const elapsed = Date.now() - room.startedAt;
     if (Date.now() >= room.endsAt) return cb?.({ ok: false, error: 'Убакыт бүттү' });
     room.answers.set(pid, { choice: c, elapsed });
+    const player = room.players.get(pid);
+    player.rewardAnswers = (player.rewardAnswers || 0)+1;
     persistRoom(room);
     cb?.({ ok: true });
     io.to(room.hostSocketRoom).emit('question:progress', questionProgress(room));

@@ -28,11 +28,13 @@
     logic: ['logic', 'logic14.html', 'Логикалык табышмактар', 'Логические задачи'],
     calculator: ['chart', 'smart-study.html#calculator', 'ЖРТ калькулятору', 'Калькулятор ОРТ'],
     mistakes: ['logic', 'ort-platform.html#mistakes', 'Каталарым', 'Мои ошибки'],
+    school: ['school','school22.html','Мектеп жана олимпиадалар','Школа и олимпиады'],
     university: ['school', 'university.html', 'Университеттер', 'Университеты'],
     join: ['qr', 'join.html', 'QR таймашка кошулуу', 'Войти в QR-турнир'],
     groups: ['users', 'classroom13.html', 'Менин группам', 'Моя группа'],
     results: ['chart', 'index.html#results', 'Менин жыйынтыктарым', 'Мои результаты'],
     bank: ['book', 'question-bank17.html', 'Суроолор банкы', 'Банк вопросов'],
+    testBuilder: ['exam','test-builder.html','Тест түзүү','Конструктор тестов'],
     teacher: ['board', 'formula.html#lessonMode', 'Сабак режими', 'Режим урока'],
     formula: ['board', 'formula.html', 'Такта жана формулалар', 'Доска и формулы'],
     live: ['qr', 'multiplayer.html', 'AGARTUU NEXUS', 'AGARTUU NEXUS'],
@@ -78,17 +80,17 @@
     ];
     if (role === 'teacher') return [
       ['study', ['home', 'exam', 'topics']],
-      ['tools', ['teacher', 'live', 'classroom', 'bank']],
-      ['more', ['plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
+      ['tools', ['teacher', 'live', 'classroom', 'bank', ...(currentAccount?.tariffs ? ['testBuilder'] : [])]],
+      ['more', ['school', 'plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
     ];
     if (role === 'student') return [
       ['study', ['home', 'exam', 'topics', 'calculator', 'mistakes']],
-      ['platform', ['groups', 'results', 'join']], ['more', ['plans', 'subjects', 'guide', 'logic', 'university']]
+      ['platform', ['groups', 'results', 'join']], ['more', ['school', 'plans', 'subjects', 'guide', 'logic', 'university']]
     ];
     if (isPractice()) return [
       ['study', study], ['smart', ['calculator', 'mistakes', 'university']], ['platform', ['join']]
     ];
-    return [['study', ['home', 'topics', 'subjects', 'join', 'plans']]];
+    return [['study', ['home', 'topics', 'subjects', 'school', 'join', 'plans']]];
   }
 
   if (!classic) {
@@ -527,7 +529,7 @@
     lang.disabled = true;
     try {
       await setLanguage(value);
-      if (!['home','support','legal','exam','control','account','smart-study','plans','checkout'].includes(page) ||
+      if (!['home','support','legal','exam','control','account','smart-study','plans','checkout','school'].includes(page) ||
           (page==='exam' && !document.getElementById('ptMain') && !document.getElementById('assessment17'))) location.reload();
     } catch {
       lang.value = locale.language;

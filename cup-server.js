@@ -126,7 +126,8 @@ function install(app, { auth, route, write, readAll, role, bad }) {
       if (!aliasPattern.test(alias)) return bad(res, '2–30 белгиден турган псевдоним жаз.');
       if (Object.keys(attempts).length >= 300) return bad(res, 'Катышуу тарыхынын чеги толду.', 413);
       const attempt = { alias, ranking: req.body.ranking === true,
-        endsAt: Math.min(cup.closesAt, now + cup.duration * minute), answers: cup.questions.map(() => null) };
+        endsAt: Math.min(cup.closesAt, now + cup.duration * minute), answers: cup.questions.map(() => null),
+        optionCounts:cup.questions.map(question=>question.options.length) };
       await put(email, { ...user, cupAttempts16: { ...attempts, [cup.id]: attempt } });
       res.json({ ok: true });
     });
@@ -140,7 +141,7 @@ function install(app, { auth, route, write, readAll, role, bad }) {
       const attempt = user.cupAttempts16?.[id];
       if (!attempt || attempt.submittedAt || Date.now() >= attempt.endsAt) return bad(res, 'Бул аракет аяктады же ачыла элек.', 409);
       if (!Number.isInteger(index) || index < 0 || index >= attempt.answers.length ||
-        (choice !== null && (!Number.isInteger(choice) || choice < 0 || choice > 3))) return bad(res, 'Жооп жараксыз.');
+        (choice !== null && (!Number.isInteger(choice) || choice < 0 || choice >= (attempt.optionCounts?.[index] ?? 4)))) return bad(res, 'Жооп жараксыз.');
       if (attempt.answers[index] !== choice) {
         const answers = attempt.answers.slice();
         answers[index] = choice;

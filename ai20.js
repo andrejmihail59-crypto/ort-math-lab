@@ -193,6 +193,14 @@
     }
     const form=el('form',null,'ai20-compose');
     const question=el('textarea');question.maxLength=1800;question.required=!context;
+    if (new URLSearchParams(location.search).get('draft')==='school') {
+      try {
+        const draft=JSON.parse(sessionStorage.getItem('ag22-school-ai') || 'null');
+        sessionStorage.removeItem('ag22-school-ai');
+        if (draft?.profileId===account.profileId && Date.now()-draft.at<600_000 && typeof draft.message==='string')
+          question.value=draft.message.slice(0,1800);
+      } catch { /* The form remains available without a saved draft. */ }
+    }
     const mode=select([['simple',t('simple')],['deep',t('deep')]],'simple');
     const submit=button(t('send'),null,'submit');
     const image=input('file');image.accept='image/png,image/jpeg,image/webp';

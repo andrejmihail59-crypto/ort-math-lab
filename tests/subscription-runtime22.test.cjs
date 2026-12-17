@@ -45,10 +45,13 @@ test('sandbox orders, one-time offers, promotions and teaching quotas through re
   const results = [{id:'old-score',mode:'exam',score:185,correct:10,total:12}];
   const entry = (email,extra)=>({firebaseUid:email,verified:true,...extra});
   const file = path.join(root,'accounts.json');
+  const progress = Object.fromEntries([1,2,4,5].map((correct,index)=>[
+    new Date(Date.now()-(5-index)*864e5).toISOString().slice(0,10),{result:{correct}}
+  ]));
   await fs.writeFile(file,JSON.stringify({
     [owner]:entry(owner,{adminGranted:true}),
     [teacher]:entry(teacher,{role:'teacher'}),
-    [old]:entry(old,{profile16:{name:'Айжан'},results})
+    [old]:entry(old,{profile16:{name:'Айжан'},results,dailyChallenge18:progress})
   }));
   t.mock.method(firebase,'verify',async email=>({email,sub:email,exp:Date.now()/1000+3600}));
   const app = express();
@@ -103,7 +106,17 @@ test('sandbox orders, one-time offers, promotions and teaching quotas through re
   assert.equal((await req('classroom',legacy,{action:'assignment-submit',id,task,answer:'Ответ'})).status,200);
   const questions = Array.from({length:16},(_,i)=>({question:'Example '+i,options:['a','b','c','d'],answer:0}));
   assert.equal((await req('tests',staff,{name:'Long',seconds:30,questions})).value.limit,'questionsPerTest');
-  for (let i=0;i<3;i++) assert.equal((await req('tests',staff,{name:'Test '+i,seconds:30,questions:questions.slice(0,2)})).status,200);
+  const binary = {kind:'boolean',question:'3 × 3 = 9?',options:['Верно','Неверно'],answer:0};
+  const binaryTest = (await req('tests',staff,{name:'Binary and standard',seconds:30,questions:[binary,questions[0]]})).value.test;
+  assert.equal(binaryTest.questions[0].kind,'boolean');
+  const published = await req('tests/publish',staff,{id:binaryTest.id});
+  const shareId = published.value.shareId;
+  const attempt = await req('online-test/start',legacy,{shareId});
+  assert.equal(attempt.value.questions[0].options.length,2);
+  assert.equal(attempt.value.questions[0].answer,undefined);
+  assert.equal((await req('online-test/submit',legacy,{shareId,answers:[2,0]})).status,400);
+  assert.equal((await req('online-test/submit',legacy,{shareId,answers:[0,0]})).value.result.correct,2);
+  for (let i=0;i<2;i++) assert.equal((await req('tests',staff,{name:'Test '+i,seconds:30,questions:questions.slice(0,2)})).status,200);
   assert.equal((await req('tests',staff,{name:'Fourth',seconds:30,questions:questions.slice(0,2)})).value.limit,'authorTestsPerMonth');
   for (let i=0;i<5;i++) {
     const tournament = await app.locals.ortNewTournament(teacher,10,async(_client,limit)=>assert.equal(limit,15));
@@ -147,6 +160,28 @@ test('sandbox orders, one-time offers, promotions and teaching quotas through re
   assert.equal((await req('subscription',legacy)).value.plan,'studentFree');
   assert.equal((await simulate(student,second.id,'paid')).value.state,'paid');
   assert.equal((await simulate(student,second.id,'declined')).value.code,'ORDER_STATE');
+  const available = (await req('subscription/rewards',legacy)).value.items;
+  assert.equal(available.find(row=>row.id==='student-progress').status,'eligible');
+  assert.equal(available.find(row=>row.id==='student-elite').status,'locked');
+  const configure = {confirmation:'ЫРАСТАЙМ',revision:0,id:'student-progress',
+    rule:{criteria:{days:4,exams:0,score:60,gain:20},maxClaims:1,value:15,enabled:true}};
+  assert.equal((await req('admin/subscription-rewards',legacy,configure)).status,403);
+  assert.equal((await req('admin/subscription-rewards',admin,configure)).status,200);
+  assert.equal((await req('admin/subscription-rewards',admin,configure)).status,409);
+  const badge = {id:'student-progress'};
+  const claims = await Promise.all([req('subscription/rewards',legacy,badge),req('subscription/rewards',legacy,badge)]);
+  assert.deepEqual(claims.map(row=>row.status).sort(),[200,409]);
+  const award = claims.find(row=>row.status===200).value.items.find(row=>row.id===badge.id).award;
+  const earnedCode = {...request,promo:award.code};
+  assert.equal((await req('subscription/quote',student,earnedCode)).status,400);
+  const earnedQuote = (await req('subscription/quote',legacy,earnedCode)).value;
+  assert.equal(earnedQuote.discount,44);
+  const rewardOrder = (await req('subscription/orders',legacy,{...payload,...earnedCode,requestId:randomUUID(),total:earnedQuote.total})).value;
+  const rewardAgain = (await req('subscription/orders',legacy,{...payload,...earnedCode,requestId:randomUUID(),total:earnedQuote.total})).value;
+  assert.equal((await simulate(legacy,rewardOrder.id,'paid')).value.state,'paid');
+  assert.equal((await simulate(legacy,rewardAgain.id,'paid')).value.code,'PROMO_UNAVAILABLE');
+  assert.equal((await simulate(legacy,rewardOrder.id,'refunded')).value.state,'refunded');
+  assert.equal((await simulate(legacy,rewardAgain.id,'paid')).value.state,'paid');
   const gift = await req('admin/users/'+legacy.profileId+'/subscription',admin,
     {confirmation:'ЫРАСТАЙМ',role:'student',action:'grant',days:10,reason:'Gift fixture',source:'gift',revision:0});
   assert.equal(gift.value.plan,'studentPremium');

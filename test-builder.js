@@ -74,17 +74,42 @@
       prompt.focus();
     }));
     item.append(math);
+    const {t} = window.AGARTUU_I18N;
+    const type = field(item,t('Суроонун түрү','Тип вопроса'),create('select'));
+    type.dataset.field = 'kind';
+    type.add(new Option(t('Бир туура жооп','Один правильный ответ'),'choice'));
+    type.add(new Option(t('Туура же туура эмес','Верно или неверно'),'boolean'));
+    type.value = question?.kind==='boolean'?'boolean':'choice';
+    const options = [];
+    const custom = type.value==='choice' ? [...(question?.options || [])] : [];
     for (let i = 0; i < 4; i++) {
       const option = field(item, letters[i] + ' варианты', create('input'));
       option.dataset.option = i;
       option.required = true;
       option.maxLength = 200;
-      option.value = question?.options[i] || '';
+      options.push(option);
     }
     const answer = field(item, 'Туура жооп', create('select'));
     answer.dataset.field = 'answer';
-    [...letters].forEach((letter, i) => answer.add(new Option(letter, i)));
-    answer.value = question?.answer ?? 0;
+    let previousType = type.value;
+    function changeType(initial = false) {
+      if (!initial && previousType==='choice') options.forEach((input,i)=>custom[i]=input.value);
+      const binary = type.value==='boolean';
+      const labels = [t('Туура','Верно'),t('Туура эмес','Неверно')];
+      const selected = initial ? question?.answer ?? 0 : Number(answer.value);
+      options.forEach((input,i)=>{
+        input.disabled = binary && i>=2;
+        input.parentElement.hidden = input.disabled;
+        input.readOnly = binary;
+        input.required = !input.disabled;
+        input.value = binary ? (initial && question?.options[i] || labels[i] || '') : (custom[i] || '');
+      });
+      answer.replaceChildren(...(binary?labels:[...letters]).map((title,i)=>new Option(title,i)));
+      answer.value = Math.min(selected,binary?1:3);
+      previousType = type.value;
+    }
+    type.onchange = () => changeType();
+    changeType(true);
     const explanation = field(item, 'Түшүндүрмө', create('textarea'));
     explanation.maxLength = 500;
     explanation.dataset.field = 'explanation';
@@ -143,7 +168,8 @@
     try {
       const questions = [...rows.children].map(row => ({
         question: row.querySelector('[data-field=question]').value,
-        options: [...row.querySelectorAll('[data-option]')].map(input => input.value),
+        kind: row.querySelector('[data-field=kind]').value,
+        options: [...row.querySelectorAll('[data-option]:not(:disabled)')].map(input => input.value),
         answer: Number(row.querySelector('[data-field=answer]').value),
         explanation: row.querySelector('[data-field=explanation]').value,
         image: row.querySelector('img').getAttribute('src') || ''
@@ -173,7 +199,7 @@
     const request = current;
     const count = Math.max(1, Math.min(10, Math.round(Number($('variantsCount').value) || 1)));
     const output = $('print');
-    if (rows.children.length>30) {
+    if (request.questions.length>30) {
       status.textContent = window.AGARTUU_I18N.t('Сканер үчүн жооп барагы 30 суроого чейин.','Бланк для сканирования поддерживает до 30 вопросов.');
       return;
     }

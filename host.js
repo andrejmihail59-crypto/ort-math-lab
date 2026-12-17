@@ -147,6 +147,10 @@ function renderLobby(state){
   nexus.setTheme(state.variant?.theme);
   const players=state.players||[];
   nexus.count($('#pCount'),players.length);
+  const capacity = $('#lobbyCapacity');
+  capacity.hidden = state.participantLimit==null;
+  capacity.textContent = capacity.hidden ? '' : t('Бош орундар ', 'Свободные места ') +
+    Math.max(0,state.participantLimit-state.occupied) + ' / ' + state.participantLimit;
   nexus.avatars($('#orbitAvatars'),players);
   setTimer($('#lobbySeconds'),state.seconds||30);
   const list=$('#players');

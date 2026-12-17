@@ -1031,7 +1031,7 @@
   }
 
   async function subscriptions() {
-    const [catalog, promotions] = await Promise.all([api('/subscription-catalog'),api('/subscription-promotions')]);
+    const [catalog, promotions, rewards] = await Promise.all([api('/subscription-catalog'),api('/subscription-promotions'),api('/subscription-rewards')]);
     if (section !== 'subscriptions') return;
     const { label } = window.AGARTUU_PLANS;
     panel.replaceChildren(el('h1', t('Тарифтер жана жазылуулар', 'Тарифы и подписки')));
@@ -1104,6 +1104,7 @@
       }
     });
     subscriptionPromotions(promotions);
+    subscriptionRewards(rewards);
   }
 
   function subscriptionPromotions(state) {
@@ -1147,6 +1148,42 @@
         status.textContent = t('Промокод сакталды.','Промокод сохранён.');
       }
     });
+  }
+
+  function subscriptionRewards(state) {
+    const {achievement,metric} = window.AGARTUU_PLANS;
+    const box = card(panel,t('Жетишкендиктердин шарттары','Условия наград'));
+    const editor = form(box);
+    const choice = dropdown(editor,t('Жетишкендик','Достижение'),
+      Object.keys(state.rules).map(id=>[id,achievement(id)]));
+    const settings = el('fieldset');
+    editor.append(settings);
+    function draw() {
+      const row = state.rules[choice.value];
+      settings.replaceChildren(el('legend',t('Берилген сыйлыктар','Выдано наград')+' · '+row.claimed));
+      const enabled = dropdown(settings,t('Абалы','Статус'),[
+        ['true',t('Активдүү','Активна')],['false',t('Өчүк','Отключена')]
+      ],String(row.enabled));
+      const capacity = planNumber(settings,t('Берүү чеги','Бюджет выдач'),row.maxClaims,row.claimed,100000);
+      const prize = planNumber(settings,row.kind==='days' ? t('Сыйлыктын күндөрү','Дней подписки') :
+        t('Арзандатуу, %','Скидка, %'),row.value,1,row.kind==='days'?365:100);
+      const fields = Object.entries(row.criteria).map(([key,value])=>[
+        key,planNumber(settings,metric(key),value,0,key==='days'||key==='exams'?30:100)
+      ]);
+      const previous = editor.querySelector('button[type="submit"]');
+      previous?.remove();
+      submit(editor,t('Шарттарды сактоо','Сохранить условия'),async()=>{
+        if (await change('/subscription-rewards',{revision:state.revision,id:choice.value,rule:{
+          enabled:enabled.value==='true',maxClaims:Number(capacity.value),value:Number(prize.value),
+          criteria:Object.fromEntries(fields.map(([key,input])=>[key,Number(input.value)]))
+        }},t('Шарттарды сактайсызбы?','Сохранить условия награды?'))) {
+          await subscriptions();
+          status.textContent = t('Шарттар сакталды.','Условия сохранены.');
+        }
+      });
+    }
+    choice.onchange = draw;
+    draw();
   }
 
   const render = { overview, users, applications, content, smart, questions, signatures, contacts, feedback, audit, subscriptions };

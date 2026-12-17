@@ -2,6 +2,7 @@
 
 const { randomUUID, randomBytes, createHmac, timingSafeEqual } = require('node:crypto');
 const catalog = require('./subscription-catalog-server');
+const rewards = require('./subscription-rewards-server');
 const {isSandbox, trialOffer} = require('./subscription-runtime-server');
 
 const providers = ['finik','freedomPay'];
@@ -17,7 +18,7 @@ const orderData = ({proofKey, ...order}) => order;
 function changePromotion(state, input) {
   const code = codeOf(input.code);
   const {kind,value,role,maxUses,active} = input;
-  if (!codePattern.test(code) || !['percent','fixed'].includes(kind) ||
+  if (!codePattern.test(code) || rewards.codeReserved(code) || !['percent','fixed'].includes(kind) ||
       !integer(value,1,kind==='percent'?100:1000000) || !integer(maxUses,1,1000000) ||
       !['student','teacher','all'].includes(role) || typeof active!=='boolean') return null;
   const prior = state.items.find(item=>item.code===code);
@@ -25,16 +26,19 @@ function changePromotion(state, input) {
   return {code,kind,value,role,maxUses,active,used:prior?.used || 0};
 }
 
-function quote(config, state, role, offerId, rawCode) {
+function quote(config, state, role, offerId, rawCode, account) {
   const plan = catalog.paid[role];
   const offer = config.plans[plan]?.offers.find(item=>item.id===offerId);
   if (!offer) return null;
   const code = codeOf(rawCode);
+  const award = rewards.codeReserved(code) ? rewards.discount(account,role,code) : null;
   const promo = code && state.items.find(row=>row.code===code);
-  if (rawCode && !(promo?.active && promo.used<promo.maxUses && [role,'all'].includes(promo.role))) return null;
-  const discount = promo ? Math.min(offer.price,promo.kind==='fixed' ? promo.value : Math.floor(offer.price*promo.value/100)) : 0;
+  if (rawCode && !(award || promo?.active && promo.used<promo.maxUses && [role,'all'].includes(promo.role))) return null;
+  const reduction = award ? Math.floor(offer.price*award[1].value/100) :
+    !promo ? 0 : promo.kind==='fixed' ? promo.value : Math.floor(offer.price*promo.value/100);
+  const discount = Math.min(offer.price,reduction);
   return {mode:isSandbox()?'sandbox':'preview',currency:'KGS',plan,offer,discount,total:offer.price-discount,
-    revision:config.revision,promotionRevision:state.revision,promo:promo?.code || null};
+    revision:config.revision,promotionRevision:state.revision,promo:code || null,...(award && {rewardId:award[0]})};
 }
 
 const sign = (order,event) => createHmac('sha256',order.proofKey).update(JSON.stringify(event)).digest();
@@ -85,7 +89,7 @@ function install(app,{auth,route,write,read,role,ownerEmail}) {
     const config = catalog.settings(owner);
     if (req.body.revision!==config.revision) return fail(res,409,'PLAN_CONFLICT');
     const {email,user} = req.account;
-    const info = quote(config,promotions(owner),role(email,user),req.body.offer,isSandbox()?req.body.promo:undefined);
+    const info = quote(config,promotions(owner),role(email,user),req.body.offer,isSandbox()?req.body.promo:undefined,user);
     if (!info) return fail(res,400,'PLAN_INVALID');
     res.json(info);
   }));
@@ -116,14 +120,14 @@ function install(app,{auth,route,write,read,role,ownerEmail}) {
         return reply.json(orderData(existing));
       }
       const state = promotions(owner), actual = role(email,user);
-      const pricing = quote(config,state,actual,offer,promo);
-      if (!pricing || pricing.revision!==revision || (pricing.promo && pricing.promotionRevision!==promotionRevision) ||
+      const pricing = quote(config,state,actual,offer,promo,user);
+      if (!pricing || pricing.revision!==revision || (pricing.promo && !pricing.rewardId && pricing.promotionRevision!==promotionRevision) ||
           pricing.total!==total) return fail(reply,409,'PLAN_CONFLICT');
       if (orders.length>=250) return fail(reply,409,'ORDER_LIMIT');
       const now = Date.now();
       const order = {id:randomUUID(),requestId,provider,role:actual,plan:pricing.plan,offerId:offer,
         days:pricing.offer.days,price:pricing.offer.price,discount:pricing.discount,total:pricing.total,currency:'KGS',
-        promo:pricing.promo,state:'pending',createdAt:new Date(now).toISOString(),expiresAt:new Date(now+ttl).toISOString(),
+        promo:pricing.promo,...(pricing.rewardId && {rewardId:pricing.rewardId}),state:'pending',createdAt:new Date(now).toISOString(),expiresAt:new Date(now+ttl).toISOString(),
         proofKey:randomBytes(32).toString('hex')};
       await put(email,{...user,testOrders22:[...orders,order]});
       reply.status(201).json(orderData(order));
@@ -146,7 +150,15 @@ function install(app,{auth,route,write,read,role,ownerEmail}) {
       const event = {id:order.id,provider:order.provider,currency:order.currency,total:order.total,outcome};
       // Only this local simulator produces provider events. No provider endpoints or credentials are used.
       if (!confirmEvent(order,event,sign(order,event))) return fail(reply,400,'ORDER_INVALID');
-      if ((outcome==='paid' || refund) && order.promo) {
+      let account = user;
+      if ((outcome==='paid' || refund) && order.rewardId) {
+        const award = user.educationRewards22?.[order.rewardId];
+        if (!award || award.code!==order.promo || (refund ? award.orderId!==order.id : award.orderId))
+          return fail(reply,409,'PROMO_UNAVAILABLE');
+        account = {...user,educationRewards22:{...user.educationRewards22,[order.rewardId]:{
+          ...award,orderId:refund?null:order.id
+        }}};
+      } else if ((outcome==='paid' || refund) && order.promo) {
         const state = promotions(owner);
         const used = Number(outcome==='paid') || -1;
         const promo = state.items.find(item=>item.code===order.promo);
@@ -157,7 +169,7 @@ function install(app,{auth,route,write,read,role,ownerEmail}) {
       }
       const creditBase = outcome==='paid' ? user.subscriptions22?.grants?.[order.role]?.expiresAt : order.creditBase;
       const saved = {...order,state:outcome,creditBase,[refund?'refundedAt':'settledAt']:new Date().toISOString()};
-      await put(email,{...user,testOrders22:orders.map(row=>row.id===saved.id ? saved : row)});
+      await put(email,{...account,testOrders22:orders.map(row=>row.id===saved.id ? saved : row)});
       reply.json(orderData(saved));
     });
   }));

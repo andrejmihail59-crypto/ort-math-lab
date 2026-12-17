@@ -13,6 +13,7 @@ const explanations = require('./answer-explanation1944');
 const { channels, normalize } = require('./footer-contacts');
 const subscriptions = require('./subscription-catalog-server');
 const billing = require('./subscription-billing-server');
+const rewards = require('./subscription-rewards-server');
 
 const ownerEmail = () => String(process.env.ORT_ADMIN_EMAIL || '').trim().toLowerCase();
 const text = (value, max) => typeof value === 'string' ? value.normalize('NFC').trim().slice(0, max) : '';
@@ -85,6 +86,7 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
   }
 
   billing.install(app, {auth, route, write, read, role, ownerEmail});
+  rewards.install(app, {auth, route, write, read, role, ownerEmail});
   const subscriptionError = (res, status, code) => res.status(status).json({code, error:
     status===409 ? 'Маалымат өзгөргөн. Баракты жаңылаңыз.' : 'Тариф маалыматы жараксыз.'});
   get('/subscription-catalog', (req,res)=>res.json(subscriptions.view(subscriptions.settings(req.account.user),true)));
@@ -110,6 +112,17 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
     const next = {revision:state.revision+1,items:[...state.items.filter(row=>row.code!==promo.code),promo]};
     await put(actor,audit({...owner,subscriptionPromotions22:next},profileId(actor),
       'subscription.promotion.update',promo.code,{revision:next.revision,active:promo.active}));
+    res.json(next);
+  });
+
+  get('/subscription-rewards', (req,res)=>res.json(rewards.settings(req.account.user)));
+  change('/subscription-rewards', async(req,res,{users,actor,put})=>{
+    const owner = users[actor], state = rewards.settings(owner);
+    if (req.body.revision!==state.revision) return subscriptionError(res,409,'PLAN_CONFLICT');
+    const next = rewards.edit(state,req.body.id,req.body.rule);
+    if (!next) return subscriptionError(res,400,'PLAN_INVALID');
+    await put(actor,audit({...owner,subscriptionRewards22:next},profileId(actor),
+      'subscription.reward.update',req.body.id,{revision:next.revision,enabled:next.rules[req.body.id].enabled}));
     res.json(next);
   });
 

@@ -9,7 +9,7 @@
   const params = new URLSearchParams(location.search);
   const offerId = params.get('offer');
   const providerNames = {finik:'Finik',freedomPay:'Freedom Pay'};
-  let account, catalog, offer, quote, order, orders = [], requestId = crypto.randomUUID(), promo = '', provider = 'finik', busy = false;
+  let account, catalog, offer, quote, order, orders = [], requestId = crypto.randomUUID(), promo = params.get('promo') || '', provider = 'finik', busy = false;
 
   function add(parent, tag, text, className) {
     const item = document.createElement(tag);
@@ -179,7 +179,10 @@
         if (plan) offer = {name:plan.name,...plan.offers.find(row=>row.id===offerId)};
         await refreshOrders();
         order = orders.find(row=>row.id===params.get('order'));
-        if (offer) quote = await api(path+'/quote',{offer:offerId,revision:catalog.revision});
+        if (offer) {
+          try { quote = await api(path+'/quote',{offer:offerId,revision:catalog.revision,promo}); }
+          catch (error) { status.textContent = error.message; }
+        }
       } else if (account?.email) status.textContent = labels().SANDBOX_DISABLED;
       draw();
     } catch (error) { status.textContent = error.message; }

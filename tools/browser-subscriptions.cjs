@@ -105,7 +105,7 @@ async function verify(browser, base, output) {
     await student.getByRole('button',{name:'Рассчитать в тестовом режиме'}).click();
     await student.getByText(new RegExp('Предварительная сумма.*30.*' + newPrice)).waitFor();
     assert.equal(await student.getByRole('heading',{name:'STUDENT PREMIUM'}).count(),1);
-    await owner.locator('#subscriptionGrant').getByRole('combobox').selectOption('revoke');
+    await owner.locator('#subscriptionGrant').getByRole('combobox',{name:/Действие/}).selectOption('revoke');
     await owner.locator('#subscriptionGrant').getByLabel('Причина').fill('Проверка отзыва');
     await owner.getByRole('button',{name:'Изменить тариф',exact:true}).click();
     await owner.getByText('Тариф сохранён.',{exact:true}).waitFor();

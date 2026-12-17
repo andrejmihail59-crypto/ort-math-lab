@@ -45,14 +45,16 @@ function cleanTest(body) {
   if (!name || !Number.isInteger(seconds) || seconds < 5 || seconds > 180 || !Array.isArray(questions) || !questions.length || questions.length > 150) return null;
   const rows = [];
   for (const row of questions) {
-    if (!row || !Array.isArray(row.options) || row.options.length !== 4) return null;
+    if (!row || !Array.isArray(row.options)) return null;
+    const binary = row.kind==='boolean';
+    if (row.options.length!==(binary?2:4)) return null;
     const question = tidy(row.question, 500);
     const options = row.options.map(value => tidy(value, 200));
-    if (!question || options.some(option => !option) || new Set(options).size !== 4
-      || !Number.isInteger(row.answer) || row.answer < 0 || row.answer > 3) return null;
+    if (!question || options.some(option => !option) || new Set(options).size !== options.length
+      || !Number.isInteger(row.answer) || row.answer < 0 || row.answer >= options.length) return null;
     const image = row.image || '';
     if (!safeImage(image, 220000)) return null;
-    rows.push({ question, options, answer: row.answer, explanation: tidy(row.explanation, 500), image });
+    rows.push({ question, options, answer: row.answer, explanation: tidy(row.explanation, 500), image, ...(binary && {kind:'boolean'}) });
   }
   return { name, seconds, questions: rows };
 }
@@ -322,7 +324,7 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
     const choices = req.body?.answers;
     if (!test) return bad(res, 'Тест табылган жок.', 404);
     if (!Array.isArray(choices) || choices.length !== test.questions.length ||
-      choices.some(answer => answer !== null && (!Number.isInteger(answer) || answer < 0 || answer > 3))) return bad(res, 'Жооптор жараксыз.');
+      choices.some((answer,index) => answer !== null && (!Number.isInteger(answer) || answer < 0 || answer >= test.questions[index].options.length))) return bad(res, 'Жооптор жараксыз.');
     await write(res, email, async ({ users, put }, res) => {
       const user = users[email];
       const attempts = user.onlineAttempts16 || {};
@@ -342,12 +344,15 @@ function install(app, { auth, route, write, store, read, readAll, role, bad }) {
     });
   }));
 
-  app.locals.ortRecordGame = (email, record) => store(email, async ({ users, put }) => {
+  app.locals.ortRecordGame = (email, record, rewardMembers) => store(email, async ({ users, put }) => {
     const user = users[email];
     if (!user) return;
     const games = user.liveHistory16 || [];
     if (games.some(game => game.id === record.id)) return;
-    await put(email, { ...user, liveHistory16: [...games, record] });
+    const evidence = user.liveRewardEvidence22 || [];
+    await put(email, {...user,liveHistory16:[...games,record],...(rewardMembers?.length>=2 && {
+      liveRewardEvidence22:[...evidence,{id:record.id,date:record.date,members:rewardMembers}].slice(-180)
+    })});
   });
   app.get('/api/account/live-history', auth, (req, res) => {
     const { email, user } = req.account;

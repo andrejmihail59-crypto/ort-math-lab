@@ -13,9 +13,12 @@ for (const key of ['DATABASE_URL','RENDER','ORT_HTTPS']) delete process.env[key]
 process.env.ORT_DATA_DIR = root;
 process.env.AGARTUU_BILLING_TEST = '1';
 require('../firebase-server').verify = async token=>({email:token+'@example.invalid',sub:token,exp:Date.now()/1000+3600});
+fs.writeFileSync(path.join(root,'accounts.json'),JSON.stringify(Object.fromEntries(['chromium','webkit'].map(engine=>[
+  'teacher-'+engine+'@example.invalid',{verified:true,role:'teacher',firebaseUid:'teacher-'+engine,profile16:{language:'ru'}}
+]))));
 const {server,io} = require('../server');
 
-test('Mobile Finik and Freedom Pay checkout simulations, gift, cancellation and refund',async t=>{
+test('Mobile checkout, school and Olympiad practice, AI link and QR from the test builder',async t=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   t.after(async()=>{
     await new Promise(resolve=>io.close(resolve));
@@ -26,7 +29,6 @@ test('Mobile Finik and Freedom Pay checkout simulations, gift, cancellation and 
   if (process.env.AGARTUU_WEBKIT==='1') engines.push([webkit,{}]);
   for (const [engine,options] of engines) {
     const browser = await engine.launch(options);
-    const stop = ()=>browser.close();
     try {
       const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
       const session = await context.request.post(base+'/api/account/firebase',{data:{idToken:'student-'+engine.name()}});
@@ -70,7 +72,40 @@ test('Mobile Finik and Freedom Pay checkout simulations, gift, cancellation and 
       await page.getByRole('heading',{name:'Тестовые заказы'}).waitFor();
       await page.getByRole('button',{name:/Freedom Pay.*Отменён/}).click();
       await page.getByRole('heading',{name:'Отменён',exact:true}).waitFor();
+      await page.setViewportSize({width:390,height:844});
+      await page.goto(base+'/school22.html');
+      await page.getByRole('button',{name:'Начать',exact:true}).click();
+      await page.getByRole('radio',{name:'12',exact:true}).check();
+      await page.getByRole('button',{name:'Проверить ответы'}).click();
+      await page.getByText('Лучший результат · 1/1').waitFor();
+      await page.getByRole('button',{name:'Олимпиады',exact:true}).click();
+      await page.getByRole('combobox').selectOption('2');
+      await page.getByRole('button',{name:'Начать',exact:true}).click();
+      await page.getByRole('radio',{name:'Нет, клеток двух цветов стало разное число',exact:true}).check();
+      await page.getByRole('radio',{name:'4',exact:true}).check();
+      await page.getByRole('button',{name:'Проверить ответы'}).click();
+      await page.getByText('Лучший результат · 2/2').waitFor();
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if (screenshots && engine.name()==='chromium')
+        await page.screenshot({path:path.join(screenshots,'olympiad-school.png'),animations:'disabled'});
+      await page.getByRole('link',{name:'Попросить подсказку у AI'}).first().click();
+      await page.waitForURL('**/ai20.html?draft=school');
+
+      const teacher = await browser.newContext({serviceWorkers:'block'});
+      assert.equal((await teacher.request.post(base+'/api/account/firebase',{data:{idToken:'teacher-'+engine.name()}})).status(),200);
+      const host = await teacher.newPage();
+      host.setDefaultTimeout(10000);
+      host.on('pageerror',error=>errors.push(error.message));
+      await host.goto(base+'/test-builder.html');
+      await host.locator('#testForm input[name=name]').fill('Proba');
+      await host.locator('[data-field=kind]').selectOption('boolean');
+      await host.locator('[data-field=question]').fill('3 × 3 = 9');
+      await host.locator('#testForm button[type=submit]').click();
+      await host.waitForFunction(()=>document.querySelector('#liveTest').href.includes('?test='));
+      await host.locator('#liveTest').click();
+      await host.locator('#create').click();
+      await host.getByText('Свободные места 15 / 15').waitFor();
       assert.deepEqual(errors,[]);
-    } finally { await stop(); }
+    } finally { await browser.close(); }
   }
 });
