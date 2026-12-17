@@ -83,6 +83,8 @@ async function verify(browser, base, output) {
     await teacher.evaluate(()=>window.AGARTUU16.setLanguage('ky'));
     await teacher.getByRole('heading',{name:'AGARTUU тарифтери'}).waitFor();
     assert.equal(await teacher.locator('.winter21-strand').count(),0);
+    await teacher.evaluate(()=>window.AGARTUU16.setLanguage('ru'));
+    await teacher.getByRole('heading',{name:'Тарифы AGARTUU'}).waitFor();
 
     await owner.getByRole('heading',{name:'Тарифы и подписки',exact:true}).waitFor();
     await owner.getByText('STUDENT PREMIUM',{exact:true}).click();
