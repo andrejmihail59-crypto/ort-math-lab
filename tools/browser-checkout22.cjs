@@ -88,8 +88,10 @@ test('Mobile checkout, school and Olympiad practice, AI link and QR from the tes
         await page.screenshot({path:path.join(screenshots,'school-curriculum.png'),animations:'disabled',fullPage:true});
         await page.setViewportSize({width:390,height:844});
       }
+      const statusResponse=page.waitForResponse(response=>response.url().endsWith('/api/account/ai20/status'));
       await page.getByRole('link',{name:'Подсказка AI'}).click();
-      await page.waitForURL('**/ai20.html?draft=school');
+      assert.equal((await statusResponse).status(),200);
+      await page.locator('#ai20App > *').first().waitFor();
       await page.goto(base+'/olympiad22.html');
       await page.getByRole('combobox',{name:'Уровень подготовки'}).selectOption('2');
       await page.getByRole('button',{name:'Начать олимпиаду',exact:true}).click();
