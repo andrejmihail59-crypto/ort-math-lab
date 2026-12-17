@@ -11,6 +11,7 @@ const assessmentPublication = require('./assessment-publication-server');
 const managed = require('./managed-question-bank17-server');
 const explanations = require('./answer-explanation1944');
 const { channels, normalize } = require('./footer-contacts');
+const subscriptions = require('./subscription-catalog-server');
 
 const ownerEmail = () => String(process.env.ORT_ADMIN_EMAIL || '').trim().toLowerCase();
 const text = (value, max) => typeof value === 'string' ? value.normalize('NFC').trim().slice(0, max) : '';
@@ -81,6 +82,23 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
       });
     }));
   }
+
+  subscriptions.install(app, {auth, route, read, role, ownerEmail});
+  const subscriptionError = (res, status, code) => res.status(status).json({code, error:
+    status===409 ? 'Маалымат өзгөргөн. Баракты жаңылаңыз.' : 'Тариф маалыматы жараксыз.'});
+  get('/subscription-catalog', (req,res)=>res.json(subscriptions.view(subscriptions.settings(req.account.user),true)));
+  change('/subscription-catalog', async (req,res,{users,put,actor})=>{
+    const current = subscriptions.settings(users[actor]);
+    if (req.body.revision!==current.revision) return subscriptionError(res,409,'PLAN_CONFLICT');
+    const clean = subscriptions.normalize(req.body.settings);
+    if (!clean) return subscriptionError(res,400,'PLAN_INVALID');
+    if (isDeepStrictEqual(clean,{plans:current.plans,examPacks:current.examPacks}))
+      return res.json(subscriptions.view(current,true));
+    const saved = { ...clean, revision: current.revision+1 };
+    await put(actor,audit({ ...users[actor], subscriptionCatalog22:saved },profileId(actor),
+      'subscription.catalog.update','subscription-catalog',{revision:saved.revision}));
+    res.json(subscriptions.view(saved,true));
+  });
 
   function footerContacts(user) {
     const state = user?.footerContacts181;
@@ -269,8 +287,28 @@ function install(app, { auth, route, write, read, readAll, directory, limit, bad
       requestedRole: index ? 'student' : 'teacher', status: row.status, submittedAt: row.submittedAt, decidedAt: row.decidedAt
     }] : []);
     const photo = user.profile16?.photo;
-    res.json({ user: { ...safeAccount(found), photo: /^data:image\/(?:jpeg|png|webp);base64,[a-z\d+/=]+$/i.test(photo) ? photo : null },
+    const subscription = subscriptions.access(subscriptions.settings(req.account.user),user,role(email,user));
+    res.json({ user: { ...safeAccount(found), photo: /^data:image\/(?:jpeg|png|webp);base64,[a-z\d+/=]+$/i.test(photo) ? photo : null }, subscription,
       groups, application, applications, actions, progress: summary(user), scores: boundedPage(req, scores(user, cupsOf(Object.values(users)), papers)) });
+  });
+  change('/users/:id/subscription', async (req,res,{users,put,actor,log})=>{
+    const found = entryFor(users,req.params.id);
+    if (!found) return bad(res,'Аккаунт табылган жок.',404);
+    const [email,user] = found;
+    const actualRole = role(email,user);
+    if (actualRole==='admin' || blocked(user)) return forbid(res);
+    const catalog = subscriptions.settings(users[actor]);
+    const current = subscriptions.access(catalog,user,actualRole);
+    if (req.body.role!==actualRole || req.body.revision!==current.revision)
+      return subscriptionError(res,409,'PLAN_CONFLICT');
+    const { action, days } = req.body;
+    const reason = text(req.body.reason,160);
+    const state = reason && subscriptions.applyGrant(user,actualRole,action,days);
+    if (!state) return subscriptionError(res,400,'PLAN_INVALID');
+    const updated = { ...user, subscriptions22:state };
+    await put(email,updated);
+    await log('subscription.'+action,req.params.id,{ subscription:state.history.at(-1), reason });
+    res.json(subscriptions.access(catalog,updated,actualRole));
   });
   get('/notifications', async (_req,res)=>res.json({count:pending(Object.entries(await readAll())).length}));
   get('/service-health', async (_req, res) => {

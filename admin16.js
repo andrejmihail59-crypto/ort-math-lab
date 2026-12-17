@@ -71,7 +71,13 @@
       ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
     });
     const data = await response.json();
-    if (!response.ok) throw Object.assign(Error(localError(data.error)), { code:data.code, channel:data.channel, index:data.index });
+    if (!response.ok) {
+      const planErrors = {
+        PLAN_CONFLICT:t('Маалымат өзгөрдү. Баракты жаңылаңыз.', 'Данные изменились. Обновите страницу.'),
+        PLAN_INVALID:t('Тарифтин маалыматын текшериңиз.', 'Проверьте данные тарифа.')
+      };
+      throw Object.assign(Error(planErrors[data.code] || localError(data.error)), { code:data.code, channel:data.channel, index:data.index });
+    }
     return data;
   }
   async function change(path, body, title) {
@@ -262,6 +268,7 @@
           button(actions, t("Убактылуу бөгөттөө", "Временно заблокировать"), () => update('block', t("Аккаунтту бөгөттөө", "Заблокировать аккаунт"), { hours: Number(hours.value) }));
         }
       }
+      if (data.subscription?.name) subscriptionGrant(data.subscription, user, () => detail(id));
       const requests = card(panel, t("Роль өтүнмөлөрү", "Заявки на роли"));
       empty(requests, data.applications);
       const applicationStates = { pending: t("Кароодо", "На рассмотрении"), approved: t("Кабыл алынды", "Одобрена"), rejected: t("Четке кагылды", "Отклонена") };
@@ -979,7 +986,122 @@
     else window.addEventListener('DOMContentLoaded',drawPreview,{ once:true });
   }
 
-  const render = { overview, users, applications, content, smart, questions, signatures, contacts, feedback, audit };
+
+  function planNumber(parent, label, value, min, max, optional = false) {
+    const input = field(parent, label, 'input', value ?? '');
+    input.type = 'number';
+    input.step = '1';
+    input.min = min;
+    input.max = max;
+    input.required = !optional;
+    return input;
+  }
+
+  function subscriptionGrant(subscription, user, refresh) {
+    const box = card(panel, t('Тариф', 'Тариф'));
+    box.append(el('p', subscription.name + (subscription.expiresAt
+      ? t(' · Мөөнөтү ', ' · До ') + date(subscription.expiresAt) : '')));
+    if (user.blockedUntil) return;
+    const editor = form(box);
+    editor.id = 'subscriptionGrant';
+    const actions = [['grant', subscription.expiresAt ? t('Узартуу', 'Продлить') : t('Берүү', 'Выдать')]];
+    if (subscription.expiresAt) actions.push(['revoke', t('Алып салуу', 'Отозвать')]);
+    const action = dropdown(editor, t('Аракет', 'Действие'), actions);
+    const term = planNumber(editor, t('Мөөнөтү (күн)', 'Срок (дней)'), 30, 1, 730);
+    action.onchange = () => {
+      term.disabled = action.value === 'revoke';
+      term.parentElement.hidden = term.disabled;
+    };
+    const reason = field(editor, t('Себеби', 'Причина'));
+    reason.required = true;
+    reason.maxLength = 160;
+    submit(editor, t('Тарифти өзгөртүү', 'Изменить тариф'), async () => {
+      if (await change('/users/' + encodeURIComponent(user.id) + '/subscription', {
+        role:subscription.role, revision:subscription.revision, action:action.value,
+        days:term.disabled ? undefined : Number(term.value), reason:reason.value
+      }, t('Тарифти өзгөртөсүзбү?', 'Изменить тариф пользователя?'))) {
+        await refresh();
+        status.textContent = t('Тариф сакталды.', 'Тариф сохранён.');
+      }
+    });
+  }
+
+  async function subscriptions() {
+    const catalog = await api('/subscription-catalog');
+    if (section !== 'subscriptions') return;
+    const { label } = window.AGARTUU_PLANS;
+    panel.replaceChildren(el('h1', t('Тарифтер жана жазылуулар', 'Тарифы и подписки')));
+    const box = card(panel);
+    box.append(el('p', t('Алдын ала көрүү режими. Кирүү укугун колдонуучунун барагынан бериңиз.',
+      'Режим предпросмотра. Выдача доступа находится в карточке пользователя.')));
+    const editor = form(box);
+    editor.id = 'subscriptionCatalog';
+    editor.classList.add('ag-plan-settings');
+    const settings = structuredClone(catalog.settings);
+    const update = [];
+    for (const row of catalog.plans) {
+      const plan = settings.plans[row.id];
+      const details = el('details');
+      details.append(el('summary', row.name));
+      editor.append(details);
+      const limits = el('fieldset');
+      limits.append(el('legend', t('Чектөөлөр (бош болсо — чектөөсүз)', 'Лимиты (пустое поле — без лимита)')));
+      for (const [key, value] of Object.entries(plan.limits)) {
+        const input = planNumber(limits, label(key), value, 0, 10000, true);
+        input.name = row.id + '-' + key;
+        update.push(() => { plan.limits[key] = input.value === '' ? null : Number(input.value); });
+      }
+      details.append(limits);
+      const features = el('fieldset');
+      features.append(el('legend', t('Мүмкүнчүлүктөр', 'Возможности')));
+      const featureList = el('div', undefined, 'ag-plan-feature-list');
+      features.append(featureList);
+      const checks = catalog.featuresByRole[row.role].map(key => {
+        const input = field(featureList, label(key));
+        input.parentElement.prepend(input);
+        input.type = 'checkbox';
+        input.checked = plan.features.includes(key);
+        return [key, input];
+      });
+      update.push(() => { plan.features = checks.filter(([, check]) => check.checked).map(([key]) => key); });
+      details.append(features);
+      if (plan.offers.length) {
+        const prices = el('fieldset');
+        prices.append(el('legend', t('Мөөнөт жана баа', 'Сроки и цены')));
+        for (const offer of plan.offers) {
+          const fields = el('div', undefined, 'ag-plan-period');
+          const term = planNumber(fields, t('Күн', 'Дней'), offer.days, 1, 730);
+          const price = planNumber(fields, t('Баасы (KGS)', 'Цена (KGS)'), offer.price, 1, 1000000);
+          term.name = offer.id + '-days';
+          price.name = offer.id + '-price';
+          update.push(() => { offer.days = Number(term.value); offer.price = Number(price.value); });
+          prices.append(fields);
+        }
+        details.append(prices);
+      }
+    }
+    const drafts = el('details');
+    drafts.append(el('summary', t('ОРТ топтомдору (долбоор)', 'Пакеты ОРТ (черновик)')),
+      el('p', t('Сатыкка чыга элек.', 'Продажа недоступна.')));
+    for (const pack of settings.examPacks) {
+      const price = planNumber(drafts, t(pack.count + ' сынак (KGS)', pack.count + (pack.count === 1 ? ' экзамен (KGS)' : ' экзамена (KGS)')),
+        pack.price, 1, 1000000);
+      update.push(() => { pack.price = Number(price.value); });
+    }
+    editor.append(drafts);
+    // Native validation must be able to focus invalid controls inside collapsed sections.
+    editor.addEventListener('invalid', event => { const parent = event.target.closest('details'); if (parent) parent.open = true; }, true);
+    submit(editor, t('Тарифтерди сактоо', 'Сохранить тарифы'), async () => {
+      for (const save of update) save();
+      if (await change('/subscription-catalog', {revision:catalog.revision, settings},
+        t('Тарифтерди жаңылайсызбы?', 'Обновить тарифы?'))) {
+        await subscriptions();
+        status.textContent = t('Тарифтер сакталды.', 'Тарифы сохранены.');
+      }
+    });
+  }
+
+  const render = { overview, users, applications, content, smart, questions, signatures, contacts, feedback, audit, subscriptions };
   function select() {
     const [hash, id] = location.hash.slice(1).split('/');
     section = Object.hasOwn(render, hash) ? hash : 'overview';

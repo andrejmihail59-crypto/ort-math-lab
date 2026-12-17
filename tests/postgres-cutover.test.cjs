@@ -324,5 +324,18 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
     assert.deepEqual(ownerAfter.tests16, rolledBack.tests16);
     assert.deepEqual(ownerAfter.onlineAttempts16, rolledBack.onlineAttempts16);
     assert.equal((await restarted('admin/audit', teacherSession.cookie)).body.items[0].action, 'account.revoke');
+    const grantPath = 'admin/users/' + members[0].profileId + '/subscription';
+    const grant = {confirmation:'ЫРАСТАЙМ', role:'student', revision:0, action:'grant', days:30, reason:'Fixture access'};
+    const grants = await Promise.all([first, restarted].map(app=>app(grantPath,teacherSession.cookie,grant)));
+    assert.deepEqual(grants.map(reply=>reply.status).sort(),[200,409]);
+    const afterGrant = await account(students[0]);
+    assert.deepEqual(afterGrant.results, studentAfter.results);
+    assert.deepEqual(afterGrant.profile16, studentAfter.profile16);
+    const durable = await next('subscription',freshSession.cookie);
+    assert.equal(durable.body.plan,'studentPremium');
+    assert.equal(durable.body.history.length,1);
+    assert.equal((await next('admin/audit',teacherSession.cookie)).body.items[0].action,'subscription.grant');
+    assert.equal((await restarted(grantPath,teacherSession.cookie,{...grant, revision:1, action:'revoke'})).status,200);
+    assert.equal((await first('subscription',freshSession.cookie)).body.plan,'studentFree');
   } finally { legacy.release(); }
 });

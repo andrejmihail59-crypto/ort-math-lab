@@ -126,6 +126,25 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
       throw Error('The installed app identity or name does not match the staging release.');
   }
 
+  async function verifySubscriptions(release) {
+    const [page, asset, catalog, account] = await Promise.all([
+      resource(destination.url+'/plans.html'),
+      resource(destination.url+'/plans.js?v='+release,{method:'HEAD'}),
+      resource(destination.url+'/api/plans'),
+      fetcher(destination.url+'/api/account/subscription',{redirect:'error',signal:AbortSignal.timeout(15000)})
+    ]);
+    const data = await catalog.json();
+    const ids = ['studentFree','studentPremium','teacherFree','teacherPro'];
+    if (page.headers.get('X-AGARTUU-Release')!==release || asset.headers.get('X-AGARTUU-Release')!==release ||
+        !(await page.text()).includes('/plans.js?v='+release) ||
+        !/javascript/i.test(asset.headers.get('Content-Type') || '') ||
+        !catalog.headers.get('Cache-Control')?.includes('no-store') || account.status!==401 ||
+        data.mode!=='preview' || data.currency!=='KGS' || !Array.isArray(data.plans) ||
+        data.plans.map(plan=>plan.id).join(',')!==ids.join(',') || Object.hasOwn(data,'settings') || Object.hasOwn(data,'examPacks'))
+      throw Error('Staging subscription preview, assets or access controls are not ready.');
+    console.log('Staging subscription preview: four plans, private account access, exam packs unpublished.');
+  }
+
   async function verifyAssessment() {
     const { readiness, modes, variants } = await request(destination.url+'/api/assessment17/status');
     if (!['missing','invalid','insufficient','available'].includes(readiness) ||
@@ -150,6 +169,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
               await verifyLearning(health.assetRelease);
               await verifyWinter(health.assetRelease);
               await verifyAssessment();
+              await verifySubscriptions(health.assetRelease);
             }
           }
           return;

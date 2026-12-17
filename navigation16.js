@@ -38,6 +38,7 @@
     live: ['qr', 'multiplayer.html', 'AGARTUU NEXUS', 'AGARTUU NEXUS'],
     classroom: ['users', 'classroom13.html', 'Менин группаларым', 'Мои группы'],
     groupResults: ['chart', 'classroom13.html#groupResults', 'Группалардын жыйынтыктары', 'Результаты групп'],
+    plans: ['book', 'plans.html', 'Тарифтер', 'Тарифы'],
     account: ['account', 'account.html', 'Жеке кабинет', 'Личный кабинет'],
     settings: ['account', 'account.html#settings', 'Жөндөөлөр', 'Настройки'],
     control: ['chart', 'admin16.html', 'Жалпы маалымат', 'Обзор'],
@@ -46,6 +47,7 @@
     adminContent: ['book', 'admin16.html#content', 'Суроолор жана контент', 'Вопросы и контент'],
     adminContacts: ['account', 'admin16.html#contacts', 'Байланыш маалыматтары', 'Контактные данные'],
     adminSignatures: ['exam', 'admin16.html#signatures', 'Сертификаттар жана кол тамга', 'Сертификаты и подпись'],
+    adminSubscriptions: ['settings', 'admin16.html#subscriptions', 'Тарифтер жана жазылуулар', 'Тарифы и подписки'],
     adminFeatures: ['settings', 'admin16.html#smart', 'Модулдар', 'Модули'],
     adminQuestions: ['book', 'admin16.html#questions', 'Суроолордун аудити', 'Аудит вопросов'],
     adminFeedback: ['bell', 'admin16.html#feedback', 'Кайрылуулар', 'Обращения'],
@@ -71,22 +73,22 @@
     if (role === 'admin') return [
       ['admin', ['control', 'adminUsers', 'adminApplications']],
       ['content', ['adminContent', 'adminSignatures', 'adminContacts']],
-      ['service', ['adminFeatures', 'adminQuestions', 'adminFeedback', 'adminAudit']],
+      ['service', ['adminSubscriptions', 'adminFeatures', 'adminQuestions', 'adminFeedback', 'adminAudit']],
       ['account', accountLinks]
     ];
     if (role === 'teacher') return [
       ['study', ['home', 'exam', 'topics']],
       ['tools', ['teacher', 'live', 'classroom', 'bank']],
-      ['more', ['formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
+      ['more', ['plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
     ];
     if (role === 'student') return [
       ['study', ['home', 'exam', 'topics', 'calculator', 'mistakes']],
-      ['platform', ['groups', 'results', 'join']], ['more', ['subjects', 'guide', 'logic', 'university']]
+      ['platform', ['groups', 'results', 'join']], ['more', ['plans', 'subjects', 'guide', 'logic', 'university']]
     ];
     if (isPractice()) return [
       ['study', study], ['smart', ['calculator', 'mistakes', 'university']], ['platform', ['join']]
     ];
-    return [['study', ['home', 'topics', 'subjects', 'join']]];
+    return [['study', ['home', 'topics', 'subjects', 'join', 'plans']]];
   }
 
   if (!classic) {
@@ -122,6 +124,7 @@
     <div class="ag17-profile-popover"><header id="ag17ProfileIdentity" hidden><strong class="notranslate" translate="no"></strong><small></small></header>
       <a id="ag16Profile" href="account.html" hidden>${icon('account')}<span></span></a>
       <a id="ag181ProfileEdit" href="account.html#edit" hidden>${icon('edit')}<span></span></a>
+      <a id="agPlanProfile" href="plans.html">${icon('book')}<span></span></a>
       <a id="ag17ProfileSettings" href="account.html#settings" hidden>${icon('settings')}<span></span></a>
       <label id="ag17LanguageRow"><span></span><select id="ag16Language"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></label>
       <label id="ag18ThemeRow"><span></span><select id="ag16Theme"><option value="system"></option><option value="light"></option><option value="dark"></option></select></label>
@@ -208,7 +211,7 @@
   function selected() {
     const hash = location.hash.slice(1);
     if (page === 'control') return ({ users: 'adminUsers', applications: 'adminApplications', content: 'adminContent',
-      signatures: 'adminSignatures', contacts: 'adminContacts', smart: 'adminFeatures', questions: 'adminQuestions', feedback: 'adminFeedback', audit: 'adminAudit' })[hash] || 'control';
+      signatures: 'adminSignatures', contacts: 'adminContacts', subscriptions: 'adminSubscriptions', smart: 'adminFeatures', questions: 'adminQuestions', feedback: 'adminFeedback', audit: 'adminAudit' })[hash] || 'control';
     if (page === 'formula' && hash === 'lessonMode') return 'teacher';
     if (page === 'smart-study') return 'calculator';
     if (page === 'account' && hash === 'settings') return 'settings';
@@ -441,6 +444,7 @@
       id('agHomeCabinet').textContent = 'AGARTUU / ' + t('Кабинет', 'Кабинет');
     }
     for (const [idValue, ky, ru] of [
+      ['agPlanProfile','Тарифтер','Тарифы'],
       ['ag181ProfileEdit','Профилди өзгөртүү','Редактировать профиль'],
       ['ag181ProfilePrivacy','Купуялык жөндөөлөрү','Настройки конфиденциальности'],
       ['ag181ProfileSupport','Техникалык колдоо','Техническая поддержка']
@@ -519,7 +523,7 @@
     lang.disabled = true;
     try {
       await setLanguage(value);
-      if (!['home','support','legal','exam','control','account','smart-study'].includes(page) ||
+      if (!['home','support','legal','exam','control','account','smart-study','plans'].includes(page) ||
           (page==='exam' && !document.getElementById('ptMain') && !document.getElementById('assessment17'))) location.reload();
     } catch {
       lang.value = locale.language;

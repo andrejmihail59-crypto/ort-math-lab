@@ -1,0 +1,26 @@
+main.ag-plans { width: 100%; max-width: 990px; margin-inline: auto; padding: clamp(16px, 4vw, 40px) clamp(14px, 3vw, 34px); }
+.ag-plan-intro { margin-bottom: 1.5rem; }
+.ag-plan-intro img { border-radius: 12px; }
+.ag-plan-intro h1 { margin: .35rem 0; }
+.ag-plan-intro p { max-width: 56ch; }
+#activePlan { font-weight: 700; }
+.ag-plan-switch { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.ag-plan-switch [aria-pressed="true"] { border-color: currentColor; font-weight: 800; }
+.ag-plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.ag-plan-card:has(.ag16-form) { border-color: var(--ag16-link); }
+.ag-plan-card h2 { font-size: 1rem; letter-spacing: .06em; }
+.ag-plan-card .ag-plan-cost { margin: .2em 0 .45em; font-size: clamp(2rem, 5vw, 2.65rem); font-weight: 800; line-height: 1.1; }
+.ag-plan-card details summary, .ag-plan-settings summary { cursor: pointer; font-weight: 700; padding: .45rem 0; }
+.ag-plan-limits { margin: 1rem 0; }
+.ag-plan-limits div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid var(--ag16-line, #7a8ba044); }
+.ag-plan-limits dd { margin: 0; font-weight: 700; }
+.ag-plan-card output:empty { display: none; }
+.ag-plan-card output { font-weight: 700; }
+.ag-plan-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ag-plan-settings fieldset { min-width: 0; margin: .6rem 0; padding: .8rem; border: 1px solid var(--ag16-line, #7a8ba044); border-radius: .6rem; }
+.ag-plan-feature-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: .5rem; }
+.ag-plan-settings label:has(input[type="checkbox"]) { align-items: flex-start; gap: .55rem; }
+.ag-plan-settings input[type="checkbox"] { margin-top: .25em; }
+.ag-plan-settings input[type="checkbox"] { width: auto; }
+.ag-plan-period { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: .5rem; }
+@media (max-width: 660px) { .ag-plan-grid { grid-template-columns: minmax(0, 1fr); } }
