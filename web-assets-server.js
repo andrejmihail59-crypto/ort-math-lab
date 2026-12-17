@@ -48,7 +48,7 @@ function installWebAssets(app, express, directory = __dirname) {
       const html = fs.readFileSync(path.join(directory, filename), 'utf8')
         .replace(/<html\b([^>]*)>/i, '<html$1 translate="no">')
         .replace(/<head>/i, '<head><meta name="google" content="notranslate">')
-        .replace(/\b(src|href)=(['"])\/?icons\/(?:icon-(?:192|512)|agartuu-logo)\.png\2/gi,'$1$2/icons/agartuu-standard.png$2')
+        .replace(/\b(src|href)=(['"])\/?icons\/(?:icon-(?:192|512)|agartuu-logo)\.png\2/gi,'$1=$2/icons/agartuu-standard.png$2')
         .replace(/(<meta\s+name=["']viewport["']\s+content=["'])([^"']+)(["'])/i,
           (tag, prefix, value, quote) => value.includes('viewport-fit=') ? tag : prefix + value + ',viewport-fit=cover' + quote);
       const sharedShell = /data-ag-page=|id=["'](?:authStatus|joinStage)["']/.test(html) ||

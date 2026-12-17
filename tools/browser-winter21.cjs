@@ -77,6 +77,9 @@ async function check(browser,base,screenshots) {
   await fixed('index.html');
   await page.locator('.winter21-quick').waitFor();
   await page.locator('html.winter21-motion').waitFor({state:'attached'});
+  const sidebarLogo=page.locator('.ag-brand img');
+  await page.waitForFunction(()=>document.querySelector('.ag-brand img')?.naturalWidth>0);
+  assert.match(await sidebarLogo.getAttribute('src'),/^\/icons\/agartuu-(standard|winter)\.png$/);
   assert.equal(await page.locator('.ag18-metric').count(),0);
   assert.equal(await page.locator('.winter21-quick a svg').count(),4);
   await page.locator('.ag18-hero .winter21-edition').waitFor();
