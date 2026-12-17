@@ -95,6 +95,14 @@ async function check(browser,base,screens) {
       passages:new Set(rows.filter(row=>row.sec==='D').map(row=>row.passageId)).size};
   });
   assert.deepEqual(expansion,{total:240,families:24,figure:true,passages:10});
+  const batch4A = await page.evaluate(()=>{
+    const rows=window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
+      .filter(row=>String(row.id).startsWith('ort217c-'));
+    return {total:rows.length,families:new Set(rows.map(row=>row.skillFamilyId)).size,
+      columns:rows.find(row=>row.id==='ort217c-a-parallel-figures-midline-sum')?.columns.length,
+      table:rows.find(row=>row.id==='ort217c-a-graph-or-rate-meet-speed')?.figure?.startsWith('<table')};
+  });
+  assert.deepEqual(batch4A,{total:100,families:10,columns:2,table:true});
   await page.locator('link[rel=icon][href="/icons/agartuu-winter.png"]').waitFor({state:'attached'});
   const winterManifest=await (await page.request.get(base+'/manifest.webmanifest?edition=winter')).json();
   const standardManifest=await (await page.request.get(base+'/manifest.webmanifest')).json();
