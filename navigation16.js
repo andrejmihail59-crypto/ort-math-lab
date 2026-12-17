@@ -380,6 +380,35 @@
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: unread }) });
     } catch { notice.textContent = t('Билдирүүлөр жүктөлгөн жок.', 'Не удалось загрузить уведомления.'); }
   };
+  let displayedPhoto;
+  function renderAvatar(name, photo) {
+    const avatar = id('ag17Avatar');
+    const initials = name.trim().split(/\s+/u).slice(0, 2).map(word => [...word][0]).join('').toLocaleUpperCase();
+    let fallback = avatar.querySelector('.ag17-avatar-fallback');
+    if (!fallback) {
+      fallback = document.createElement('span');
+      fallback.className = 'ag17-avatar-fallback';
+      avatar.replaceChildren(fallback);
+    }
+    if (initials) fallback.textContent = initials;
+    else fallback.innerHTML = icon('account');
+    if (photo === displayedPhoto) return;
+    displayedPhoto = photo;
+    avatar.querySelector('img')?.remove();
+    fallback.hidden = false;
+    if (!/^data:image\/(webp|jpeg|png);base64,/i.test(photo || '')) return;
+    const image = new Image(32, 32);
+    image.alt = '';
+    image.hidden = true;
+    image.onload = () => {
+      if (image.parentNode !== avatar) return;
+      fallback.hidden = true;
+      image.hidden = false;
+    };
+    image.onerror = () => image.remove();
+    avatar.append(image);
+    image.src = photo;
+  }
   function chrome() {
     label(searchButton, t('Платформа боюнча издөө', 'Поиск по платформе'));
     label(bell, t('Билдирүүлөр', 'Уведомления'));
@@ -403,8 +432,7 @@
     identity.firstElementChild.textContent = profileName;
     const roleNames = { student: t('Окуучу', 'Ученик'), teacher: t('Мугалим', 'Учитель'), admin: 'Super Admin' };
     identity.lastElementChild.textContent = roleNames[currentAccount?.role] || '';
-    const avatar = id('ag17Avatar');
-    if (signedIn) avatar.textContent = profileName.trim().split(/\s+/u).slice(0, 2).map(word => [...word][0]).join('').toLocaleUpperCase();
+    renderAvatar(profileName, signedIn ? currentAccount.profile?.photo : undefined);
     id('ag16Profile').hidden = id('ag17ProfileSettings').hidden = id('ag16Logout').hidden = !signedIn;
     id('ag16Profile').lastElementChild.textContent = t('Жеке кабинет', 'Личный кабинет');
     id('ag17ProfileSettings').lastElementChild.textContent = t('Жөндөөлөр', 'Настройки');
@@ -533,5 +561,10 @@
     }
   });
   window.addEventListener('ag:language', chrome);
-  window.AGARTUU16 = { account, t, entry, isPractice, setAdminPending, setLanguage };
+  function updateProfile(profileId, profile) {
+    if (!currentAccount?.email || currentAccount.profileId !== profileId) return;
+    currentAccount.profile = profile;
+    chrome();
+  }
+  window.AGARTUU16 = { account, t, entry, isPractice, setAdminPending, setLanguage, updateProfile };
 })();

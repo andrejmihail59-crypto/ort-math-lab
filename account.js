@@ -268,6 +268,7 @@ form.onsubmit=e=>{
   resetAvatar();
 
   draw({...me,profile:data.profile});
+  window.AGARTUU16.updateProfile(me.profileId,data.profile);
   profileSummary(me);
   msg(locale181.t("Профиль сакталды.", "Профиль сохранён."));
  });

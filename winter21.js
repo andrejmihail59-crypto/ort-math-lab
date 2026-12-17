@@ -13,7 +13,30 @@
   };
   const testing = () => document.body.matches('.ag17-testing,.ag-study-testing,[data-screen="q"]') ||
     document.querySelector('#diagnosticQuestion:not([hidden]),#learningMain .learning20-question,#quiz:not([hidden]) .b15-q');
-  const targets = '.ag-auth-art,.ag-hero,.ag-welcome,#ag16Sidebar,.ag181-footer';
+  const targets = '.ag-auth-art,.ag-hero,.ag-welcome,.ag181-footer';
+  const nearby = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
+    for (const {target,isIntersecting} of entries) target.classList.toggle('winter21-offscreen',!isIntersecting);
+  },{rootMargin:'100px'}) : null;
+  // Locations measured on the winter banner, as percentages of the source image.
+  const treeLights = [[71.9,7],[70.9,24],[73.5,28],[70.3,35],[75.8,43],[68.9,46],[72.2,49],[75.8,56],
+    [69.5,57],[74.2,62],[67.3,65],[71.7,73],[76.5,71],[78.4,76],[65.5,80],[75.4,87]];
+  function tree(host) {
+    const lights = document.createElement('div');
+    lights.className='winter21-tree';
+    lights.setAttribute('aria-hidden','true');
+    const artwork=document.createElement('div');
+    artwork.className='winter21-artwork';
+    for (const [index,[x,y]] of treeLights.entries()) {
+      const glow = document.createElement('i');
+      glow.style.setProperty('--light-x',x+'%');
+      glow.style.setProperty('--light-y',y+'%');
+      glow.style.setProperty('--bulb-delay',(-index*.63)+'s');
+      glow.style.setProperty('--bulb-speed',(3.8+index%5*.8)+'s');
+      artwork.append(glow);
+    }
+    lights.append(artwork);
+    host.prepend(lights);
+  }
   function garland(host) {
     const strand = document.createElement('div');
     strand.className='winter21-strand';
@@ -32,11 +55,13 @@
       strand.append(bulb);
     }
     host.prepend(strand);
-    if (host.matches('.ag-hero,.ag-welcome,.ag-auth-art')) {
+    if (host.matches('.winter21-hero,.ag-welcome')) tree(host);
+    if (host.matches('.ag-hero,.ag-welcome,.ag-auth-art,.ag181-footer')) {
       const snow = document.createElement('div');
       snow.className='winter21-snow';
       snow.setAttribute('aria-hidden','true');
-      for (let i=0; i<20; i++) {
+      const count=host.matches('.ag181-footer')?8:18;
+      for (let i=0; i<count; i++) {
         const flake=document.createElement('i');
         flake.style.setProperty('--left',((i*37+11)%100)+'%');
         flake.style.setProperty('--size',(2+i%4)+'px');
@@ -53,6 +78,7 @@
       }
       host.prepend(snow);
     }
+    nearby?.observe(host);
   }
   function paint() {
     queued=false;

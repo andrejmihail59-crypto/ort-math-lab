@@ -22,7 +22,7 @@ const scriptFiles = {
 
 function installWebAssets(app, express, directory = __dirname) {
   const files = fs.readdirSync(directory).filter(name => /\.(html|css|js|webmanifest)$/.test(name) && !/server\.js$/.test(name));
-  const publicFiles = new Set([...files, ...fonts, ...icons, 'artwork/winter21.webp']);
+  const publicFiles = new Set([...files, ...fonts, ...icons, 'artwork/winter21.webp', 'artwork/winter217-banner.webp', 'artwork/winter217-footer.webp']);
   const assetFiles = new Set([...publicFiles].filter(name => /\.(css|js)$/.test(name)).concat(Object.keys(scriptFiles)));
   function releaseId() {
     const hash = createHash('sha256');

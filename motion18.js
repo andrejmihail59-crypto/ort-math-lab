@@ -53,7 +53,7 @@
     splash.className = 'ag18-splash';
     splash.setAttribute('aria-hidden', 'true');
     const brand = document.createElement('img');
-    brand.src = '//icons/agartuu-standard.png';
+    brand.src = '/icons/agartuu-standard.png';
     brand.width = brand.height = 72;
     brand.alt = '';
     splash.append(brand);

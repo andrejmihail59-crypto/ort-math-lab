@@ -30,7 +30,7 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
       if (url.endsWith('/api/assessment17/status'))
         return reply({readiness:'missing',variants:0,modes:{mathematics:false,full:false}});
       if (url.endsWith('/api/winter21')) return reply({enabled:true,expiresAt:require('../winter21-server').expiresAt});
-      if (url.endsWith('/artwork/winter21.webp')) return new Response(null,{headers:{...headers,'Content-Type':'image/webp'}});
+      if (/\/artwork\/winter21(?:7-(?:banner|footer))?\.webp$/.test(url)) return new Response(null,{headers:{...headers,'Content-Type':'image/webp'}});
       if (url===site+'/winter21.css?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'text/css'}});
       if (url===site+'/manifest.webmanifest') return Response.json({id:'/',name:`AGARTUU ${require('../package.json').version.replace(/\.0$/,'')} — Winter Edition`},
         {headers:{...headers,'Cache-Control':'no-store'}});

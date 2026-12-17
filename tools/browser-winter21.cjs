@@ -23,8 +23,11 @@ const {server,io}=require('../server');
 const widths=[320,360,375,390,414,768,1024,1366,1440,1920];
 
 async function check(browser,base,screenshots) {
-  const art=await fetch(base+'/artwork/winter21.webp');
-  assert.match(art.headers.get('content-type'),/image\/webp/i);
+  const artwork=['winter21','winter217-banner','winter217-footer'];
+  for (const file of artwork) {
+    const art=await fetch(`${base}/artwork/${file}.webp`);
+    assert.match(art.headers.get('content-type'),/image\/webp/i);
+  }
   const manifest=await fetch(base+'/manifest.webmanifest');
   assert.match(manifest.headers.get('cache-control'),/no-store/);
   const installed=await manifest.json();
@@ -60,12 +63,14 @@ async function check(browser,base,screenshots) {
   const shot=async (name,target=page)=>{
     if(!screenshots)return;
     fs.mkdirSync(screenshots,{recursive:true});
-    await target.evaluate(async()=>{
+    await target.evaluate(async(files)=>{
       await document.fonts.ready;
-      const background=new Image();
-      background.src='/artwork/winter21.webp';
-      await background.decode();
-    });
+      await Promise.all(files.map(file=>{
+        const background=new Image();
+        background.src=`/artwork/${file}.webp`;
+        return background.decode();
+      }));
+    },artwork);
     await target.screenshot({path:path.join(screenshots,name+'.png'),animations:'disabled'});
   };
   await page.setViewportSize({width:1440,height:1000});
@@ -93,13 +98,23 @@ async function check(browser,base,screenshots) {
   await page.waitForFunction(previous=>getComputedStyle(document.querySelector('.ag18-hero .winter21-crystal')).transform!==previous,transform);
   assert.equal(await page.locator('.ag18-hero .winter21-wire path').count(),1);
   assert.equal(await page.locator('.ag18-hero .winter21-strand i').first().evaluate(node=>getComputedStyle(node).animationName),'winter21-glow');
+  const glow=page.locator('.ag18-hero .winter21-artwork i').first();
+  assert.equal(await glow.evaluate(node=>getComputedStyle(node).animationName),'winter217-tree-glow');
+  const footer=page.locator('footer.ag181-footer');
+  await footer.locator('.winter21-snow').waitFor();
+  assert.match(await footer.evaluate(node=>getComputedStyle(node).backgroundImage),/winter217-footer\.webp/);
+  for (const icon of await footer.locator('.ag181-footer-emblem,.ag181-social-mark').all())
+    assert.equal(await icon.evaluate(node=>getComputedStyle(node,'::after').content),'""');
   await shot('dashboard-desktop');
+  if (screenshots) await footer.screenshot({path:path.join(screenshots,'footer-desktop.png')});
   for(const width of widths) {
     await page.setViewportSize({width,height:844});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width));
   }
   await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>scrollTo(0,0));
   await shot('dashboard-mobile');
+  if (screenshots) await footer.screenshot({path:path.join(screenshots,'footer-mobile.png')});
   await page.route('**/api/account/ai20/status',route=>route.fulfill({json:{enabled:true,eligible:true,exam:false}}));
   await page.evaluate(()=>window.AGARTUU_I18N.activate('ru'));
   await page.getByText('В новый год — с новыми знаниями и новыми целями!',{exact:true}).waitFor();
@@ -111,6 +126,8 @@ async function check(browser,base,screenshots) {
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.locator('html.winter21-motion').waitFor({state:'detached'});
   assert.equal(await page.locator('.ag18-hero .winter21-snow').isVisible(),false);
+  assert.equal(await glow.isVisible(),false);
+  assert.equal(await footer.locator('.winter21-snow').isVisible(),false);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.evaluate(()=>document.body.classList.add('ag-study-testing'));
   await page.locator('html.winter21').waitFor({state:'detached'});
@@ -142,11 +159,37 @@ async function check(browser,base,screenshots) {
   await page.locator('#profileSettings button[type=submit]').click();
   await page.locator('#profileDialogStatus').getByText('Профиль сакталды.').waitFor();
   const me=async()=>(await learner.request.get(base+'/api/account/me')).json();
-  assert.match((await me()).profile.photo,/^data:image\/webp;base64,/);
+  const headerPhoto=page.locator('#ag17Avatar img');
+  await headerPhoto.waitFor();
+  const uploaded=(await me()).profile.photo;
+  assert.match(uploaded,/^data:image\/webp;base64,/);
+  assert.equal(await headerPhoto.getAttribute('src'),uploaded);
+  await fixed('index.html');
+  await headerPhoto.waitFor();
+  assert.equal(await headerPhoto.getAttribute('src'),uploaded);
+  assert.equal((await learner.request.post(base+'/api/account/logout',{data:{}})).status(),200);
+  await fixed('index.html');
+  await headerPhoto.waitFor({state:'detached'});
+  assert.equal((await signIn(learner,'winter-student')).status(),200);
+  await fixed('account.html#settings');
+  await headerPhoto.waitFor();
+  assert.equal(await headerPhoto.getAttribute('src'),uploaded);
+  await page.locator('[data-profile-tab=avatar]').click();
+  const replacement=await sharp({create:{width:400,height:256,channels:3,background:'#846761'}}).png().toBuffer();
+  await page.locator('#profilePhoto').setInputFiles({name:'replacement.png',mimeType:'image/png',buffer:replacement});
+  await page.locator('#avatarPreview21').waitFor();
+  await page.locator('#profileSettings button[type=submit]').click();
+  await page.locator('#profileDialogStatus').getByText('Профиль сакталды.').waitFor();
+  const replaced=(await me()).profile.photo;
+  assert.notEqual(replaced,uploaded);
+  await headerPhoto.waitFor();
+  assert.equal(await headerPhoto.getAttribute('src'),replaced);
   await page.locator('#removePhoto').click();
   await page.locator('#profileSettings button[type=submit]').click();
   await page.locator('#profileDialogStatus').getByText('Профиль сакталды.').waitFor();
   assert.equal((await me()).profile.photo,'');
+  await headerPhoto.waitFor({state:'detached'});
+  assert.equal(await page.locator('#ag17Avatar').textContent(),'АС');
   await page.locator('[data-profile-back]:visible').click();
   await page.locator('[data-profile-tab=preferences]').click();
   await page.locator('#winterMotion21').uncheck();

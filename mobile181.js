@@ -109,7 +109,7 @@
     if (!target) return;
     target.classList.add('ag181-footer');
     target.classList.toggle('ag181-footer-compact',compact);
-    const identity = `<a class="ag181-footer-brand" href="/index.html"><img src="//icons/agartuu-standard.png" width="40" height="40" loading="lazy" alt=""><span>AGARTUU</span></a>`;
+    const identity = `<a class="ag181-footer-brand" href="/index.html"><span class="ag181-footer-emblem"><img src="/icons/agartuu-standard.png" width="40" height="40" loading="lazy" alt=""></span><span>AGARTUU</span></a>`;
     const install = `<button type="button" class="ag181-install" data-ag-install>${icon('download')} ${t('Тиркемени орнотуу','Установить AGARTUU')}</button>`;
     const links = compact ? `<div class="ag181-footer-compact-id">${identity}
       <p>${t('Билимден башталган келечек','Будущее начинается со знаний')}</p><nav aria-label="${t('Жардам жана маалымат','Помощь и информация')}">${row('/legal181.html#about','Платформа жөнүндө','О платформе')}${support()}${privacy()}${install}</nav></div>` :

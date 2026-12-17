@@ -116,21 +116,27 @@
 .avatar21-editor progress { width:100%; }
 .avatar21-editor input[type=range] { min-height:32px; }
 
-.winter21 :is(.ag-auth-art,.ag-welcome,.ag-hero,.ag181-footer,#ag16Sidebar) { position:relative; isolation:isolate; }
-.winter21 #ag16Sidebar { position:fixed; }
+.winter21 :is(.ag-auth-art,.ag-welcome,.ag-hero,.ag181-footer) { position:relative; isolation:isolate; }
 .winter21 :is(.ag-auth-art,.ag-welcome,.ag-hero) { overflow:hidden; }
 .winter21 .ag-home :is(.ag-welcome,.ag-hero) { background:#102744; }
-.winter21 .ag-home :is(.ag-welcome,.ag-hero)::before { content:''; position:absolute; top:-12%; right:0; height:124%; aspect-ratio:3/2;
-  z-index:-1; pointer-events:none; background:url('/artwork/winter21.webp') right center / cover no-repeat;
-  mask-image:linear-gradient(90deg,transparent,#000 37%); }
-.winter21 .ag-home .winter21-hero { min-height:223px; padding-block:clamp(29px,4vw,39px); }
-.winter21 .ag-home .ag18-hero-copy { width:min(68%,710px); }
-.winter21 .ag-home .ag-welcome-copy { max-width:min(70%,670px); position:relative; z-index:1; }
-.winter21 .ag-home.ag-welcome-only .ag-welcome { display:block; min-height:310px; padding-top:clamp(32px,5vw,52px); }
+.winter21 .ag-home :is(.ag-welcome,.winter21-hero)::before { content:''; position:absolute; inset:0; z-index:-1;
+  pointer-events:none; background:linear-gradient(90deg,#07172eea 0%,#0a1d37b8 30%,#0a1d3720 62%,transparent); }
+.winter21 .ag-home :is(.ag-welcome,.winter21-hero) { border-radius:22px; border:1px solid #6886ab77; }
+.winter21 .ag-home .winter21-hero { min-height:clamp(255px,30vw,360px); padding:clamp(25px,4.4vw,53px); }
+.winter21 .ag-home .ag18-hero-copy { width:min(57%,630px); }
+.winter21 .ag-home .ag-welcome-copy { max-width:min(57%,630px); position:relative; z-index:1; }
+.winter21 .ag-home.ag-welcome-only .ag-welcome { display:grid; align-content:center; min-height:clamp(290px,33vw,420px); padding:clamp(22px,4.4vw,54px); }
 .winter21 .ag-home.ag-welcome-only .ag-welcome-visual { display:none; }
 .winter21 .ag16-login .ag-auth-art { background:linear-gradient(16deg,#0a1e34 6%,#0c2139ce 26%,#122c4500 68%),
   url('/artwork/winter21.webp') right center / cover no-repeat; }
-.winter21-strand,.winter21-snow { display:none; pointer-events:none; }
+.winter21-strand,.winter21-snow,.winter21-tree { display:none; pointer-events:none; }
+.winter21 .winter21-tree { display:block; position:absolute; inset:0; z-index:-2; overflow:hidden; container-type:size; }
+.winter21-artwork { position:absolute; top:50%; left:72%; width:max(100cqw,300cqh); aspect-ratio:3;
+  transform:translate(-72%,-50%); background:url('/artwork/winter217-banner.webp') center / 100% 100% no-repeat; }
+.winter21-artwork i { display:none; position:absolute; left:var(--light-x); top:var(--light-y); width:4px; height:4px;
+  border-radius:50%; background:#fff4d2; box-shadow:0 0 6px 3px #ffbd606e; transform:translate(-50%,-50%); }
+.winter21-motion .winter21-artwork i { display:block; animation:winter217-tree-glow var(--bulb-speed) var(--bulb-delay) ease-in-out infinite alternate; }
+@keyframes winter217-tree-glow { from { opacity:.05; } to { opacity:.94; } }
 .winter21 .winter21-strand { display:block; position:absolute; z-index:0; left:0; right:0; top:0; height:29px; }
 .winter21-wire { position:absolute; width:100%; height:16px; display:block; color:#c8a775; }
 .winter21-strand i { position:absolute; display:block; width:9px; height:13px; left:var(--bulb-x); top:var(--bulb-y);
@@ -141,9 +147,23 @@
   border:1px solid #252f3b; border-radius:3px 3px 1px 1px; background:linear-gradient(90deg,#2e3c47,#a69475 45%,#434b50); }
 .winter21 :is(.ag181-footer,#ag16Sidebar) .winter21-strand i { width:6px; height:8px; }
 .winter21 :is(.ag181-footer,#ag16Sidebar) .winter21-strand i::before { width:6px; left:0; }
-.winter21 .ag181-footer { padding-top:25px; }
+.winter21 .ag181-footer { padding-top:clamp(33px,4vw,53px); padding-bottom:17px; overflow:hidden;
+  border-top:1px solid #96b3d55c; background:linear-gradient(135deg,#071931f5,#071931b0 62%,#0a2039a1),
+    url('/artwork/winter217-footer.webp') center 67% / cover no-repeat,#091d34; }
+.winter21 .ag181-footer-inner { position:relative; z-index:1; }
+.winter21 .ag181-footer .ag181-contact-block { margin-block:14px 9px; border-color:#adc9ef42; background:#081b33a8; }
+.winter21 .ag181-footer .ag181-social { background:#113153b0; border-color:#a8c8ef38; min-height:46px; }
+.winter21 .ag181-footer :is(.ag181-footer-emblem,.ag181-social-mark) { position:relative; }
+.winter21 .ag181-footer-emblem { display:grid; }
+.winter21 .ag181-footer :is(.ag181-footer-emblem,.ag181-social-mark)::after {
+  content:''; position:absolute; width:18px; height:15px; right:-4px; top:-8px; transform:rotate(24deg); pointer-events:none;
+  background:radial-gradient(circle at 87% 23%,#fff 0 14%,transparent 16%),
+    radial-gradient(ellipse 47% 16% at 45% 83%,#fff 89%,transparent 100%),
+    radial-gradient(ellipse 33% 46% at 47% 49%,#e53b49 80%,transparent 98%); }
+.winter21 .ag181-footer-emblem::after { width:26px!important; height:21px!important; top:-8px!important; right:-5px!important; }
 .winter21-motion .winter21-strand i { animation:winter21-glow var(--bulb-speed) var(--bulb-delay) ease-in-out infinite alternate; }
 .winter21-motion .winter21-snow { display:block; position:absolute; z-index:0; inset:0; overflow:hidden; container-type:size; }
+.winter21-offscreen :is(.winter21-strand,.winter21-snow,.winter21-artwork) i { animation-play-state:paused!important; }
 .winter21-snow i { position:absolute; width:var(--size); height:var(--size); left:var(--left); top:0;
   background:#f4faff; border-radius:50%; animation:winter21-fall var(--speed) var(--delay) linear infinite; opacity:var(--flake-opacity); }
 .winter21-snow svg { width:100%; height:100%; display:block; }
@@ -173,20 +193,30 @@
   .winter21-quick a { font-size:.86rem; min-height:54px; gap:7px; padding:8px; }
   .winter21-quick a span { width:31px; height:31px; }
   .winter21-quick svg { width:25px; height:25px; }
-  .winter21 .ag-home .winter21-hero { min-height:191px; padding:28px 13px 13px; }
+  .winter21 .ag-home .winter21-hero { min-height:275px; padding:32px 16px 20px; align-items:end; }
   .winter21 .ag-home .ag18-hero-copy { width:100%; }
   .winter21 .ag-home .ag18-hero-copy h1,.winter21 .ag-home .winter21-motto { max-width:80%; }
   .winter21 .ag-home .ag18-hero-copy h1 { text-shadow:0 2px 9px #07172c; }
-  .winter21 .ag-home :is(.ag-welcome,.ag-hero)::before { mask-image:linear-gradient(90deg,transparent 10%,#000 75%); }
-  .winter21 .ag-home.ag-welcome-only .ag-welcome { min-height:0; padding:31px 15px 15px; }
+  .winter21 .ag-home :is(.ag-welcome,.winter21-hero)::before { background:linear-gradient(90deg,#07182ff0 6%,#0a1e3ac0 49%,#0a1e3a30 100%); }
+  .winter21-artwork { left:82%; }
+  .winter21 .ag-home.ag-welcome-only .ag-welcome { min-height:290px; padding:34px 16px 20px; }
   .winter21 .ag-home .ag-welcome-copy { max-width:100%; }
   .winter21 .ag-home.ag-welcome-only .ag-welcome h1 { max-width:88%; padding-inline-end:0; }
   .winter21 .ag-home .ag-welcome p { max-width:84%; }
   .ag181-footer .ag181-contact-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .ag181-footer-compact-id p { flex-basis:100%; }
 }
+.winter21 :is(.winter21-quick a,.winter21-summary > section) { box-shadow:0 7px 22px #10274313; }
+.winter21 .winter21-quick a { border-radius:16px; }
+.winter21 .winter21-summary > section { border-top:2px solid #819fc789; }
+.winter21 .winter21-summary > .ag18-daily { border-top-color:#d1a556af; }
+@media (hover:hover) {
+  .winter21 .ag-home-actions :is(button,a) { transition:transform .18s ease,box-shadow .18s ease; }
+  .winter21 .ag-home-actions :is(button,a):hover { transform:translateY(-2px); }
+  .winter21 .winter21-summary > section:focus-within { box-shadow:0 8px 20px #15498325; }
+}
 @media (prefers-reduced-motion:reduce) {
-  .winter21-strand i,.winter21-snow i { animation:none!important; }
+  .winter21-strand i,.winter21-snow i,.winter21-artwork i { animation:none!important; }
   .winter21-snow { display:none!important; }
-  .winter21-quick a,.winter21-summary > section,.ag16-login button { transition:none; }
+  .winter21-quick a,.winter21-summary > section,.ag16-login button,.winter21 .ag-home-actions :is(button,a) { transition:none; transform:none!important; }
 }
