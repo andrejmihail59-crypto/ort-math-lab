@@ -1,0 +1,91 @@
+'use strict';
+const {chromium,webkit}=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const assert=require('node:assert/strict');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'journey23-'));
+for(const key of ['RENDER','DATABASE_URL','ORT_HTTPS'])delete process.env[key];
+process.env.ORT_DATA_DIR=dir;
+const learner='student@example.invalid',staff='teacher@example.invalid';
+const today=new Date().toISOString();
+fs.writeFileSync(path.join(dir,'accounts.json'),JSON.stringify({
+  [learner]:{role:'student',verified:true,firebaseUid:'student',profile16:{language:'ky',name:'Айдана Токтосунова',target:230},
+    journey23:{job:'Инженер',university:'knu',pace:3},
+    results:[{id:'practice23',mode:'exam',score:178,maxScore:245,total:25,correct:18,completedAt:today,breakdown:[{id:'B',total:25,correct:18}]}]},
+  [staff]:{role:'teacher',verified:true,firebaseUid:'teacher',profile16:{language:'ru'}}
+}));
+require('../firebase-server').verify=async token=>({email:token+'@example.invalid',sub:token,exp:Date.now()/1000+3600});
+const {server,io}=require('../server');
+async function check(engine,opts){
+  const browser=await engine.launch(opts);
+  const base='http://127.0.0.1:'+server.address().port;
+  const folder=process.env.AG23_SHOTS;
+  async function shot(name){
+    if(folder&&engine===chromium){
+      fs.mkdirSync(folder,{recursive:true});await page.evaluate(()=>document.fonts.ready);
+      await page.screenshot({path:path.join(folder,name+'.png'),animations:'disabled'});
+    }
+  }
+  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1672,height:941}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(12000);
+  const request=page.request;
+  const open=async path=>{await page.goto(base+'/'+path)};
+  const login=async idToken=>(await request.post(base+'/api/account/firebase',{data:{idToken}})).json();
+  try{
+    assert.equal((await request.get(base+'/api/account/journey23')).status(),401);
+    const teacher=await login('teacher');
+    const goal={target:230,university:'knu',pace:3,job:'Инженер'};
+    const post=data=>request.post(base+'/api/account/journey23',{data:{...goal,...data}});
+    assert.equal((await post({profileId:teacher.profileId})).status(),403);
+    await open('lab23.html#cell');
+    await page.locator('#parts button').first().click();await shot('cell-ru');
+    const {profileId}=await login('student');
+    assert.equal((await post({profileId:teacher.profileId})).status(),409);
+    assert.equal((await post({profileId,target:300})).status(),400);
+    assert.equal((await post({profileId})).status(),200);
+    await open('journey23.html');
+    await page.locator('.stop').first().waitFor();
+    assert.equal(await page.locator('.stop').count(),5);
+    assert((await page.locator('#progress').innerText()).includes('178'));
+    for(const [width,height] of [[1672,941],[1280,768],[820,1050],[390,846],[320,690]]){
+      await page.setViewportSize({width,height});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width);
+      await shot('journey-'+width);
+    }
+    await page.locator('.stop').nth(3).click();
+    await page.locator('[name=target]').fill('222');
+    await page.locator('#content button.cta').click();
+    await page.waitForSelector('dialog:not([open])',{state:'attached'});
+    await page.reload();
+    await page.getByText('222+',{exact:true}).waitFor();
+    await page.locator('#theme').click();await shot('dark');
+    await page.locator('#progress .heading').click();await page.locator('dialog h2').waitFor();
+    await page.setViewportSize({width:1280,height:850});
+    await open('lab23.html#cube');
+    await page.waitForFunction(()=>document.querySelector('#formula').textContent.includes('27'));
+    await shot('lab');
+    await page.locator('#predict input').fill('64');await page.locator('#predict button').click();
+    assert.match(await page.locator('#answer').innerText(),/Туура|Верно/);
+    for(const m of require('../lab23-models')){
+      await page.evaluate(id=>{location.hash=id},m.id);
+      await page.waitForFunction(id=>document.querySelector('#models23').value===id,m.id);
+      await page.locator('#variables input').first().press('ArrowRight');
+      assert(!/NaN|Infinity|undefined/.test(await page.locator('#formula').innerText()),m.id);
+    }
+    await page.locator('#controls button').first().click();
+    await page.locator('#controls button').first().click();
+    await open('subject15.html?subject=geography');
+    await page.locator('#subjectTheory a[href*="lab23"]').first().waitFor();
+    if(errors.length)throw Error(errors.join('\n'));
+    console.log('PASS Journey, goal ownership, responsive layouts and 42 Lab scenes',engine.name());
+  }catch(e){console.error(errors,await page.locator('body').innerText().then(s=>s.slice(0,270)));throw e}
+  finally{await browser.close()}
+}
+(async()=>{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+    await check(chromium,{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+    if(process.env.AGARTUU_WEBKIT==='1')await check(webkit,{});
+  }finally{await new Promise(resolve=>io.close(resolve));fs.rmSync(dir,{recursive:true,force:true})}
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -109,3 +109,7 @@ body[data-ag-page="exam"] :is(.ag-exam-center,.ag-study) { --exam21-line:var(--a
 @media (max-width: 650px) {
   .short213-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.replay23 nav{display:flex;gap:.4rem;flex-wrap:wrap;margin:12px 0 20px}
+.replay23 nav button.ag16-btn{font-size:.84rem;min-height:40px;border-radius:10px}
+.replay23 + div details{overflow-wrap:anywhere;margin:.8em 0}
+.replay23 + div summary{cursor:pointer}

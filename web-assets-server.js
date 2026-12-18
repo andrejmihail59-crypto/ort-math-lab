@@ -26,7 +26,7 @@ function installWebAssets(app, express, directory = __dirname) {
   const installIcons = manifest.icons.map(icon=>icon.src.slice(1));
   installIcons.push('icons/agartuu-app22.ico','icons/agartuu-app22-16.png','icons/agartuu-app22-32.png',
     'icons/agartuu-app22-48.png','icons/agartuu-app22-apple.png');
-  const publicFiles = new Set([...files, ...fonts, ...icons, ...installIcons, 'artwork/winter21.webp', 'artwork/winter217-banner.webp', 'artwork/winter217-footer.webp']);
+  const publicFiles = new Set([...files, ...fonts, ...icons, ...installIcons, 'artwork/journey23.webp','artwork/winter21.webp', 'artwork/winter217-banner.webp', 'artwork/winter217-footer.webp']);
   const assetFiles = new Set([...publicFiles].filter(name => /\.(css|js)$/.test(name)).concat(Object.keys(scriptFiles)));
   function releaseId() {
     const hash = createHash('sha256');

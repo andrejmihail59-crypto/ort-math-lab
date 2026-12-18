@@ -136,6 +136,7 @@
   function clearAttempt(confirmExit = true) {
     if (confirmExit && attempt && !confirm(t("Учурдагы тест бүтө элек. Андан чыгасыңбы?","Тест ещё не завершён. Выйти?"))) return false;
     clearInterval(attempt?.timer);
+    attempt?.stop?.();
     attempt = null;
     quiz.hidden = true;
     quiz.replaceChildren();
@@ -410,7 +411,7 @@
       const elapsed = Math.max(0, Math.round((Math.min(Date.now(), timed ? deadline : Infinity) - started) / 1000));
       const item = { id: crypto.randomUUID(), subject: selected, mode, elapsed: Math.min(172800, elapsed),
         responses: entries.map(({ index }, i) => [index, answers[i]]) };
-      showResult(item, entries, answers, expired);
+      showResult(item, entries, answers, expired, current.stop());
     }
     function tick() {
       const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -422,6 +423,7 @@
       finish(timed && Date.now() >= deadline);
     };
     quiz.append(form);
+    current.stop=window.AG23_REPLAY.track(form,[...form.querySelectorAll('fieldset')]);
     if (timed) {
       tick();
       current.timer = setInterval(tick, 250);
@@ -429,7 +431,7 @@
     quiz.scrollIntoView({ block: 'start' });
   }
 
-  function showResult(item, entries, answers, expired) {
+  function showResult(item, entries, answers, expired, trace) {
     let correct = 0;
     const mistakes = [];
     const byTopic = new Map();
@@ -482,6 +484,7 @@
       }
       quiz.append(plan);
     }
+    quiz.append(window.AG23_REPLAY.timeline(review,trace,entries.map(entry=>entry.question),t));
     quiz.append(review, button(t("Кайра машыгуу","Повторить практику"), () => start(true)),
       button(t("Статистиканы көрүү","Посмотреть статистику"), () => selectTab('statistics', true)));
     try {

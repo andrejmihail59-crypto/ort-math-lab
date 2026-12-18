@@ -304,6 +304,7 @@ module.exports=function(app,express){
  require('./guide-progress17-server').installGuideProgress(app,{auth,route,write,bad});
  require('./topic-learning193-server').install(app,{auth,route,write,bad});
  require('./learning20-server').install(app,{auth,route,write,bad});
+ require('./journey23-server').install(app,{auth,route,write,bad,role,limit:dashboardLimit,resultHistory});
  require('./ai20-server').install(app,{auth,route,bad,write,store,read,directory,profileId,role,archive:assessments});
  require('./practice-exposure194-server').install(app,{auth,route,write,bad});
  signature17.install(app,{auth,route,write,role,bad,limit,profileId});
