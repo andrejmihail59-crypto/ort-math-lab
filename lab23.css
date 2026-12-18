@@ -1,0 +1,20 @@
+main.lab23{max-width:1250px;margin:auto;padding:clamp(12px,3vw,34px)}
+.lab23 header,.lab23 nav,.lab23 #controls,.lab23 #parts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lab23 header{justify-content:space-between}.lab23 nav{margin:16px 0}
+.lab23 button,.lab23 input,.lab23 select{font:inherit;color:inherit;max-width:100%;min-height:42px;background:transparent;border:1px solid #7c9eac66;border-radius:12px;padding:8px 12px}
+.lab23 button{cursor:pointer;font-weight:700}
+.lab23 [aria-pressed=true],.lab23 #predict button{color:white;background:#00695e}
+.lab23 #models23{width:100%;font-weight:750;background:var(--ag16-panel,#fff);color:var(--ag16-ink,#102944)}
+.dark .lab23 #models23{background:#122c44;color:#fff}
+.lab23 .experiment{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,1fr);gap:20px}
+.lab23 .experiment>*{min-width:0}
+.lab23 .stage{border-radius:24px;overflow:hidden;background:radial-gradient(circle at 50% 45%,#164861,#071d31 80%);color:white}
+.lab23 canvas{display:block;touch-action:none;cursor:grab;width:100%;height:clamp(265px,42vw,505px)}
+.lab23 canvas:focus-visible{outline:2px solid #59ffe0;outline-offset:-6px}
+.lab23 #controls{justify-content:center;padding:10px}
+.lab23 #controls button{min-width:42px;background:#ffffff10}
+.lab23 #parts{margin-top:14px}.lab23 label{display:grid;gap:6px;margin:.8rem 0}
+.lab23 input[type=range]{width:100%;padding:0;min-height:28px;accent-color:#008a78}
+.lab23 output{display:block;border-radius:14px;background:#008e811a;border:1px solid #008e8166;padding:14px;font-weight:750;white-space:pre-line;overflow-wrap:anywhere}
+.lab23 #predict{margin-top:16px}
+@media(max-width:860px){.lab23 .experiment{grid-template-columns:100%}.lab23 button{font-size:.86rem}.lab23 nav{gap:5px}}

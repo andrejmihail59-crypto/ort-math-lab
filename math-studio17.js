@@ -148,5 +148,5 @@
   }
 
   if (typeof module === 'object' && module.exports) module.exports = { models, project, slice };
-  else global.AGARTUU_MATH_STUDIO = { mount };
+  else global.AGARTUU_MATH_STUDIO = { mount, models, project, slice };
 })(globalThis);

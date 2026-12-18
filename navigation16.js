@@ -29,6 +29,7 @@
     calculator: ['chart', 'smart-study.html#calculator', 'ЖРТ калькулятору', 'Калькулятор ОРТ'],
     mistakes: ['logic', 'ort-platform.html#mistakes', 'Каталарым', 'Мои ошибки'],
     school: ['school','school22.html','Мектеп','Школа'],
+    lab: ['board','lab23.html','3D Lab','3D Lab'],
     olympiad: ['exam','olympiad22.html','Олимпиадалар','Олимпиады'],
     university: ['school', 'university.html', 'Университеттер', 'Университеты'],
     join: ['qr', 'join.html', 'QR таймашка кошулуу', 'Войти в QR-турнир'],
@@ -83,11 +84,11 @@
     if (role === 'teacher') return [
       ['study', ['home', 'exam', 'topics']],
       ['tools', ['teacher', 'live', 'classroom', 'bank', ...(currentAccount?.tariffs ? ['testBuilder'] : [])]],
-      ['more', ['school', 'olympiad', 'plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
+      ['more', ['school', 'olympiad', 'lab', 'plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
     ];
     if (role === 'student') return [
       ['study', ['home', 'exam', 'topics', 'calculator', 'mistakes']],
-      ['platform', ['groups', 'results', 'join']], ['more', ['school', 'olympiad', 'plans', 'subjects', 'guide', 'logic', 'university']]
+      ['platform', ['groups', 'results', 'join']], ['more', ['school', 'olympiad', 'lab', 'plans', 'subjects', 'guide', 'logic', 'university']]
     ];
     if (isPractice()) return [
       ['study', study], ['smart', ['calculator', 'mistakes', 'university']], ['platform', ['join']]

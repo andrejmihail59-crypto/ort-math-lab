@@ -177,6 +177,13 @@
       el('p', t(`${lessons.length} сабак · ${expanded} кеңейтилген бөлүм`,`${lessons.length} уроков · ${expanded} расширенных разделов`), 'ag16-muted'));
     const scope = window.AGARTUU_SUBJECT_STANDARDS[selectedSubject];
     if(scope)theory.append(el('p', t(...scope.focus)),el('small',t('ЦООМО 2026, б. ','ЦООМО 2026, с. ')+scope.pages,'ag16-muted'));
+    const lab = {math:'cube',physics:'newton',biology:'cell',chemistry:'atom',geography:'globe'}[selectedSubject];
+    const labLink = id => {
+      const a=el('a','3D Lab ↗','ag16-btn');
+      a.href='lab23.html#'+id;
+      return a;
+    };
+    if(lab)theory.append(labLink(lab));
     theory.append(courseProgress);
     lessonBadges.clear();
     for (const lesson of lessons) {
@@ -200,6 +207,8 @@
             el('p', t(lesson.pitfall,lesson.translation?.pitfall || lesson.pitfall)));
         }
         const video = el('div', '', 'ag16-actions');
+        const related=subject.rows.find(row=>row[0]===lesson.topic && row[7]);
+        if(related) section.append(labLink(related[7]));
         section.append(video);
         window.AGARTUU_EXAM21.exactVideo(video, videoTopic(lesson), window.AGARTUU_I18N.language);
         section.append(button(t("Ушул темадан машыгуу","Практиковаться по этой теме"), () => {
@@ -436,6 +445,9 @@
       const detail = el('details');
       detail.append(el('summary', `${i + 1}. ${ok ? t("Туура","Верно") : answers[i] === null ? t("Жоопсуз","Без ответа") : t("Ката","Ошибка")}. ${question[1]}`),
         el('p', t("Туура жооп: ","Правильный ответ: ") + question[2][question[3]]), el('p', question[4]));
+      if(question[7]){
+        const link=el('a','3D Lab ↗','ag16-btn');link.href='lab23.html#'+question[7]; detail.append(link);
+      }
       review.append(detail);
     });
     const unanswered = answers.filter(answer => answer === null).length;

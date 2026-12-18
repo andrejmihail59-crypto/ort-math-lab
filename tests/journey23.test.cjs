@@ -40,3 +40,28 @@ test('Journey subject extensions retain valid grade indices and independently so
   }
   assert.equal(total,40);
 });
+
+test('All Lab scenes have finite values and real coordinates across control limits',()=>{
+  const models=require('../lab23-models');
+  assert.equal(new Set(models.map(m=>m.id)).size,42);
+  for(const m of models){
+    for(const key of ['min','value','max']){
+      const args=m.vars.map(v=>v[key]),points=[];
+      const save=p=>points.push(p);
+      const s={time:.75,ball:save,label:save,line:ps=>points.push(...ps),face:ps=>points.push(...ps),part(){}};
+      m.build(s,...args);
+      assert(m.value(...args).every(Number.isFinite),m.id);
+      assert(points.length && points.every(p=>p.length===3 && p.every(Number.isFinite)),m.id);
+    }
+  }
+  for(const course of Object.values(subjects))for(const row of course.activeRows.filter(row=>row[6]?.includes('-j23-')&&row[7]))
+    assert(models.some(m=>m.id===row[7]),row[7]);
+  const value=(id,...args)=>models.find(m=>m.id===id).value(...args)[0];
+  assert.equal(value('cube',5),125);
+  assert.equal(value('net',5,90),150);
+  assert.equal(value('section',5,60),16*Math.PI);
+  assert.equal(value('reaction',3,4),2);
+  assert.equal(value('heart',70,80),5.6);
+  assert.equal(value('parallel',12,3,6),6);
+  assert(Math.abs(value('throw',9.81,45)-9.81)<1e-9);
+});
