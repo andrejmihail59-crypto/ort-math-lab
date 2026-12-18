@@ -280,9 +280,9 @@
     status.textContent = '';
     root.replaceChildren();
     const teacher = ['teacher', 'admin'].includes(account.viewMode || data.role);
-    const picked=data.groups.find(group=>group.id===params.get('group'));
-    if (picked) { groupCard(root,picked,teacher); return; }
     const groups=teacher?data.groups.filter(group=>group.owned):data.groups.filter(group=>!group.owned);
+    const picked=(teacher?data.groups:groups).find(group=>group.id===params.get('group'));
+    if (picked) { groupCard(root,picked,teacher); return; }
     const controls=card(root,t('Менин группаларым','Мои группы'));
     controls.classList.add('ag-classroom-board');
     const actions=el('div',undefined,'ag16-actions');
@@ -340,7 +340,7 @@
     if (!groups.length) grid.append(el('p', 'Группа жок.', 'ag16-empty'));
     if (params.get('join'))joinDialog();
     if (location.hash === '#groupResults') grid.scrollIntoView();
-    if (data.role === 'admin' || data.role === 'student') {
+    if (data.role === account.viewMode && ['admin','student'].includes(data.role)) {
       const link = el('a', data.role === 'admin' ? 'Башкаруу панелин ачуу' : 'Мугалим болууга өтүнмө', 'ag16-btn');
       link.href = data.role === 'admin' ? 'admin16.html' : 'account.html#teacherApplication';
       controls.append(link);
