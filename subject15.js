@@ -18,9 +18,9 @@
   const mock = document.getElementById('subjectMock');
   const tablist = document.getElementById('subjectTabs');
   const t = (ky, ru) => window.AGARTUU16.t(ky, ru);
-  const officialSpecs = { math: [40,80], physics: [40,80], chemistry: [40,80], biology: [40,60],
+  const testFormats = { geography:[9,15], math: [40,80], physics: [40,80], chemistry: [40,80], biology: [40,60],
     history: [40,60], english: [50,60], kyrgyz: [40,60], russian: [40,60] };
-  const subjectTitle = {
+  const subjectTitle = { geography:'География',
     math: 'Математика', physics: 'Физика', chemistry: 'Химия', biology: 'Биология',
     history: 'История', english: 'Английский язык', kyrgyz: 'Кыргызский язык и литература', russian: 'Русский язык и литература'
   };
@@ -59,7 +59,7 @@
   const actions = el('div', undefined, 'ag16-actions');
   actions.append(button(t("Машыгууну баштоо","Начать практику"), () => start()), button(t("Алсыз темалар","Слабые темы"), () => start(true)), button(t("PDF тест жана жооп барагы","Тест и бланк ответов PDF"), printTest));
 
-  const activeEntries = subjectId => bank[subjectId].rows.map((question, index) => ({ question, index }))
+  const activeEntries = subjectId => bank[subjectId].rows.map((question, index) => ({ question:window.AGARTUU_I18N.language==="ru" ? window.AG23_RU_ROWS.get(question[6]) || question : question, index }))
     .filter(({ index }) => !window.AGARTUU_LEGACY_ARCHIVE(subjectId, index));
   function pool() {
     return activeEntries(subjects.value)
@@ -83,7 +83,7 @@
     pick.className = 'ag-subject-choice';
     pick.dataset.subject = key;
     const mark = el('span', undefined, 'ag-tile-icon');
-    mark.innerHTML = window.AG_UI.icon(['chart','board','subject','logic','school','users','book','exam'][index]);
+    mark.innerHTML = window.AG_UI.icon(['chart','board','subject','logic','school','users','book','exam','school'][index]);
     const topics = new Set(activeEntries(key).map(({question})=>question[0])).size;
     pick.append(mark, el('b', t(value.name, subjectTitle[key])), el('small',
       topics + t(' тема · ',' тем · ') + activeEntries(key).length + t(' суроо',' заданий')));
@@ -154,14 +154,16 @@
     const subject = bank[selectedSubject];
     choices(topics, [['all', t("Бардык темалар","Все темы")], ...[...new Set(activeEntries(selectedSubject).map(({question}) => question[0]))].map(topic => [topic, topic])]);
     picks.forEach(([key, pick]) => pick.setAttribute('aria-pressed', String(selectedSubject === key)));
-    const [officialCount, minutes] = officialSpecs[selectedSubject];
+    const [officialCount, minutes] = testFormats[selectedSubject];
     const size = Math.min(officialCount, activeEntries(selectedSubject).length);
     const time = Math.ceil(size * minutes / officialCount);
     mockSummary.textContent = t(
       `${size} суроо · ${time} мүнөт. Убакыт бүткөндө жооптор текшерилип, балл AGARTUU шкаласы менен эсептелет.`,
-      `${size} заданий · ${time} мин.. Когда время истечёт, ответы будут проверены по шкале AGARTUU.`);
+      `${size} заданий · ${time} мин. Когда время истечёт, ответы будут проверены по шкале AGARTUU.`);
     officialNote.textContent = t(`Расмий предметтик тест: ${officialCount} суроо, ${minutes} мүнөт.`,
       `Официальный предметный тест: ${officialCount} заданий, ${minutes} минут.`);
+    officialLink.hidden = selectedSubject==='geography';
+    if (officialLink.hidden) officialNote.textContent=t('AGARTUU машыгуусу · мектеп географиясы','Тренировка AGARTUU по школьной географии');
     mockStart.disabled = !size;
     refreshCount();
     showTheory(subject);
@@ -300,7 +302,7 @@
   }
 
   function inPracticeOrder(entries,subject,weakness=new Map()) {
-    const enabled = subject==='math' || subject==='kyrgyz';
+    const enabled = Boolean(subject);
     const rounds = enabled ? read(rotationKey).filter(row=>row.subject===subject).slice(-3) : [];
     const counts = new Map();
     for (const round of rounds) for (const index of round.indices) counts.set(index,(counts.get(index)||0)+1);
@@ -345,7 +347,7 @@
     if (startingPractice) return;
     const selected = selectedSubject;
     const timed = mode === 'mock';
-    const [officialCount, minutes] = officialSpecs[selected];
+    const [officialCount, minutes] = testFormats[selected];
     const entries = timed ? mockQuestions(activeEntries(selected), officialCount) : selectQuestions(adaptive);
     if (!entries.length || attempt && !confirm(t('Учурдагы тест бүтө элек. Андан чыгасыңбы?','Тест ещё не завершён. Выйти?'))) return;
     startingPractice = true;
@@ -355,8 +357,8 @@
     if (selected!==selectedSubject) return;
     clearAttempt(false);
     status.textContent = '';
-    if (selected==='math' || selected==='kyrgyz') {
-      try { store(rotationKey,[...read(rotationKey),{subject:selected,indices:entries.map(row=>row.index)}].slice(-12)); }
+    if (selected) {
+      try { store(rotationKey,[...read(rotationKey),{subject:selected,indices:entries.map(row=>row.index)}].slice(-40)); }
       catch { /* The test remains playable when local storage is unavailable. */ }
     }
     print.replaceChildren();

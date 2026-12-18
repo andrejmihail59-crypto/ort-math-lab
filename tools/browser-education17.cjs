@@ -282,7 +282,7 @@ async function run() {
       await page.waitForFunction(()=>document.querySelector('#guideLine output').value.includes('a = 2'));
       await go('subject15.html');
       await page.locator('.ag-subject-choice').first().waitFor();
-      assert.equal(await page.locator('.ag-subject-choice').count(),8);
+      assert.equal(await page.locator('.ag-subject-choice').count(),9);
       await shot('06-subjects',true);
       await page.locator('.ag-subject-choice[href*="biology"]').click();
       await page.getByRole('tab',{name:'Сынамык тест'}).click();
