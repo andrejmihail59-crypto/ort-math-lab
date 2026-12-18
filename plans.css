@@ -89,3 +89,16 @@ main.ag-checkout { max-width: 750px; }
   margin: 0;
   accent-color: #164a85;
 }
+
+.ag-plans .ag-plan-intro { background:linear-gradient(112deg,#061c31 10%,#08404d 85%,#08615f); box-shadow:0 12px 36px #02293814; }
+.ag-plans .ag-plan-selected { outline:2px solid #0ca990; outline-offset:-2px; box-shadow:0 8px 30px #0ca99017; }
+.ag-plans .ag-plan-current { background:#caf8eb; color:#045647; }
+.ag-plans .ag-plan-cta { background:linear-gradient(110deg,#054e54,#007464); border:none; border-radius:12px; }
+.ag-plans .ag-plan-highlights { list-style:none; padding:0; }
+.ag-plan-highlights li { position:relative; padding-left:1.45rem; }
+.ag-plan-highlights li::before { content:'✓'; color:#07977c; position:absolute; left:0; font-weight:850; }
+.ag-plans #activePlan { border-color:#63e8c8; }
+@media(max-width:610px){
+  .ag-plans .ag-plan-intro { align-items:center; gap:12px; }
+  .ag-plans #activePlan:not([hidden]) { flex:1 1 100%; display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
+}

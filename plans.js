@@ -46,7 +46,11 @@
     active.hidden = !subscription?.name;
     if (!active.hidden) {
       active.append(node('span',t('Учурдагы тариф','Текущий тариф')),node('strong',subscription.name));
-      if (subscription.expiresAt) active.append(node('small',t('Мөөнөтү ','До ')+date(subscription.expiresAt)));
+      if (subscription.expiresAt) {
+        const remaining = Math.max(0, Math.ceil((Date.parse(subscription.expiresAt)-Date.now()) / 86400000));
+        active.append(node('small',t('Мөөнөтү ','До ')+date(subscription.expiresAt)),
+          node('small',t('Калды · ','Осталось · ')+days(remaining)));
+      }
     }
     cards.replaceChildren();
     if (!catalog.audience) {
@@ -77,6 +81,7 @@
       if (isPaid) panel.classList.add('ag-plan-paid');
       const title = node('header',undefined,'ag-plan-card-head');
       title.append(node('h2',cardName(plan)));
+      if (plan.id===subscription?.plan) panel.classList.add("ag-plan-selected");
       if (plan.id===subscription?.plan) title.append(node('span',t('Активдүү','Активен'),'ag-plan-current'));
       panel.append(title);
       if (isPaid) renderOffers(panel,plan);

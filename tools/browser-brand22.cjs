@@ -44,7 +44,7 @@ test('PWA branding on Windows and Android Chromium device profiles and iPhone We
           const image=await createImageBitmap(await img.blob());
           return {sizes,name:manifest.name,id:manifest.id,width:image.width,refreshed:img.headers.get('X-AGARTUU-Release')===release};
         });
-        assert.equal(design.name,'AGARTUU 22.0');
+        assert.equal(design.name,'AGARTUU 23.0');
         assert.equal(design.id,'/');
         assert.match(design.sizes.manifest,/\/manifest\.webmanifest\?v=/);
         assert.match(design.sizes['apple-touch-icon'],/agartuu-app22-apple\.png\?v=/);
