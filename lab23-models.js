@@ -23,7 +23,7 @@
   add('cylinder','Цилиндр|Цилиндр',[r,h],'V = πr²h · S = 2πr(r+h)',(r,h)=>[pi*r*r*h,2*pi*r*(r+h)],(s,r,h)=>solid(s,'cylinder',r,r,h/2));
   add('cone','Конус|Конус',[r,h],'V = πr²h/3 · S = πr(r+√(h²+r²))',(r,h)=>[pi*r*r*h/3,pi*r*(r+hypot(r,h))],(s,r,h)=>solid(s,'cone',r,r,h/2));
   add('sphere','Шар|Шар',[r],'V = 4πr³/3 · S = 4πr²',r=>[4*pi*r**3/3,4*pi*r*r],(s,r)=>{s.ball(origin,r,blue);s.line(circle(r,0),gold);s.line([origin,[r,0,0]],white)});
-  add('section','Шардын кесилиши|Сечение шара',[r,param('d/R (%)',50,0,100,5)],'S = π(R² − d²)',(r,p)=>[pi*r*r*(1-(p/100)**2)],(s,r,p)=>{
+  add('section','Шардын кесилиши|Сечение шара',[r,param('d/r (%)',50,0,100,5)],'S = π(r² − d²)',(r,p)=>[pi*r*r*(1-(p/100)**2)],(s,r,p)=>{
     for(let i=0;i<6;i++)s.line(circle(r,0).map(([x,y])=>[x*cos(i*pi/6),x*sin(i*pi/6),y]),blue,1);
     s.face(circle(r*sqrt(1-(p/100)**2),r*p/100),gold);
   });
@@ -32,7 +32,7 @@
   add('point','Мейкиндиктеги чекит|Координаты точки',xyz,'d(O,P) = √(x²+y²+z²)',(...p)=>[hypot(...p)],(s,x,y,z)=>{
     axes(s);s.line([origin,[x,0,0],[x,y,0],[x,y,z]],gold);s.ball([x,y,z],.18,gold);
   });
-  add('vector','Векторлорду кошуу|Сложение векторов',xyz,'|v + (1,2,0)| = √((x+1)²+(y+2)²+z²)',(x,y,z)=>[hypot(x+1,y+2,z)],(s,x,y,z)=>{
+  add('vector','Векторлорду кошуу|Сложение векторов',xyz,'‖v + (1,2,0)‖ = √((x+1)²+(y+2)²+z²)',(x,y,z)=>[hypot(x+1,y+2,z)],(s,x,y,z)=>{
     const end=[x+1,y+2,z];s.line([origin,[x,y,z],end],mint);s.line([origin,end],gold);s.label(end,'v + u');s.label([x,y,z],'v');s.ball(end,.13,gold);
   });
   add('net','Кубдун жайылмасы|Развёртка куба',[a,param('φ°',30,0,90,5)],'S = 6a² · φ ∈ [0°, 90°]',a=>[6*a*a],(s,a,p)=>{
@@ -132,16 +132,16 @@
   function groups(s,count,draw){for(let i=0;i<count;i++)draw((i-(count-1)/2)*4)}
   const count=param('N',1,1,3);
   const bent=angle=>[-1,1].map(i=>[i*1.25*sin(rad*angle/2),0,1.25*cos(rad*angle/2)]);
-  add('water','Суу · бурчтуу молекула|Вода · угловая молекула',[count],'H₂O · ∠HOH ≈ 104.5° · H = 2N',n=>[2*n],(s,n)=>groups(s,n,x=>molecule(s,'O',bent(104.5),'H',x)));
-  add('co2','Көмүр кычкыл газы|Диоксид углерода',[count],'O=C=O · 180° · O = 2N',n=>[2*n],(s,n)=>groups(s,n,x=>molecule(s,'C',[[-1.2,0,0],[1.2,0,0]],'O',x,2)));
-  add('methane','Метан · тетраэдр|Метан · тетраэдр',[count],'CH₄ · ∠HCH ≈ 109.5° · H = 4N',n=>[4*n],(s,n)=>groups(s,n,x=>molecule(s,'C',[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],'H',x)));
-  add('ammonia','Аммиак · пирамида|Аммиак · пирамида',[count],'NH₃ · ∠HNH ≈ 107° · H = 3N',n=>[3*n],(s,n)=>groups(s,n,x=>molecule(s,'N',[0,1,2].map(i=>[1.2*cos(i*2*pi/3),1.2*sin(i*2*pi/3),-.48]),'H',x)));
-  add('salt','NaCl · иондук тор|NaCl · ионная решётка',[param('n',2,1,3)],'Na⁺ + Cl⁻ · N(NaCl) = (2n)³ / 2',n=>[4*n**3],(s,n)=>{
+  add('water','Суу · бурчтуу молекула|Вода · угловая молекула',[count],'H = 2N · H₂O · ∠HOH ≈ 104.5°',n=>[2*n],(s,n)=>groups(s,n,x=>molecule(s,'O',bent(104.5),'H',x)));
+  add('co2','Көмүр кычкыл газы|Диоксид углерода',[count],'O = 2N · O=C=O · 180°',n=>[2*n],(s,n)=>groups(s,n,x=>molecule(s,'C',[[-1.2,0,0],[1.2,0,0]],'O',x,2)));
+  add('methane','Метан · тетраэдр|Метан · тетраэдр',[count],'H = 4N · CH₄ · ∠HCH ≈ 109.5°',n=>[4*n],(s,n)=>groups(s,n,x=>molecule(s,'C',[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],'H',x)));
+  add('ammonia','Аммиак · пирамида|Аммиак · пирамида',[count],'H = 3N · NH₃ · ∠HNH ≈ 107°',n=>[3*n],(s,n)=>groups(s,n,x=>molecule(s,'N',[0,1,2].map(i=>[1.2*cos(i*2*pi/3),1.2*sin(i*2*pi/3),-.48]),'H',x)));
+  add('salt','NaCl · иондук тор|NaCl · ионная решётка',[param('n',2,1,3)],'N(NaCl) = (2n)³ / 2 · Na⁺ + Cl⁻',n=>[4*n**3],(s,n)=>{
     for(let x=0;x<2*n;x++)for(let y=0;y<2*n;y++)for(let z=0;z<2*n;z++){
       const cl=(x+y+z)%2;s.ball([x-n+.5,y-n+.5,z-n+.5],cl?.43:.28,cl?mint:gold);
     }
   });
-  add('reaction','Суунун пайда болушу|Образование воды',[param('H₂',4,1,6),param('O₂',2,1,4)],'2H₂ + O₂ → 2H₂O · N(H₂O) = 2 min(⌊H₂/2⌋, O₂)',(a,b)=>[2*Math.min(Math.floor(a/2),b)],(s,a,b)=>{
+  add('reaction','Суунун пайда болушу|Образование воды',[param('H₂',4,1,6),param('O₂',2,1,4)],'N(H₂O) = 2 min(⌊H₂/2⌋, O₂) · 2H₂ + O₂ → 2H₂O',(a,b)=>[2*Math.min(Math.floor(a/2),b)],(s,a,b)=>{
     const made=s.time>.5?Math.min(Math.floor(a/2),b):0;
     for(let j=0;j<2*made;j++)molecule(s,'O',bent(104.5),'H',3*(j-made+.5));
     for(let i=0;i<a-2*made;i++){const x=1.8*(i-(a-2*made-1)/2);s.ball([x,0,2],.3,white);s.ball([x+.6,0,2],.3,white)}
@@ -201,7 +201,7 @@
     }
     s.line([point(0,0),point(1,0)],gold,4);
   });
-  add('parallelLength','Параллель боюнча аралык|Дуга параллели',[latitude,param('Δλ°',60,5,180,5)],'L = 6371 cos φ · Δλπ/180 (km)',(a,d)=>[6371*cos(a*rad)*d*rad],(s,a,d)=>{
+  add('parallelLength','Параллель боюнча аралык|Дуга параллели',[latitude,param('Δλ°',60,5,180,5)],'L = 6371 cos φ × Δλπ/180 (km)',(a,d)=>[6371*cos(a*rad)*d*rad],(s,a,d)=>{
     grid(s);s.line(path(51,u=>[2*cos(a*rad)*cos(u*d*rad),2*cos(a*rad)*sin(u*d*rad),2*sin(a*rad)]),gold,6);
   });
   add('day','Жердин айланышы|Вращение Земли',[param('t (h)',6,1,24)],'α = 360° t/24 (°)',t=>[15*t],(s,t)=>{

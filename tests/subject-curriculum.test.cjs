@@ -51,7 +51,7 @@ const exact = {
   'mixture-percent': ([massA, a, massB, b]) => (massA * a + massB * b) / (massA + massB)
 };
 
-test('all eight expanded banks retain legacy indexes and contain unique, valid author questions', () => {
+test('all nine expanded banks retain legacy indexes and contain unique, valid author questions', () => {
   const ids = new Set();
   let generated = 0;
   for (const [key, { rows }] of Object.entries(subjects)) {
@@ -81,7 +81,7 @@ test('all eight expanded banks retain legacy indexes and contain unique, valid a
     }
   }
   assert.equal(generated, 528);
-  assert.equal([...ids].filter(id => !id.includes('-chapter-')).length, 744 + 48 + 24 + 14 + 40);
+  assert.equal([...ids].filter(id => !id.includes('-chapter-')).length, 744 + 48 + 24 + 14 + 64);
 });
 
 const oldMath = {

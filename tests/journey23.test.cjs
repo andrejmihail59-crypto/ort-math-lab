@@ -50,6 +50,7 @@ test('All Lab scenes have finite values and real coordinates across control limi
   for(const m of models){
     for(const key of ['min','value','max']){
       const args=m.vars.map(v=>v[key]),points=[];
+      for(const rule of m.rule)assert.match(rule.split(" · ")[0],/.+ [=≈] .+/,m.id);
       const save=p=>points.push(p);
       const s={time:.75,ball:save,label:save,line:ps=>points.push(...ps),face:ps=>points.push(...ps),part(){}};
       m.build(s,...args);
