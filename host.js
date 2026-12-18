@@ -198,7 +198,7 @@ function startClock(endsAt){
   tick();
 }
 function updateProgress(progress){
-  $('#qAns').textContent=`${progress.answered} / ${progress.players} жооп берди`;
+  $('#qAns').textContent=`${progress.answered} / ${progress.players} ${t("жооп берди","ответили")}`;
   $('#responseProgress').max=Math.max(1,progress.players);
   $('#responseProgress').value=progress.answered;
 }
@@ -212,8 +212,8 @@ function showQuestion(data){
   const question=data.question;
   nexus.renderQuestion(question,false);
   show('s-q');
-  $('#qCount').textContent=`Суроо ${data.index} / ${data.total}`;
-  nexus.route(data.index,data.total);
+  $('#qCount').textContent=`${t("Суроо","Вопрос")} ${data.index} / ${data.total}`;
+  nexus.route(data.index,data.total,data.leaders);
   $('#qSec').textContent=question.section||question.category||'';
   $('#qSec').classList.toggle('hide',!$('#qSec').textContent);
   $('#revealBox').classList.add('hide');
@@ -253,6 +253,7 @@ function rowName(player){
   return `<span data-private-name><span class="private-name">${esc(player.name)}</span><span class="stage-name">${esc(player.stageName??(t("Катышуучу ","Участник ")+player.rank))}</span></span>`;
 }
 function showReveal(data){
+  $('#leaders24').hidden=true;
   clearInterval(clock);sound?.scene(null);sound?.effect('ranking');
   $('#pause').hidden=true;
   $('#qTimer').textContent='✓';
@@ -268,7 +269,7 @@ function showReveal(data){
   updateProgress(data);
   window.AGARTUU_MATH.text($('#expl'),data.explanation||'');
   $('#expl').classList.toggle('hide',!data.explanation);
-  $('#top5').innerHTML=data.top.map(p=>`<div class="row"><span>#${p.rank} ${rowName(p)}</span><span>${p.score} упай</span></div>`).join('');
+  $('#top5').innerHTML=data.top.map(p=>`<div class="row"><span>#${p.rank} ${rowName(p)}</span><span>${p.score} ${t("упай","баллов")}</span></div>`).join('');
   $('#revealBox').classList.remove('hide');
   $('#next').textContent=data.last?t("Жыйынтыкты көрсөтүү","Показать результаты"):t("Кийинки суроо →","Следующий вопрос →");
   $('#nextTimerLabel').hidden=data.last;
@@ -293,19 +294,21 @@ function showFinal(data){
       localStorage.setItem(key,JSON.stringify(history.slice(-100)));
     }
   }catch{}
-  $('#teamBoard12').innerHTML=(data.teams||[]).map(team=>`<div class="row"><b>${esc(team.name)} · ${team.members} катышуучу</b><span>${team.score} орточо упай</span></div>`).join('');
+  $('#teamBoard12').innerHTML=(data.teams||[]).map(team=>`<div class="row"><b>${esc(team.name)} · ${team.members} ${t("катышуучу","участников")}</b><span>${team.score} ${t("орточо упай","в среднем")}</span></div>`).join('');
   $('#exportQR12').onclick=()=>{
     const cell=value=>'"'+String(value??'').replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
     const rows=[[t("Орун","Место"),t("Псевдоним","Псевдоним"),t("Команда","Команда"),t("Упай","Баллы"),t("Туура","Верных"),t("Жалпы","Всего")],...data.leaderboard.map(p=>[p.rank,p.stageName??(t("Катышуучу ","Участник ")+p.rank),p.team,p.score,p.correct,data.total])];
     const csv=rows.map(line=>line.map(cell).join(';')).join('\r\n');
     nexus.download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'AGARTUU-NEXUS.csv');
   };
-  nexus.podium(data.leaderboard.map(p=>({...p,stageName:p.stageName??(t("Катышуучу ","Участник ")+p.rank)})));
-  $('#replay').onclick=()=>{sound?.effect('finale');nexus.animateStage($('#gloryStage'))};
+  nexus.podium(data.leaderboard.map(p=>({...p,stageName:p.stageName??(t("Катышуучу ","Участник ")+p.rank)})),data.total);
+  $('#stageBoard24').open=false;
+  $('#stageBoard24 div').innerHTML=data.leaderboard.map(p=>`<div class="row"><span>#${p.rank} ${esc(p.stageName??t('Катышуучу ','Участник ')+p.rank)}</span><strong>${p.score} · ${p.correct}/${data.total}</strong></div>`).join('');
+  $('#replay').onclick=()=>{ $('#stageBoard24').open=false;nexus.animateStage($('#gloryStage')) };
   $('#replay').click();
   $('#liveReview').innerHTML=(data.review||[]).slice().sort((a,b)=>(b.total-b.correct)-(a.total-a.correct)).map(q=>
-    `<div class="row"><span>${q.index}. ${esc(q.text)}</span><b>${q.correct}/${q.total} туура</b></div>`).join('');
-  $('#finalBoard').innerHTML=data.leaderboard.map(p=>`<div class="row"><span>#${p.rank} ${esc(p.name)}</span><span>${p.score} упай · ${p.correct}/${data.total} туура</span></div>`).join('');
+    `<div class="row"><span>${q.index}. ${esc(q.text)}</span><b>${q.correct}/${q.total} ${t("туура","верно")}</b></div>`).join('');
+  $('#finalBoard').innerHTML=data.leaderboard.map(p=>`<div class="row"><span>#${p.rank} ${esc(p.name)}</span><span>${p.score} ${t("упай","баллов")} · ${p.correct}/${data.total} ${t("туура","верно")}</span></div>`).join('');
 }
 socket?.on('game:finished',showFinal);
 socket?.on('certificate:issued', data=>{

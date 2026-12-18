@@ -14,9 +14,10 @@ let expired = false;
 let answered = false;
 let pending = false;
 let joining = false;
+let sessionEpoch=0;
 let stopPortal;
 let finalGame;
-let ceremonyEnds=0;
+
 
 const codeFromUrl = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
 $('#code').value = codeFromUrl;
@@ -86,12 +87,14 @@ function join(resuming) {
     $('#err').textContent = t("Кодду жана псевдонимди жазыңыз.","Введите код и псевдоним.");
     return;
   }
+  const epoch=++sessionEpoch;
   joining = true;
   setConnection(true);
   socket.timeout(7000).emit('player:join', {
     code, name, playerId: me.code === code ? me.playerId : undefined,
     shareName: $('#shareName').checked, certificateName: $('#certificateName').value
   }, (error, response) => {
+    if(epoch!==sessionEpoch)return;
     joining = false;
     setConnection(socket.connected);
     if (error) {
@@ -135,7 +138,11 @@ socket?.on('connect', () => {
   setConnection(true);
   if (me.playerId && me.code) join(true);
 });
-socket?.on('disconnect', () => setConnection(false));
+socket?.on('disconnect', () => {
+  sessionEpoch++;
+  joining=false;
+  setConnection(false);
+});
 socket?.on('connect_error', () => setConnection(false));
 
 function updateAnswers() {
@@ -181,7 +188,7 @@ function showQuestion(data, already = false, selected = null) {
   nexus.renderQuestion(data.question, true);
   nexus.show('s-q');
   $('#qCount').textContent = t("Суроо ","Вопрос ") + data.index + ' / ' + data.total;
-  nexus.route(data.index, data.total);
+  nexus.route(data.index,data.total,data.leaders);
   const options = $('#qOpts').querySelectorAll('button');
   options.forEach((button, index) => button.onclick = () => answer(index, button));
   if (answered && selected !== null) options[selected]?.classList.add('selected');
@@ -192,13 +199,13 @@ function showQuestion(data, already = false, selected = null) {
 }
 function answer(index, button) {
   if (answered || paused || pending || expired || !socket?.connected) return;
-  const questionIndex = activeQuestion.index;
+  const questionIndex = activeQuestion.index, epoch=sessionEpoch;
   pending = true;
   button.classList.add('selected');
   showStatus('');
   updateAnswers();
   socket.timeout(4500).emit('player:answer', { choice: index, index: questionIndex }, (error, response) => {
-    if (activeQuestion?.index !== questionIndex || document.body.dataset.screen !== 'q') return;
+    if (epoch!==sessionEpoch || activeQuestion?.index !== questionIndex || document.body.dataset.screen !== 'q') return;
     pending = false;
     answered = !!response?.ok;
     if (answered) showStatus(t("✓ Жооп бекитилди","✓ Ответ принят"));
@@ -266,17 +273,17 @@ socket?.on('player:result', showResult);
 
 function showFinal(data) {
   finalGame = data.gameId;
-  ceremonyEnds = Date.now() + (nexus.motion() ? 1950 : 0);
+
   $('#diplomaButton').hidden = true;
   $('#certificateStatus').textContent = '';
 
   clearInterval(clock);
   stopPortal?.();
   sound?.scene(null);
-  sound?.effect('finale');
+
   nexus.setTheme(data.theme);
   nexus.show('s-end');
-  nexus.podium(data.leaderboard);
+  nexus.podium(data.leaderboard,data.total);
   nexus.animateStage($('#gloryStage'));
   const self = data.me;
   $('#endMe').textContent = self
@@ -299,12 +306,10 @@ socket?.on('certificate:issued', data => {
   const status = $('#certificateStatus');
   status.textContent = data.ready ? '' : t("Сертификат сакталууда. Баракты жаңыртып кайра текшериңиз.","Сертификат сохраняется. Обновите страницу и проверьте снова.");
   if (!data.id) return;
-  setTimeout(() => {
-    if (finalGame !== data.gameId || document.body.dataset.screen !== 'end') return;
-    const button = $('#diplomaButton');
-    button.hidden = false;
-    button.onclick = () => window.AGARTUU_CERTIFICATES.view(data.id, me.playerId, status);
-  }, Math.max(0, ceremonyEnds - Date.now()));
+  if(document.body.dataset.screen!=='end')return;
+  const button=$('#diplomaButton');
+  button.hidden=false;
+  button.onclick=()=>window.AGARTUU_CERTIFICATES.view(data.id,me.playerId,status);
 });
 
 socket?.on('player:kicked', () => reset(t("Мугалим сени бөлмөдөн чыгарды.","Учитель удалил вас из комнаты.")));

@@ -88,11 +88,11 @@
       ['more', ['school', 'olympiad', 'plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
     ];
     if (role === 'student') return [
-      ['study', ['home', 'journey', 'exam', 'topics', 'calculator', 'mistakes']],
-      ['platform', ['groups', 'results', 'join','challenge']], ['more', ['school', 'olympiad', 'plans', 'subjects', 'guide', 'logic', 'university']]
+      ['study', ['home', 'exam', 'topics', 'calculator']],
+      ['platform', ['groups', 'results', 'join']], ['more', ['school', 'olympiad', 'plans', 'subjects', 'guide', 'logic', 'university']]
     ];
     if (isPractice()) return [
-      ['study', study], ['smart', ['calculator', 'mistakes', 'university']], ['platform', ['join']]
+      ['study', study], ['smart', ['calculator', 'university']], ['platform', ['join']], ['more', []]
     ];
     return [['study', ['home', 'topics', 'subjects', 'school', 'olympiad', 'join', 'plans']]];
   }
@@ -101,7 +101,7 @@
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="/icons/agartuu-standard.png" alt=""><span><b>AGARTUU</b><small>23.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 23.0</div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="/icons/agartuu-standard.png" alt=""><span><b>AGARTUU</b><small>24.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 24.0</div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';
@@ -244,11 +244,15 @@
     const visible = blocks();
     const active = selected();
     id('ag16Crumb').textContent = entries[active] ? entry(active).title : document.title;
+    const archive = role==='student' ? ['mistakes','challenge'] : isPractice() && !role ? ['mistakes'] : [];
+    const archived = archive.includes(active);
     const previouslyOpen = id('ag16Nav').querySelector('.ag17-more')?.open;
     id('ag16Nav').innerHTML = visible.map(([category, list]) => {
       const items = list.map(key => navLink(key)).join('');
-      if (category === 'more') return `<details class="ag17-more"${previouslyOpen || list.includes(active) ? ' open' : ''}>
-        <summary>${icon('menu')} ${t(...groups.more)}</summary>${items}</details>`;
+      if (category === 'more') return `<details class="ag17-more"${previouslyOpen || archived || list.includes(active) ? ' open' : ''}>
+        <summary>${icon('menu')} ${t(...groups.more)}</summary>${items}
+        ${archive.length ? `<details class="ag24-archive"${archived?' open':''}><summary>${icon('book')} ${t('Архив','Архив')}</summary>
+          ${archive.map(key=>navLink(key)).join('')}</details>`:''}</details>`;
       return classic ? `<div class="ag-navgroup"><span>${t(...groups[category])}</span>${items}</div>`
         : `<section><h2>${t(...groups[category])}</h2>${items}</section>`;
     }).join('');

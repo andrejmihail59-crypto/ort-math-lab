@@ -101,6 +101,12 @@ async function run() {
       return { text:style.color, background:style.backgroundColor };
     });
     assert.deepEqual(primary, { text:'rgb(31, 48, 71)', background:'rgb(255, 219, 156)' });
+    assert.match(await desktop.locator('.winter21-quick').innerText(),/230/);
+    await desktop.locator('.ag24-progress summary').click();
+    await desktop.locator('.ag24-progress [data-ag-achievement]').first().waitFor();
+    assert.equal(await desktop.locator('.ag24-progress a').getAttribute('href'),'journey23.html');
+    await desktop.locator('.ag24-progress summary').click();
+    assert.equal(await desktop.locator('.ag-footer-official').count(),0);
     await screenshot(desktop, 'dashboard-light-desktop.png');
     await desktop.locator('.ag18-progress21 a[href="index.html#results"]').click();
     await desktop.waitForFunction(() => document.querySelector('.ag18-metric strong')?.textContent === '192');

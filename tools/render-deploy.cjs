@@ -200,7 +200,18 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
   const previous = await live();
   if (!previous?.id || !/^[a-f0-9]{40}$/.test(previous.commit?.id || ''))
     throw Error('A live rollback baseline could not be identified.');
-  await verify(previous.commit.id, false);
+  // A suspended staging instance can leave the last deployment marked live
+  // while Render's router has no backend. Never treat an app or DB error as this case.
+  try { await verify(previous.commit.id, false); }
+  catch (failure) {
+    if (target !== 'staging') throw failure;
+    for (const path of ['/health','/api/account/status']) {
+      const response = await fetcher(destination.url + path, { redirect:'error', signal:AbortSignal.timeout(15000) });
+      if (response.status !== 502 || response.headers.get('x-render-routing') !== 'no-deploy') throw failure;
+    }
+    if ((await live())?.id !== previous.id) throw failure;
+    console.warn('Staging router has no deployment. Retaining previous Render revision for rollback. Readiness required after deploy.');
+  }
   if (head(destination.branch) !== sha) throw Error('Branch head changed during preflight.');
 
   const pathFor = id => {

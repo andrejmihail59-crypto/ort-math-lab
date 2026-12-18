@@ -33,6 +33,34 @@
   const scale=delta=>{zoom=Math.max(.45,Math.min(2.5,zoom+delta));paint()};
   for(const [sign,d] of [['−',-.15],['+',.15]])button($('controls'),sign,()=>scale(d));
   button($('controls'),t('Калыбына келтирүү','Сбросить'),()=>load(model));
+  const stage=canvas.parentElement;
+  const pan={x:0,y:0};
+  function resetCamera(){
+    cancelAnimationFrame(motion);
+    const front=['physics','biology'].includes(model.subject);
+    yaw=model.id==='globe'?-2.8:front?-.19:-.57;
+    tilt=model.id==='globe'?.58:front?.12:.36;
+    zoom=1;pan.x=pan.y=0;
+  }
+  const center=button($('controls'),t('Камера','Камера'),()=>{resetCamera();paint()});
+  center.title=t('Камераны калыбына келтирүү','Вернуть камеру');
+  const full=button($('controls'),'⛶',async()=>{
+    if(stage.classList.contains('expanded24')){
+      if(document.fullscreenElement===stage)await document.exitFullscreen().catch(()=>{});
+      setFull(false);
+    }else{
+      setFull(true);
+      try{await stage.requestFullscreen?.()}catch{/* CSS fills the viewport on iPhone. */}
+    }
+  });
+  function setFull(active){
+    stage.classList.toggle('expanded24',active);
+    full.setAttribute('aria-pressed',String(active));
+    full.setAttribute('aria-label',active?t('Чыгуу','Выйти из полноэкранного режима'):t('Толук экран','На весь экран'));
+  }
+  setFull(false);
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setFull(false)},{signal:events.signal});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setFull(false)},{signal:events.signal});
   function animate(){
     cancelAnimationFrame(frame);
     play.textContent=playing?t('Токтотуу','Пауза'):t('Иштетүү','Запустить');
@@ -69,6 +97,14 @@
     }else if(['cube','box','cone','pyramid','prism','cylinder'].includes(model.id)){
       parts.add(t('Беттери','Грани и поверхность'));parts.add(t('Бийиктик','Высота'));
       if(!['prism','pyramid'].includes(model.id))parts.add(['cone','cylinder'].includes(model.id)?t('Радиус','Радиус'):t('Кыры','Ребро'));
+    }else if(model.subject==='chemistry'){
+      parts.add(t('Бөлүкчөлөр','Частицы'));
+      if(shapes.some(o=>o.kind==='line'))parts.add(model.id==='atom'?t('Катмарлар','Оболочки'):t('Байланыштар','Связи'));
+    }else if(model.subject==='geography'){
+      parts.add(model.id==='relief'?t('Рельеф','Рельеф'):t('Жер','Земля'));
+      parts.add(t('Өлчөө','Измерение'));
+    }else if(model.subject==='math'){
+      parts.add(t('Түзүлүш','Построение'));parts.add(t('Белгилер','Обозначения'));
     }else if(model.id==='newton'){
       parts.add(t('Араба','Тележка'));parts.add(t('Жол','Рельсы'));parts.add(t('Күч','Сила'));
     }else if(model.subject==='physics'){
@@ -81,7 +117,7 @@
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h||destroyed||!model)return;
     if(engine){
-      engine.render({model,values,shapes:scene().shapes,parts:partNames,time,focus,yaw,tilt,zoom,exam});
+      engine.render({model,values,shapes:scene().shapes,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam});
       return;
     }
     if(!ctx)return;
@@ -97,7 +133,7 @@
     const factor=model.subject==='math'&&!['point','vector'].includes(model.id)
       ?Math.sqrt(values[0]/model.vars[0].max):1;
     const unit=Math.min(w,h)*.39*zoom*factor;
-    const project=p=>window.AG_GEOMETRY.project(p.map((x,i)=>(x-center[i])/span),yaw,tilt,[w/2,h/2],unit);
+    const project=p=>window.AG_GEOMETRY.project(p.map((x,i)=>(x-center[i])/span),yaw,tilt,[w/2+pan.x,h/2+pan.y],unit);
     for(const o of shapes){
       o.ps=o.points.map(project);
       o.depth=o.kind==='label'?-100:o.ps.reduce((sum,p)=>sum+p[2],0)/o.ps.length;
@@ -142,8 +178,7 @@
   };
   function load(m){
     cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
-    const front=['physics','biology'].includes(m.subject);
-    yaw=front?-.19:-.57;tilt=front?.12:.36;time=0;zoom=1;playing=false;animate();
+    resetCamera();time=0;playing=false;animate();
     canvas.setAttribute('aria-label',label(m)+t(' · Жебелер менен бургула',' · Вращайте стрелками'));
     if(exam){
       values=exam;
@@ -169,7 +204,7 @@
       input.oninput=()=>{values[i]=input.valueAsNumber;title.textContent=symbol+' = '+fmt(values[i]); update()};
       title.textContent=symbol+' = '+fmt(value);field.append(title,input);$('variables').append(field);
     });
-    const hint=t('Буруу үчүн сүйрөңүз. ','Перетащите для вращения. ')+
+    const hint=t('Буруу үчүн сүйрөңүз. Жылдыруу үчүн Shift же эки манжаны колдонуңуз. ','Вращайте мышью или пальцем. Сдвиг — Shift или два пальца. ')+
       (m.subject==='biology'?t('Окуу схемасы. Бөлүгүн тандаңыз.','Учебная схема. Выберите часть.'):
       m.subject==='chemistry'?t('Түстөр шарттуу, масштаб сакталган эмес.','Условные цвета и размеры, без соблюдения масштаба.'):
       dynamic.has(m.id)?t('Кыймыл жай көрсөтүлөт, убакыт шарттуу.','Движение показано в условном времени.'):'');
@@ -207,8 +242,13 @@
   };
   canvas.onpointermove=e=>{
     if(!pointers.has(e.pointerId))return;
+    const previous=pointers.get(e.pointerId);
     pointers.set(e.pointerId,e);
-    if(pointers.size>1){
+    if(pointers.size>1||e.shiftKey||e.buttons===2){
+      const delta=(key,limit,initial)=>Math.max(-limit,Math.min(limit,initial+(e[key]-previous[key])/pointers.size));
+      pan.x=delta('clientX',canvas.clientWidth*.45,pan.x);
+      pan.y=delta('clientY',canvas.clientHeight*.45,pan.y);
+      if(pointers.size===1){drag=e;paint();return}
       const next=distance();if(dist>0)scale(zoom*(next/dist-1));dist=next;return;
     }
     if(!drag)return;
@@ -219,6 +259,7 @@
     if(!exam&&start&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<5)engine?.pick(e);
   };
   canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId);drag=null;start=null};
+  canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onwheel=e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();scale(-e.deltaY*.003)}};
   canvas.onkeydown=e=>{
     if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
@@ -232,13 +273,14 @@
   const fallback=()=>{
     if(destroyed)return;
     if(!exam)$('parts').hidden=model.subject!=='biology';
-    ctx=canvas.getContext('2d');canvas.dataset.renderer='2d';paint();
+    ctx=canvas.getContext('2d');canvas.dataset.renderer='2d';
+    canvas.title=t('Эки өлчөмдүү схема','Двумерная схема');paint();
   };
   const begin=async()=>{
     try{
       const module=await import('/lab23-webgl.js'+stamp);
       if(destroyed)return;
-      engine=module.create(canvas,text=>$('parts').children[partNames.indexOf(text)]?.click());
+      engine=module.create(canvas,text=>$('parts')?.children[partNames.indexOf(text)]?.click(),paint);
       if(!engine)return fallback();
       canvas.dataset.renderer='webgl';paint();
     }catch(error){

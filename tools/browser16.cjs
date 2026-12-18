@@ -463,6 +463,11 @@ async function run() {
     await host.locator('#fs').click();
     assert.equal(await host.locator('#fs').getAttribute('aria-pressed'), 'true');
     assert.equal(await host.locator('#players').isVisible(), false);
+    for(const client of [host,players[0]]){
+      const names=await client.locator('#orbitAvatars').innerText();
+      assert(!names.includes('Ала-Тоо'));assert(names.includes('Жылдыз'));
+    }
+    await nexusScreenshot(host,'projector-lobby.png');
     await host.locator('#fs').click();
     await nexusScreenshot(host, '03-quantum-lobby.png');
     await host.locator('#start').click();
@@ -486,6 +491,13 @@ async function run() {
     await host.locator('#pause').click();
     await players[0].locator('#qOpts button').first().click();
     await players[0].getByText('✓ Жооп бекитилди', { exact: true }).waitFor();
+    await players[0].evaluate(()=>new Promise(resolve=>{
+      socket.once('connect',()=>resolve(true));
+      socket.io.engine.close();
+    }));
+    await players[0].waitForFunction(()=>!joining&&socket.connected&&answered);
+    const repeated=await players[0].evaluate(()=>new Promise(resolve=>socket.emit('player:answer',{choice:1,index:1},resolve)));
+    assert.equal(repeated.ok,false);
     await players[0].reload();
     await players[0].getByText('✓ Жооп бекитилди', { exact: true }).waitFor();
     assert.equal(await players[0].locator('#qOpts button.selected:disabled').count(), 1);
@@ -502,6 +514,15 @@ async function run() {
     assert.match(await host.locator('#finalBoard').textContent(), /Ала-Тоо/);
     await players[3].locator('#s-end').waitFor();
     assert.equal(await players[3].locator('.live-confetti').count(), 0);
+    await host.waitForFunction(()=>document.querySelector('#podium .p1.awarded'));
+    assert(!(await host.locator('#podium').innerText()).includes('Ала-Тоо'));
+    assert.equal(await host.locator('#podium .p1 .nm').innerText(),'Ак илбирс');
+    assert.match(await host.locator('#podium .p1 small').textContent(),/1 \/ 1/);
+    assert.equal(await host.locator('#podium .p2 .sc').textContent(),'0 упай');
+    assert(!(await host.locator('#stageBoard24').textContent()).includes('Ала-Тоо'));
+    await host.locator('#replay').click();
+    await host.locator('#skip24').click();
+    assert.equal(await host.locator('#podium .awarded').count(),3);
     await players[0].locator('#diplomaButton').click();
     const dialog = players[0].locator('dialog[open]');
     await dialog.waitFor();
@@ -678,6 +699,8 @@ async function run() {
     await host.locator('#next').click();
     await aurora.locator('#s-q.on').waitFor();
     assert.equal(await aurora.locator('#qRoute .visited').count(), 1);
+    assert.match(await aurora.locator('#leaders24').innerText(),/#1.*[0-9]{3}/);
+    assert(!(await aurora.locator('#leaders24').innerText()).includes('Аалам'));
     assert(Number(await aurora.locator('#qTimer').textContent()) > 55);
     await aurora.locator('#qOpts button').first().click();
     await aurora.locator('#s-res .result.ok').waitFor();

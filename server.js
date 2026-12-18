@@ -96,7 +96,7 @@ app.get('/api/qr', async (req, res) => {
   } catch (error) { res.status(500).json({ ok: false, error: 'QR түзүлбөй калды' }); }
 });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 23.0', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'AGARTUU 24.0', rooms: rooms.size, questions: activeMainQuestions.ky, version: require('./package.json').version, assetRelease, commit: process.env.RENDER_GIT_COMMIT || null }));
 
 const searchIndex = [
   ...bank.topics.map(({ id, title, summary }) => ({ area: 'topics', title, summary, url: 'topics.html#' + encodeURIComponent(id) })),
@@ -189,7 +189,7 @@ const publicPlayers = room => ranking(room).map(player => presentationPlayer(roo
 const roomTheme = room => nexusTheme(room.meta?.theme);
 const roomAudience = room => [...room.players.values()]
   .filter(player => player.connected)
-  .map((player, index) => ({ seat: player.seat ?? index + 1 }));
+  .map((player, index) => ({ seat: player.seat ?? index + 1, displayName:player.shareName===true?player.name:null }));
 function updateLobby(room) {
   io.to(room.hostSocketRoom).emit('lobby:update', lobbyState(room));
   io.to(room.code).emit('lobby:audience', { code: room.code, players: roomAudience(room) });
@@ -205,11 +205,12 @@ function questionProgress(room) {
 }
 function lobbyState(room) {
   return { code: room.code, status: room.status, total: room.questions.length, occupied:room.players.size,
-    participantLimit:room.participantLimit, players: [...room.players.values()].filter(p => p.connected).map(p => ({ id: p.id, name: p.name, seat: p.seat, team:p.team||null })), seconds: room.seconds, variant: { ...room.meta, theme: roomTheme(room) } };
+    participantLimit:room.participantLimit, players: [...room.players.values()].filter(p => p.connected).map(p => ({ id: p.id, name: p.name, displayName:p.shareName===true?p.name:null, seat: p.seat, team:p.team||null })), seconds: room.seconds, variant: { ...room.meta, theme: roomTheme(room) } };
 }
 function publicQuestion(room) {
   const q = room.questions[room.current];
   return {
+    leaders: room.current>0 ? ranking(room).slice(0,3).map(p=>publicPlayer(room,p)) : [],
     index: room.current + 1, total: room.questions.length, theme: roomTheme(room), seconds: room.seconds, endsAt: room.endsAt, serverNow: Date.now(), paused: room.status === 'paused', remaining: room.remaining ?? null,
     question: { category: q.category && !String(q.category).startsWith('Тема:') ? q.category : (bank.byId[q.topicId]?.title || ''), section: bank.SEC_LABEL[q.sec] || '', question: q.question, image: q.image || '', columns: q.columns || null, options: q.options, diagram: q.diagram || '', passage: q.passage || '', passageTitle: q.passageTitle || '' },
   };
@@ -661,7 +662,7 @@ if (require.main === module) {
     });
   });
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`\nAGARTUU 23.0 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
+    console.log(`\nAGARTUU 24.0 иштеп жатат: http://localhost:${PORT}/multiplayer.html`);
     const lan = []; for (const l of Object.values(os.networkInterfaces())) for (const i of l || []) if (i.family === 'IPv4' && !i.internal) lan.push(i.address);
     lan.forEach(a => console.log(`Окуучулар (бир Wi-Fi): http://${a}:${PORT}/join.html`));
   });

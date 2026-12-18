@@ -148,7 +148,7 @@
       ['exam',t('Сынамык ОРТ','Пробный ОРТ'),'ort-platform.html#setup'],
       ['book',t('Предметтер','Предметы'),'subject15.html'],
       ['board',t('Видеосабактар','Видеоуроки'),'study-guide.html#videos'],
-      ['flag',t('Менин максатым','Моя цель'),'account.html#settings']
+      ['flag',t('Менин максатым','Моя цель')+(model.target==null?'':' · '+num(model.target)),'account.html#settings']
     ];
     const targetGap = model.target!=null && model.recent.length ? Math.max(0,model.target-model.recent.at(-1).score) : null;
     const title = t('Менин жыйынтыктарым','Мои результаты');
@@ -174,11 +174,13 @@
       </nav>
       <div class="winter21-summary">
         ${card('progress21','chart',t('Менин прогрессим','Мой прогресс'),more,
-          scorePercent !== null ? `<div class="winter21-score">${scoreRing}<div><p><strong>${num(latest.score)} / ${num(latest.maximum)}</strong> <span>${t('акыркы тест','последний тест')}</span></p>
+          (scorePercent !== null ? `<div class="winter21-score">${scoreRing}<div><p><strong>${num(latest.score)} / ${num(latest.maximum)}</strong> <span>${t('акыркы тест','последний тест')}</span></p>
             ${link(t('Жыйынтыкты көрүү','Открыть результат'),recentPath)}
             ${targetGap===null?'':`<p>${targetGap===0?t('Максатка жеттиңиз','Цель достигнута'):
               t('Максатка чейин','До цели')+' · '+num(targetGap)+' '+t('балл','баллов')}</p>`}</div></div>`
-            : empty(t('Биринчи тесттен кийин прогресс көрүнөт.','Прогресс появится после первого теста.')))}
+            : empty(t('Биринчи тесттен кийин прогресс көрүнөт.','Прогресс появится после первого теста.'))) +
+          `<details class="ag24-progress"><summary>${t('Жетишкендиктер','Достижения')} · ${num(model.achievements.length)}</summary>
+           ${trophies}${link(t('Менин жолум','Мой путь'),'journey23.html')}</details>`)}
         <section class="ag18-card ag18-daily" id="ag18Daily" data-ag-reveal><header><span class="ag18-icon" aria-hidden="true">${icon('exam')}</span>
           <h2>${t('Бүгүнкү машыгуу','Тренировка на сегодня')}</h2></header>
           ${model.assessmentActive?'':link(t('Убакытты тандаңыз','Выбрать время'),'learning20.html#daily')}${daily()}</section>
@@ -187,7 +189,6 @@
              : empty(t('Бул жерде акыркы ачкан тема же видеосабак көрүнөт.','Здесь появится последняя открытая тема или видеоурок.')))}
       </div>
       <nav class="winter21-study-links" aria-label="${t('Окуу куралдары','Учебные инструменты')}">
-        <a href="journey23.html">${icon("chart")} ${t("Менин келечегим · Менин жолум","Моё будущее · Мой путь")}</a>
         ${link(t('Билим картасы','Карта знаний'),'learning20.html#map')}
         ${link(t('Адаптивдүү машыгуу','Адаптивная практика'),'learning20.html#practice')}
         ${model.diagnostic ? link(t('Диагностика','Диагностика'),'smart-study.html#diagnostic') : ''}

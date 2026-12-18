@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0c1d">
-<title data-ky="AGARTUU NEXUS · Таймашка кошулуу" data-ru="AGARTUU NEXUS · Вход в турнир">AGARTUU NEXUS · Таймашка кошулуу</title>
+<meta name="theme-color" content="#071427">
+<title data-ky="AGARTUU 24.0 NEXUS · Таймашка кошулуу" data-ru="AGARTUU 24.0 NEXUS · Вход в турнир">AGARTUU 24.0 NEXUS · Таймашка кошулуу</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="live16.css"><link rel="stylesheet" href="certificate.css">
@@ -29,17 +29,17 @@
       </div>
       <form class="card nexus-join-form" id="joinForm">
         <div id="qrJoinCamera" class="nexus-join-camera"></div>
-        <details id="manualRoom">
+        <details id="manualRoom" open>
           <summary><span data-ky="Бөлмө коду менен кошулуу" data-ru="Вход по коду комнаты">Бөлмө коду менен кошулуу</span></summary>
           <label class="lbl" for="code"><span data-ky="Бөлмө коду" data-ru="Код комнаты">Бөлмө коду</span></label>
-          <input id="code" class="field nexus-code-input" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="A7K2P">
+          <input id="code" class="field nexus-code-input" maxlength="5" spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="A7K2P">
         </details>
         <label class="lbl" for="name"><span data-ky="Псевдоним" data-ru="Псевдоним">Псевдоним</span></label>
         <input id="name" class="field" maxlength="20" autocomplete="off" placeholder="Мисалы, Ак илбирс" data-placeholder-ky="Мисалы, Ак илбирс" data-placeholder-ru="Например, Снежный барс" required>
         <label id="certificateNameLabel" class="lbl" for="certificateName"><span data-ky="Сертификат үчүн аты-жөнү (каалоо боюнча)" data-ru="Имя для сертификата (необязательно)">Сертификат үчүн аты-жөнү (каалоо боюнча)</span></label>
         <input id="certificateName" class="field" maxlength="80" autocomplete="name" aria-describedby="certificatePrivacy">
         <p id="certificatePrivacy" class="muted"><span data-ky="Бул ат жеңүүчүнүн сертификатында жана уюштуруучуда гана көрүнөт." data-ru="Имя увидит только организатор, и оно будет указано на сертификате победителя.">Бул ат жеңүүчүнүн сертификатында жана уюштуруучуда гана көрүнөт.</span></p>
-        <label class="nexus-consent"><input id="shareName" type="checkbox"> <span data-ky="Псевдонимимди финалдык сахнада жана катышуучулардын рейтингинде көрсөтүүгө макулмун." data-ru="Разрешаю показывать мой псевдоним на финальном экране и в таблице участников.">Псевдонимимди финалдык сахнада жана катышуучулардын рейтингинде көрсөтүүгө макулмун.</span></label>
+        <label class="nexus-consent"><input id="shareName" type="checkbox"> <span data-ky="Псевдонимимди бөлмөдө, финалдык сахнада жана рейтингде көрсөтүүгө макулмун." data-ru="Разрешаю показывать мой псевдоним в комнате, на финальном экране и в рейтинге.">Псевдонимимди бөлмөдө, финалдык сахнада жана рейтингде көрсөтүүгө макулмун.</span></label>
         <button class="btn big" id="join" type="submit"><span data-ky="Кошулуу" data-ru="Войти">Кошулуу</span> <span aria-hidden="true">→</span></button>
         <p id="err" class="nexus-error nexus-empty" role="alert"></p>
       </form>
@@ -48,10 +48,10 @@
 
   <section class="screen" id="s-wait">
     <div class="nexus-stage nexus-wait">
-      <div class="nexus-stage-intro"><span class="nexus-eyebrow">QR LIVE <i></i> <span data-theme-name></span></span><h2>Quantum<br>Lobby</h2></div>
+      <div class="nexus-stage-intro"><span class="nexus-eyebrow">QR LIVE <i></i> <span data-theme-name></span></span><h2><span data-ky="Катышуучулар" data-ru="Участники">Катышуучулар</span></h2></div>
       <div class="nexus-visual">
           <div class="nexus-art" aria-hidden="true"></div>
-          <div class="nexus-orbit" id="orbitAvatars" aria-hidden="true"></div>
+          <div class="nexus-orbit" id="orbitAvatars"></div>
           <span class="nexus-core-logo" aria-hidden="true"></span>
           <div class="nexus-countdown" id="joinCountdown" role="status"></div>
         </div>
@@ -61,6 +61,7 @@
   </section>
 
   <section class="screen" id="s-q">
+    <div id="leaders24" hidden></div>
     <div class="nexus-question-nav">
       <div><span class="nexus-eyebrow" id="qCount"></span><div id="qRoute" role="img"></div></div>
       <div class="nexus-timer" aria-label="Таймер" data-aria-label-ky="Таймер" data-aria-label-ru="Таймер">
@@ -82,8 +83,9 @@
 
   <section class="screen" id="s-end">
     <div id="gloryStage" class="nexus-glory">
-      <div class="nexus-stage-intro"><span class="nexus-eyebrow">NEXUS <i></i> <span data-theme-name></span></span><h2>Glory Stage</h2></div>
-      <div class="nexus-trophy" aria-hidden="true"></div>
+      <div class="nexus-stage-intro"><span class="nexus-eyebrow">NEXUS <i></i> <span data-theme-name></span></span><h2>Grand Final</h2></div>
+      <div class="spot24" aria-hidden="true"></div><output id="cue24" aria-live="polite"></output>
+      <button class="btn alt" id="skip24" type="button" hidden><span data-ky="Өткөрүп жиберүү" data-ru="Пропустить">Өткөрүп жиберүү</span></button>
       <div class="podium" id="podium"></div>
     </div>
     <div class="card nexus-final-details">

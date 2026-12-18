@@ -61,7 +61,10 @@ async function check(engine,opts){
       await open('admin16.html#subscriptions');
       await page.locator('#ag16Mode option[value=student]').waitFor({state:'attached'});
       await mode('student');
-      await page.locator('#ag16Nav [data-menu-key=journey]').waitFor({state:'attached'});
+      await page.locator('#ag16Nav .ag17-more .ag24-archive').waitFor({state:'attached'});
+      assert.equal(await page.locator('#ag16Nav [data-menu-key=journey]').count(),0);
+      assert.deepEqual(await page.locator('#ag16Nav .ag24-archive a').evaluateAll(as=>as.map(a=>a.dataset.menuKey)),['mistakes','challenge']);
+      assert.equal(await page.locator('#ag16Bottom [data-menu-key=challenge],#ag16Bottom [data-menu-key=mistakes]').count(),0);
       assert.equal(await page.evaluate(()=>window.ORT_PROFILE12.id),owner.profileId);
       await open('journey23.html');
       await page.locator('.stop').first().waitFor();
@@ -236,6 +239,6 @@ async function check(engine,opts){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try{
     await check(chromium,{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
-    if(process.env.AGARTUU_WEBKIT==='1')await check(webkit,{});
+    if(process.env.AGARTUU_WEBKIT==='1')await check(webkit,process.env.WEBKIT_PATH?{executablePath:process.env.WEBKIT_PATH}:{});
   }finally{await new Promise(resolve=>io.close(resolve));fs.rmSync(dir,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});

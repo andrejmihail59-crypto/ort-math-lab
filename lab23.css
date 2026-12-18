@@ -35,3 +35,12 @@ main.lab23{max-width:1250px;margin:auto;padding:clamp(12px,3vw,34px)}
 .embedded23 #predict input{width:100%;box-sizing:border-box}
 .figure23 .experiment{display:block}.figure23 canvas{height:280px}
 @media(max-width:650px){.lab23.embedded23{margin-inline:-6px;padding:6px}.embedded23 #controls button{font-size:12px;padding:5px 8px}.embedded23 #lesson,.embedded23 #explain{margin-inline:6px}}
+.lab23 .stage{position:relative;background:radial-gradient(ellipse at 48% 35%,#26455c,#101f31 64%,#081324);box-shadow:inset 0 0 0 1px #b8dce32c}
+.lab23 .stage:after{position:absolute;content:"WEBGL · 3D";inset:14px auto auto 16px;letter-spacing:.13em;font:700 10px system-ui;color:#cbdfef;pointer-events:none}
+.lab23 .stage:has([data-renderer="2d"]):after{content:"2D"}
+.lab23 .stage:not(:has([data-renderer])):after{content:"…"}
+.lab23 .stage.expanded24{position:fixed;inset:0;z-index:2147483000;border-radius:0;display:flex;flex-direction:column;padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)}
+.lab23 .stage.expanded24 canvas{flex:1;min-height:0;height:0}
+.lab23 .stage #controls{background:#071523ba;padding:12px;gap:6px}
+.lab23 .stage #controls button{background:#162f48;border-color:#3d5670;font-size:13px;min-width:42px}
+.lab23 .stage #controls button:hover,.lab23 .stage #controls button:focus-visible{border-color:#efc47b}

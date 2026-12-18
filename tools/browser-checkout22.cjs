@@ -26,7 +26,7 @@ test('Mobile checkout, school and Olympiad practice, AI link and QR from the tes
   });
   const base = 'http://127.0.0.1:'+server.address().port;
   const engines = [[chromium,{executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium',args:['--no-sandbox']}]];
-  if (process.env.AGARTUU_WEBKIT==='1') engines.push([webkit,{}]);
+  if (process.env.AGARTUU_WEBKIT==='1') engines.push([webkit,process.env.WEBKIT_PATH?{executablePath:process.env.WEBKIT_PATH}:{}]);
   for (const [engine,options] of engines) {
     const browser = await engine.launch(options);
     try {

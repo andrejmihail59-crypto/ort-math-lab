@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  const t=(a,b)=>document.documentElement.lang==='ru'?b:a;
   const patterns = {
     lobby: [48, 55, 60, 55],
     question: [50, 57, 62, 64, 57, 62],
@@ -13,7 +14,7 @@
   const settings = { music: 0, effects: 0 };
   const controls = document.createElement('details');
   const summary = document.createElement('summary');
-  summary.textContent = 'Үн жана кыймыл';
+  summary.textContent=t('Үн жана кыймыл','Звук и движение');
   controls.className = 'live-sound-controls';
   controls.append(summary);
   document.querySelector('.mp-top')?.after(controls);
@@ -33,7 +34,25 @@
   }, { passive: true });
   function clip(name, channel) {
     if (!context || context.state !== 'running' || !settings[channel]) return;
-    const step = channel === 'music' ? .37 : name === 'countdown' ? .82 : .13;
+    if(name==='anthem'){
+      // Original four-bar fanfare. Schedule chords against the audio clock.
+      const bars=[[38,50,57,62,66],[35,47,54,62,69],[31,43,55,59,66],[33,45,52,61,69]];
+      bars.forEach((chord,i)=>chord.forEach((key,j)=>{
+        const voice=context.createOscillator(), gain=context.createGain();
+        const at=context.currentTime+i*.75+j*.025;
+        voice.type=j===0?'sine':'triangle';
+        voice.frequency.value=440*2**((key-69)/12);
+        gain.gain.setValueAtTime(0,at);
+        gain.gain.linearRampToValueAtTime(settings.music*.00036,at+.09);
+        gain.gain.exponentialRampToValueAtTime(.0001,at+1.08);
+        voice.connect(gain).connect(context.destination);
+        active.push({channel,oscillator:voice});
+        voice.onended=()=>{active=active.filter(item=>item.oscillator!==voice)};
+        voice.start(at);voice.stop(at+1.1);
+      }));
+      return;
+    }
+    const step = channel === 'music' ? .37 : name === 'countdown' ? 1 : .13;
     patterns[name].forEach((note, index) => {
       const oscillator = context.createOscillator(), gain = context.createGain();
       const start = context.currentTime + index * step;
@@ -69,7 +88,7 @@
     clip(next, 'music');
     loop = setInterval(() => clip(next, 'music'), 3100);
   }
-  for (const [key, title] of [['music', 'Музыканын үнү'], ['effects', 'Эффекттердин үнү']]) {
+  for (const [key, title] of [['music', t('Музыканын үнү','Громкость музыки')], ['effects', t('Эффекттердин үнү','Громкость эффектов')]]) {
     const label = document.createElement('label');
     label.textContent = title + ' ';
     const range = document.createElement('input');
@@ -89,7 +108,7 @@
   }
   const quality = document.createElement('label');
   const select = document.createElement('select');
-  quality.textContent = 'Кыймыл сапаты ';
+  quality.textContent=t('Кыймыл сапаты ','Качество анимации ');
   for (const [value, text] of [['auto', 'Авто'], ['lite', 'LITE'], ['ultra', 'ULTRA']]) select.add(new Option(text, value));
   try {
     const saved = localStorage.getItem('agartuu_nexus_quality') ||
@@ -103,5 +122,5 @@
   };
   quality.append(select);
   controls.append(quality);
-  window.AGARTUU_SOUND = { effect(name) { clip(name, 'effects'); }, scene: playScene };
+  window.AGARTUU_SOUND = { silence(){stop('effects')}, effect(name) { clip(name, 'effects'); }, scene: playScene };
 })();

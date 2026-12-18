@@ -122,3 +122,18 @@ test('release preflight identifies missing configuration without contacting Rend
   await assert.rejects(deploy('staging', { ...base, RENDER_API_KEY: '', RENDER_SERVICE_ID: '' }, never, wait, head),
     { message: 'Missing or invalid release configuration: RENDER_SERVICE_ID, RENDER_API_KEY.' });
 });
+
+test('only staging with matching Render no-deploy responses can recover an offline baseline',async()=>{
+  for(const [health,db,ready] of [[true,true,true],[true,false,true],[false,true,true],[true,true,false]]){
+    const {fetcher,calls}=render(ready);
+    const offline=async(url,opts)=>{
+      if(!calls.some(([,path])=>path==='/deploys') && /\/(health|account\/status)$/.test(url))
+        return new Response(null,{status:502,headers:(url.endsWith('health')?health:db)?{'x-render-routing':'no-deploy'}:{}});
+      return fetcher(url,opts);
+    };
+    const run=deploy('staging',base,offline,wait,head);
+    if(health&&db&&ready)await run;
+    else await assert.rejects(run,ready?/502/:/rolled back/);
+    assert.equal(calls.some(([,path])=>path==='/deploys'),health&&db);
+  }
+});

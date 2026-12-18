@@ -228,9 +228,6 @@ html:not(.winter21) body:not(.winter21) .ag181-footer {
 html.dark:not(.winter21) body:not(.winter21) .ag181-footer,
 html:not(.winter21) body.dark:not(.winter21) .ag181-footer { background:linear-gradient(118deg,#061321,#092832); }
 .ag181-footer .ag181-footer-meta { flex-wrap:wrap; gap:6px 14px; }
-.ag181-footer .ag181-footer-meta .ag-footer-official { color:#86efda; font-weight:700; text-decoration:none; }
-.ag181-footer .ag-footer-official:hover { text-decoration:underline; }
 .ag181-footer .ag181-footer-inner .ag181-contact-block h2 { color:#b3f9e9; }
 .ag181-footer .ag181-footer-inner .ag181-social { border-radius:12px; background:#ffffff0d; }
 .ag181-footer a:focus-visible { outline:2px solid #70f8de; outline-offset:3px; }
-@media(max-width:550px){.ag181-footer .ag181-footer-meta .ag-footer-official{flex:1 1 100%}}

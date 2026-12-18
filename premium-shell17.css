@@ -108,3 +108,7 @@ body.ag17-premium main a:not([class]):hover { text-decoration: underline; text-d
 .ag-studio-projector :is(.ag16-sidebar,.ag16-toolbar,.ag16-overlay,#mathStudio,#graph,#formula-editor,#reference,.ag16-topline) { display:none; }
 body.ag16-shell.ag-studio-projector { padding:0; }
 .ag-studio-projector #formulaBoard canvas { width:100%; }
+.ag24-archive>summary{display:flex;cursor:pointer;align-items:center;padding:11px 10px;gap:9px;color:var(--ag17-sidebar-ink);font-weight:700}
+.ag24-archive>summary::after{content:'+';margin-inline-start:auto}
+.ag24-archive[open]>summary::after{content:'−'}
+.ag24-archive>summary .ag-svg{width:16px;height:16px}

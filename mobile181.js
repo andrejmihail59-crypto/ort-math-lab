@@ -127,10 +127,9 @@
           row('/legal181.html#data','Жеке маалыматтарды коргоо','Защита персональных данных')+
           row('/legal181.html#cookies','Cookie саясаты','Политика cookie')+
           row('/legal181.html#owner','Платформанын ээси','Владелец платформы'))}</div>`;
-    target.innerHTML = `<div class="ag181-footer-inner">${links}<div class="ag181-footer-meta"><a class="ag-footer-official" href="https://www.instagram.com/agartuu.jrt/" rel="noopener noreferrer" target="_blank">Instagram · @agartuu.jrt</a><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 23.0</span>
+    target.innerHTML = `<div class="ag181-footer-inner">${links}<div class="ag181-footer-meta"><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 24.0</span>
       <button type="button" data-ag-top aria-label="${t('Жогору кайтуу','Наверх')}">↑ <span>${t('Жогору','Наверх')}</span></button></div></div>`;
     target.querySelector('.ag181-footer-meta').before(contactBlock(contacts, preview));
-    if (contacts?.instagram?.replace(/^@/,'')==='agartuu.jrt') target.querySelector('.ag-footer-official').remove();
     if (target === footer) openFooterGroups();
     else target.querySelectorAll('details').forEach(group => { group.open = !mobile.matches; });
     if (preview) {

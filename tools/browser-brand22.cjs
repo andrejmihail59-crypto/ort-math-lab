@@ -22,7 +22,7 @@ test('PWA branding on Windows and Android Chromium device profiles and iPhone We
     {viewport:{width:1440,height:900},userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/134.0.0.0 Safari/537.36'},
     devices['Pixel 7']
   ]]];
-  if (process.env.AGARTUU_WEBKIT==='1') engines.push([webkit,{},[devices['iPhone 13']]]);
+  if (process.env.AGARTUU_WEBKIT==='1') engines.push([webkit,process.env.WEBKIT_PATH?{executablePath:process.env.WEBKIT_PATH}:{},[devices['iPhone 13']]]);
   for (const [engine,config,profiles] of engines) {
     const browser=await engine.launch(config);
     try {
@@ -44,7 +44,7 @@ test('PWA branding on Windows and Android Chromium device profiles and iPhone We
           const image=await createImageBitmap(await img.blob());
           return {sizes,name:manifest.name,id:manifest.id,width:image.width,refreshed:img.headers.get('X-AGARTUU-Release')===release};
         });
-        assert.equal(design.name,'AGARTUU 23.0');
+        assert.equal(design.name,'AGARTUU 24.0');
         assert.equal(design.id,'/');
         assert.match(design.sizes.manifest,/\/manifest\.webmanifest\?v=/);
         assert.match(design.sizes['apple-touch-icon'],/agartuu-app22-apple\.png\?v=/);

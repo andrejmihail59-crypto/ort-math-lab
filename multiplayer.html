@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0c1d">
-<title data-ky="AGARTUU NEXUS · Мугалимдин башкаруу панели" data-ru="AGARTUU NEXUS · Панель ведущего">AGARTUU NEXUS · Мугалимдин башкаруу панели</title>
+<meta name="theme-color" content="#071427">
+<title data-ky="AGARTUU 24.0 NEXUS · Мугалимдин башкаруу панели" data-ru="AGARTUU 24.0 NEXUS · Панель ведущего">AGARTUU 24.0 NEXUS · Мугалимдин башкаруу панели</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="live16.css"><link rel="stylesheet" href="certificate.css">
@@ -93,11 +93,11 @@
       <div class="nexus-stage">
         <div class="nexus-stage-intro">
           <span class="nexus-eyebrow">QR LIVE <i></i> <span data-theme-name>QUANTUM</span></span>
-          <h2>Quantum<br>Lobby</h2>
+          <h2><span data-ky="Катышуучулар" data-ru="Участники">Катышуучулар</span></h2>
         </div>
         <div class="nexus-visual">
           <div class="nexus-art" aria-hidden="true"></div>
-          <div class="nexus-orbit" id="orbitAvatars" aria-hidden="true"></div>
+          <div class="nexus-orbit" id="orbitAvatars"></div>
           <span class="nexus-core-logo" aria-hidden="true"></span>
           <div class="nexus-countdown" id="liveCountdown" role="status"></div>
         </div>
@@ -131,6 +131,7 @@
   </section>
 
   <section class="screen" id="s-q">
+    <div id="leaders24" hidden></div>
     <div class="nexus-question-layout">
       <div class="nexus-question-main">
         <div class="nexus-question-nav"><span class="nexus-eyebrow" id="qCount"></span><div id="qRoute" role="img"></div></div>
@@ -165,11 +166,13 @@
 
   <section class="screen live-final" id="s-end">
     <div id="gloryStage" class="nexus-glory">
-      <div class="nexus-stage-intro"><span class="nexus-eyebrow">NEXUS <i></i> <span data-theme-name></span></span><h2>Glory Stage</h2></div>
-      <div class="nexus-trophy" aria-hidden="true"></div>
+      <div class="nexus-stage-intro"><span class="nexus-eyebrow">NEXUS <i></i> <span data-theme-name></span></span><h2>Grand Final</h2></div>
+      <div class="spot24" aria-hidden="true"></div><output id="cue24" aria-live="polite"></output>
+      <button class="btn alt" id="skip24" type="button" hidden><span data-ky="Өткөрүп жиберүү" data-ru="Пропустить">Өткөрүп жиберүү</span></button>
       <div class="podium" id="podium"></div>
       <button class="btn alt nexus-replay" id="replay" type="button"><span data-ky="Аземди кайталоо" data-ru="Повторить церемонию">Аземди кайталоо</span></button>
     </div>
+    <details id="stageBoard24" class="card"><summary data-ky="Жыйынтык таблицасы" data-ru="Итоговая таблица">Жыйынтык таблицасы</summary><div></div></details>
     <div class="card nexus-final-details nexus-private">
       <h3><span data-ky="Таймаштын жыйынтыгы" data-ru="Итоги турнира">Таймаштын жыйынтыгы</span></h3>
       <div id="finalBoard"></div><div id="teamBoard12"></div>

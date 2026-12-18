@@ -174,3 +174,5 @@ body.ag-home .ag18-hero .ag-home-actions .ed-primary:hover { background: #ffe8bd
 .ag18-ranking-settings label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ag18-ranking-settings input[name=alias] { max-width: 100%; color: var(--ag18-ink); background: var(--ag18-card); border: 1px solid var(--ag18-border); border-radius: 7px; padding: 6px; }
 .ag18-ranking-settings p:empty { display: none; }
+.ag24-progress { margin-top:12px; border-top:1px solid var(--ag18-line); padding-top:10px }
+.ag24-progress summary { cursor:pointer; font-weight:700 }
