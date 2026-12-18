@@ -20,3 +20,18 @@ main.lab23{max-width:1250px;margin:auto;padding:clamp(12px,3vw,34px)}
 @media(max-width:860px){.lab23 .experiment{grid-template-columns:100%}.lab23 button{font-size:.86rem}.lab23 nav{gap:5px}}
 .lab23 #lesson details{padding:14px 16px;border:1px solid #7898a955;margin-top:14px;border-radius:14px}
 .lab23 #lesson summary{cursor:pointer;font-weight:800}
+.lab23.embedded23{margin:16px 0;background:var(--ag16-panel,#fff);color:var(--ag16-ink,#142a44);border-radius:22px;padding:12px;border:1px solid #849dae44}
+.dark .lab23.embedded23{background:#0e2137;color:#e5f0fc}
+.embedded23 .stage{background:radial-gradient(ellipse at 48% 38%,#174157,#081c34 72%);position:relative;border-radius:18px}
+.embedded23 .stage:after{content:"AGARTUU   /   3D";letter-spacing:2px;font-size:10px;font-weight:800;color:#aedee2;position:absolute;top:16px;left:20px;pointer-events:none}
+.embedded23 .ag16-panel{box-shadow:none;border:0;background:transparent;padding:4px}
+.embedded23 canvas{height:clamp(260px,30vw,400px)}
+.embedded23 #controls{padding:8px 10px 16px;gap:6px}
+.embedded23 #controls button{padding:8px 12px;color:white;border:1px solid #9eb3d247;min-height:42px;border-radius:12px}
+.embedded23 #controls button:hover{background:#32879088}
+.embedded23 #parts button{font-size:14px;padding:8px 12px}
+.embedded23 #lesson,.embedded23 #explain{font-size:.94rem;line-height:1.6}
+.embedded23 #explain{color:inherit;opacity:.85}
+.embedded23 #predict input{width:100%;box-sizing:border-box}
+.figure23 .experiment{display:block}.figure23 canvas{height:280px}
+@media(max-width:650px){.lab23.embedded23{margin-inline:-6px;padding:6px}.embedded23 #controls button{font-size:12px;padding:5px 8px}.embedded23 #lesson,.embedded23 #explain{margin-inline:6px}}

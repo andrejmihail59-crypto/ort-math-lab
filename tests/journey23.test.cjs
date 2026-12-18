@@ -82,3 +82,39 @@ test('Daily sections require evidence of an answer and weekly activity follows B
   assert.deepEqual(dailySections(user,legacy,today).sort(),['B','C','E']);
   assert.deepEqual(studyDays(user),['2026-03-01',today]);
 });
+
+test('Cabinet modes never widen account roles, even with a forged saved value',()=>{
+  const vm=require('node:vm'),fs=require('node:fs');
+  let saved='admin';
+  const context={window:{},localStorage:{getItem:key=>key==='agartuu16_mode_u'?saved:null}};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../cabinet23.js'),'utf8'),context);
+  const resolve=context.window.AG_CABINET.resolve;
+  const student={role:'student',profileId:'u'},teacher={role:'teacher',profileId:'u'};
+  const owner={role:'admin',superAdmin:true,profileId:'u'};
+  assert.equal(resolve(student),'student');
+  assert.equal(resolve(teacher),'teacher');
+  saved='teacher';
+  assert.equal(resolve(student),'student');
+  assert.equal(resolve(owner),'teacher');
+  saved='student';
+  assert.equal(resolve(owner),'student');
+  assert.equal(resolve({...owner,profileId:'another'}),'admin');
+  assert.equal(owner.role,'admin');
+});
+
+test('Every studio model belongs to a real topic with active practice questions',()=>{
+  const vm=require('node:vm'),fs=require('node:fs');
+  const ctx={window:{},document:{currentScript:{src:'https://example.invalid/subject-studio23.js'}},URL};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../subject-studio23.js'),'utf8'),ctx);
+  const models=require('../lab23-models'),used=new Set();
+  for(const [subject,topics] of Object.entries(ctx.window.AG_SUBJECT_3D.topics)){
+    for(const [topic,ids] of Object.entries(topics)){
+      assert(subjects[subject].activeRows.some(q=>q[0]===topic),topic);
+      for(const id of ids.split(' ')){
+        assert(models.some(m=>m.id===id&&m.subject===subject),id);
+        used.add(id);
+      }
+    }
+  }
+  assert.equal(used.size,models.length);
+});

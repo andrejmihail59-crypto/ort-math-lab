@@ -1,8 +1,24 @@
 (async()=>{
   'use strict';
-  await window.AGARTUU16.account.catch(()=>null);
+  const stamp=new URL(document.currentScript.src).search;
+  function mount(root,choices,exam=false){
+  const events=new AbortController();
+  let destroyed=false,engine=null,ctx=null,partNames=[];
+  const embedded=Boolean(choices);
+  if(embedded){
+    const panel=exam?'':`<section class="ag16-panel"><select id="models23"></select><p id="rule"></p>
+      <div id="variables"></div><output id="formula"></output>
+      <form id="predict"><h3></h3><label><span id="ask"></span><input inputmode="decimal" required maxlength="18"></label>
+      <button type="submit" class="ag16-btn"></button><p id="answer" role="status"></p></form></section>`;
+    root.innerHTML=`<div class="experiment"><section><div class="stage"><canvas id="scene" tabindex="0"></canvas><div id="controls"></div></div>
+      ${exam?'':'<div id="parts"></div><p id="explain" aria-live="polite"></p><div id="lesson"></div>'}</section>${panel}</div>`;
+  }
   const {t}=window.AGARTUU_I18N;
-  const $=id=>document.getElementById(id), canvas=$('scene'), ctx=canvas.getContext('2d');
+  const $=id=>root.querySelector('#'+id), canvas=$('scene');
+  if(embedded && !exam){
+    $('predict').querySelector('h3').textContent=t('Тирүү тапшырма','Живое задание');
+    $('predict').querySelector('button').textContent=t('Текшерүү','Проверить');
+  }
   const fields={math:'Математика',physics:'Физика',chemistry:'Химия',biology:'Биология',geography:'География'};
   const models=window.AG23_MODELS, select=$('models23');
   const label=m=>t(...m.title);
@@ -21,7 +37,7 @@
     cancelAnimationFrame(frame);
     play.textContent=playing?t('Токтотуу','Пауза'):t('Иштетүү','Запустить');
     last=0;
-    if(!playing||!visible||document.hidden)return;
+    if(destroyed||!playing||!visible||document.hidden)return;
     function tick(now){
       if(now-last>=40){
         const elapsed=last?Math.min(100,now-last):0;
@@ -34,9 +50,10 @@
     }
     frame=requestAnimationFrame(tick);
   }
-  document.addEventListener('visibilitychange',animate);
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;animate()}).observe(canvas);
-  window.addEventListener('pagehide',()=>{playing=false;animate()});
+  document.addEventListener('visibilitychange',animate,{signal:events.signal});
+  const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;animate()});
+  observer.observe(canvas);
+  window.addEventListener('pagehide',()=>{playing=false;animate()},{signal:events.signal});
   function scene(){
     const shapes=[],parts=new Set();
     let section='';
@@ -45,11 +62,29 @@
       face:(ps,c)=>push('face',ps,c),line:(ps,c,n=2)=>push('line',ps,c,n),
       ball:(p,r,c)=>push('ball',[p],c,r),label:(p,text)=>push('label',[p],'#fff',1,text)
     },...values);
+    if(exam)return {shapes:shapes.filter(o=>o.kind!=='label'),parts};
+    if(['sphere','section'].includes(model.id)){
+      parts.add(t('Шардын бети','Поверхность шара'));
+      parts.add(model.id==='sphere'?t('Радиус','Радиус'):t('Кесилиш','Сечение'));
+    }else if(['cube','box','cone','pyramid','prism','cylinder'].includes(model.id)){
+      parts.add(t('Беттери','Грани и поверхность'));parts.add(t('Бийиктик','Высота'));
+      if(!['prism','pyramid'].includes(model.id))parts.add(['cone','cylinder'].includes(model.id)?t('Радиус','Радиус'):t('Кыры','Ребро'));
+    }else if(model.id==='newton'){
+      parts.add(t('Араба','Тележка'));parts.add(t('Жол','Рельсы'));parts.add(t('Күч','Сила'));
+    }else if(model.subject==='physics'){
+      if(shapes.some(o=>o.kind==='ball'))parts.add(t('Объект','Объект'));
+      parts.add(t('Схема','Схема'));
+    }
     return {shapes,parts};
   }
   function paint(){
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    if(!w||!h)return;
+    if(!w||!h||destroyed||!model)return;
+    if(engine){
+      engine.render({model,values,shapes:scene().shapes,parts:partNames,time,focus,yaw,tilt,zoom,exam});
+      return;
+    }
+    if(!ctx)return;
     const ratio=Math.min(devicePixelRatio||1,w<500?1.35:1.75);
     if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
       canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
@@ -70,7 +105,7 @@
     ctx.lineJoin=ctx.lineCap='round';
     for(const {kind,ps,section,color,size,text} of shapes.sort((a,b)=>b.depth-a.depth)){
       const [x,y,z]=ps[0];
-      ctx.globalAlpha=focus&&section!==focus?.15:1;
+      ctx.globalAlpha=focus&&model.subject==="biology"&&section!==focus?.15:1;
       ctx.strokeStyle=ctx.fillStyle=color;
       ctx.beginPath();
       if(kind==='ball'){
@@ -99,23 +134,32 @@
     $('ask').textContent=variable.symbol+' = '+fmt(newValues[0])+' → '+key+' = ? '+t('Жүздүк үлүшкө чейин тегеректе.','Округлите до сотых.');
     $('predict').reset();$('answer').textContent='';paint();
   }
-  $('predict').onsubmit=event=>{
+  if(!exam)$('predict').onsubmit=event=>{
     event.preventDefault();
     const value=event.target.querySelector('input').value.trim().replace(',','.');
     const ok=/^-?\d+(\.\d+)?$/.test(value)&&Math.abs(Number(value)-prediction)<=.0050001;
     $('answer').textContent=(ok?t('Туура! ','Верно! '):t('Формуланы текшер. ','Проверьте подстановку. '))+rule(model).split(' · ')[0]+' → '+fmt(prediction);
   };
   function load(m){
-    model=m;values=m.vars.map(v=>v.value);focus='';yaw=-.58;tilt=.36;time=0;zoom=1;playing=false;animate();
+    cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
+    const front=['physics','biology'].includes(m.subject);
+    yaw=front?-.19:-.57;tilt=front?.12:.36;time=0;zoom=1;playing=false;animate();
     canvas.setAttribute('aria-label',label(m)+t(' · Жебелер менен бургула',' · Вращайте стрелками'));
+    if(exam){
+      values=exam;
+      play.hidden=true;
+      paint();return;
+    }
+    if(!embedded){
     $('course23').textContent=fields[m.subject]+' →';$('course23').href='subject15.html?subject='+m.subject;
     $('fields23').replaceChildren();
     for(const [field,name] of Object.entries(fields)){
       const b=button($('fields23'),name,()=>{location.hash=models.find(x=>x.subject===field).id});
       b.setAttribute('aria-pressed',field===m.subject);
     }
+    }
     select.setAttribute('aria-label',t('Модель','Модель'));
-    select.replaceChildren(...models.filter(x=>x.subject===m.subject).map(x=>new Option(label(x),x.id)));select.value=m.id;
+    select.replaceChildren(...(embedded?choices.map(id=>models.find(x=>x.id===id)):models.filter(x=>x.subject===m.subject)).map(x=>new Option(label(x),x.id)));select.value=m.id;
     $('rule').textContent=rule(m);
     $('lesson').replaceChildren(window.AG23_LESSON(m));
     $('variables').replaceChildren();
@@ -130,8 +174,14 @@
       m.subject==='chemistry'?t('Түстөр шарттуу, масштаб сакталган эмес.','Условные цвета и размеры, без соблюдения масштаба.'):
       dynamic.has(m.id)?t('Кыймыл жай көрсөтүлөт, убакыт шарттуу.','Движение показано в условном времени.'):'');
     $('parts').replaceChildren();$('explain').textContent=hint;
-    for(const text of scene().parts){
-      const b=button($('parts'),text.split(' ').slice(0,2).join(' '),()=>{
+    partNames=[...scene().parts];
+    $('parts').hidden=Boolean(ctx)&&m.subject!=='biology';
+    for(const text of partNames){
+      const count=/^(Оң |Сол |Чоң |Кичине |Прав|Лев|Большой |Малый )/.test(text)?2:1;
+      const names={lungs:[t('Кекиртек','Трахея'),t('Бронхтор','Бронхи'),t('Альвеолалар','Альвеолы')],
+        plant:[t('Тамыр','Корни'),t('Ксилема','Ксилема'),t('Жалбырак','Лист')],cell:[t('Мембрана','Мембрана'),t('Ядро','Ядро'),t('Митохондрия','Митохондрии')]};
+      const short=names[m.id]?.[partNames.indexOf(text)]||(text.endsWith('.')?text.split(' ').slice(0,count).join(' '):text);
+      const b=button($('parts'),short,()=>{
         focus=focus===text?'':text;
         for(const node of $('parts').children)node.setAttribute('aria-pressed',node===b&&Boolean(focus));
         $('explain').textContent=focus||hint;paint();
@@ -139,15 +189,72 @@
     }
     update();
   }
+  const pointers=new Map();
+  let start,dist=0;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let targetYaw,targetTilt,motion;
+  const distance=()=>{const [a,b]=pointers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+  function smooth(){
+    const rate=reduced.matches?1:.4;
+    yaw+=(targetYaw-yaw)*rate;tilt+=(targetTilt-tilt)*rate;paint();
+    if(Math.abs(yaw-targetYaw)+Math.abs(tilt-targetTilt)>.001)motion=requestAnimationFrame(smooth);
+  }
   let drag;
-  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e};
-  canvas.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag.clientX)/95;tilt+=(e.clientY-drag.clientY)/95;drag=e;paint()};
-  canvas.onlostpointercapture=()=>{drag=null};
+  canvas.onpointerdown=e=>{
+    canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);
+    cancelAnimationFrame(motion);targetYaw=yaw;targetTilt=tilt;
+    drag=e;start=pointers.size===1?e:null;if(!start)dist=distance();
+  };
+  canvas.onpointermove=e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,e);
+    if(pointers.size>1){
+      const next=distance();if(dist>0)scale(zoom*(next/dist-1));dist=next;return;
+    }
+    if(!drag)return;
+    targetYaw+=(e.clientX-drag.clientX)/110;targetTilt+=(e.clientY-drag.clientY)/110;drag=e;
+    cancelAnimationFrame(motion);smooth();
+  };
+  canvas.onpointerup=e=>{
+    if(!exam&&start&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<5)engine?.pick(e);
+  };
+  canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId);drag=null;start=null};
+  canvas.onwheel=e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();scale(-e.deltaY*.003)}};
   canvas.onkeydown=e=>{
     if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
     e.preventDefault();yaw+=e.key==='ArrowRight'?.14:e.key==='ArrowLeft'?-.14:0;tilt+=e.key==='ArrowUp'?.14:e.key==='ArrowDown'?-.14:0;paint();
   };
-  select.onchange=()=>{location.hash=select.value};
-  function open(){load(models.find(m=>m.id===location.hash.slice(1))||models[0])}
-  open();window.addEventListener('hashchange',open);new ResizeObserver(paint).observe(canvas);
+  if(select)select.onchange=()=>{if(embedded)load(models.find(m=>m.id===select.value));else location.hash=select.value};
+  function open(){load(models.find(m=>m.id===(embedded?choices[0]:location.hash.slice(1)))||models[0])}
+  open();
+  if(!embedded)window.addEventListener('hashchange',open,{signal:events.signal});
+  const resize=new ResizeObserver(paint);resize.observe(canvas);
+  const fallback=()=>{
+    if(destroyed)return;
+    if(!exam)$('parts').hidden=model.subject!=='biology';
+    ctx=canvas.getContext('2d');canvas.dataset.renderer='2d';paint();
+  };
+  const begin=async()=>{
+    try{
+      const module=await import('/lab23-webgl.js'+stamp);
+      if(destroyed)return;
+      engine=module.create(canvas,text=>$('parts').children[partNames.indexOf(text)]?.click());
+      if(!engine)return fallback();
+      canvas.dataset.renderer='webgl';paint();
+    }catch(error){
+      if(engine)throw error;
+      fallback();
+    }
+  };
+  begin();
+  return ()=>{
+    destroyed=true;events.abort();cancelAnimationFrame(frame);cancelAnimationFrame(motion);
+    observer.disconnect();resize.disconnect();engine?.dispose();root.replaceChildren();
+  };
+  }
+  window.AG_STUDIO={mount};
+  if(document.body.dataset.agPage==='lab'){
+    await window.AGARTUU16.account.catch(()=>null);
+    mount(document.querySelector('main.lab23'));
+  }
 })();

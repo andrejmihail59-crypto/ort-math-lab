@@ -1,6 +1,7 @@
 (async () => {
   'use strict';
   await window.AGARTUU16.account.catch(() => null);
+  const studio=window.AG_SUBJECT_3D;
   const bank = window.ORT15_SUBJECTS;
   const setup = document.getElementById('setup');
   const quiz = document.createElement('section');
@@ -115,6 +116,8 @@
   });
 
   function selectTab(key, focus = false) {
+    if(tabs.find(entry=>entry.key===key)?.tab.disabled)return;
+    studio.close();
     for (const entry of tabs) {
       const selected = entry.key === key;
       entry.panel.hidden = !selected;
@@ -133,11 +136,18 @@
     selectTab(tabs[(next + tabs.length) % tabs.length].key, true);
   });
 
+  function duringTest(active){
+    for(const {key,tab} of tabs)tab.disabled=active && ['theory','practice'].includes(key);
+    mockStart.hidden=active;
+  }
+
   function clearAttempt(confirmExit = true) {
     if (confirmExit && attempt && !confirm(t("Учурдагы тест бүтө элек. Андан чыгасыңбы?","Тест ещё не завершён. Выйти?"))) return false;
+    studio.close();
     clearInterval(attempt?.timer);
     attempt?.stop?.();
     attempt = null;
+    duringTest(false);
     quiz.hidden = true;
     quiz.replaceChildren();
     return true;
@@ -200,13 +210,6 @@
       el('p', t(`${lessons.length} сабак · ${expanded} кеңейтилген бөлүм`,`${lessons.length} уроков · ${expanded} расширенных разделов`), 'ag16-muted'));
     const scope = window.AGARTUU_SUBJECT_STANDARDS[selectedSubject];
     if(scope)theory.append(el('p', t(...scope.focus)),el('small',t('ЦООМО 2026, б. ','ЦООМО 2026, с. ')+scope.pages,'ag16-muted'));
-    const lab = {math:'cube',physics:'newton',biology:'cell',chemistry:'atom',geography:'globe'}[selectedSubject];
-    const labLink = id => {
-      const a=el('a','3D Lab ↗','ag16-btn');
-      a.href='lab23.html#'+id;
-      return a;
-    };
-    if(lab)theory.append(labLink(lab));
     if(selectedSubject==='history')theory.append(historyTimeline());
     theory.append(courseProgress);
     lessonBadges.clear();
@@ -218,6 +221,9 @@
       const badge = el('small', '', 'ag16-muted');
       lessonBadges.set(lesson.topic, {section, badge});
       summary.append(badge);
+      if(studio.topics[selectedSubject]?.[lesson.topic]){
+        summary.prepend(el('span','3D','scene-badge'));
+      }
       section.append(summary);
       section.addEventListener('toggle', () => {
         if (!section.open || section.childElementCount > 1) return;
@@ -231,16 +237,20 @@
             el('p', t(lesson.pitfall,lesson.translation?.pitfall || lesson.pitfall)));
         }
         const video = el('div', '', 'ag16-actions');
-        const related=subject.rows.find(row=>row[0]===lesson.topic && row[6]?.includes('-j23-') && row[7]);
-        if(related) section.append(labLink(related[7]));
+        studio.lesson(section,selectedSubject,lesson.topic);
         section.append(video);
         window.AGARTUU_EXAM21.exactVideo(video, videoTopic(lesson), window.AGARTUU_I18N.language);
-        section.append(button(t("Ушул темадан машыгуу","Практиковаться по этой теме"), () => {
+        const actions=el("div",undefined,"ag16-actions");
+        actions.append(button(t("Ушул темадан машыгуу","Практиковаться по этой теме"), () => {
           selectTab('practice', true);
           topics.value = lesson.topic;
           level.value = 'all';
           refreshCount();
         }));
+        if(activeEntries(selectedSubject).some(({question})=>question[0]===lesson.topic)){
+          actions.append(button(t('Тема боюнча тест','Тест по теме'),()=>start(false,'mock',lesson.topic)));
+        }
+        section.append(actions);
       });
       theory.append(section);
     }
@@ -376,12 +386,12 @@
   }
 
   let startingPractice = false;
-  async function start(adaptive = false, mode = 'practice') {
+  async function start(adaptive = false, mode = 'practice',topic=null) {
     if (startingPractice) return;
     const selected = selectedSubject;
     const timed = mode === 'mock';
     const [officialCount, minutes] = testFormats[selected];
-    const entries = timed ? mockQuestions(activeEntries(selected), officialCount) : selectQuestions(adaptive);
+    const entries = timed ? mockQuestions(activeEntries(selected).filter(({question})=>!topic||question[0]===topic), officialCount) : selectQuestions(adaptive);
     if (!entries.length || attempt && !confirm(t('Учурдагы тест бүтө элек. Андан чыгасыңбы?','Тест ещё не завершён. Выйти?'))) return;
     startingPractice = true;
     try { await window.AGARTUU16.reservePractice(timed?'test':'practice',entries.length); }
@@ -397,12 +407,14 @@
     print.replaceChildren();
     const started = Date.now();
     const deadline = started + Math.ceil(entries.length * minutes / officialCount) * 60000;
-    const current = { timer: null };
+    const current = { timer: null,timed };
     attempt = current;
+    duringTest(timed);
     (timed ? mock : practice).append(quiz);
     selectTab(mode);
     quiz.hidden = false;
     quiz.replaceChildren(el('h3', bank[selected].name + ' · ' + modes[mode]));
+    if(topic)quiz.append(el('p',t(topic,window.AGARTUU_SUBJECT_THEORY[selected].find(l=>l.topic===topic)?.translation?.topic||topic)));
     const timer = el('p', '', 'subject-deadline');
     if (timed) {
       timer.setAttribute('role', 'timer');
@@ -412,6 +424,7 @@
     entries.forEach(({ question }, i) => {
       const fieldset = el('fieldset', undefined, 'b15-q');
       fieldset.append(el('legend', `${i + 1}. ${question[1]}`));
+      studio.figure(fieldset,question);
       question[2].forEach((option, j) => {
         const label = el('label');
         const radio = el('input');
@@ -429,8 +442,11 @@
       const formData = new FormData(form);
       const answers = entries.map((_, i) => formData.has('q' + i) ? Number(formData.get('q' + i)) : null);
       if (!expired && answers.includes(null) && !confirm(t("Жоопсуз суроолор бар. Тестти бүтүрөсүңбү?","Есть вопросы без ответов. Завершить тест?"))) return;
+      studio.close();
       clearInterval(current.timer);
       attempt = null;
+      duringTest(false);
+      if(timed)selectTab('mock');
       const elapsed = Math.max(0, Math.round((Math.min(Date.now(), timed ? deadline : Infinity) - started) / 1000));
       const item = { id: crypto.randomUUID(), subject: selected, mode, elapsed: Math.min(172800, elapsed),
         responses: entries.map(({ index }, i) => [index, answers[i]]) };
@@ -470,9 +486,7 @@
       const detail = el('details');
       detail.append(el('summary', `${i + 1}. ${ok ? t("Туура","Верно") : answers[i] === null ? t("Жоопсуз","Без ответа") : t("Ката","Ошибка")}. ${question[1]}`),
         el('p', t("Туура жооп: ","Правильный ответ: ") + question[2][question[3]]), el('p', question[4]));
-      if(question[6]?.includes("-j23-") && question[7]){
-        const link=el('a','3D Lab ↗','ag16-btn');link.href='lab23.html#'+question[7]; detail.append(link);
-      }
+      studio.review(detail,question);
       review.append(detail);
     });
     const unanswered = answers.filter(answer => answer === null).length;

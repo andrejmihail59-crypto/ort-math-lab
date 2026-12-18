@@ -31,7 +31,7 @@ async function check(engine,opts){
   }
   const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1672,height:941}});
   const errors=[];
-  page.on('pageerror',e=>errors.push(e.message));
+  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});
   page.setDefaultTimeout(12000);
   const request=page.request;
   const open=async path=>{await page.goto(base+'/'+path)};
@@ -81,7 +81,7 @@ async function check(engine,opts){
     assert.equal((await post({profileId:teacher.profileId})).status(),403);
     assert.equal((await post({profileId:owner.profileId})).status(),409);
     await open('lab23.html#cell');
-    await page.locator('#parts button').first().click();await shot('cell-ru');
+    await page.locator('#scene[data-renderer]').waitFor();await shot('cell-ru');
     const {profileId}=await login('student');
     assert.equal((await post({profileId:teacher.profileId})).status(),409);
     assert.equal((await post({profileId,target:300})).status(),400);
@@ -106,6 +106,7 @@ async function check(engine,opts){
     await page.setViewportSize({width:1280,height:850});
     await open('lab23.html#cube');
     await page.waitForFunction(()=>document.querySelector('#formula').textContent.includes('27'));
+    await page.locator('#scene[data-renderer]').waitFor();
     await shot('lab');
     await page.locator('#predict input').fill('64');await page.locator('#predict button').click();
     assert.match(await page.locator('#answer').innerText(),/Туура|Верно/);
@@ -118,18 +119,53 @@ async function check(engine,opts){
     }
     await page.locator('#controls button').first().click();
     await page.locator('#controls button').first().click();
+    for(const [subject,topic,id,width] of [['biology','Анатомия','heart',390],['physics','Механика','newton',820],['math','Геометрия','cube',1440]]){
+      await page.setViewportSize({width,height:910});
+      await open('subject15.html?subject='+subject);
+      const lesson=page.locator('#subjectTheory details[data-topic="'+topic+'"]');
+      await lesson.locator('summary').first().waitFor();
+      assert(!await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('three.module'))));
+      await lesson.locator('summary').first().click();
+      await lesson.locator('.scene-trigger').first().click();
+      const stage=page.locator('#scene[data-renderer]');
+      await stage.waitFor();
+      const renderer=await stage.getAttribute('data-renderer');
+      if(process.env.REQUIRE_WEBGL==='1'&&engine===chromium)assert.equal(renderer,'webgl');
+      assert.equal(await page.locator('#models23').inputValue(),id);
+      await stage.press('ArrowRight');
+      await page.locator('#controls button').nth(2).click();
+      await stage.evaluate(canvas=>canvas.scrollIntoView({block:'center'}));
+      await shot('embedded-'+id);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'overflow '+subject);
+      if(subject==='biology'){
+        await page.locator('#models23').selectOption('lungs');
+        await page.locator('#parts button').first().click();
+        await shot('embedded-lungs');
+      }
+      if(subject==='math'){
+        await lesson.getByRole('button',{name:/Тема боюнча тест|Тест по теме/}).click();
+        await page.locator('#quiz .scene-trigger').first().click();
+        await page.locator('#quiz #scene[data-renderer]').waitFor();
+        assert.equal(await page.locator('#quiz :is(#variables,#formula,#predict,#lesson,#explain,#parts)').count(),0);
+        await shot('test-figure');
+        for(const field of await page.locator('#quiz fieldset').all())await field.locator('input').first().check();
+        await page.locator('#quiz form > button').click();
+        await page.locator('#quiz .replay23').waitFor();
+      }
+    }
     await open('subject15.html?subject=history');
     await page.locator('#subjectTheory button').filter({hasText:'1992'}).click();
     assert.match(await page.locator('#subjectTheory [aria-live=polite]').first().innerText(),/2-март|2 марта/);
     await open('subject15.html?subject=geography');
-    await page.locator('#subjectTheory a[href*="lab23"]').first().waitFor();
+    await page.locator('#subjectTheory .scene-badge').first().waitFor();
+    assert.equal(await page.locator('#scene').count(),0);
     await page.getByRole('tab').nth(1).click();
     await page.locator('#agCount').selectOption('2');
     await page.locator('#subjectPractice button').first().click();
     await page.locator('#quiz input[name=q0]').first().check();
     await page.locator('#quiz input[name=q0]').nth(1).check();
     await page.locator('#quiz input[name=q1]').first().check();
-    await page.locator('#quiz form button').click();
+    await page.locator('#quiz form > button').click();
     await page.locator('#quiz .replay23 nav button').first().click();
     assert.match(await page.locator('#quiz details[open]').first().innerText(),/→/);
     await open('challenge23.html#story');
@@ -147,9 +183,11 @@ async function check(engine,opts){
     const url=await page.locator('#round input[readonly]').inputValue();
     assert.match(url,/challenge23.html#[-a-f0-9]{36}$/);
     await shot('challenge');
-    await login('peer');
+    assert((await login('peer')).profileId);
     await open('index.html');
+    await page.locator('#ag16Nav [data-menu-key=journey]').waitFor({state:'attached'});
     await page.goto(url);
+    await page.locator('#round button').first().waitFor();
     const started=page.waitForResponse(r=>r.url().endsWith('/api/account/challenge23'));
     await page.locator('#round button').first().click();
     const response=await (await started).json();
@@ -168,7 +206,7 @@ async function check(engine,opts){
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   try{
-    await check(chromium,{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+    await check(chromium,{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
     if(process.env.AGARTUU_WEBKIT==='1')await check(webkit,{});
   }finally{await new Promise(resolve=>io.close(resolve));fs.rmSync(dir,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});

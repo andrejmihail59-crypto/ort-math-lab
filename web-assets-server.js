@@ -13,7 +13,11 @@ const icons = ['nexus-agartuu.svg', 'nexus-core.svg', 'nexus-trophy.svg', 'icon-
   'maskable-192.png', 'maskable-512.png', 'agartuu-logo.png', 'agartuu-standard.png', 'agartuu-winter.png',
   'agartuu-standard-192.png', 'agartuu-standard-512.png', 'agartuu-winter-192.png', 'agartuu-winter-512.png', 'google-sign-in.svg'].map(name => 'icons/' + name);
 const pdfDirectory=path.dirname(require.resolve('pdfjs-dist/package.json'));
+const threeDirectory=path.dirname(require.resolve('three'));
 const scriptFiles = {
+  'assets/three-r180/three.module.min.js':path.join(threeDirectory,'three.module.min.js'),
+  'assets/three-r180/three.core.min.js':path.join(threeDirectory,'three.core.min.js'),
+  'assets/three-r180/LICENSE.txt':path.join(threeDirectory,'../LICENSE'),
   'assets/katex.js': path.join(path.dirname(require.resolve('katex')), 'katex.min.js'),
   'assets/jsqr.js': require.resolve('jsqr'),
   'assets/pdfjs/pdf.mjs':path.join(pdfDirectory,'legacy/build/pdf.min.mjs'),
