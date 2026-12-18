@@ -55,11 +55,13 @@ function installWebAssets(app, express, directory = __dirname) {
           (tag, prefix, value, quote) => value.includes('viewport-fit=') ? tag : prefix + value + ',viewport-fit=cover' + quote);
       const sharedShell = /data-ag-page=|id=["'](?:authStatus|joinStage)["']/.test(html) ||
         ['login14.html','join.html','multiplayer.html','certificate.html'].includes(filename);
+      const shell = /(?:navigation16|journey23)\.js/.test(html)
+        ? html.replace(/<head>/i, '<head><script src="/cabinet23.js"></script>') : html;
       const prepared = sharedShell && assetFiles.has('i18n181.js')
-        ? html.replace(/<head>/i, '<head><script src="/i18n181.js"></script>')
+        ? shell.replace(/<head>/i, '<head><script src="/i18n181.js"></script>')
           .replace(/<\/head>/i, '<link rel="stylesheet" href="/mobile181.css"><link rel="stylesheet" href="/winter21.css"></head>')
           .replace(/<\/body>/i, '<script defer src="/footer-contacts.js"></script><script defer src="/mobile181.js"></script><script defer src="/winter21.js"></script></body>')
-        : html;
+        : shell;
       const branded = prepared
         .replace(/<link\b[^>]*\brel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]*>/gi,'')
         .replace(/(<link\b[^>]*\brel=["']manifest["'][^>]*\bhref=["'])[^"']+/, '$1/manifest.webmanifest?v='+release)

@@ -182,6 +182,9 @@
   (async()=>{
     try {
       [account,catalog] = await Promise.all([window.AGARTUU16.account,api('/api/plans')]);
+      if(account?.email && (account.role!==account.viewMode || account.role==='admin')){
+        location.replace('/plans.html');return;
+      }
       if (catalog.sandbox && account?.email) {
         const plan = catalog.plans.find(plan=>plan.role===account.role && plan.offers.some(row=>row.id===offerId));
         if (plan) offer = {name:plan.name,...plan.offers.find(row=>row.id===offerId),available:plan.offers};

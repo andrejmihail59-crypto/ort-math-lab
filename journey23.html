@@ -17,12 +17,14 @@
   <header>
     <a href="index.html" class="back" data-icon="back" aria-label="AGARTUU"></a>
     <strong id="heading"></strong>
+    <select id="ag16Mode" hidden aria-label="Режим кабинета"></select>
     <button id="theme"></button>
     <button id="bell" data-icon="bell"></button>
     <a class="avatar" id="avatar" href="account.html"></a>
   </header>
   <main>
     <section class="map">
+      <div id="routeInfo" role="status" hidden></div>
       <h1></h1>
       <svg class="trail" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
         <path id="track" d="M100 905 C303 900 135 760 436 695 C558 666 272 564 593 550 C776 537 444 418 763 392 C917 367 633 299 840 225"/>

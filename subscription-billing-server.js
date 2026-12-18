@@ -59,10 +59,14 @@ function install(app,{auth,route,write,read,role,ownerEmail}) {
   }
   app.get('/api/plans',route(async (req,res)=>{
     const account = req.get('Cookie') ? await app.locals.ortGetAccount(req) : null;
-    const audience = account ? role(account.email,account.user) : null;
+    const actual = account ? role(account.email,account.user) : null;
+    const requested=req.query.viewMode;
+    const preview=actual==='admin' && ['teacher','student'].includes(requested) ||
+      actual==='teacher' && requested==='student';
+    const audience=preview?requested:actual;
     const data = catalog.view(catalog.settings(await current()));
     const plans = audience==='admin' ? data.plans : data.plans.filter(plan=>plan.role===audience);
-    res.vary('Cookie').set('Cache-Control','private, no-store').json({...data,plans,audience,sandbox:isSandbox()});
+    res.vary('Cookie').set('Cache-Control','private, no-store').json({...data,plans,audience,...(preview?{preview:true}:{}),sandbox:isSandbox()});
   }));
   app.get(path,auth,route(async (req,res)=>{
     const {email,user} = req.account;

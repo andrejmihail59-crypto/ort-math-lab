@@ -122,7 +122,7 @@
       add(example,'strong',t('Чечилген мисал','Разобранный пример'));add(example,'p',label(row.example));
       figure(card,row);
       const controls=add(card,'div',undefined,'ag16-actions');
-      const teacher=['teacher','admin'].includes(account?.role);
+      const teacher=['teacher','admin'].includes(account?.viewMode||account?.role);
       for (const [mode,title] of Object.entries(events)) action(controls,label(title),()=>start(id,mode),mode==='practice');
       ai(controls,row,teacher);
       if (teacher) {

@@ -173,6 +173,6 @@
   }
 
   const teacherPanel = document.getElementById('teacherSignature17');
-  if (teacherPanel) window.AGARTUU16.account.then(me => { if (me.role === 'teacher') return mount(teacherPanel, me); }).catch(() => {});
+  if (teacherPanel) window.AGARTUU16.account.then(me => { if (me.role === 'teacher' && me.viewMode==='teacher') return mount(teacherPanel, me); }).catch(() => {});
   window.AGARTUU_SIGNATURE17 = { mount };
 })();

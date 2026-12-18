@@ -5,9 +5,12 @@ const assert=require('node:assert/strict');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'journey23-'));
 for(const key of ['RENDER','DATABASE_URL','ORT_HTTPS'])delete process.env[key];
 process.env.ORT_DATA_DIR=dir;
+process.env.ORT_ADMIN_EMAIL='owner@example.invalid';
+process.env.ORT_ADMIN_UID='owner';
 const learner='student@example.invalid',staff='teacher@example.invalid';
 const today=new Date().toISOString();
 fs.writeFileSync(path.join(dir,'accounts.json'),JSON.stringify({
+  ['owner@example.invalid']:{adminGranted:true,verified:true,firebaseUid:'owner',profile16:{language:'ru',name:'Айдана'}},
   [learner]:{role:'student',verified:true,firebaseUid:'student',profile16:{language:'ky',name:'Айдана Токтосунова',target:230},
     journey23:{job:'Инженер',university:'knu',pace:3},
     results:[{id:'practice23',mode:'exam',score:178,maxScore:245,total:25,correct:18,completedAt:today,breakdown:[{id:'B',total:25,correct:18}]}]},
@@ -35,10 +38,48 @@ async function check(engine,opts){
   const login=async idToken=>(await request.post(base+'/api/account/firebase',{data:{idToken}})).json();
   try{
     assert.equal((await request.get(base+'/api/account/journey23')).status(),401);
+    const owner=await login('owner');
+    const mode=async value=>{
+      if(!await page.locator('#ag16Mode').isVisible())await page.locator('#ag17ProfileToggle').click();
+      await Promise.all([page.waitForEvent('domcontentloaded'),page.locator('#ag16Mode').selectOption(value)]);
+    };
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:900});
+      await open('admin16.html#subscriptions');
+      await page.locator('#ag16Mode option[value=student]').waitFor({state:'attached'});
+      await mode('student');
+      await page.locator('#ag16Nav [data-menu-key=journey]').waitFor({state:'attached'});
+      await open('journey23.html');
+      await page.locator('.stop').first().waitFor();
+      assert.match(await page.locator('#routeInfo').innerText(),/Предпросмотр/);
+      await shot('preview-'+width);
+      await page.locator('.stop').nth(3).click();
+      await page.locator('[name=target]').fill('210');
+      await page.locator('#content button.cta:not([type=button])').click();
+      await page.getByText('210+',{exact:true}).waitFor();
+      assert.equal((await request.get(base+'/api/account/journey23')).status(),403);
+      assert.equal((await request.get(base+'/api/account/me')).status(),200);
+      await open('plans.html');
+      const pair=async(role)=>{
+        await page.locator('.ag-plan-card').first().waitFor();
+        assert.deepEqual(await page.locator('.ag-plan-card h2').allTextContents(),role==='teacher'?['TEACHER FREE','TEACHER PRO']:['FREE','PREMIUM']);
+        assert.equal(await page.locator('#planCards a[href*=checkout]').count(),0);
+        assert.equal(await page.locator('[data-menu-key=lab]').count(),0);
+        assert.equal((await (await request.get(base+'/api/account/me')).json()).role,'admin');
+        await shot('preview-'+role+'-'+width);
+      };
+      await pair('student');
+      await mode('teacher');await pair('teacher');
+      assert.equal(await page.locator('#ag16Nav [data-menu-key=journey]').count(),0);
+      await mode('admin');
+      await page.waitForURL('**/admin16.html#subscriptions');
+    }
+    await page.setViewportSize({width:1672,height:941});
     const teacher=await login('teacher');
     const goal={target:230,university:'knu',pace:3,job:'Инженер'};
     const post=data=>request.post(base+'/api/account/journey23',{data:{...goal,...data}});
     assert.equal((await post({profileId:teacher.profileId})).status(),403);
+    assert.equal((await post({profileId:owner.profileId})).status(),409);
     await open('lab23.html#cell');
     await page.locator('#parts button').first().click();await shot('cell-ru');
     const {profileId}=await login('student');

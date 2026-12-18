@@ -33,8 +33,8 @@
     const response=await fetch('/api/account/'+path,{cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
     if(!response.ok)throw Error();return response.json();
   }
-  const universities=window.AGARTUU_UNIVERSITIES;
-  let me,stats,map,journey;
+  const universities=window.AGARTUU_UNIVERSITIES||[];
+  let me,stats,map,journey,preview=false;
   const panel=$('panel'),content=$('content');
   function show(title,...children){
     content.replaceChildren(el('h2',title),...children);
@@ -74,12 +74,12 @@
       institute.append(new Option('—',''),...universities.map(u=>new Option(u.short+' · '+u.name,u.id)));institute.value=goal.university||'';
       const pace=field(t('Жети күндө канча күн машыгасыз?','Дней занятий за неделю'),el('select'));
       for(const n of [3,5,7])pace.append(new Option(n,n));pace.value=goal.pace||3;
-      const save=el('button',t('Сактоо','Сохранить'),'cta'),error=el('p');
+      const save=el('button',preview?t('Алдын ала көрүү','Примерить цель'):t('Сактоо','Сохранить'),'cta'),error=el('p');
       form.append(save,error);
       form.onsubmit=async e=>{
         e.preventDefault();save.disabled=true;
         try{
-          const update=await api('journey23',{profileId:me.profileId,target:score.valueAsNumber,job:job.value,university:institute.value,pace:Number(pace.value)});
+          const update=preview?{target:score.valueAsNumber,goal:{job:job.value,university:institute.value,pace:Number(pace.value)}}:await api('journey23',{profileId:me.profileId,target:score.valueAsNumber,job:job.value,university:institute.value,pace:Number(pace.value)});
           stats.target=update.target;journey.goal=update.goal;panel.close();prepare();
         }catch{save.disabled=false;error.textContent=t('Маалыматты текшерип, кайра аракет кылыңыз.','Проверьте данные и повторите попытку.')}
       };
@@ -111,7 +111,7 @@
       show(t('Кийинки кадам','Следующий шаг'),el('p',scenario()),
         el('h3',weak.length?t('Кайталоо керек','Нужно повторить'):t('Сунушталган тема','Рекомендуемая тема')),
         ...rows.map(r=>link(nameOf(r)+(r.percent!=null?' · '+r.percent+'%':''),practice(r))),
-        link(t('Билим картасы','Карта знаний'),'learning20.html'),link('3D Lab','lab23.html'),
+        link(t('Билим картасы','Карта знаний'),'learning20.html'),link(t('Предметтер','Предметы'),'subject15.html'),
         link('AGARTUU Challenge','challenge23.html'),link(t('Каталарым','Мои ошибки'),'ort-platform.html#mistakes'));
     }
     function destination(){
@@ -165,13 +165,40 @@
   }
   try{
     me=await api('me');
-    if(!me.profileId||me.role!=='student'||!me.verified){
+    if(!me.profileId||!me.verified){
       $('status').replaceChildren(link(t('Окуучу катары кирүү','Войти как ученик'),'login14.html?role=student&next=%2Fjourney23.html'),link('AGARTUU','index.html'));return;
     }
     activate(me.profile.language,{persist:false});
-    [stats,map,journey]=await Promise.all([api('dashboard18'),api('learning20/map?language='+me.profile.language),api('journey23')]);
-    if(journey.profileId!==me.profileId)throw Error();
-    const dark=localStorage.getItem('ort14_theme');
+    const selector=$('ag16Mode');
+    selector.hidden=!window.AG_CABINET.bind(me,selector,t);
+    selector.setAttribute('aria-label',t('Кабинеттин режими','Режим кабинета'));
+    if(me.viewMode!=='student'){
+      location.replace(me.viewMode==='admin'?'/admin16.html':'/index.html');return;
+    }
+    preview=me.role!=='student';
+    const message=text=>{ $('routeInfo').hidden=false;$('routeInfo').textContent=text };
+    if(preview){
+      // Local example only. No lookup of another account or student-only endpoint.
+      message(t('Алдын ала көрүү · үлгү маалымат','Предпросмотр · пример данных'));
+      const today=new Date().toISOString().slice(0,10);
+      stats={recent:[{day:today,score:178}],target:230,weekly:[],today,achievements:[]};
+      map={topics:[]};
+      journey={goal:{university:'knu',pace:3},studyDays:[],today:[],courses:[]};
+    }else{
+      const optional=async (path,empty)=>{
+        try{return await api(path)}catch{
+          message(t('Айрым маалыматтар жүктөлгөн жок','Часть статистики временно недоступна'));
+          return empty;
+        }
+      };
+      [stats,map,journey]=await Promise.all([
+        optional('dashboard18',{recent:[],target:me.profile.target,weekly:[],achievements:[]}),
+        optional('learning20/map?language='+me.profile.language,{topics:[]}),api('journey23')
+      ]);
+      if(journey.profileId!==me.profileId)throw Error();
+    }
+    let dark;
+    try{dark=localStorage.getItem('ort14_theme')}catch{}
     theme(dark==='dark'||(dark!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches));
     $('theme').onclick=()=>{const value=!document.body.classList.contains('dark');theme(value);localStorage.setItem('ort14_theme',value?'dark':'light')};
     for(const node of document.querySelectorAll('[data-icon]'))node.append(icon(node.dataset.icon));
@@ -179,7 +206,8 @@
     $('avatar').textContent=(me.profile.name||me.email).split(' ').slice(0,2).map(s=>s[0]).join('').toUpperCase();
     if(me.profile.photo){const img=el('img');img.alt='';img.onload=()=>$('avatar').replaceChildren(img);img.src=me.profile.photo}
     $('bell').ariaLabel=t('Билдирүүлөр','Уведомления');
-    const notices=api('notifications').then(({items})=>{$('bell').classList.toggle('unread',items.some(item=>!item.read));return items}).catch(()=>null);
+    $('bell').hidden=preview;
+    const notices=preview?Promise.resolve([]):api('notifications').then(({items})=>{$('bell').classList.toggle('unread',items.some(item=>!item.read));return items}).catch(()=>null);
     $('bell').onclick=async()=>{
       const items=await notices;
       show($('bell').ariaLabel,...(items?.length?items.map(i=>link((i.title||t('Кабар','Уведомление'))+' · '+date(i.date),i.url)):[el('p',items?t('Билдирүү жок','Нет уведомлений'):t('Жүктөлгөн жок','Не удалось загрузить'))]));

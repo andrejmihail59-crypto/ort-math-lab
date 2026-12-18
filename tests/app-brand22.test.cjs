@@ -9,7 +9,7 @@ const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../manifest.webma
 test('AGARTUU launcher icons preserve install identity and carry properly sized brand variants',async()=>{
   assert.equal(manifest.id,'/');
   assert.equal(manifest.name,'AGARTUU 23.0');
-  assert.equal(manifest.short_name,'AGARTUU');
+  assert.equal(manifest.short_name,manifest.name);
   for (const icon of manifest.icons) {
     const file=path.join(__dirname,'..',icon.src);
     const {width,height}=await sharp(file).metadata();

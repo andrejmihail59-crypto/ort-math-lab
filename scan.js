@@ -175,7 +175,7 @@
   };
 
   window.AGARTUU16.account.then(async account => {
-    if (!['teacher', 'admin'].includes(account.role)) {
+    if (!['teacher', 'admin'].includes(account.viewMode||account.role)) {
       status.textContent = 'Scan үчүн мугалим аккаунту керек.';
       if (!account.email) {
         const link = document.createElement('a');

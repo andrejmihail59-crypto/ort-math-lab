@@ -31,7 +31,6 @@
     school: ['school','school22.html','Мектеп','Школа'],
     challenge: ['exam','challenge23.html','AGARTUU Challenge','AGARTUU Challenge'],
     journey: ['chart','journey23.html','Менин жолум','Мой путь'],
-    lab: ['board','lab23.html','3D Lab','3D Lab'],
     olympiad: ['exam','olympiad22.html','Олимпиадалар','Олимпиады'],
     university: ['school', 'university.html', 'Университеттер', 'Университеты'],
     join: ['qr', 'join.html', 'QR таймашка кошулуу', 'Войти в QR-турнир'],
@@ -86,11 +85,11 @@
     if (role === 'teacher') return [
       ['study', ['home', 'exam', 'topics']],
       ['tools', ['teacher', 'live', 'classroom', 'bank', ...(currentAccount?.tariffs ? ['testBuilder'] : [])]],
-      ['more', ['school', 'olympiad', 'lab', 'plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
+      ['more', ['school', 'olympiad', 'plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
     ];
     if (role === 'student') return [
       ['study', ['home', 'journey', 'exam', 'topics', 'calculator', 'mistakes']],
-      ['platform', ['groups', 'results', 'join','challenge']], ['more', ['school', 'olympiad', 'lab', 'plans', 'subjects', 'guide', 'logic', 'university']]
+      ['platform', ['groups', 'results', 'join','challenge']], ['more', ['school', 'olympiad', 'plans', 'subjects', 'guide', 'logic', 'university']]
     ];
     if (isPractice()) return [
       ['study', study], ['smart', ['calculator', 'mistakes', 'university']], ['platform', ['join']]
@@ -442,7 +441,7 @@
     identity.hidden = !signedIn;
     identity.firstElementChild.textContent = profileName;
     const roleNames = { student: t('Окуучу', 'Ученик'), teacher: t('Мугалим', 'Учитель'), admin: 'Super Admin' };
-    identity.lastElementChild.textContent = roleNames[currentAccount?.role] || '';
+    identity.lastElementChild.textContent = roleNames[role] || '';
     renderAvatar(profileName, signedIn ? currentAccount.profile?.photo : undefined);
     id('ag16Profile').hidden = id('ag17ProfileSettings').hidden = id('ag16Logout').hidden = !signedIn;
     id('ag16Profile').lastElementChild.textContent = t('Жеке кабинет', 'Личный кабинет');
@@ -478,27 +477,16 @@
     return response.json();
   }
   const account = fetchAccount().then(me => {
-    const actual = ['admin', 'teacher', 'student'].includes(me.role) ? me.role : null;
-    const modes = me.superAdmin && actual === 'admin' ? ['admin', 'teacher', 'student'] : actual === 'teacher' ? ['teacher','student'] : [];
-    const modeKey = 'agartuu16_mode_' + (me.profileId || '');
-    const saved = read(localStorage, modeKey);
-    role = page !== 'control' && modes.includes(saved) ? saved : actual;
-    me.viewMode = role;
+    const switchable=window.AG_CABINET.bind(me,mode,t);
+    role=me.viewMode;
     currentAccount = me;
     if (me.email) locale.activate(me.profile?.language);
-    const labels = {
-      admin: t('Администратор режими', 'Режим администратора'), teacher: t('Мугалим режими', 'Режим учителя'),
-      student: t('Окуучу режими', 'Режим ученика')
-    };
-    if (modes.length) {
-      id('ag17ModeRow').hidden = false;
-      mode.replaceChildren(...modes.map(value => new Option(labels[value], value)));
-      mode.value = role;
-      mode.onchange = () => {
-        save(localStorage, modeKey, mode.value);
-        location.assign(mode.value === 'admin' ? 'admin16.html' : 'index.html');
-      };
+    if (switchable) id('ag17ModeRow').hidden=false;
+    if(page==='control' && me.superAdmin && role!=='admin'){
+      location.replace('/index.html');
+      throw Error('Inactive admin view');
     }
+    if(role==='admin')id('agPlanProfile').href='/admin16.html#subscriptions';
     const local = window.ORT_PROFILE12;
     if (local && ['subjects', 'topics', 'guide', 'logic', 'university', 'formula', 'tutor'].includes(page) && local.id !== (me.profileId || '')) {
       local.activate(me.profileId || '');

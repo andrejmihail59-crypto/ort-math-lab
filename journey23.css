@@ -95,3 +95,6 @@ dialog .cta{border-radius:12px;background:#006e60;color:#fff;padding:.85em 1.25e
   .map .stop:last-child .i:last-child{display:none}
 }
 @media(prefers-reduced-motion:reduce){button,a{transition:none}}
+#routeInfo{position:absolute;inset:auto auto 10px 12px;background:var(--card);color:var(--green);border-radius:16px;padding:.42em .85em;font-size:13px;z-index:2}
+#ag16Mode{max-width:210px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:.5em;background:var(--card);color:inherit;font:inherit;font-size:.82em}
+@media(max-width:720px){header:has(#ag16Mode:not([hidden])){flex-wrap:wrap;padding-block:8px;gap:6px}#ag16Mode{order:5;flex-basis:100%;margin-inline:auto}#app:has(#ag16Mode:not([hidden])){grid-template-rows:auto 1fr}}

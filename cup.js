@@ -240,6 +240,6 @@
       return;
     }
     notice.textContent = '';
-    await Promise.all([catalog(), ...(id ? [load()] : []), ...(!id && ['teacher', 'admin'].includes(account.role) ? [manage()] : [])]);
+    await Promise.all([catalog(), ...(id ? [load()] : []), ...(!id && ['teacher', 'admin'].includes(account.viewMode||account.role) ? [manage()] : [])]);
   }).catch(error => { notice.textContent = error.message; });
 })();

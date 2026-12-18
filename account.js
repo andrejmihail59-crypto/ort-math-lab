@@ -49,10 +49,10 @@ feedback.onsubmit=async e=>{
 };
 function loadCertificates(me){
  window.AGARTUU_CERTIFICATES.cabinet($('myCertificates'),locale181.language);
- if(['teacher','admin'].includes(me.role))window.AGARTUU_CERTIFICATES.cabinet($('organizedCertificates'),locale181.language,true);
+ if(['teacher','admin'].includes(me.viewMode||me.role))window.AGARTUU_CERTIFICATES.cabinet($('organizedCertificates'),locale181.language,true);
 }
 async function studentRoleRequest(me) {
- if(me.role!=='teacher')return;
+ if(me.role!=='teacher'||me.viewMode!=='teacher')return;
  const t=window.AGARTUU16.t, section=$('studentApplication17'), form=$('studentApplicationForm');
  const status=$('studentApplicationStatus'), submit=$('studentApplicationSubmit');
  $('studentApplicationTitle').textContent=t('Окуучу ролуна өтүү','Перейти на роль ученика');
@@ -84,7 +84,7 @@ async function profileSummary(me) {
  const labels={profileTop17Label:['Эң жогорку ОРТ машыгуу баллы','Лучший тренировочный балл ОРТ'],profileTests17Label:['ОРТ тесттери','Тесты ОРТ'],
   profileCertificates17Label:['Сертификаттар','Сертификаты'],profileResultsLink17:['Менин жыйынтыктарым','Мои результаты'],
   profileAwardsLink17:['Менин сертификаттарым','Мои сертификаты'],profileSavedLink17:['Сакталган темалар','Сохранённые темы'],
-  profileGroupsLink17:me.role==='teacher'?['Менин группаларым','Мои группы']:['Менин группам','Моя группа'],
+  profileGroupsLink17:(me.viewMode||me.role)==='teacher'?['Менин группаларым','Мои группы']:['Менин группам','Моя группа'],
   profileSettingsLink17:['Жөндөөлөр','Настройки'],profileSupportLink17:['Жардам жана байланыш','Помощь и обратная связь']};
  for(const [id,label] of Object.entries(labels))$(id).textContent=t(...label);
  $('profileStats17').hidden=false;
@@ -188,7 +188,7 @@ function draw(j){
  $('profileInitials').textContent=(j.profile?.name||j.email||'?').trim().split(/\s+/u).slice(0,2).map(word=>[...word][0]).join('').toLocaleUpperCase();
  if(j.profile?.photo)image.src=j.profile.photo;else image.removeAttribute('src');
  $('accountEmail').textContent=j.email||'';
- $('accountRole').textContent=roleLabel(j.role);
+ $('accountRole').textContent=roleLabel(j.viewMode||j.role);
  form.elements.language.value=locale181.language;
  form.elements.name.value=j.profile?.name||'';form.elements.target.value=j.profile?.target??'';form.elements.teaching.value=j.profile?.teaching||'';
  drawStorage(j.storage);
@@ -282,7 +282,7 @@ $('syncNow').onclick=()=>window.ORT_SYNC12?.flush();
 window.addEventListener('ag:language', () => {
  if(!me) return;
  const roleBefore = $('accountRole').textContent;
- if(roleBefore) $('accountRole').textContent=roleLabel(me.role);
+ if(roleBefore) $('accountRole').textContent=roleLabel(me.viewMode||me.role);
  drawStorage(me.storage);
  if(me.email) { profileSummary(me); loadCertificates(me); }
  form.elements.language.value=locale181.language;

@@ -65,9 +65,9 @@
     const [apply, later] = notice.querySelectorAll('button');
     apply.textContent = t('Жаңыртуу', 'Обновить');
     later.textContent = t('Кийин', 'Позже');
-    later.onclick = () => notice.remove();
+    later.onclick = () => {notice.remove();updateNotice=null};
     apply.onclick = () => {
-      if (document.body.matches('.ag17-testing, .ag-study-testing') || document.querySelector('.ag18-dialog[open], [data-ag-page="subjects"] #quiz:not([hidden])')) {
+      if (document.querySelector('#round fieldset') || document.body.matches('.ag17-testing, .ag-study-testing') || document.querySelector('.ag18-dialog[open], [data-ag-page="subjects"] #quiz:not([hidden])')) {
         status.textContent = t('Жаңыртуудан мурда тапшырманы аяктаңыз.', 'Завершите задание перед обновлением.');
         return;
       }
@@ -102,6 +102,10 @@
           registration.update().catch(() => {});
           offerUpdate(registration.waiting);
         });
+        // Check again on a standalone launch, including a restore from the back/forward cache.
+        const check = () => registration.update().then(()=>offerUpdate(registration.waiting)).catch(()=>{});
+        if(installed())check();
+        window.addEventListener('pageshow',event=>{if(event.persisted)check()});
         watch(registration.installing);
         registration.addEventListener('updatefound', () => watch(registration.installing));
       } catch (error) { console.warn('AGARTUU PWA:', error); }

@@ -259,9 +259,12 @@
   window.addEventListener('ag:language', render);
   (async () => {
     try {
-      [catalog, me] = await Promise.all([get('/api/plans'), window.AGARTUU16.account]);
+      me=await window.AGARTUU16.account;
+      catalog=await get('/api/plans?viewMode='+encodeURIComponent(me.viewMode||''));
+      if(catalog.audience!==(me.viewMode||null))throw Error('Session changed');
+      if(catalog.preview)status.textContent=t('Алдын ала көрүү · сатып алуу өчүрүлгөн','Предпросмотр · покупка отключена');
       render();
-      if (me?.email) {
+      if (me?.email && !catalog.preview && me.role!=='admin') {
         subscription = await get('/api/account/subscription');
         if (catalog.sandbox) ({items:achievementRows} = await get('/api/account/subscription/rewards'));
         render();

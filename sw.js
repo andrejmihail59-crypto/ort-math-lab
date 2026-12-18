@@ -13,7 +13,7 @@ const PUBLIC = new Set([
   '/fonts/manrope-latin-wght-normal.woff2', '/fonts/manrope-cyrillic-wght-normal.woff2', '/fonts/manrope-cyrillic-ext-wght-normal.woff2',
   '/icons/nexus-agartuu.svg', '/icons/nexus-core.svg', '/icons/nexus-trophy.svg',
   '/agartuu16.css', '/education14.css', '/premium15.css', '/business15.css', '/styles.css', '/ort7.css', '/pro13.css', '/topics.css',
-  '/premium15.js', '/navigation16.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/profile12.js', '/sync73.js', '/pwa.js', '/role14.js', '/math-render.js', '/assets/katex.js', '/assets/jsqr.js',
+  '/premium15.js', '/navigation16.js','/cabinet23.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/profile12.js', '/sync73.js', '/pwa.js', '/role14.js', '/math-render.js', '/assets/katex.js', '/assets/jsqr.js',
   '/lesson-book.css', '/lesson-book.js', '/subject-chapters-stem.js', '/subject-chapters-humanities.js', '/subject-chapters-languages.js', '/ort-deep-lessons.js',
   '/subject15.js', '/subject-theory.js', '/subject-lessons-stem.js', '/subject-lessons-humanities.js', '/subject-lessons-languages.js', '/subject-number-practice.js', '/subject-syllabus17.js', '/subject-foundations21.js', '/subject-practice213.js', '/subject-practice214.js', '/subject23.js','/replay23.js', '/subject15-bank.js', '/questions.js', '/ort_sections.js', '/ort_columns.js', '/ort_extra_bank.js', '/ort_topic_bank.js', '/ort_lang_bank.js',
   '/topics.js', '/topics14.js', '/curriculum16.js', '/curriculum193.js', '/bank7.js', '/bank_core.js', '/ru-bank72.js', '/scratch13.js', '/platform-upgrade.js', '/legacy-archive17.js', '/practice-exposure194.js', '/managed-practice17.js', '/ort191-math.js', '/ort192-math.js', '/ort193-questions.js', '/ort194-questions.js', '/ort194-rotation.js', '/ort1942-ky.js', '/ort213-practice.js', '/ort214-math.js', '/ort214-kyrgyz.js', '/ort215-math.js', '/ort215-kyrgyz.js', '/ort216-math.js', '/ort216-kyrgyz.js', '/ort217-math.js', '/ort217-kyrgyz.js', '/ort217b-math.js', '/ort217b-verbal.js', '/ort217c-math.js', '/ort217c-verbal.js', '/ort217d-math.js', '/ort217d-verbal.js', '/ort217e-reading.js', '/ort217f-math.js', '/ort217f-verbal.js','/ort23.js', '/question-format1942.js', '/answer-explanation1944.js', '/answer-review1944.js', '/ort1944-explanations.js', '/ort1945-comparisons.js', '/ort1945-mathematics.js', '/ort1945-verbal.js', '/ort1945-reading.js', '/ort1945-grammar.js', '/ceatm192.js', '/question-selection19.js',
@@ -23,7 +23,7 @@ const PUBLIC = new Set([
 
 const DOCUMENTS = new Set([...PUBLIC].filter(path => path === '/' || path.endsWith('.html')));
 const CORE = new Set(['/brand21.js', '/icons/agartuu-standard.png', '/exam21.css', '/exam21.js', '/short-result213.js', '/winter21.css', '/winter21.js', '/index.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/agartuu-theme.css', '/premium-shell17.css', '/education14.css', '/premium15.css', '/classic-home.css',
-  '/profile12.js', '/sync73.js', '/premium15.js', '/navigation16.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/pwa.js',
+  '/profile12.js', '/sync73.js', '/premium15.js', '/navigation16.js','/cabinet23.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/pwa.js',
   '/manifest.webmanifest', '/icons/agartuu-app22-192.png', '/icons/agartuu-app22-512.png',
   '/icons/agartuu-app22-maskable-192.png', '/icons/agartuu-app22-maskable-512.png', '/icons/agartuu-app22-apple.png',
   // The first ORT visit can load before this worker controls the page.
@@ -101,6 +101,8 @@ async function asset(request, path, cacheFirst) {
       await cache.put(key, response.clone());
       return response;
     }
+    // A still-active previous worker must not mask the browser's manifest update.
+    if (path==='/manifest.webmanifest' && response.ok && /application\/(manifest\+)?json/.test(response.headers.get('Content-Type')||'')) return response;
     // Do not mix old HTML with assets from a newly deploying server when a matching copy exists.
     const saved = await cache.match(key);
     return valid(saved, path) ? saved : (cacheFirst ? Response.error() : response);
@@ -117,7 +119,7 @@ self.addEventListener('fetch', event => {
   const path = url.pathname;
   if (request.method !== 'GET' || url.origin !== self.location.origin || !PUBLIC.has(path)) return;
   if (request.mode === 'navigate' && DOCUMENTS.has(path)) {
-    const subjectLink = path === '/subject15.html' && /^\?subject=(math|physics|chemistry|biology|history|english|kyrgyz|russian)$/.test(url.search);
+    const subjectLink = path === '/subject15.html' && /^\?subject=(math|physics|chemistry|biology|history|english|kyrgyz|russian|geography)$/.test(url.search);
     const roomLink = path === '/join.html' && /^\?room=[A-HJ-NP-Z2-9]{5}$/i.test(url.search);
     const similarLink = path === '/topics.html' && /^\?from=[A-Za-z0-9_-]{1,120}&language=(ky|ru)$/u.test(url.search);
     if (!url.search || subjectLink || roomLink || similarLink) event.respondWith(navigate(request, path));
