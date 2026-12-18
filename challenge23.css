@@ -1,0 +1,12 @@
+main.challenge23{width:min(100%,900px);margin:auto;padding:clamp(12px,3vw,36px)}
+.challenge23 header{padding:clamp(18px,4vw,48px);border-radius:20px;background:linear-gradient(110deg,#052134fc,#07273580),url(artwork/journey23.webp) center/cover;color:white}
+.challenge23 header h1{color:white;margin:0 0 12px;font-size:clamp(24px,4vw,42px);line-height:1.2}
+.challenge23 header a{color:#93ffea}
+.challenge23 .ag16-panel{padding:clamp(14px,3vw,30px);margin:16px 0}
+.challenge23 .ag16-btn{margin:5px 5px 4px 0;white-space:normal;height:auto}
+.challenge23 fieldset{min-width:0;padding:12px;border:1px solid #7898a955;border-radius:14px;margin:20px 0}
+.challenge23 fieldset label{display:flex;align-items:center;min-height:44px;gap:10px;cursor:pointer}
+.challenge23 fieldset input[type=radio]{width:18px;height:18px;accent-color:#007a67;flex:none}
+.challenge23 legend{font-weight:750;padding-inline:4px}
+.challenge23 input[readonly]{width:100%;font-size:16px;padding:12px}
+.challenge23 summary{padding:12px 0;cursor:pointer}

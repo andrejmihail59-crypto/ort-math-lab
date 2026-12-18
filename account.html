@@ -1,1 +1,104 @@
-<!doctype html><html lang="ky"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AGARTUU | Аккаунт</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="ort7.css"><script src="profile12.js"></script><link rel="stylesheet" href="education14.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="premium15.css"></head><body><main class="ort-account"><div class="toolbar"><a class="secondary-btn" href="index.html">← Башкы бет</a><a class="secondary-btn" href="ort-platform.html">Пробный тест</a></div><h1>Жеке кабинет</h1><div class="card"><p id="status" role="status">Сервер текшерилүүдө…</p><div id="auth"><p><a class="primary-btn" href="login14.html">Firebase аркылуу кирүү / катталуу</a></p><div hidden><label for="email">Email</label><input class="field" id="email" type="email" autocomplete="email" maxlength="200"><label for="password">Пароль (кеминде 10 белги)</label><input class="field" id="password" type="password" autocomplete="current-password" maxlength="128"><label><input type="checkbox" id="importGuest"> Бул түзмөктөгү конок маалыматтары меники — жаңы профилге көчүрүү (эгер профилде маалымат жок болсо)</label><div class="toolbar"><button class="primary-btn" id="login">Кирүү</button><button class="secondary-btn" id="register">Катталуу</button></div></div></div><div id="profile" hidden><h2 id="who"></h2><p>Пробный тесттердин баллдары автоматтык түрдө сакталат. Башка түзмөктөн ушул аккаунт менен кирсең, жыйынтыктар кошулат.</p><div class="toolbar"><a class="primary-btn" href="ort-platform.html">Тест жана статистика</a><a class="secondary-btn" href="classroom13.html">Онлайн кабинет</a><button class="secondary-btn" id="syncNow">Баллдарды синхрондоштуруу</button><button class="secondary-btn" id="upload">Толук резерв сактоо</button><button class="secondary-btn" id="download">Толук резервди калыбына келтирүү</button><button class="danger-btn" id="logout">Чыгуу</button></div></div><p id="syncStatus" role="status"></p><p id="storage" class="pt-warning"></p><p class="small muted">Окуу үчүн гана: Firebase аркылуу аккаунт ырасталат. Башкалар менен бир пароль колдонбо. Ортоқ түзмөктө аккаунттан чык. Расмий баа эмес.</p></div><div class="card" style="margin-top:16px"><h2>Резервдик көчүрмө</h2><p>Интернет жок болсо да ушул түзмөктөгү маалыматты файлга сактай аласың.</p><button id="export" class="secondary-btn">JSON резерв жүктөө</button><label for="restore">Өзүңдүн резерв файлыңды тандоо</label><input type="file" id="restore" accept="application/json,.json"></div></main><script src="sync73.js"></script><script src="account.js"></script></body></html>
+<!doctype html><html lang="ky"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title data-ky="Жеке кабинет · AGARTUU 24.0" data-ru="Личный кабинет · AGARTUU 24.0">Жеке кабинет · AGARTUU 24.0</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="ort7.css"><script src="profile12.js"></script><link rel="stylesheet" href="education14.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="stylesheet" href="premium15.css"><link rel="stylesheet" href="agartuu16.css"><link rel="stylesheet" href="certificate.css"><link rel="stylesheet" href="exam21.css"></head><body class="edu14" data-ag-page="account"><main class="ort-account ag16-dashboard ag-profile-page"><h1 class="ag-profile-page-title"><span data-ky="Жеке кабинет" data-ru="Личный кабинет">Жеке кабинет</span></h1><div class="card ag-profile-shell"><p id="status" role="status"><span data-ky="Сервер текшерилүүдө…" data-ru="Проверяем соединение…">Сервер текшерилүүдө…</span></p><div id="auth"><p><a class="primary-btn" href="login14.html"><span data-ky="Firebase аркылуу кирүү / катталуу" data-ru="Войти или зарегистрироваться">Firebase аркылуу кирүү / катталуу</span></a></p></div><div id="profile" hidden><section class="ag-profile-identity"><div class="ag-profile-avatar">
+<img id="accountPhoto" class="ag16-avatar" alt="Профиль сүрөтү" data-alt-ky="Профиль сүрөтү" data-alt-ru="Фото профиля" hidden><span id="profileInitials" aria-hidden="true"></span></div>
+<div><p id="accountRole"></p><h2 id="who" class="notranslate" translate="no"></h2><p id="accountEmail"></p></div></section>
+<div class="grid stats" id="profileStats17" hidden>
+  <div><span id="profileTop17Label"><span data-ky="Эң жогорку ОРТ машыгуу баллы" data-ru="Лучший тренировочный балл ОРТ">Эң жогорку ОРТ машыгуу баллы</span></span> <strong id="profileTop17">—</strong></div>
+  <div><span id="profileTests17Label"><span data-ky="ОРТ тесттери" data-ru="Тесты ОРТ">ОРТ тесттери</span></span> <strong id="profileTests17">—</strong></div>
+  <div><span id="profileCertificates17Label"><span data-ky="Сертификаттар" data-ru="Сертификаты">Сертификаттар</span></span> <strong id="profileCertificates17">—</strong></div>
+  <div id="profileGoal"><span id="profileGoalLabel"><span data-ky="Максаттуу балл" data-ru="Целевой балл">Максаттуу балл</span></span><strong id="profileGoalValue">—</strong>
+  <progress id="profileGoalProgress" aria-labelledby="profileGoalLabel" max="245" value="0"></progress></div>
+</div>
+<nav class="ag-profile-links" id="accountLinks17" aria-label="Кабинет" data-aria-label-ky="Кабинет" data-aria-label-ru="Кабинет">
+  <a class="secondary-btn" href="ort-platform.html#home" id="profileResultsLink17"><span data-ky="Менин жыйынтыктарым" data-ru="Мои результаты">Менин жыйынтыктарым</span></a>
+  <a class="secondary-btn" href="#myCertificates" id="profileAwardsLink17"><span data-ky="Менин сертификаттарым" data-ru="Мои сертификаты">Менин сертификаттарым</span></a>
+  <a class="secondary-btn" href="#savedTopicsPanel" id="profileSavedLink17"><span data-ky="Сакталган темалар" data-ru="Сохранённые темы">Сакталган темалар</span></a>
+  <a class="secondary-btn" href="classroom13.html" id="profileGroupsLink17"><span data-ky="Менин группам" data-ru="Моя группа">Менин группам</span></a>
+  <a class="secondary-btn" href="#settings" id="profileSettingsLink17"><span data-ky="Жөндөөлөр" data-ru="Настройки">Жөндөөлөр</span></a>
+  <a class="secondary-btn" href="support181.html" id="profileSupportLink17"><span data-ky="Жардам жана байланыш" data-ru="Помощь и обратная связь">Жардам жана байланыш</span></a>
+</nav>
+<dialog id="settings" class="ag-profile-dialog" aria-labelledby="settingsTitle">
+ <header><h2 id="settingsTitle"><span data-ky="Аккаунт жөндөөлөрү" data-ru="Настройки аккаунта">Аккаунт жөндөөлөрү</span></h2><button type="button" class="ag-square" id="profileClose" aria-label="Жабуу" data-aria-label-ky="Жабуу" data-aria-label-ru="Закрыть">×</button></header>
+ <div class="ag-profile-settings-choices" id="profileSettingsMenu">
+  <button type="button" class="ag16-btn ag16-plain" data-profile-tab="identity"><span data-ky="Аты-жөнү" data-ru="Имя и фамилия">Аты-жөнү</span></button>
+  <button type="button" class="ag16-btn ag16-plain" data-profile-tab="avatar"><span data-ky="Профиль сүрөтү" data-ru="Фото профиля">Профиль сүрөтү</span></button>
+  <button type="button" class="ag16-btn ag16-plain" data-profile-tab="preferences"><span data-ky="Интерфейстин тили" data-ru="Язык интерфейса">Интерфейстин тили</span></button>
+  <button type="button" class="ag16-btn ag16-plain" data-profile-tab="security"><span data-ky="Коопсуздук жана пароль" data-ru="Безопасность и пароль">Коопсуздук жана пароль</span></button>
+  <button type="button" class="ag16-btn ag16-plain" data-profile-tab="privacy" data-ky="Купуялык жөндөөлөрү" data-ru="Настройки конфиденциальности">Купуялык жөндөөлөрү</button>
+ </div>
+ <form id="profileSettings" class="ag16-form ag16-space" hidden>
+   <label data-profile-field="identity"><span data-ky="Аты-жөнү" data-ru="Имя и фамилия">Аты-жөнү</span> <input name="name" maxlength="80" autocomplete="name"></label>
+   <label data-profile-field="preferences"><span data-ky="Интерфейстин тили" data-ru="Язык интерфейса">Интерфейстин тили</span> <select name="language"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></label>
+   <label class="ag16-check" data-profile-field="preferences"><input id="winterMotion21" type="checkbox" checked>
+     <span data-ky="Кышкы анимациялар" data-ru="Зимняя анимация">Кышкы анимациялар</span></label>
+   <label id="targetField" data-profile-field="preferences"><span data-ky="Максаттуу балл / 245" data-ru="Целевой балл / 245">Максаттуу балл / 245</span> <input name="target" type="number" min="1" max="245"></label>
+   <label id="teachingField" data-profile-field="identity" hidden><span data-ky="Окуткан предметтери" data-ru="Преподаваемые предметы">Окуткан предметтери</span> <input name="teaching" maxlength="120"></label>
+   <label data-profile-field="avatar"><span data-ky="Профиль сүрөтү" data-ru="Фото профиля">Профиль сүрөтү</span> <input id="profilePhoto" type="file" accept="image/png,image/jpeg,image/webp"></label>
+   <div id="avatarEditor21" class="avatar21-editor" hidden>
+     <canvas id="avatarPreview21" width="160" height="160" role="img" aria-label="Сүрөттүн алдын ала көрүнүшү" data-aria-label-ky="Сүрөттүн алдын ала көрүнүшү" data-aria-label-ru="Предпросмотр фото"></canvas>
+     <label><span data-ky="Чоңойтуу" data-ru="Масштаб">Чоңойтуу</span><input id="avatarZoom21" type="range" min="1" max="3" step=".05" value="1"></label>
+     <label><span data-ky="Оңго же солго жылдыруу" data-ru="Сдвиг по горизонтали">Оңго же солго жылдыруу</span><input id="avatarX21" type="range" min="0" max="1" step=".01" value=".5"></label>
+     <label><span data-ky="Өйдө же ылдый жылдыруу" data-ru="Сдвиг по вертикали">Өйдө же ылдый жылдыруу</span><input id="avatarY21" type="range" min="0" max="1" step=".01" value=".5"></label>
+     <progress id="avatarProgress21" max="100" value="0" aria-label="Жүктөө" data-aria-label-ky="Жүктөө" data-aria-label-ru="Загрузка" hidden></progress>
+   </div>
+   <button class="ag16-btn ag16-plain" type="button" id="removePhoto" data-profile-field="avatar"><span data-ky="Сүрөттү алып салуу" data-ru="Удалить фото">Сүрөттү алып салуу</span></button>
+   <div class="ag16-actions"><button class="ag16-btn" type="submit"><span data-ky="Профилди сактоо" data-ru="Сохранить профиль">Профилди сактоо</span></button>
+   <button class="ag16-btn ag16-plain" type="button" data-profile-back><span data-ky="Артка" data-ru="Назад">Артка</span></button></div>
+ </form>
+ <div id="profileSecurity" class="ag-profile-settings-choices" hidden>
+   <a class="ag16-btn" href="login14.html?mode=reset"><span data-ky="Паролду жаңыртуу" data-ru="Восстановить пароль">Паролду жаңыртуу</span></a>
+   <button class="ag16-btn ag16-plain" id="logoutAll" type="button"><span data-ky="Бардык түзмөктөрдөн чыгуу" data-ru="Выйти со всех устройств">Бардык түзмөктөрдөн чыгуу</span></button>
+   <button class="ag16-btn ag16-plain" type="button" data-profile-back><span data-ky="Артка" data-ru="Назад">Артка</span></button>
+ </div>
+ <div id="profilePrivacy181" class="ag-profile-settings-choices" hidden>
+   <a class="ag16-btn" href="index.html#ranking" data-ky="Группанын рейтингине катышуу" data-ru="Участие в рейтинге группы">Группанын рейтингине катышуу</a>
+   <a class="ag16-btn" href="legal181.html#privacy" data-ky="Купуялык саясаты" data-ru="Политика конфиденциальности">Купуялык саясаты</a>
+   <button class="ag16-btn ag16-plain" type="button" data-profile-back data-ky="Артка" data-ru="Назад">Артка</button>
+ </div>
+ <p id="profileDialogStatus" role="status"></p>
+</dialog>
+<details class="ag16-panel ag16-space"><summary><span data-ky="Синхрондоштуруу жана резервдик көчүрмө" data-ru="Синхронизация и резервная копия">Синхрондоштуруу жана резервдик көчүрмө</span></summary><div class="toolbar">
+ <button class="secondary-btn" id="syncNow"><span data-ky="Баллдарды синхрондоштуруу" data-ru="Синхронизировать результаты">Баллдарды синхрондоштуруу</span></button>
+ <button class="secondary-btn" id="upload"><span data-ky="Толук резерв сактоо" data-ru="Сохранить полную копию">Толук резерв сактоо</span></button>
+ <button class="secondary-btn" id="download"><span data-ky="Толук резервди калыбына келтирүү" data-ru="Восстановить полную копию">Толук резервди калыбына келтирүү</span></button>
+</div></details><button class="danger-btn ag-profile-legacy-logout" id="logout"><span data-ky="Чыгуу" data-ru="Выйти">Чыгуу</span></button></div><section class="ag16-panel ag16-space" id="savedTopicsPanel" hidden><h3><span data-ky="Сакталган темалар" data-ru="Сохранённые темы">Сакталган темалар</span></h3><ul id="savedTopics" class="ag16-dashlist"></ul></section>
+<section class="ag16-panel ag16-space" id="myCertificates" hidden>
+  <h3><span data-ky="Менин сертификаттарым" data-ru="Мои сертификаты">Менин сертификаттарым</span></h3><ul class="ag16-dashlist"></ul><p role="status"></p><button data-more type="button" hidden><span data-ky="Дагы көрсөтүү" data-ru="Показать ещё">Дагы көрсөтүү</span></button>
+</section>
+<section class="ag16-panel ag16-space" data-achievement-history><h3 data-ky="Сынамык ОРТ сертификаттары" data-ru="Сертификаты пробного ОРТ">Сынамык ОРТ сертификаттары</h3></section>
+<section class="ag16-panel ag16-space" id="organizedCertificates" hidden>
+  <h3><span data-ky="Мен уюштурган таймаштардын сертификаттары" data-ru="Сертификаты моих турниров">Мен уюштурган таймаштардын сертификаттары</span></h3><ul class="ag16-dashlist"></ul><p role="status"></p><button data-more type="button" hidden><span data-ky="Дагы көрсөтүү" data-ru="Показать ещё">Дагы көрсөтүү</span></button>
+</section>
+<section class="ag16-panel ag16-space" id="feedback" hidden><h3><span data-ky="Сунуш же ката билдирүү" data-ru="Предложение или сообщение об ошибке">Сунуш же ката билдирүү</span></h3>
+<form id="feedbackForm" class="ag16-form">
+  <label><span data-ky="Кайсы бөлүм же суроо?" data-ru="Какой раздел или вопрос?">Кайсы бөлүм же суроо?</span> <input name="source" maxlength="80"></label>
+  <label><span data-ky="Билдирүү" data-ru="Сообщение">Билдирүү</span> <textarea name="message" minlength="5" maxlength="1500" required></textarea></label>
+  <button class="ag16-btn" type="submit"><span data-ky="Жөнөтүү" data-ru="Отправить">Жөнөтүү</span></button><p id="feedbackStatus" role="status"></p>
+</form></section>
+<section class="ag16-panel ag16-space" id="teacherApplication" hidden>
+ <h3><span data-ky="Мугалим болууга өтүнмө" data-ru="Заявка на роль учителя">Мугалим болууга өтүнмө</span></h3>
+ <p id="teacherApplicationStatus" role="status"></p>
+ <form id="teacherApplicationForm" class="ag16-form" hidden>
+  <label><span data-ky="Аты-жөнү" data-ru="Имя и фамилия">Аты-жөнү</span> <input name="name" maxlength="100" required></label>
+  <label><span data-ky="Окуткан предмети" data-ru="Преподаваемый предмет">Окуткан предмети</span> <input name="subject" maxlength="120" required></label>
+  <label><span data-ky="Окуу жайы же окуу борбору" data-ru="Учебное заведение или центр">Окуу жайы же окуу борбору</span> <input name="institution" maxlength="160" required></label>
+  <label><span data-ky="Кыскача маалымат" data-ru="Краткая информация">Кыскача маалымат</span> <textarea name="note" maxlength="1000" required></textarea></label>
+  <button type="submit" class="ag16-btn"><span data-ky="Өтүнмө жөнөтүү" data-ru="Отправить заявку">Өтүнмө жөнөтүү</span></button>
+ </form>
+</section>
+<section class="ag16-panel ag16-space" id="teacherSignature17" hidden></section>
+<section class="ag16-panel ag16-space" id="studentApplication17" hidden>
+  <h3 id="studentApplicationTitle"><span data-ky="Окуучу ролуна өтүү" data-ru="Перейти на роль ученика">Окуучу ролуна өтүү</span></h3>
+  <p id="studentApplicationStatus" role="status"></p>
+  <form id="studentApplicationForm" class="ag16-form">
+    <label><span id="studentApplicationReason"><span data-ky="Себеби" data-ru="Причина">Себеби</span></span> <textarea name="note" maxlength="1000" required></textarea></label>
+    <button class="ag16-btn" id="studentApplicationSubmit" type="submit"><span data-ky="Өтүнмө жөнөтүү" data-ru="Отправить заявку">Өтүнмө жөнөтүү</span></button>
+  </form>
+</section>
+<section id="adminActivation" class="ag16-panel ag16-space" hidden>
+ <h3><span data-ky="Super Admin укугун активдештирүү" data-ru="Активировать права супер-администратора">Super Admin укугун активдештирүү</span></h3>
+ <form id="adminActivationForm" class="ag16-form">
+  <label><span data-ky="Бир жолку активдештирүү ачкычы" data-ru="Одноразовый ключ активации">Бир жолку активдештирүү ачкычы</span> <input type="password" name="key" autocomplete="off" required></label>
+  <button type="submit" class="ag16-btn"><span data-ky="Активдештирүү" data-ru="Активировать">Активдештирүү</span></button>
+ </form>
+</section>
+<p id="syncStatus" role="status"></p><p id="storage" class="pt-warning"></p></div><details class="card" style="margin-top:16px"><summary><span data-ky="Жергиликтүү резервдик көчүрмө" data-ru="Локальная резервная копия">Жергиликтүү резервдик көчүрмө</span></summary><p><span data-ky="Интернет жок болсо да ушул түзмөктөгү маалыматты файлга сактай аласың." data-ru="Данные с этого устройства можно сохранить в файл без интернета.">Интернет жок болсо да ушул түзмөктөгү маалыматты файлга сактай аласың.</span></p><button id="export" class="secondary-btn"><span data-ky="JSON резерв жүктөө" data-ru="Скачать резервную копию JSON">JSON резерв жүктөө</span></button><label for="restore"><span data-ky="Өзүңдүн резерв файлыңды тандоо" data-ru="Выбрать свой файл копии">Өзүңдүн резерв файлыңды тандоо</span></label><input type="file" id="restore" accept="application/json,.json"></details></main><script src="premium15.js"></script><script src="navigation16.js"></script><script src="sync73.js"></script><script src="certificates.js"></script><script src="achievement21.js" defer></script><script src="signature17.js"></script><script src="account.js"></script><script src="/pwa.js" defer></script></body></html>

@@ -2,6 +2,7 @@
    Бардык булактарды бириктирет, ар бир суроого бөлүм (sec) жана тема (topicId) belгилейт. */
 (function(g){
 const cache=new WeakMap();
+const selection=typeof module==='object'&&module.exports ? require('./question-selection19') : null;
 function build(W){
   const old=cache.get(W);if(old&&old.raw===W.ORT_BANK_V7&&old.topics===W.ORT_TOPICS)return old.result;
   const SEC_LABEL={A:'1. Колонкалар',B:'2. Математика',C:'3. Аналогия',D:'4. Окуп түшүнүү',E:'5. Грамматика'};
@@ -45,12 +46,30 @@ function build(W){
   function forTopic(id){return topicIndex.get(id)||[]}
   const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   /* Мультиплеер үчүн суроолорду тандоо */
-  function pick({variant,count,topicId,difficulty}){
+  function pick({variant,count,topicId,topicIds,difficulty,seen=[],language='ky'}){
     count=Math.max(1,Math.min(30,+count||5));
-    if(variant==='ort')return ['A','B','C','D','E'].flatMap(s=>shuffle(all.filter(q=>q.sec===s)).slice(0,count));
-    if(variant==='logic')return shuffle(logic).slice(0,count);
-    if(variant==='topic'){const pool=forTopic(topicId).filter(q=>!difficulty||difficulty==='all'||q.level===difficulty);return pool.length>=count?shuffle(pool).slice(0,count):[];}
-    return shuffle(all.filter(q=>q.sec==='A'||q.sec==='B')).slice(0,count);
+    const selector = selection || g.AGARTUU_QUESTION_SELECTION;
+    if (variant === 'ort') {
+      const chosen = [];
+      for (const section of ['A','B','C','D','E']) {
+        const rows = all.filter(row => row.sec === section);
+        const options = { used:chosen, seen, language, section };
+        const part = section === 'D' ? selector.reading(rows,count,options) :
+          section === 'C' ? selector.verbal(rows,count,options) : selector.select(rows,count,options);
+        if (part.length !== count) return [];
+        chosen.push(...part);
+      }
+      return chosen;
+    }
+    if (variant === 'logic') return selector.select(logic,count,{topicMode:true,seen});
+    if (variant === 'topic') {
+      const topics = [...new Set(Array.isArray(topicIds) && topicIds.length ? topicIds : [topicId])];
+      const pool = topics.flatMap(id => typeof id === 'string' ? forTopic(id) : [])
+        .filter(q => !difficulty || difficulty === 'all' || q.level === difficulty);
+      return selector.select(pool,count,{topicMode:true,seen});
+    }
+    return selector.select(all.filter(row => row.sec === 'A' || row.sec === 'B'),count);
+
   }
   const result={all,topics,byId,SEC_LABEL,secOf,topicOf,forTopic,pick,shuffle};cache.set(W,{raw:W.ORT_BANK_V7,topics:W.ORT_TOPICS,result});return result;
 }

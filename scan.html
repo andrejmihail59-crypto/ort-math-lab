@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ky">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AGARTUU Scan</title>
+  <link rel="stylesheet" href="education14.css">
+  <link rel="stylesheet" href="premium15.css">
+  <link rel="stylesheet" href="agartuu16.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="profile12.js"></script>
+</head>
+<body class="edu14" data-ag-page="scan">
+  <main class="ag16-dashboard">
+    <div class="ag16-topline"><div><h1>AGARTUU Scan</h1><p>Кагаз тесттин жоопторун окуп, Classroom журналына сакта.</p></div></div>
+    <p id="scanStatus" role="status">Аккаунт текшерилүүдө…</p>
+    <div id="scanWorkspace" class="ag16-layout" hidden>
+      <section class="ag16-panel">
+        <h2>Жооп барагы</h2>
+        <p>Test Builder чыгарган баракты төрт кара белгиси толук көрүнгөндөй тарт. Сүрөт ушул түзмөктө гана иштетилет.</p>
+        <div class="ag16-form">
+          <label>Фотокамера <input id="scanCamera" type="file" accept="image/*" capture="environment"></label>
+          <label>Сүрөт файлы <input id="scanFile" type="file" accept="image/*"></label>
+          <button type="button" class="ag16-btn ag16-plain" id="scanManual" hidden>Бурчтарды кол менен белгилөө</button>
+        </div>
+        <canvas class="ag16-scan-image" id="scanCanvas" aria-label="Жооп барагынын сүрөтү" hidden></canvas>
+        <p class="ag16-space"><a href="test-builder.html">Сканерлөөчү жооп барагын чыгаруу</a></p>
+      </section>
+      <div>
+        <section class="ag16-panel" id="scanResult" hidden>
+          <h2 id="scanTitle">Жыйынтык</h2>
+          <p id="scanSummary" role="status"></p>
+          <div class="ag16-scan-rows" id="scanRows"></div>
+          <form id="scanSave" class="ag16-form ag16-space">
+            <label>Группа <select id="scanGroup" required></select></label>
+            <label>Окуучу <select id="scanMember" required></select></label>
+            <button type="submit" id="scanSaveButton" class="ag16-btn">Журналга сактоо</button>
+            <p id="scanSaveStatus" role="status"></p>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="premium15.js"></script>
+  <script src="navigation16.js"></script>
+  <script src="scan-sheet.js"></script>
+  <script src="scan-reader.js"></script>
+  <script src="scan.js"></script>
+<script src="/pwa.js" defer></script></body>
+</html>

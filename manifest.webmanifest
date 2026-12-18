@@ -1,36 +1,90 @@
 {
   "id": "/",
-  "name": "AGARTUU — Билим берүү платформасы",
-  "short_name": "AGARTUU",
-  "description": "Негизги жана кошумча ОРТ, тесттер жана окуу борборлору",
+  "name": "AGARTUU 24.0",
+  "short_name": "AGARTUU 24.0",
+  "description": "Негизги ОРТ, кошумча предметтер жана AGARTUU LIVE",
   "lang": "ky",
   "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f6f2ed",
-  "theme_color": "#09284e",
+  "background_color": "#12284A",
+  "theme_color": "#12284A",
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "/icons/agartuu-app22-72.png",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/agartuu-app22-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/agartuu-app22-128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/agartuu-app22-144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/agartuu-app22-152.png",
+      "sizes": "152x152",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/agartuu-app22-167.png",
+      "sizes": "167x167",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/agartuu-app22-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/agartuu-app22-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icons/agartuu-app22-256.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/agartuu-app22-384.png",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/agartuu-app22-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/maskable-192.png",
+      "src": "/icons/agartuu-app22-maskable-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/icons/maskable-512.png",
+      "src": "/icons/agartuu-app22-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

@@ -1,0 +1,175 @@
+(function (global) {
+  'use strict';
+
+  const comparisons = {
+    'ort191-divisor-count': ['', ''],
+    'ort191-decimal-order': ['', ''],
+    'ort191-opposite-inputs': ['f(x) = x² − 3x.', 'f(x) = x² − 3x.'],
+    'ort191-unknown-weights': ['Бир топтогу орточо упай 12, экинчисинде 16. Топтордун мүчөлөрүнүн саны белгисиз.',
+      'В одной группе средний балл 12, в другой 16. Число участников в группах неизвестно.'],
+    'ort192-parity-cancellation': ['n — бүтүн сан. Калдыктар 2ге бөлгөндө алынат.',
+      'n — целое число. Остатки получены при делении на 2.'],
+    'ort192-unbalanced-mean': ['Төрт сандын тизмеси 2, 3, 4, 11.', 'Дан ряд 2, 3, 4, 11.'],
+    'ort192-root-versus-step': ['', ''],
+    'ort194r-regroup-power-bases': ['', ''],
+    'ort194r-mean-deviation-shift': ['2, 4 жана 6 сандарынын ар бирине 3 кошулду.', 'К каждому из чисел 2, 4 и 6 прибавили 3.'],
+  };
+  const equations = {
+    '8160001': ['|x − 9| = 6', 'Эки чечимдин көбөйтүндүсү = ?', 'Произведение двух решений = ?'],
+    '8160003': ['x < 0', '|x| − x = ?', '|x| − x = ?'],
+    '8160004': ['|x − 4| = |x + 8|', 'x = ?', 'x = ?'],
+    '8160005': ['3|x − 7| + 2 = 11', 'Эң чоң чечим = ?', 'Наибольшее решение = ?'],
+    'ort193-cancel-with-domain': ['\\(\\frac{x^2-4}{x-2}=5\\)', 'x = ?\nx ∈ ℝ', 'x = ?\nx ∈ ℝ'],
+    'ort194-radical-offshoot': ['√(x+5)=x−1', 'x = ?\nx ∈ ℝ', 'x = ?\nx ∈ ℝ'],
+    'ort194-opposite-signs-root': ['|2x−1|=5', 'Бардык чыныгы тамырлардын көбөйтүндүсү = ?', 'Произведение всех действительных корней = ?'],
+  };
+  const reviewed = {
+    'ort193-market-map-1': 'Текстке эң ылайык аталыш кайсы?',
+    'ort194-adjacent-angle-difference': 'Жалпы жактары бирөө болуп, калган эки жагы түз сызык түзгөн бурчтардын айырмасы 30°. Кичине бурч = ?',
+    '700086': 'Чатыр : үй',
+    'ort191-fewer-ambiguities': '«Мээрим Айгүлгө анын дептерин берди». Дептер Мээримдики экени кайсы вариантта так айтылган?',
+    'ort194-manner-where-adverb': 'Что обозначает слово «осторожно» в предложении «Мастер осторожно открыл ящик»?',
+  };
+  const comparisonInstruction = /(?:^|(?<=[.!?])\s+)(?:(?:Чоңдуктарды|Берилген (?:маалыматтын|шарттын) негизинде чоңдуктарды|Акыркы бааларды) салыштыр(?:ыңыз|гыла)|Кайсы чоңдук чоң экенин аныктаңыз|Туура жоопту тандаңыз|Сравните (?:величины|итоговые цены|длины хорд)|Выберите правильный ответ)[.!?]?$/iu;
+  const completionInstruction = /^(?:Сүйлөмдү толуктаңыз|Сүйлөмдү толуктагыла|Бош орундарды толтуруңуз|Дополните предложение|Заполните пропуски)[.:!]\s*/iu;
+  const boilerplate = /(?:^|(?<=[.!?])\s+)(?:Туура жоопту танда(?:ңыз|гыла)|Выберите правильный ответ)[.!?]?$/iu;
+
+  function prompt(row, language = 'ky') {
+    const original = String(row.question ?? row.prompt ?? '').trim();
+    const section = row.sec || row.section;
+    const id = String(row.canonicalId ?? row.id ?? '').replace(/-(ky|ru)$/u, '');
+    const locale = language === 'ru' ? 1 : 0;
+    if (Object.hasOwn(reviewed, id) && (language === 'ru') === (id === 'ort194-manner-where-adverb')) return reviewed[id];
+    if (section === 'A' && row.columns?.length === 2) {
+      return Object.hasOwn(comparisons, id) ? comparisons[id][locale] : original.replace(comparisonInstruction, '');
+    }
+    if (section === 'B' && Object.hasOwn(equations, id)) {
+      const [formula, ...goals] = equations[id];
+      return notation(formula) + '\n' + goals[locale].split('\n').map(notation).join('\n');
+    }
+    if (section === 'C') {
+      const stem = original.match(/^([\p{L}][\p{L}\p{M}\s–-]{0,48}\s*:\s*[\p{L}][\p{L}\p{M}\s–-]{0,48})(?=[.!?\n]|\s*=\s*\?|$)/u);
+      if (stem && row.kind !== 'completion' && !/_{2,}|…\s*…/u.test(original)) {
+        return stem[1].replace(/\s*:\s*/u, ' : ').trim();
+      }
+      return original.replace(completionInstruction, '').replace(boilerplate, '');
+    }
+    return (original.replace(boilerplate, '') || original);
+  }
+
+  const superscripts = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  function notation(value) {
+    const raw = String(value ?? '').trim();
+    const expression = raw.replace(/\.$/u, '');
+    if (raw.includes('\\(') || !/[\d=√<>∈²³⁴⁵⁶⁷⁸⁹]/u.test(expression) ||
+        !/^[a-zA-Z0-9ℝ\s+*/^−–%.,:;|()<>=≤≥≠∈√°⁰¹²³⁴⁵⁶⁷⁸⁹?−]+$/u.test(expression)) return raw;
+    const tex = expression
+      .replace(/[−–]/gu, '-')
+      .replace(/√\(([^()]+)\)/gu, '\\sqrt{$1}')
+      .replace(/√([\da-zA-Z])/gu, '\\sqrt{$1}')
+      .replace(/(\d+)\/(\d+)/gu, '\\frac{$1}{$2}')
+      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/gu, digits => '^{' + [...digits].map(digit => superscripts.indexOf(digit)).join('') + '}')
+      .replace(/[ℝ≤≥≠∈°%]/gu, symbol => ({ℝ:'\\mathbb{R}', '≤':'\\le ', '≥':'\\ge ', '≠':'\\ne ', '∈':'\\in ', '°':'^{\\circ}', '%':'\\%'})[symbol]);
+    return '\\(' + tex + '\\)' + (raw.endsWith('.') ? '.' : '');
+  }
+
+  function renderText(target, value) {
+    const pieces = String(value ?? '').split(/(<u>[^<>]+<\/u>)/giu);
+    if (pieces.length === 1) {
+      global.AGARTUU_MATH.text(target, value);
+      return;
+    }
+    const fragment = global.document.createDocumentFragment();
+    for (const piece of pieces.filter(Boolean)) {
+      const underline = /^<u>/iu.test(piece);
+      const span = global.document.createElement(underline ? 'u' : 'span');
+      global.AGARTUU_MATH.text(span, underline ? piece.slice(3,-4) : piece);
+      fragment.append(span);
+    }
+    target.replaceChildren(fragment);
+  }
+
+  function readingLines(value, width = 58, measure = text => text.length) {
+    let number = 0;
+    return String(value ?? '').trim().split(/\n\s*\n/u).map(paragraph => {
+      const lines = [];
+      let line = '';
+      for (const word of paragraph.match(/\\\([^\n]*?\\\)|[^\s]+/gu) || []) {
+        if (line && measure(line + ' ' + word) > width) {
+          lines.push({ text:line, label:++number % 5 === 0 ? number : null });
+          line = '';
+        }
+        line += (line ? ' ' : '') + word;
+      }
+      if (line) lines.push({ text:line, label:++number % 5 === 0 ? number : null });
+      return lines;
+    });
+  }
+
+  function mountReading(details, value, language, state) {
+    if (!details || !value) return;
+    const button = global.document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary-btn ag-reading-toggle';
+    button.textContent = language === 'ru' ? 'Номера строк' : 'Сап номерлери';
+    const content = global.document.createElement('div');
+    content.className = 'ag-reading-text';
+    content.lang = language;
+    content.tabIndex = 0;
+    if (state.passage !== value) {
+      state.passage = value;
+      state.scroll = 0;
+    }
+    content.addEventListener('scroll', () => { state.scroll = content.scrollTop; });
+    function render() {
+      button.setAttribute('aria-pressed', String(state.numbered));
+      content.replaceChildren();
+      if (!state.numbered) {
+        for (const text of String(value).trim().split(/\n\s*\n/u)) {
+          const paragraph = global.document.createElement(/^(?:I|II) үзүндү\./u.test(text) ? 'h3' : 'p');
+          global.AGARTUU_MATH.text(paragraph, text);
+          content.append(paragraph);
+        }
+        return;
+      }
+      const stable=global.AGARTUU_EXPLANATION?.lines(value);
+      const paragraphs=stable ? stable.reduce((groups,line)=>{
+        (groups[line.paragraph] ||= []).push({...line,label:line.number % 5 === 0 ? line.number : null});
+        return groups;
+      },[]) : readingLines(value);
+      for (const lines of paragraphs) {
+        const paragraph = global.document.createElement('div');
+        paragraph.className = 'ag-reading-paragraph';
+        if (lines[0]?.heading) paragraph.classList.add('ag-review-reading-heading');
+        for (const line of lines) {
+          const row = global.document.createElement('div');
+          row.className = 'ag-reading-line';
+          if (line.number) row.dataset.line=line.number;
+          const number = global.document.createElement('span');
+          number.textContent = line.label ?? '';
+          const text = global.document.createElement('span');
+          global.AGARTUU_MATH.text(text, line.text);
+          row.append(number, text);
+          paragraph.append(row);
+        }
+        content.append(paragraph);
+      }
+    }
+    details.open = state.open;
+    details.addEventListener('toggle', () => { state.open = details.open; });
+    button.addEventListener('click', () => {
+      state.numbered = !state.numbered;
+      state.scroll = 0;
+      render();
+      content.scrollTop = 0;
+    });
+    details.append(button, content);
+    render();
+    content.scrollTop = state.scroll || 0;
+
+  }
+
+  const api = { prompt, notation, renderText, readingLines, mountReading };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else global.AGARTUU_QUESTION_FORMAT = api;
+})(typeof window === 'object' ? window : globalThis);
