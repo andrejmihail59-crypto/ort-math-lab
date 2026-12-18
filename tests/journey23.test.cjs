@@ -9,12 +9,15 @@ test('Journey originals clear the public quality gate and share language-indepen
   const sets=['ky','ru'].map(language=>managed.teacherRows(null,language).filter(q=>String(q.id).startsWith('ort23-')));
   assert.deepEqual(sets[0].map(q=>q.canonicalId),sets[1].map(q=>q.canonicalId));
   for(const rows of sets){
-    assert.equal(new Set(rows.map(q=>q.canonicalId)).size,21);
+    assert.equal(new Set(rows.map(q=>q.canonicalId)).size,37);
     for (const q of rows){
       assert.equal(new Set(q.options).size,q.sec==='B'?5:4);
       assert.ok(q.options[q.answer] && q.explanation.length>30 && q.topicId && q.practiceOnly);
     }
     assert.deepEqual(rows.slice(0,4).map(q=>q.answer),[1,2,0,3]);
+    assert.deepEqual(rows.slice(21,23).map(q=>q.answer),[0,3]);
+    assert.deepEqual(rows.slice(23,26).map(q=>q.options[q.answer]),[String(2*40*.6-40),String(Math.max(...Array.from({length:21},(_,x)=>x*(40-2*x)))),'1/15']);
+    assert.equal(new Set(rows.filter(q=>q.sec==='D').map(q=>q.passageId)).size,2);
     const ways=n=>n<=1?1:ways(n-1)+ways(n-2);
     const digits=Array.from({length:125},(_,i)=>i+1).join('').length;
     const tens=Array.from({length:90},(_,i)=>i+10).filter(n=>n%10+Math.floor(n/10)===11&&n-Number([...String(n)].reverse().join(''))===27);
