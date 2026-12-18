@@ -23,10 +23,10 @@ async function check(engine,opts){
   const browser=await engine.launch(opts);
   const base='http://127.0.0.1:'+server.address().port;
   const folder=process.env.AG23_SHOTS;
-  async function shot(name){
+  async function shot(name,target=page){
     if(folder&&engine===chromium){
-      fs.mkdirSync(folder,{recursive:true});await page.evaluate(()=>document.fonts.ready);
-      await page.screenshot({path:path.join(folder,name+'.png'),animations:'disabled'});
+      fs.mkdirSync(folder,{recursive:true});await target.evaluate(()=>document.fonts.ready);
+      await target.screenshot({path:path.join(folder,name+'.png'),animations:'disabled'});
     }
   }
   const page=await browser.newPage({serviceWorkers:'block',viewport:{width:1672,height:941}});
@@ -195,21 +195,24 @@ async function check(engine,opts){
     const url=await page.locator('#round input[readonly]').inputValue();
     assert.match(url,/challenge23.html#[-a-f0-9]{36}$/);
     await shot('challenge');
-    assert((await login('peer')).profileId);
-    await open('index.html');
-    await page.locator('#ag16Nav [data-menu-key=journey]').waitFor({state:'attached'});
-    await page.goto(url);
-    await page.locator('#round button').first().waitFor();
-    const started=page.waitForResponse(r=>r.url().endsWith('/api/account/challenge23'));
-    await page.locator('#round button').first().click();
+    // A recipient opens the invite in their own session. Reusing the sender's tab
+    // races the home page reload when the active local profile changes in WebKit.
+    const peer=await browser.newPage({serviceWorkers:'block',viewport:{width:1440,height:910}});
+    peer.on('pageerror',e=>errors.push(e.message));
+    const recipient=await (await peer.request.post(base+'/api/account/firebase',{data:{idToken:'peer'}})).json();
+    assert(recipient.profileId && recipient.profileId!==profileId);
+    await peer.goto(url);
+    await peer.locator('#round button').first().waitFor();
+    const started=peer.waitForResponse(r=>r.url().endsWith('/api/account/challenge23'));
+    await peer.locator('#round button').first().click();
     const response=await (await started).json();
     assert.equal(typeof response.opponent,'number');
     assert(!JSON.stringify(response).match(/answer|explanation|@example|profileId/));
-    await page.locator('#round fieldset').first().waitFor();
-    assert.deepEqual(await page.locator('#round legend').allTextContents(),questions);
-    await open('journey23.html');await page.locator('.stop').first().waitFor();
-    assert.equal(await page.locator('#progress b').first().innerText(),'—');
-    await shot('journey-ru');
+    await peer.locator('#round fieldset').first().waitFor();
+    assert.deepEqual(await peer.locator('#round legend').allTextContents(),questions);
+    await peer.goto(base+'/journey23.html');await peer.locator('.stop').first().waitFor();
+    assert.equal(await peer.locator('#progress b').first().innerText(),'—');
+    await shot('journey-ru',peer);
     if(errors.length)throw Error(errors.join('\n'));
     console.log('PASS Journey, goal ownership, responsive layouts and 42 Lab scenes',engine.name());
   }catch(e){console.error(errors,await page.locator('body').innerText().then(s=>s.slice(0,270)));throw e}
