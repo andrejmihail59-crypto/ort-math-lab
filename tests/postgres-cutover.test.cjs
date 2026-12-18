@@ -132,6 +132,24 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
     };
     const teacherSession = await login(first, teacher);
     const members = await Promise.all(students.map(email => login(next, email)));
+    // A private invitation can be resolved by another process without exposing the sender.
+    const challenge = (app,session,body) => app('challenge23',session.cookie,{profileId:session.profileId,...body});
+    assert.equal((await challenge(first,teacherSession,{action:'start',kind:'logic'})).status,403);
+    const game = await challenge(first,members[0],{action:'start',kind:'logic'});
+    assert.equal(game.status,200);
+    assert.equal(game.body.questions.length,3);
+    const gameId = game.body.id;
+    const submit = {action:'finish',id:gameId,answers:[0,1,2]};
+    assert.equal((await challenge(next,members[1],submit)).status,409);
+    const finishedGame = await challenge(first,members[0],submit);
+    assert.equal(finishedGame.status,200);
+    const link = await challenge(first,members[0],{action:'share',id:gameId});
+    assert.equal(link.status,200);
+    const peerGame = await challenge(next,members[1],{action:'start',invite:link.body.token});
+    assert.equal(peerGame.status,200);
+    assert.deepEqual(peerGame.body.questions,game.body.questions);
+    assert.equal(peerGame.body.opponent,finishedGame.body.correct);
+    assert.doesNotMatch(JSON.stringify(peerGame.body),/answer|explanation|profileId|@/);
     const save = (app, session, row) => app('results', session.cookie, { profileId: session.profileId, results: [row] });
     const createTest = { name: 'Concurrent test', seconds: 15,
       questions: [{ question: '2+2?', options: ['1', '2', '3', '4'], answer: 3 }] };

@@ -166,6 +166,19 @@ function createAccountStore({ pool, file, snapshot }) {
   return {
     ready,
     read: async email => pool ? (await load(pool, email))[email] : localUsers[email],
+    async findChallenge(token) {
+      if (!pool) {
+        for(const user of Object.values(localUsers)){
+          const match=user.challenge23?.shares?.find(row=>row.token===token);
+          if(match)return match;
+        }
+        return null;
+      }
+      const result=await pool.query(`SELECT receipt FROM public.ort_accounts_v12
+        CROSS JOIN LATERAL jsonb_array_elements(payload->'challenge23'->'shares') AS invitation(receipt)
+        WHERE receipt->>'token' = $1 LIMIT 1`,[token]);
+      return result.rows[0]?.receipt;
+    },
     readAll: async () => pool ? load(pool, null) : localUsers,
     directory,
     store

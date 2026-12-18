@@ -29,6 +29,7 @@
     calculator: ['chart', 'smart-study.html#calculator', 'ЖРТ калькулятору', 'Калькулятор ОРТ'],
     mistakes: ['logic', 'ort-platform.html#mistakes', 'Каталарым', 'Мои ошибки'],
     school: ['school','school22.html','Мектеп','Школа'],
+    challenge: ['exam','challenge23.html','AGARTUU Challenge','AGARTUU Challenge'],
     journey: ['chart','journey23.html','Менин жолум','Мой путь'],
     lab: ['board','lab23.html','3D Lab','3D Lab'],
     olympiad: ['exam','olympiad22.html','Олимпиадалар','Олимпиады'],
@@ -89,7 +90,7 @@
     ];
     if (role === 'student') return [
       ['study', ['home', 'journey', 'exam', 'topics', 'calculator', 'mistakes']],
-      ['platform', ['groups', 'results', 'join']], ['more', ['school', 'olympiad', 'lab', 'plans', 'subjects', 'guide', 'logic', 'university']]
+      ['platform', ['groups', 'results', 'join','challenge']], ['more', ['school', 'olympiad', 'lab', 'plans', 'subjects', 'guide', 'logic', 'university']]
     ];
     if (isPractice()) return [
       ['study', study], ['smart', ['calculator', 'mistakes', 'university']], ['platform', ['join']]

@@ -18,3 +18,5 @@ main.lab23{max-width:1250px;margin:auto;padding:clamp(12px,3vw,34px)}
 .lab23 output{display:block;border-radius:14px;background:#008e811a;border:1px solid #008e8166;padding:14px;font-weight:750;white-space:pre-line;overflow-wrap:anywhere}
 .lab23 #predict{margin-top:16px}
 @media(max-width:860px){.lab23 .experiment{grid-template-columns:100%}.lab23 button{font-size:.86rem}.lab23 nav{gap:5px}}
+.lab23 #lesson details{padding:14px 16px;border:1px solid #7898a955;margin-top:14px;border-radius:14px}
+.lab23 #lesson summary{cursor:pointer;font-weight:800}

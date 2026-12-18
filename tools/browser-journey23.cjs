@@ -11,6 +11,7 @@ fs.writeFileSync(path.join(dir,'accounts.json'),JSON.stringify({
   [learner]:{role:'student',verified:true,firebaseUid:'student',profile16:{language:'ky',name:'Айдана Токтосунова',target:230},
     journey23:{job:'Инженер',university:'knu',pace:3},
     results:[{id:'practice23',mode:'exam',score:178,maxScore:245,total:25,correct:18,completedAt:today,breakdown:[{id:'B',total:25,correct:18}]}]},
+  ['peer@example.invalid']:{role:'student',verified:true,firebaseUid:'peer',profile16:{language:'ru'}},
   [staff]:{role:'teacher',verified:true,firebaseUid:'teacher',profile16:{language:'ru'}}
 }));
 require('../firebase-server').verify=async token=>({email:token+'@example.invalid',sub:token,exp:Date.now()/1000+3600});
@@ -77,6 +78,43 @@ async function check(engine,opts){
     await page.locator('#controls button').first().click();
     await open('subject15.html?subject=geography');
     await page.locator('#subjectTheory a[href*="lab23"]').first().waitFor();
+    await page.getByRole('tab').nth(1).click();
+    await page.locator('#agCount').selectOption('2');
+    await page.locator('#subjectPractice button').first().click();
+    await page.locator('#quiz input[name=q0]').first().check();
+    await page.locator('#quiz input[name=q0]').nth(1).check();
+    await page.locator('#quiz input[name=q1]').first().check();
+    await page.locator('#quiz form button').click();
+    await page.locator('#quiz .replay23 nav button').first().click();
+    assert.match(await page.locator('#quiz details[open]').first().innerText(),/→/);
+    await open('challenge23.html#story');
+    const download=page.waitForEvent('download');
+    await page.locator('#stories button').first().click();
+    const file=await (await download).path();
+    const meta=await require('sharp')(file).metadata();
+    assert.equal(meta.width,1080);assert.equal(meta.height,1920);
+    await page.locator('#round button').first().click();
+    await page.locator('#round fieldset').first().waitFor();
+    const questions=await page.locator('#round legend').allTextContents();
+    for(const field of await page.locator('#round fieldset').all())await field.locator('input').first().check();
+    await page.locator('#round form button').click();
+    await page.locator('#round > button').click();
+    const url=await page.locator('#round input[readonly]').inputValue();
+    assert.match(url,/challenge23.html#[-a-f0-9]{36}$/);
+    await shot('challenge');
+    await login('peer');
+    await open('index.html');
+    await page.goto(url);
+    const started=page.waitForResponse(r=>r.url().endsWith('/api/account/challenge23'));
+    await page.locator('#round button').first().click();
+    const response=await (await started).json();
+    assert.equal(typeof response.opponent,'number');
+    assert(!JSON.stringify(response).match(/answer|explanation|@example|profileId/));
+    await page.locator('#round fieldset').first().waitFor();
+    assert.deepEqual(await page.locator('#round legend').allTextContents(),questions);
+    await open('journey23.html');await page.locator('.stop').first().waitFor();
+    assert.equal(await page.locator('#progress b').first().innerText(),'—');
+    await shot('journey-ru');
     if(errors.length)throw Error(errors.join('\n'));
     console.log('PASS Journey, goal ownership, responsive layouts and 42 Lab scenes',engine.name());
   }catch(e){console.error(errors,await page.locator('body').innerText().then(s=>s.slice(0,270)));throw e}

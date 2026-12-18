@@ -114,6 +114,7 @@
     select.setAttribute('aria-label',t('Модель','Модель'));
     select.replaceChildren(...models.filter(x=>x.subject===m.subject).map(x=>new Option(label(x),x.id)));select.value=m.id;
     $('rule').textContent=rule(m);
+    $('lesson').replaceChildren(window.AG23_LESSON(m));
     $('variables').replaceChildren();
     m.vars.forEach(({symbol,min,max,step,value},i)=>{
       const field=document.createElement('label'),input=document.createElement('input'),title=document.createElement('span');
