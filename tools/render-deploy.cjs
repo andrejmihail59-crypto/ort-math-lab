@@ -91,7 +91,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
   }
 
   async function verifyLearning(release) {
-    const files = ['learning20','ai20','journey23','challenge23','lab23'].map(name=>[name+'.html',name+'.js']);
+    const files = ['learning20','ai20','journey23','challenge23','lab23','subject15'].map(name=>[name+'.html',name+'.js']);
     for (const [path,script] of files) {
       const [page,asset] = await Promise.all([resource(destination.url+'/'+path),
         resource(destination.url+'/'+script+'?v='+release,{method:'HEAD'})]);
@@ -100,6 +100,12 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
           !(await page.text()).includes('/'+script+'?v='+release))
         throw Error('Learning page assets do not match the staging release.');
     }
+    await Promise.all(['cabinet23.js','subject-studio23.js','lab23-webgl.js',
+      'assets/three-r180/three.core.min.js','assets/three-r180/three.module.min.js'].map(async path=>{
+      const asset=await resource(destination.url+'/'+path+'?v='+release,{method:'HEAD'});
+      if(asset.headers.get('X-AGARTUU-Release')!==release || !/javascript/i.test(asset.headers.get('Content-Type')||''))
+        throw Error('Stale or missing cabinet or subject asset '+path);
+    }));
     for (const path of ['/api/account/learning20/map','/api/account/ai20/status','/api/account/journey23']) {
       const response = await fetcher(destination.url+path,{redirect:'error',signal:AbortSignal.timeout(15000)});
       if (response.status!==401) throw Error('Private learning and AI endpoints must require authentication.');
@@ -122,7 +128,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
         [artwork,banner,footer,stylesheet,manifest].some(asset=>asset.headers.get('X-AGARTUU-Release')!==release))
       throw Error('Winter settings or versioned assets do not match the staging release.');
     const app = await manifest.json();
-    if (app.id!=='/' || app.name!==`AGARTUU ${require('../package.json').version.replace(/\.0$/,'')}` ||
+    if (app.id!=='/' || app.short_name!==app.name || app.name!==`AGARTUU ${require('../package.json').version.replace(/\.0$/,'')}` ||
         !app.icons?.some(icon=>icon.src==='/icons/agartuu-app22-maskable-512.png' && icon.purpose==='maskable'))
       throw Error('The installed app identity or name does not match the staging release.');
   }
