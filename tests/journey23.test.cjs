@@ -34,11 +34,11 @@ test('Journey subject extensions retain valid grade indices and independently so
     });
     assert.equal(gradeSubject({subject,responses,elapsed:40,id:randomUUID()}).correct,rows.length);
     const keys=Array.from(rows,row=>row[2][row[3]]);
-    if(subject==='math')assert.deepEqual(keys,[(150/6)**1.5,Math.hypot(3,4,12),4/4,Math.hypot(2,3,6),'100π',48*3/36,'54π',2**3+7**3].map(String));
-    if(subject==='physics')assert.deepEqual(keys,[String((17-5)/4),String(20**2/20),'4/3',String(1000*.7),2*(90-25)+'°','2,4']);
-    if(subject==='geography') assert.deepEqual(keys,['9','1:300 000','50','3°S 70°E','11:20','25°','380','20','5%']);
+    if(subject==='math')assert.deepEqual(keys,[(150/6)**1.5,Math.hypot(3,4,12),4/4,Math.hypot(2,3,6),'100π',48*3/36,'54π',2**3+7**3,5,13*Math.sqrt(4*9)/2,1.5].map(n=>String(n).replace('.',',')));
+    if(subject==='physics')assert.deepEqual(keys,[String((17-5)/4),String(20**2/20),'4/3',String(1000*.7),2*(90-25)+'°','2,4','750','1','1/3']);
+    if(subject==='geography') assert.deepEqual(keys,['9','1:300 000','50','3°S 70°E','11:20','25°','380','20','5%',String(17*111),'60 м / 200 м','1:400 000']);
   }
-  assert.equal(total,40);
+  assert.equal(total,64);
 });
 
 test('All Lab scenes have finite values and real coordinates across control limits',()=>{
