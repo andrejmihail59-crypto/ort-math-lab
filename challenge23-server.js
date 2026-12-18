@@ -47,7 +47,7 @@ function install(app,{auth,route,role,write,limit,find}){
         const updated=plan?tariff.spend(user,key,plan.limits[key],selected.length):user;
         if(!updated)return tariff.denied(reply,key);
         const active={id:randomUUID(),kind:type,language,invite,opponent:shared?.correct,
-          questions:selected.map(({id,question,options,answer,explanation,topic})=>({id,question,options,answer,explanation,topic}))};
+          questions:selected.map(({id,sec,question,options,answer,explanation,topic})=>({id,sec,question,options,answer,explanation,topic}))};
         await put(email,{...updated,questionExposure194:tally(exposure,selected.map(q=>q.canonicalId)),challenge23:{...store,active}});
         return reply.json(projection(active));
       }
@@ -67,7 +67,9 @@ function install(app,{auth,route,role,write,limit,find}){
       if(!Array.isArray(answers)||answers.length!==current.questions.length||
         answers.some((a,i)=>a!==null&&(!Number.isInteger(a)||a<0||a>=current.questions[i].options.length)))return fail(400);
       const last={...current,answers,date:Date.now()};
-      await put(email,{...user,challenge23:{...store,active:null,last}});
+      const days=new Set(store.days||[]);
+      if(answers.some(Number.isInteger))days.add(require('./dashboard18-server').dateInBishkek(last.date));
+      await put(email,{...user,challenge23:{...store,active:null,last,days:[...days].slice(-7)}});
       reply.json(result(last));
     });
   }));

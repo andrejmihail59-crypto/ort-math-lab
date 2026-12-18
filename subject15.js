@@ -171,6 +171,28 @@
     showHistory();
   }
 
+  function historyTimeline(){
+    const events=[
+      [1924,'РСФСРдин курамында Кара-Кыргыз автономиялуу облусу түзүлгөн.','В составе РСФСР образована Кара-Киргизская автономная область.'],
+      [1926,'Кыргыз автономиялуу облусу РСФСРдин курамындагы автономиялуу республикага айланган.','Киргизская автономная область преобразована в автономную республику в составе РСФСР.'],
+      [1936,'Кыргыз АССРи союздук республика болуп, СССРдин курамына түздөн-түз кирген.','Киргизская АССР получила статус союзной республики и вошла непосредственно в состав СССР.'],
+      [1991,'31-августта Жогорку Кеңеш мамлекеттик көз карандысыздык жөнүндө декларацияны кабыл алган.','31 августа Верховный Совет принял декларацию о государственной независимости Кыргызстана.'],
+      [1992,'2-мартта Кыргызстан Бириккен Улуттар Уюмуна мүчө болгон.','2 марта Кыргызстан стал членом Организации Объединённых Наций.'],
+      [1993,'5-майда көз карандысыз Кыргызстандын биринчи Конституциясы кабыл алынган.','5 мая принята первая Конституция независимого Кыргызстана.']
+    ];
+    const card=el('section',undefined,'ag16-theory-lesson');
+    const dates=el('div',undefined,'ag16-actions'),fact=el('p');
+    fact.setAttribute('aria-live','polite');
+    function show(index){
+      const [year,ky,ru]=events[index];
+      Array.from(dates.children).forEach((b,i)=>{b.setAttribute('aria-pressed',i===index);b.textContent=(i===index?'● ':'')+events[i][0]});
+      fact.textContent=year+' · '+t(ky,ru);
+    }
+    events.forEach(([year],i)=>dates.append(button(String(year),()=>show(i))));
+    card.append(el('h3',t('Кыргызстандын мамлекеттүүлүгү','Государственность Кыргызстана')),dates,fact);
+    show(0);return card;
+  }
+
   function showTheory(subject) {
     const lessons = window.AGARTUU_SUBJECT_THEORY[selectedSubject];
     const expanded = lessons.filter(lesson => lesson.chapter).length;
@@ -185,6 +207,7 @@
       return a;
     };
     if(lab)theory.append(labLink(lab));
+    if(selectedSubject==='history')theory.append(historyTimeline());
     theory.append(courseProgress);
     lessonBadges.clear();
     for (const lesson of lessons) {
@@ -208,7 +231,7 @@
             el('p', t(lesson.pitfall,lesson.translation?.pitfall || lesson.pitfall)));
         }
         const video = el('div', '', 'ag16-actions');
-        const related=subject.rows.find(row=>row[0]===lesson.topic && row[7]);
+        const related=subject.rows.find(row=>row[0]===lesson.topic && row[6]?.includes('-j23-') && row[7]);
         if(related) section.append(labLink(related[7]));
         section.append(video);
         window.AGARTUU_EXAM21.exactVideo(video, videoTopic(lesson), window.AGARTUU_I18N.language);
@@ -447,7 +470,7 @@
       const detail = el('details');
       detail.append(el('summary', `${i + 1}. ${ok ? t("Туура","Верно") : answers[i] === null ? t("Жоопсуз","Без ответа") : t("Ката","Ошибка")}. ${question[1]}`),
         el('p', t("Туура жооп: ","Правильный ответ: ") + question[2][question[3]]), el('p', question[4]));
-      if(question[7]){
+      if(question[6]?.includes("-j23-") && question[7]){
         const link=el('a','3D Lab ↗','ag16-btn');link.href='lab23.html#'+question[7]; detail.append(link);
       }
       review.append(detail);

@@ -58,7 +58,10 @@
     const {shapes}=scene(),pts=shapes.flatMap(o=>o.points);
     const center=[0,1,2].map(i=>{const ns=pts.map(p=>p[i]);return (Math.max(...ns)+Math.min(...ns))/2});
     const span=Math.max(1,...shapes.flatMap(o=>o.points.map(p=>Math.hypot(...p.map((x,i)=>x-center[i]))+(o.kind==='ball'?o.size:0))));
-    const unit=Math.min(w,h)*.39*zoom;
+    // Keep changes in size visible even when fitting similar solids to the viewport.
+    const factor=model.subject==='math'&&!['point','vector'].includes(model.id)
+      ?Math.sqrt(values[0]/model.vars[0].max):1;
+    const unit=Math.min(w,h)*.39*zoom*factor;
     const project=p=>window.AGARTUU_MATH_STUDIO.project(p.map((x,i)=>(x-center[i])/span),yaw,tilt,[w/2,h/2],unit);
     for(const o of shapes){
       o.ps=o.points.map(project);

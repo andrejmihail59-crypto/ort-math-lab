@@ -66,6 +66,8 @@
       const form=el('form');
       function field(label,input){const row=el('label',label);row.append(input);form.append(row);return input}
       const score=field(ort+' · 1–245',el('input'));
+      const peak=el('button',t('230+ чокусу','Вершина 230+'),'cta');
+      peak.type='button';peak.onclick=()=>{score.value=230;score.focus()};form.append(peak);
       Object.assign(score,{type:'number',name:'target',required:true,min:1,max:245,value:target||230});
       const job=field(t('Кесип','Профессия'),el('input'));job.maxLength=80;job.name='job';job.value=goal.job||'';
       const institute=field(school,el('select'));institute.name='university';
@@ -85,7 +87,7 @@
     }
     function passport(){
       const log=el('div');
-      const days=stats.weekly.filter(row=>row.count>0||row.day===stats.today&&journey.today.length).length;
+      const days=stats.weekly.filter(row=>row.count>0||journey.studyDays.includes(row.day)||row.day===stats.today&&journey.today.length).length;
       log.append(el('p',t('Акыркы 7 күндөгү активдүү күндөр','Дни занятий за последние 7 дней')+' · '+days+' / '+(goal.pace||3)),
         el('h3',t('Баллдардын өзгөрүшү','Динамика баллов')));
       for(const row of stats.recent.slice(-5)){
@@ -152,7 +154,7 @@
     }
     $('progress').replaceChildren(go('Прогресс',passport,'aim','heading'),scores);
     const list=el('div',null,'today'),heading=go(today,'learning20.html#daily','calendar','heading');heading.append(icon('arrow'));
-    for(const [name,codes,fallback] of [['Математика','AB','frac'],[t('Кыргыз тили','Кыргызский язык'),'CE','case'],[t('Окуу сабаттуулук','Чтение'),'D','read_infer']]){
+    for(const [name,codes,fallback] of [['Математика','AB','frac'],[t('Кыргыз тили','Языковые задания'),'CE','case'],[t('Окуу сабаттуулук','Чтение'),'D','read_infer']]){
       const preferred=map.topics.find(r=>codes.includes(r.section)&&r.status==='review')||map.topics.find(r=>r.id===fallback);
       const done=journey.today.some(code=>codes.includes(code));
       const row=go(name,preferred?practice(preferred):'learning20.html#daily'),box=el('i');

@@ -56,7 +56,7 @@ async function check(engine,opts){
     }
     await page.locator('.stop').nth(3).click();
     await page.locator('[name=target]').fill('222');
-    await page.locator('#content button.cta').click();
+    await page.locator('#content button.cta:not([type=button])').click();
     await page.waitForSelector('dialog:not([open])',{state:'attached'});
     await page.reload();
     await page.getByText('222+',{exact:true}).waitFor();
@@ -76,6 +76,9 @@ async function check(engine,opts){
     }
     await page.locator('#controls button').first().click();
     await page.locator('#controls button').first().click();
+    await open('subject15.html?subject=history');
+    await page.locator('#subjectTheory button').filter({hasText:'1992'}).click();
+    assert.match(await page.locator('#subjectTheory [aria-live=polite]').first().innerText(),/2-март|2 марта/);
     await open('subject15.html?subject=geography');
     await page.locator('#subjectTheory a[href*="lab23"]').first().waitFor();
     await page.getByRole('tab').nth(1).click();

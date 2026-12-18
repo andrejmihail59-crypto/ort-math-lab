@@ -65,3 +65,16 @@ test('All Lab scenes have finite values and real coordinates across control limi
   assert.equal(value('parallel',12,3,6),6);
   assert(Math.abs(value('throw',9.81,45)-9.81)<1e-9);
 });
+
+test('Daily sections require evidence of an answer and weekly activity follows Bishkek midnight',()=>{
+  const {dailySections,studyDays}=require('../journey23-server');
+  const today='2026-03-03',date='2026-03-02T18:01:00.000Z';
+  const user={
+    assessment17:{history:[{date,breakdown:[{section:'D',answered:0,total:4},{section:'E',answered:1,total:4}]}]},
+    learning20:{days:{'2026-03-01':{total:4}}},
+    subjectResults16:[{date}], challenge23:{last:{date:Date.parse(date),questions:[{sec:'C'},{sec:'D'}],answers:[1,null]}}
+  };
+  const legacy=[{day:today,unanswered:2,breakdown:[{id:'A',total:2,correct:0},{id:'B',total:3,correct:0}]}];
+  assert.deepEqual(dailySections(user,legacy,today).sort(),['B','C','E']);
+  assert.deepEqual(studyDays(user),['2026-03-01',today]);
+});

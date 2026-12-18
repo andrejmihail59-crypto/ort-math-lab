@@ -3,12 +3,17 @@ const {dateInBishkek}=require('./dashboard18-server');
 
 function dailySections(user,history,today=dateInBishkek()){
   const done=new Set();
-  function mark(parts){
-    for(const item of parts||[]) if(item.total>0)done.add(item.id||item.section);
+  function mark(parts,unanswered){
+    // A legacy summary may have only a global skip count. Count a section only
+    // when at least one response there is certain.
+    for(const item of parts||[]){
+      const attempted=item.answered ?? Math.max(item.correct||0,item.total-(unanswered??item.total));
+      if(attempted>0)done.add(item.id||item.section);
+    }
   }
   for(const row of history){
     const day=row.completedAt?dateInBishkek(Date.parse(row.completedAt)):row.day;
-    if(day===today&&row.unanswered!==row.total)mark(row.breakdown);
+    if(day===today)mark(row.breakdown,row.unanswered);
   }
   for(const row of user.assessment17?.history||[]){
     if(Number.isFinite(Date.parse(row.date))&&dateInBishkek(Date.parse(row.date))===today)mark(row.breakdown);
@@ -19,9 +24,21 @@ function dailySections(user,history,today=dateInBishkek()){
         done.add(require('./bank-server').byId[topic]?.sec);
     }
   }
+  const challenge=user.challenge23?.last;
+  if(challenge?.date && dateInBishkek(challenge.date)===today)
+    challenge.questions.forEach((q,i)=>{if(Number.isInteger(challenge.answers[i]))done.add(q.sec)});
   const daily=user.dailyChallenge18?.[today];
   if(daily?.result)daily.questions?.forEach((q,i)=>{if(Number.isInteger(daily.result.choices?.[i]))done.add(q.sec)});
   return [...done].filter(sec=>/^[ABCDE]$/.test(sec));
+}
+
+function studyDays(user){
+  const days=new Set([...Object.keys(user.learning20?.days||{}),...(user.challenge23?.days||[])]);
+  const record=date=>{if(Number.isFinite(Date.parse(date)))days.add(dateInBishkek(Date.parse(date)))};
+  for(const row of user.subjectResults16||[])record(row.date);
+  for(const group of Object.values(user.learning20?.progress||{}))
+    for(const stat of Object.values(group))record(stat.last);
+  return [...days].sort().slice(-7);
 }
 
 function install(app,{auth,route,write,role,bad,limit,resultHistory}){
@@ -30,7 +47,7 @@ function install(app,{auth,route,write,role,bad,limit,resultHistory}){
   app.get(path,auth,(req,res)=>{
     const {email,user,profileId}=req.account;
     if(!allowed(email,user))return res.sendStatus(403);
-    res.set('Cache-Control','no-store').json({profileId,goal:user.journey23||{},today:dailySections(user,resultHistory(user)),
+    res.set('Cache-Control','no-store').json({profileId,goal:user.journey23||{},studyDays:studyDays(user),today:dailySections(user,resultHistory(user)),
       courses:(user.subjectResults16||[]).slice(-20).map(({subject,date,correct,total})=>({subject,date,correct,total}))});
   });
   app.post(path,auth,limit,route(async(req,res)=>{
@@ -49,4 +66,4 @@ function install(app,{auth,route,write,role,bad,limit,resultHistory}){
     });
   }));
 }
-module.exports={install,dailySections};
+module.exports={install,dailySections,studyDays};
