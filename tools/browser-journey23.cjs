@@ -72,6 +72,7 @@ async function check(engine,opts){
       await page.evaluate(id=>{location.hash=id},m.id);
       await page.waitForFunction(id=>document.querySelector('#models23').value===id,m.id);
       await page.locator('#variables input').first().press('ArrowRight');
+      assert((await page.locator("#lesson").innerText()).length>35,m.id);
       assert(!/NaN|Infinity|undefined/.test(await page.locator('#formula').innerText()),m.id);
     }
     await page.locator('#controls button').first().click();

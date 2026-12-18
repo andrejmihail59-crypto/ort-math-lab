@@ -10,7 +10,7 @@ const base = {
   RENDER_SERVICE_ID: 'srv-testfixture', RENDER_API_KEY: 'fake-key-for-ci-test'
 };
 const head = () => sha, wait = async () => {};
-const practiceFiles = ['ort1942-ky.js','ort213-practice.js','ort214-math.js','ort214-kyrgyz.js','ort215-math.js','ort215-kyrgyz.js','ort216-math.js','ort216-kyrgyz.js','ort217-math.js','ort217-kyrgyz.js','ort217b-math.js','ort217b-verbal.js','ort217c-math.js','ort217c-verbal.js','ort217d-math.js','ort217d-verbal.js','ort217e-reading.js','ort217f-math.js','ort217f-verbal.js','short-result213.js','question-format1942.js','answer-explanation1944.js','answer-review1944.js','ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js','ort1945-grammar.js'];
+const practiceFiles = ['ort1942-ky.js','ort213-practice.js','ort214-math.js','ort214-kyrgyz.js','ort215-math.js','ort215-kyrgyz.js','ort216-math.js','ort216-kyrgyz.js','ort23.js','ort217-math.js','ort217-kyrgyz.js','ort217b-math.js','ort217b-verbal.js','ort217c-math.js','ort217c-verbal.js','ort217d-math.js','ort217d-verbal.js','ort217e-reading.js','ort217f-math.js','ort217f-verbal.js','short-result213.js','question-format1942.js','answer-explanation1944.js','answer-review1944.js','ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js','ort1945-grammar.js'];
 const reply = data => new Response(JSON.stringify(data), { status: 200 });
 
 function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankReady = true) {
@@ -24,7 +24,7 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
       assert.equal(options.headers, undefined);
       if (url.endsWith('/health')) return reply({ ok: true, commit: current === 'dep-new' ? sha : old, assetRelease: release });
       if (url.endsWith('/api/account/status')) return reply({ ok: true, storage: 'postgres', durable: true, writeReady: current !== 'dep-new' || ready });
-      if (url.endsWith('/api/account/learning20/map') || url.endsWith('/api/account/ai20/status') || url.endsWith('/api/account/subscription') || url.endsWith('/api/account/subscription/orders') || url.endsWith('/api/account/subscription/rewards'))
+      if (url.endsWith('/api/account/journey23') || url.endsWith('/api/account/learning20/map') || url.endsWith('/api/account/ai20/status') || url.endsWith('/api/account/subscription') || url.endsWith('/api/account/subscription/orders') || url.endsWith('/api/account/subscription/rewards'))
         return new Response(null,{status:401});
       const headers = { 'X-AGARTUU-Release': release };
       if (url.endsWith('/api/assessment17/status'))
@@ -43,7 +43,7 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
 const CORE = [${practiceFiles.map(file=>"'/"+file+"'").join(', ')}];`, { headers });
       if (url.endsWith('/ort-platform.html')) return new Response(
         practiceFiles.map(file=>`<script src="/${file}?v=${release}"></script>`).join(''), {headers});
-      for (const name of ['learning20','ai20','plans','checkout']) {
+      for (const name of ['learning20','ai20','plans','checkout','journey23','challenge23','lab23']) {
         if (url===site+'/'+name+'.html') return new Response(`<script src="/${name}.js?v=${release}"></script>`,{headers});
         if (url===site+'/'+name+'.js?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'application/javascript'}});
       }
