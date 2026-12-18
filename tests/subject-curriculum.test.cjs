@@ -55,7 +55,7 @@ test('all eight expanded banks retain legacy indexes and contain unique, valid a
   const ids = new Set();
   let generated = 0;
   for (const [key, { rows }] of Object.entries(subjects)) {
-    const before = legacy[key].rows;
+    const before = legacy[key]?.rows || [];
     assert.deepEqual(JSON.parse(JSON.stringify(rows.slice(0, before.length))), JSON.parse(JSON.stringify(before)));
     assert(rows.length > before.length);
     assert(new Set(rows.map(row => row[0])).size > new Set(before.map(row => row[0])).size);
@@ -81,7 +81,7 @@ test('all eight expanded banks retain legacy indexes and contain unique, valid a
     }
   }
   assert.equal(generated, 528);
-  assert.equal([...ids].filter(id => !id.includes('-chapter-')).length, 744 + 48 + 24 + 14);
+  assert.equal([...ids].filter(id => !id.includes('-chapter-')).length, 744 + 48 + 24 + 14 + 40);
 });
 
 const oldMath = {
@@ -141,7 +141,7 @@ test('Beta 3 chapters add 15 worked cases each and preserve the complete Beta 2 
     'subject15-bank.js', 'subject-theory.js', 'subject-lessons-stem.js',
     'subject-lessons-humanities.js', 'subject-lessons-languages.js', 'subject-number-practice.js'
   ];
-  const expanded = ['subject-chapters-stem.js', 'subject-chapters-humanities.js', 'subject-chapters-languages.js','subject-syllabus17.js','subject-foundations21.js','subject-practice213.js','subject-practice214.js'];
+  const expanded = ['subject-chapters-stem.js', 'subject-chapters-humanities.js', 'subject-chapters-languages.js','subject-syllabus17.js','subject-foundations21.js','subject-practice213.js','subject-practice214.js','subject23.js'];
   const load = file => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
   base.forEach(load);
   const before = Object.fromEntries(Object.entries(context.window.ORT15_SUBJECTS).map(([subject, { rows }]) =>
@@ -151,8 +151,8 @@ test('Beta 3 chapters add 15 worked cases each and preserve the complete Beta 2 
   const chapters = context.window.AGARTUU_SUBJECT_THEORY;
   let count = 0;
   for (const [subject, { rows }] of Object.entries(browserBank)) {
-    const oldRows = JSON.parse(before[subject]);
-    assert.equal(JSON.stringify(rows.slice(0, oldRows.length)), before[subject]);
+    const oldRows = JSON.parse(before[subject] || '[]');
+    assert.equal(JSON.stringify(rows.slice(0, oldRows.length)), before[subject] || '[]');
     assert.equal(JSON.stringify(rows), JSON.stringify(subjects[subject].rows));
     const activeTopics = new Set(subjects[subject].activeRows.map(row => row[0]));
     assert.deepEqual([...activeTopics].filter(topic => !chapters[subject].some(lesson => lesson.topic === topic)), [], subject);
@@ -161,7 +161,8 @@ test('Beta 3 chapters add 15 worked cases each and preserve the complete Beta 2 
       assert(lesson.theory[0] && lesson.worked[1] && lesson.pitfall && lesson.translation.pitfall, lesson.topic);
     }
     const lessons = chapters[subject].filter(lesson => lesson.chapter);
-    assert(lessons.length >= 1, subject);
+    if (subject==='geography') assert.equal(chapters.geography.length,3);
+    else assert(lessons.length >= 1, subject);
     count += lessons.length;
     for (const { id, topic, chapter } of lessons) {
       assert(chapter.sections.length >= 3 && chapter.rules.length && chapter.mistakes.length, topic);

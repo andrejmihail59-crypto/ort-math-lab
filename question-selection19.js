@@ -313,7 +313,7 @@
   function mock(rows,count,{level='all', full=false, ...preferences}={}) {
     const selected=[], available=[];
     for (const section of 'ABCDE') {
-      const pool=rows.filter(row=>sectionOf(row)===section && (level==='all' || levelOf(row)===level));
+      const pool=rows.filter(row=>(!full || !row.practiceOnly) && sectionOf(row)===section && (level==='all' || levelOf(row)===level));
       const assemble=section==='D'?reading:section==='C'?verbal:select;
       const part=assemble(pool,count,{...preferences,full,section,used:selected,languageMix:!full && level==='all',
         officialReading:section==='D' && full && count===30 && preferences.language==='ky'});
