@@ -80,7 +80,7 @@
   const picks = Object.entries(bank).map(([key, value], index) => {
     const pick = el('a');
     pick.href = 'subject15.html?subject=' + encodeURIComponent(key);
-    pick.onclick = event => { if (!clearAttempt()) event.preventDefault(); };
+    pick.onclick = event => { if (attempt && !clearAttempt()) event.preventDefault(); };
     pick.className = 'ag-subject-choice';
     pick.dataset.subject = key;
     const mark = el('span', undefined, 'ag-tile-icon');
