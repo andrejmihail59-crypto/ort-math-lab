@@ -100,7 +100,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
           !(await page.text()).includes('/'+script+'?v='+release))
         throw Error('Learning page assets do not match the staging release.');
     }
-    await Promise.all(['cabinet23.js','subject-studio23.js','lab23-webgl.js',
+    await Promise.all(['cabinet23.js','geometry23.js','subject-studio23.js','lab23-webgl.js',
       'assets/three-r180/three.core.min.js','assets/three-r180/three.module.min.js'].map(async path=>{
       const asset=await resource(destination.url+'/'+path+'?v='+release,{method:'HEAD'});
       if(asset.headers.get('X-AGARTUU-Release')!==release || !/javascript/i.test(asset.headers.get('Content-Type')||''))

@@ -80,6 +80,18 @@ async function check(engine,opts){
     const post=data=>request.post(base+'/api/account/journey23',{data:{...goal,...data}});
     assert.equal((await post({profileId:teacher.profileId})).status(),403);
     assert.equal((await post({profileId:owner.profileId})).status(),409);
+    // Test the shared geometry with a fresh student cache, before any teacher studio can load.
+    const fresh=await browser.newPage({viewport:{width:390,height:820},hasTouch:true,isMobile:true});
+    const signed=await (await fresh.request.post(base+'/api/account/firebase',{data:{idToken:'student'}})).json();
+    await fresh.addInitScript(id=>localStorage.setItem('ort12_active_profile',id),signed.profileId);
+    await fresh.goto(base+'/subject15.html?subject=math');
+    const chapter=fresh.locator('details[data-topic="Геометрия"]');
+    await chapter.locator('summary').first().tap();
+    await chapter.locator('.scene-trigger').first().tap();
+    await fresh.locator('#scene[data-renderer]').waitFor({timeout:20000});
+    assert.equal(await fresh.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('math-studio17.js'))),false);
+    assert.equal((await fresh.request.get(base+'/math-studio17.js')).status(),403);
+    await fresh.close();
     await open('lab23.html#cell');
     await page.locator('#scene[data-renderer]').waitFor();await shot('cell-ru');
     const {profileId}=await login('student');

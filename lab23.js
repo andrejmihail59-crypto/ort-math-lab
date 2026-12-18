@@ -97,7 +97,7 @@
     const factor=model.subject==='math'&&!['point','vector'].includes(model.id)
       ?Math.sqrt(values[0]/model.vars[0].max):1;
     const unit=Math.min(w,h)*.39*zoom*factor;
-    const project=p=>window.AGARTUU_MATH_STUDIO.project(p.map((x,i)=>(x-center[i])/span),yaw,tilt,[w/2,h/2],unit);
+    const project=p=>window.AG_GEOMETRY.project(p.map((x,i)=>(x-center[i])/span),yaw,tilt,[w/2,h/2],unit);
     for(const o of shapes){
       o.ps=o.points.map(project);
       o.depth=o.kind==='label'?-100:o.ps.reduce((sum,p)=>sum+p[2],0)/o.ps.length;

@@ -1,7 +1,7 @@
 /* Parametric scenes in world coordinates. The camera and rasterizer are shared by all disciplines. */
 ((w)=>{
   'use strict';
-  const studio=typeof module==='object'?require('./math-studio17'):w.AGARTUU_MATH_STUDIO;
+  const studio=typeof module==='object'?require('./geometry23'):w.AG_GEOMETRY;
   const {PI:pi,sin,cos,sqrt,hypot}=Math, rad=pi/180, g=9.81;
   const items=[], mint='#28dcc4',gold='#ffbf59',blue='#57adff',red='#fa737d',white='#e6f6ff';
   const origin=[0,0,0], param=(symbol,value,min=1,max=6,step=1)=>({symbol,value,min,max,step});

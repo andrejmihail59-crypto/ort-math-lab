@@ -7,7 +7,7 @@ const PUBLIC = new Set([
   ...INSTALL_ICONS,
   '/challenge23.html','/challenge23.js','/challenge23.css','/journey23.html','/journey23.js','/journey23.css','/artwork/journey23.webp',
   '/lab23-webgl.js','/assets/three-r180/three.module.min.js','/assets/three-r180/three.core.min.js',
-  '/lab23.html','/lab23-lessons.js','/math-studio17.js','/lab23-models.js','/lab23.js','/lab23.css',
+  '/lab23.html','/lab23-lessons.js','/geometry23.js','/lab23-models.js','/lab23.js','/lab23.css',
   '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/university.html', '/logic14.html',
   '/join.html', '/support181.html', '/legal181.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/scan-invite17.js', '/certificates.js', '/certificate.css',
   '/brand21.js', '/icons/agartuu-standard.png', '/exam21.css', '/exam21.js', '/short-result213.js', '/winter21.css', '/winter21.js', '/artwork/winter21.webp', '/artwork/winter217-banner.webp', '/artwork/winter217-footer.webp', '/agartuu-theme.css', '/premium-shell17.css', '/classic-home.css', '/education-stage2.css', '/tutor16.css', '/tutor72.js', '/tutor73-core.js', '/smart-study.html', '/learning20.html', '/learning20.js', '/learning20.css', '/ai20.html', '/ai20.js', '/ai20.css', '/ai-entry20.js', '/smart-study.css', '/smart-study.js', '/smart-study-i18n.js', '/smart-study-core.js', '/nexus.js', '/live16.css', '/live-sound.js', '/host.js', '/join.js', '/qr-mode.js',

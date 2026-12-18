@@ -104,6 +104,7 @@
     const t = window.AGARTUU16.t;
     this.disabled = true;
     try {
+      await import('/geometry23.js');
       await import('/math-studio17.js');
       if (!window.AGARTUU_MATH_STUDIO.mount($('studioWorkspace'), t)) throw new Error('Canvas unavailable');
       $('studioWorkspace').hidden = false;

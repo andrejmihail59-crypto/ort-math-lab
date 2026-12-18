@@ -45,7 +45,7 @@
     });
   }
   async function load(){
-    await Promise.all([asset('lab23.css'),asset('math-studio17.js'),asset('lab23-lessons.js')]);
+    await Promise.all([asset('lab23.css'),asset('geometry23.js'),asset('lab23-lessons.js')]);
     await asset('lab23-models.js');await asset('lab23.js');
   }
   function close(){

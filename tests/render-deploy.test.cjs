@@ -43,7 +43,7 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
 const CORE = [${practiceFiles.map(file=>"'/"+file+"'").join(', ')}];`, { headers });
       if (url.endsWith('/ort-platform.html')) return new Response(
         practiceFiles.map(file=>`<script src="/${file}?v=${release}"></script>`).join(''), {headers});
-      for (const name of ['learning20','ai20','plans','checkout','journey23','challenge23','lab23','subject15','cabinet23','subject-studio23','lab23-webgl',
+      for (const name of ['learning20','ai20','plans','checkout','journey23','challenge23','lab23','subject15','cabinet23','geometry23','subject-studio23','lab23-webgl',
         'assets/three-r180/three.core.min','assets/three-r180/three.module.min']) {
         if (url===site+'/'+name+'.html') return new Response(`<script src="/${name}.js?v=${release}"></script>`,{headers});
         if (url===site+'/'+name+'.js?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'application/javascript'}});
