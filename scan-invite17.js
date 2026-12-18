@@ -23,7 +23,12 @@
   }
 
   function mount(root, spec) {
-    const t = window.AGARTUU16?.t || (ky => ky);
+    const t = window.AGARTUU16?.t || window.AGARTUU_I18N?.t || (ky => ky);
+    function setLabel(node, ky, ru) {
+      // The account language can arrive after the scanner has mounted.
+      Object.assign(node.dataset, { ky, ru });
+      node.textContent = t(ky, ru);
+    }
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = spec.buttonClass || 'ag16-btn';
@@ -38,7 +43,8 @@
     const context = canvas.getContext('2d', { willReadFrequently: true });
     let stream, timer, generation = 0, active = false;
     const buttonLabel = () => {
-      toggle.textContent = active ? t('Камераны жабуу', 'Закрыть камеру') : t('QR камераны ачуу', 'Открыть QR-камеру');
+      if (active) setLabel(toggle, 'Камераны жабуу', 'Закрыть камеру');
+      else setLabel(toggle, 'QR камераны ачуу', 'Открыть QR-камеру');
       toggle.setAttribute('aria-expanded', String(active));
     };
     function close() {
@@ -56,7 +62,7 @@
       active = true;
       const request = ++generation;
       buttonLabel();
-      notice.textContent = '';
+      setLabel(notice, '', '');
       try {
         const camera = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } });
         if (request !== generation || !root.isConnected) { camera.getTracks().forEach(track => track.stop()); return; }
@@ -77,8 +83,8 @@
             const decoded = decode(context.getImageData(0, 0, width, height).data, width, height, { inversionAttempts: 'dontInvert' });
             if (decoded) {
               const code = invitation(decoded.data.trim(), spec);
-              if (code) { close(); notice.textContent = t('QR код табылды.', 'QR-код распознан.'); spec.onCode(code); return; }
-              notice.textContent = t('Бул чакыруу ушул сайтка тиешелүү эмес.', 'Это приглашение выпущено для другого сайта или раздела.');
+              if (code) { close(); setLabel(notice, 'QR код табылды.', 'QR-код распознан.'); spec.onCode(code); return; }
+              setLabel(notice, 'Бул чакыруу ушул сайтка тиешелүү эмес.', 'Это приглашение выпущено для другого сайта или раздела.');
             }
           }
           timer = setTimeout(read, 170);
@@ -87,7 +93,7 @@
       } catch {
         if (request !== generation) return;
         close();
-        notice.textContent = t('Камера жеткиликсиз. Чакыруу кодун кол менен жаз.', 'Камера недоступна. Введите код приглашения вручную.');
+        setLabel(notice, 'Камера жеткиликсиз. Чакыруу кодун кол менен жаз.', 'Камера недоступна. Введите код приглашения вручную.');
         spec.onFailure?.();
       }
     };

@@ -32,7 +32,7 @@ function loadTopicInfo(){
     preselectTopic();
   }).catch(()=>{});
 }
-window.addEventListener('ag:language',loadTopicInfo);
+window.addEventListener('ag:language',()=>{setConn(socket?.connected);loadTopicInfo()});
 
 function preselectTopic(){const t=new URLSearchParams(location.search).get('topic');if(!t||!info.topics.some(x=>x.id===t))return;document.querySelector('.variant[data-v="topic"]').click();$('#topic').value=t}
 function fillTopics(){
@@ -67,7 +67,7 @@ if(savedId)fetch('/api/account/tests',{cache:'no-store'}).then(response=>respons
 
  /* ---- QR ---- */
 async function makeQR(el,text){
-  el.innerHTML='<div style="background:#fff;color:#1e3a8a;border-radius:14px;padding:24px;font-size:14px">QR даярдалууда…</div>';
+  el.innerHTML='<div style="background:#fff;color:#1e3a8a;border-radius:14px;padding:24px;font-size:14px">' + t('QR даярдалууда…','Подготовка QR-кода…') + '</div>';
   try {
     const response=await fetch('/api/qr?text='+encodeURIComponent(text));
     if(!response.ok) throw new Error('QR API error');
@@ -76,7 +76,7 @@ async function makeQR(el,text){
     const img=new Image();img.width=img.height=230;img.alt=t("Таймашка кошулуу QR коду","QR-код для входа в турнир");img.src=data.dataUrl;
     el.replaceChildren(img);
   } catch(e) {
-    el.innerHTML='<div style="background:#fff;color:#18233b;border-radius:14px;padding:16px;font-size:14px">QR түзүлбөй калды. Кодду колдонуңуз: <b>'+esc(room.code)+'</b></div>';
+    el.innerHTML='<div style="background:#fff;color:#18233b;border-radius:14px;padding:16px;font-size:14px">' + t('QR түзүлбөй калды. Кодду колдонуңуз','Не удалось создать QR-код. Введите код комнаты') + ' <b>'+esc(room.code)+'</b></div>';
   }
 }
 const QR=window.ORT_QR_MODE;

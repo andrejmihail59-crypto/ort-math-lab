@@ -13,6 +13,23 @@ async function run(){
   try{
     const base='http://127.0.0.1:'+server.address().port;
     const errors=[];
+    const join=await browser.newPage({serviceWorkers:'block',viewport:{width:390,height:844}});
+    join.on('pageerror',error=>errors.push(error.message));
+    await join.addInitScript(()=>{
+      localStorage.setItem('agartuu_language_v16','ru');
+      navigator.mediaDevices.getUserMedia=async()=>{ throw new DOMException('denied','NotAllowedError') };
+    });
+    await join.goto(base+'/join.html');
+    await join.locator('#conn.ok').waitFor();
+    await join.getByRole('button',{name:'Открыть QR-камеру',exact:true}).click();
+    await join.getByText('Камера недоступна. Введите код приглашения вручную.',{exact:true}).waitFor();
+    await join.evaluate(()=>window.AGARTUU_I18N.activate('ky'));
+    assert.equal(await join.locator('#qrJoinCamera button').innerText(),'QR камераны ачуу');
+    assert.match(await join.locator('#qrJoinCamera p').innerText(),/^Камера жеткиликсиз/);
+    assert.equal(await join.locator('#conn').innerText(),'Туташты');
+    assert.equal(await join.locator('.live-sound-controls summary').innerText(),'Үн жана кыймыл');
+    assert.equal(await join.locator('.live-sound-controls input').count(),2);
+    await join.close();
     for(const fallback of [true,false]){
       const page=await browser.newPage({serviceWorkers:'block',viewport:{width:fallback?360:1230,height:850}});
       page.on('pageerror',error=>errors.push(error.message));
@@ -57,7 +74,7 @@ async function run(){
       await page.close();
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS Lab WebGL2, Natural Earth map, explicit 2D fallback, controls, parts, camera, fullscreen and mobile width');
+    console.log('PASS bilingual scanner and camera denial, Lab WebGL2, Natural Earth map, explicit 2D fallback, controls, parts, camera, fullscreen and mobile width');
   }finally{await browser.close()}
 }
 server.listen(0,'127.0.0.1',()=>run().catch(e=>{console.error(e);process.exitCode=1})

@@ -2,6 +2,12 @@
   'use strict';
 
   const t=(a,b)=>document.documentElement.lang==='ru'?b:a;
+  function caption(ky,ru) {
+    const span = document.createElement('span');
+    Object.assign(span.dataset,{ky,ru});
+    span.textContent = t(ky,ru);
+    return span;
+  }
   const patterns = {
     lobby: [48, 55, 60, 55],
     question: [50, 57, 62, 64, 57, 62],
@@ -14,7 +20,7 @@
   const settings = { music: 0, effects: 0 };
   const controls = document.createElement('details');
   const summary = document.createElement('summary');
-  summary.textContent=t('Үн жана кыймыл','Звук и движение');
+  summary.append(caption('Үн жана кыймыл','Звук и движение'));
   controls.className = 'live-sound-controls';
   controls.append(summary);
   document.querySelector('.mp-top')?.after(controls);
@@ -88,9 +94,9 @@
     clip(next, 'music');
     loop = setInterval(() => clip(next, 'music'), 3100);
   }
-  for (const [key, title] of [['music', t('Музыканын үнү','Громкость музыки')], ['effects', t('Эффекттердин үнү','Громкость эффектов')]]) {
+  for (const [key, title] of [['music', caption('Музыканын үнү','Громкость музыки')], ['effects', caption('Эффекттердин үнү','Громкость эффектов')]]) {
     const label = document.createElement('label');
-    label.textContent = title + ' ';
+    label.append(title, ' ');
     const range = document.createElement('input');
     range.type = 'range';
     range.min = '0';
@@ -108,7 +114,7 @@
   }
   const quality = document.createElement('label');
   const select = document.createElement('select');
-  quality.textContent=t('Кыймыл сапаты ','Качество анимации ');
+  quality.append(caption('Кыймыл сапаты ','Качество анимации '));
   for (const [value, text] of [['auto', 'Авто'], ['lite', 'LITE'], ['ultra', 'ULTRA']]) select.add(new Option(text, value));
   try {
     const saved = localStorage.getItem('agartuu_nexus_quality') ||

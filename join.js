@@ -132,6 +132,7 @@ $('#joinForm').onsubmit = event => {
   event.preventDefault();
   join(false);
 };
+window.addEventListener('ag:language',()=>setConnection(socket?.connected));
 setConnection(false);
 if (!socket) $('#err').textContent = t("Мугалим берген интернет даректи же QR кодду колдонуңуз.","Используйте ссылку или QR-код от учителя.");
 socket?.on('connect', () => {
