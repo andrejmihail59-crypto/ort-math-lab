@@ -35,7 +35,20 @@ async function check(engine,opts){
   page.setDefaultTimeout(12000);
   const request=page.request;
   const open=async path=>{await page.goto(base+'/'+path)};
-  const login=async idToken=>(await request.post(base+'/api/account/firebase',{data:{idToken}})).json();
+  async function login(idToken){
+    const user=await (await request.post(base+'/api/account/firebase',{data:{idToken}})).json();
+    // API-only test logins skip the profile activation normally performed by the login screen.
+    // Initialise it before the dashboard opens to avoid a concurrent profile-migration reload.
+    assert.match(user.profileId,/^[a-f0-9]{32}$/);
+    if(page.url()==='about:blank'){
+      await page.addInitScript(id=>{
+        if(!localStorage.getItem('ort12_active_profile'))localStorage.setItem('ort12_active_profile',id);
+      },user.profileId);
+    }else{
+      await page.evaluate(id=>localStorage.setItem('ort12_active_profile',id),user.profileId);
+    }
+    return user;
+  }
   try{
     assert.equal((await request.get(base+'/api/account/journey23')).status(),401);
     const owner=await login('owner');
@@ -49,6 +62,7 @@ async function check(engine,opts){
       await page.locator('#ag16Mode option[value=student]').waitFor({state:'attached'});
       await mode('student');
       await page.locator('#ag16Nav [data-menu-key=journey]').waitFor({state:'attached'});
+      assert.equal(await page.evaluate(()=>window.ORT_PROFILE12.id),owner.profileId);
       await open('journey23.html');
       await page.locator('.stop').first().waitFor();
       assert.match(await page.locator('#routeInfo').innerText(),/Предпросмотр/);
