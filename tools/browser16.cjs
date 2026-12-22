@@ -47,6 +47,7 @@ async function run() {
     ({ server, io, drainRoomStorage } = require('../server'));
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const base = 'http://127.0.0.1:' + server.address().port;
+    console.log('Chromium · launch');
     browser = await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
       args: ['--no-sandbox']
@@ -78,6 +79,7 @@ async function run() {
       await page.evaluate(async () => { window.scrollTo(0, 0); await document.fonts.ready; });
       await page.screenshot({ path: path.join(destination, filename), fullPage: !filename.endsWith('-phone.png'), animations: 'disabled' });
     }
+    console.log('Chromium · offline cache');
     const homeDesktop = await pageFor({ viewport: { width: 1440, height: 950 }, colorScheme: 'dark' });
     await homeDesktop.goto(base);
     await homeDesktop.getByRole('heading', { name: 'Ким катары киресиз?' }).waitFor();
@@ -123,6 +125,7 @@ async function run() {
     await homeDesktop.locator('[data-role="teacher"]').click();
     await homeDesktop.getByRole('heading', { name: 'Войти как учитель' }).waitFor();
 
+    console.log('Chromium · mobile account');
     const phone = await pageFor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await phone.goto(base);
     await phone.locator('.ag-welcome').waitFor();
@@ -189,6 +192,7 @@ async function run() {
     const session = (await phone.context().cookies()).find(cookie => cookie.name === 'ort7session');
     assert(session.httpOnly && session.expires > Date.now() / 1000);
 
+    console.log('Chromium · exam');
     await phone.goto(base + '/ort-platform.html#setup');
     await phone.locator('.ag-exam-mode').filter({ has: phone.locator('input[value="full"]') }).click();
     await phone.getByText('150 суроо · 215 мүнөт · 5 бөлүм', { exact: true }).waitFor();
@@ -223,7 +227,7 @@ async function run() {
     await submitOnMobile(phone.getByRole('button', { name: 'Текшерүү', exact: true }));
     await phone.getByText('Жоопсуз: 1', { exact: false }).waitFor();
     await phone.waitForFunction(async () => (await (await fetch('/api/account/subject-results')).json()).results.length === 1);
-    await phone.evaluate(() => navigator.serviceWorker.ready);
+    await phone.waitForFunction(() => !!navigator.serviceWorker.controller);
     await phone.context().setOffline(true);
     await phone.goto(base + '/ort-platform.html#setup');
     await phone.locator('.ag-exam-mode').filter({ has: phone.locator('input[value="short"]') }).click();
@@ -274,6 +278,7 @@ async function run() {
     await google.waitForURL('**/index.html');
     assert.equal((await google.request.get(base + '/api/account/me').then(r => r.json())).email, learner);
 
+    console.log('Chromium · teacher tools');
     const host = await pageFor({ viewport: { width: 1366, height: 900 } });
     const signIn = await host.request.post(base + '/api/account/firebase', { data: { idToken: 'teacher', remember: true } });
     assert.equal(signIn.status(), 200);
@@ -439,6 +444,7 @@ async function run() {
     const qrImage = await host.locator('#qr img').getAttribute('src');
     assert(qrImage.startsWith('data:image/png;base64,'));
     if (nexusScreens) await fs.writeFile(path.join(nexusScreens, 'qr-test.png'), Buffer.from(qrImage.split(',')[1], 'base64'));
+    console.log('Chromium · QR players');
     const players = await Promise.all(['Ак илбирс', 'Ала-Тоо', 'Жылдыз', 'Күн нуру'].map(async (name, index) => {
       const page = await pageFor({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: index === 3 ? 'reduce' : 'no-preference' });
       if (!index) {
@@ -480,6 +486,7 @@ async function run() {
     await players[0].getByText('Тыныгуу', { exact: true }).waitFor();
     assert.equal(await players[0].locator('#qOpts button:disabled').count(), 4);
     const port = server.address().port;
+    console.log('Chromium · room recovery');
     await drainRoomStorage();
     await new Promise(resolve => io.close(resolve));
     delete require.cache[require.resolve('../server')];
@@ -491,12 +498,13 @@ async function run() {
     await host.locator('#pause').click();
     await players[0].locator('#qOpts button').first().click();
     await players[0].getByText('✓ Жооп бекитилди', { exact: true }).waitFor();
-    await players[0].evaluate(()=>new Promise(resolve=>{
-      socket.once('connect',()=>resolve(true));
+    await players[0].evaluate(()=>new Promise((resolve,reject)=>{
+      const deadline=setTimeout(()=>reject(Error('QR reconnection timeout')),15000);
+      socket.once('connect',()=>{clearTimeout(deadline);resolve(true)});
       socket.io.engine.close();
     }));
     await players[0].waitForFunction(()=>!joining&&socket.connected&&answered);
-    const repeated=await players[0].evaluate(()=>new Promise(resolve=>socket.emit('player:answer',{choice:1,index:1},resolve)));
+    const repeated=await players[0].evaluate(()=>new Promise(resolve=>socket.timeout(10000).emit('player:answer',{choice:1,index:1},(error,response)=>resolve(error?null:response))));
     assert.equal(repeated.ok,false);
     await players[0].reload();
     await players[0].getByText('✓ Жооп бекитилди', { exact: true }).waitFor();
@@ -524,6 +532,7 @@ async function run() {
     await host.locator('#skip24').click();
     assert.equal(await host.locator('#podium .awarded').count(),3);
     await players[0].locator('#diplomaButton').click();
+    console.log('Chromium · awards');
     const dialog = players[0].locator('dialog[open]');
     await dialog.waitFor();
     const firstFrameText = await dialog.locator('canvas').evaluate(canvas => {
@@ -585,17 +594,20 @@ async function run() {
     assert.equal(await host.request.get(documentUrl).then(r => r.text()), originalSvg);
     await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
     assert.equal(await host.locator('#diplomaSelect option').count(), 3);
+    const teacherAward=host.locator('dialog.certificate-dialog[open]');
     await host.locator('#diplomaSelect').selectOption({ index: 1 });
     await host.locator('#diplomaButton').click();
-    await host.locator('dialog[open]').waitFor();
-    assert.match(await host.locator('dialog canvas').getAttribute('aria-label'), /Ала-Тоо/);
+    await teacherAward.waitFor();
+    assert.match(await teacherAward.locator('canvas').getAttribute('aria-label'), /Ала-Тоо/);
     await nexusScreenshot(host, '10-certificate-teacher.png');
-    await host.locator('dialog button').first().click();
+    await teacherAward.getByRole('button',{name:/^(Жабуу|Закрыть)$/}).click();
+    await teacherAward.waitFor({state:'detached'});
     await host.locator('#diplomaSelect').selectOption({ index: 2 });
     await host.locator('#diplomaButton').click();
-    await host.locator('dialog[open]').waitFor();
+    await teacherAward.waitFor();
     await nexusScreenshot(host, '14-certificate-third-place.png');
-    await host.locator('dialog button').first().click();
+    await teacherAward.getByRole('button',{name:/^(Жабуу|Закрыть)$/}).click();
+    await teacherAward.waitFor({state:'detached'});
     const [csv] = await Promise.all([host.waitForEvent('download'), host.locator('#exportQR12').click()]);
     assert(!(await fs.readFile(await csv.path(), 'utf8')).includes('Ала-Тоо'));
     assert(!(await players[0].locator('#endBoard').textContent()).includes('Ала-Тоо'));
@@ -607,6 +619,7 @@ async function run() {
     await players[0].goto(base + '/account.html');
     await players[0].locator('#myCertificates li').first().waitFor();
     assert.equal(await players[0].locator('#myCertificates li').count(), 1);
+    console.log('Chromium · diagnostics');
     const smart = players[0];
     await smart.goto(base + '/smart-study.html');
     await smart.locator('#diagnosticSetup').waitFor();
@@ -656,6 +669,7 @@ async function run() {
       return /^[A-HJ-NP-Z2-9]{5}$/.test(value) && value !== previous;
     }, code);
     const auroraCode = await host.locator('#code').textContent();
+    console.log('Chromium · live game');
     const aurora = await pageFor({ viewport: { width: 320, height: 730 }, isMobile: true, hasTouch: true });
     const roomLink = base + '/join.html?room=' + auroraCode;
     const feedQR = await host.request.get(base + '/api/qr?text=' + encodeURIComponent(roomLink)).then(r => r.json());
@@ -710,6 +724,7 @@ async function run() {
 
     console.log('NEXUS: six themes, mobile/desktop, QR, projector privacy, timer, restart recovery, scoring, motion and exports passed');
 
+    console.log('Chromium · profile');
     await phone.goto(base + '/university.html');
     await phone.locator('#universityCity').selectOption('Ош');
     assert((await phone.locator('#universityCards article').count()) >= 2);
@@ -798,7 +813,10 @@ async function run() {
     await coverage.getByRole('table').waitFor();
     await coverage.locator('#coverageLanguage').selectOption('ru');
     await coverage.locator('#coverageItems').selectOption('all');
-    await coverage.getByText(/Тема не размечена/u).first().waitFor();
+    const spelling=coverage.getByRole('row').filter({hasText:'E · Орфография'});
+    await spelling.waitFor();
+    assert(Number(await spelling.locator('td').nth(1).textContent())>=7);
+    assert.equal(await coverage.getByText(/Тема не размечена/u).count(),0);
     await nexusScreenshot(host, '13-question-audit.png');
     await host.locator('#ag17ProfileToggle').click();
     await host.locator('#ag16Mode').selectOption('student');
