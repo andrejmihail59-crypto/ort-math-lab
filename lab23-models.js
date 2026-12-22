@@ -208,6 +208,7 @@
     grid(s);const a=pi*t/12;s.line(path(50,u=>[2*cos(a*u),2*sin(a*u),0]),gold,4);
     bead(s,[2*cos(a),2*sin(a),0]);s.line([[0,0,-2.5],[0,0,2.5]],white);
   });
+  (typeof module==='object'?require('./interactive25'):w.AG_EXTEND25)(items);
   if(typeof module==='object')module.exports=items;
   else w.AG23_MODELS=items;
 })(globalThis);

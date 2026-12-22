@@ -44,3 +44,4 @@ main.lab23{max-width:1250px;margin:auto;padding:clamp(12px,3vw,34px)}
 .lab23 .stage #controls{background:#071523ba;padding:12px;gap:6px}
 .lab23 .stage #controls button{background:#162f48;border-color:#3d5670;font-size:13px;min-width:42px}
 .lab23 .stage #controls button:hover,.lab23 .stage #controls button:focus-visible{border-color:#efc47b}
+.lab23 .modes25{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}.lab23 .modes25 button{font-size:13px;padding:6px 9px;min-height:36px}.lab23 #parts[hidden]{display:none!important}

@@ -4,11 +4,20 @@
   const stamp=new URL(document.currentScript.src).search;
   const topics={
     math:{
-      'Геометрия':'cube box prism pyramid cylinder cone sphere section net',
+      'Геометрия':'cube box prism pyramid cylinder cone sphere section net frustum triangle25 pythagoras polygon',
+      'Алгебра':'balance numberLine array25 fraction squareSum',
+      'Логарифм':'log25','Логарифмдик теңдемелер':'log25','Тригонометрия':'unitCircle',
+      'Туунду':'tangent integral','Туундунун белгиси жана экстремум':'tangent',
+      'Теңдемелер системасы':'system25 balance','Түз сызыктын теңдемеси':'system25',
+      'Прогрессия':'arithSeq geomSeq','Геометриялык прогрессия':'geomSeq',
+      'Ыктымалдуулук':'prob25','Орточо сан, медиана жана мода':'mean25',
+      'Катыш жана пропорция':'ratio25 fraction sale trip meeting chase tank',
+      'Көп мүчөнү ажыратуу':'squareSum parabola','Окшош үч бурчтуктар':'triangle25 pythagoras',
+      'Парабола жана квадраттык моделдер':'parabola tangent',
       'Векторлор':'point vector'
     },
     physics:{
-      'Механика':'newton gravity slope throw fall',
+      'Механика':'newton gravity slope throw fall friction', 'Рычаг жана күч моменти':'lever',
       'Тең ылдамданган кыймыл':'fall newton slope',
       'Кыймылдын графиктери жана орун которуу':'throw fall',
       'Энергия':'fall pendulum spring','Басым жана суюктуктун басымы':'pressure','Архимед күчү':'buoyancy',
@@ -23,11 +32,11 @@
       'Реакциянын теңдемеси жана чектөөчү реагент':'reaction','Углеводороддор жана гомологдук катарлар':'methane'
     },
     biology:{
-      'Клетка':'cell','Клетка мембранасы жана осмос':'cell','Анатомия':'heart lungs circulation',
+      'Клетка':'cell','Клетка мембранасы жана осмос':'cell','Анатомия':'heart lungs circulation brain','Генетика':'dna',
       'Ботаника':'plant','Кан айлануунун чоң жана кичине айлампасы':'circulation heart',
       'Өпкөдө жана ткандарда газ алмашуу':'lungs circulation','Өсүмдүктөгү зат ташуу':'plant'
     },
-    geography:{'Координаталар':'globe parallelLength day','Рельеф':'relief'}
+    geography:{'Координаталар':'globe parallelLength day','Рельеф':'relief earthLayers'}
   };
   // Only illustrations where the geometry is supplied or schematic. No computed labels,
   // formulas, animation, sliders, textual part descriptions or checked answers in a test.
@@ -45,7 +54,7 @@
     });
   }
   async function load(){
-    await Promise.all([asset('lab23.css'),asset('geometry23.js'),asset('lab23-lessons.js')]);
+    await Promise.all([asset('interactive25.js'),asset('lab23.css'),asset('geometry23.js'),asset('lab23-lessons.js')]);
     await asset('lab23-models.js');await asset('lab23.js');
   }
   function close(){
@@ -83,7 +92,7 @@
     return button;
   }
   window.AG_SUBJECT_3D={
-    topics,close,
+    topics,close,inline:insert,ready:()=>loading??=load(),
     lesson(section,subject,topic){
       const ids=topics[subject]?.[topic];
       if(ids)insert(section,ids.split(' '));

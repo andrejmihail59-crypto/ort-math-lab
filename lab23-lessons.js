@@ -88,7 +88,7 @@
       'H — высота, L — горизонтальное расстояние до подножия. При постоянной высоте увеличение расстояния уменьшает уклон.']
   };
   window.AG23_LESSON=(model)=>{
-    const text=materials[model.id];
+    const text=model.lesson||materials[model.id];
     const article=document.createElement('div');
     if(text)article.textContent=t(...text);
     if(model.id==='cube'){

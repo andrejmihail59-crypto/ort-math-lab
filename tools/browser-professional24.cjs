@@ -51,10 +51,17 @@ async function run(){
       await page.locator('.stage.expanded24').waitFor();
       await page.locator('#controls button').last().click();
       await page.locator('.stage.expanded24').waitFor({state:'detached'});
-      for(const id of ['water','globe','relief','series','heart','section']){
+      for(const id of ['water','globe','relief','series','heart','section','brain','triangle25','tank','earthLayers','dna','meeting']){
         await page.evaluate(value=>{location.hash=value},id);
         await page.waitForFunction(value=>document.querySelector('#models23').value===value,id);
         if(!fallback&&id==='globe')await page.locator('#scene[data-map=natural-earth]').waitFor();
+        if(!fallback&&id==='brain'){
+          await page.locator('#scene[data-anatomy=glb]').waitFor();
+          await page.locator('.modes25 button').nth(3).click();
+          await page.waitForTimeout(560);
+          if(folder)await page.locator('.stage').screenshot({path:path.join(folder,'brain-parts.png')});
+          await page.locator('.modes25 button').last().click();
+        }
         if(!fallback){
           await page.locator('#parts button').first().click();
           assert.equal(await page.locator('#parts button').first().getAttribute('aria-pressed'),'true');

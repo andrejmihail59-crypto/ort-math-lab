@@ -100,7 +100,7 @@ export function create(canvas,onPick,redraw) {
   const use=resource=>{resources.add(resource);return resource};
   function reset(){
     for(const r of resources)r.dispose();
-    resources.clear();body.clear();meshes.length=0;animators=[];lastFocus=undefined;
+    groups.clear();delete canvas.dataset.anatomy;resources.clear();body.clear();meshes.length=0;animators=[];lastFocus=undefined;
     body.position.set(0,0,0);body.scale.setScalar(1);section='';
   }
   function put(object,position){
@@ -168,9 +168,21 @@ export function create(canvas,onPick,redraw) {
       case 'cylinder':geo=new T.CylinderGeometry(a,a,b,80);break;
       default:geo=new T.SphereGeometry(a,64,40);
     }
+    const panels=!exam&&['box','cube'].includes(id);
+    if(panels){
+      for(let i=0;i<6;i++){
+        section=parts[3+i];
+        const panel=geo.clone();panel.setDrawRange(i*6,6);
+        const side=mesh(panel,i%2?sky:mint,[0,0,0],.66);
+        side.material.side=T.DoubleSide;
+      }
+      section=parts[0];
+    }else{
     const shell=mesh(geo,mint,[0,0,0],id==='section'?.24:.68,.22);
     shell.material.side=T.DoubleSide;shell.material.roughness=.24;
+    }
     if(!['sphere','section'].includes(id)){
+      if(panels)use(geo);
       const edges=use(new T.EdgesGeometry(geo,12));
       put(new T.LineSegments(edges,use(new T.LineBasicMaterial({color:ice}))),[0,0,0]);
     }
@@ -307,6 +319,81 @@ export function create(canvas,onPick,redraw) {
       }
     }
   }
+  // Narrow reader for our own indexed, untransformed, single-buffer GLB (tools/brain25.cjs).
+  let asset,fetching=false;
+  function brain(parts){
+    if(!asset){
+      if(!fetching){
+        fetching=true;
+        fetch('/artwork/brain25.glb').then(r=>r.arrayBuffer()).then(bytes=>{
+          if(disposed)return;
+          const view=new DataView(bytes);
+          if(view.getUint32(0,true)!==0x46546c67)throw Error('GLB');
+          const length=view.getUint32(12,true);
+          const json=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,length)));
+          const read=(index,Type,k)=>{
+            const a=json.accessors[index],off=json.bufferViews[a.bufferView].byteOffset||0;
+            return new Type(bytes,28+length+off,a.count*k);
+          };
+          asset=json.nodes.map(n=>{
+            const p=json.meshes[n.mesh].primitives[0];
+            return {part:n.extras.section,position:read(p.attributes.POSITION,Float32Array,3),
+              normal:read(p.attributes.NORMAL,Float32Array,3),index:read(p.indices,Uint16Array,1),
+              color:json.materials[p.material].pbrMetallicRoughness.baseColorFactor};
+          });
+          previous='';redraw();
+        }).catch(()=>{canvas.dataset.anatomy='schematic'});
+      }
+      return false;
+    }
+    for(const p of asset){
+      section=parts[p.part];
+      const g=new T.BufferGeometry();
+      for(const name of ['position','normal'])g.setAttribute(name,new T.BufferAttribute(p[name],3));
+      g.setIndex(new T.BufferAttribute(p.index,1));
+      const obj=mesh(g,0xffffff);
+      obj.material.color.fromArray(p.color);obj.material.roughness=.65;
+    }
+    canvas.dataset.anatomy='glb';return true;
+  }
+  function layers(shapes){
+    let inner=0;
+    for(const o of shapes.slice(0,4)){
+      section=o.section;
+      mesh(new T.SphereGeometry(o.size,64,36,Math.PI,Math.PI),o.color);
+      mesh(new T.RingGeometry(inner,o.size,72),o.color);
+      inner=o.size;
+    }
+    section='';
+    oval([0,-.12,shapes.at(-1).points[0][2]],[.14,.14,.14],ice);
+  }
+  function vehicle(o,i,reverse){
+    const pieces=[];
+    const add=(geo,c,p)=>pieces.push([mesh(geo,c),vec(p)]);
+    add(new T.BoxGeometry(.83,.23,.44),o.color,[0,0,0]);
+    add(new T.BoxGeometry(.44,.18,.39),0x224565,[reverse?.05:-.05,0,.18]);
+    for(const x of [-.26,.26])for(const y of [-.22,.22]){
+      add(new T.CylinderGeometry(.104,.104,.075,18).rotateX(Math.PI/2),0x0a1722,[x,y,-.11]);
+    }
+    animators.push((_,next)=>{
+      const origin=vec(next[i].points[0]);
+      for(const [piece,p] of pieces)piece.position.copy(origin).add(p);
+    });
+  }
+  const groups=new Map();
+  function partition(parts){
+    for(const [i,name] of parts.entries()){
+      const group=new T.Group(),angle=2*Math.PI*i/parts.length+.5;
+      body.add(group);
+      for(const o of meshes)if(o.userData.section===name)group.add(o);
+      const dir=new T.Vector3(Math.cos(angle),Math.sin(angle),0);
+      if(parts.length===9){
+        dir.set(0,0,0);
+        if(i>=3)dir.setComponent(Math.floor((i-3)/2),i%2?1:-1);
+      }
+      groups.set(name,{group,dir});
+    }
+  }
   function convert(shapes,model,parts,exam){
     const id=model.id;
     for(const [i,o] of shapes.entries()){
@@ -319,7 +406,11 @@ export function create(canvas,onPick,redraw) {
       if(o.kind==='label'){
         if(!exam)text(p[0],o.text);
       }else if(o.kind==='face'){
-        face(p,c,id==='relief'?1:.48);
+        const panel=face(p,c,model.interactive&&!model.flat&&id!=='tank'?1:.48);
+        if(id==='tank'){
+          const initial=Math.max(...shapes.flatMap(q=>q.kind==='face'?q.points.map(v=>v[2]):[]));
+          animators.push((_,next)=>{panel.scale.y=next.at(-1).points.at(-1)[2]/initial});
+        }
         if(id==='net')line([...p,p[0]],ice);
       }else if(o.kind==='line'){
         const graticule=model.subject==='geography'&&r===1;
@@ -348,8 +439,10 @@ export function create(canvas,onPick,redraw) {
           }
           continue;
         }
+        if(['meeting','trip','chase'].includes(id)){vehicle(o,i,id==='meeting'&&c==='#ffb450');continue}
         const compact=id==='salt';
         const ball=oval(p[0],Array(3).fill(r),c,1,compact?10:36);
+        if(model.drag&&c==='#fa7777')ball.userData.handle=true;
         if(model.subject==='chemistry'){
           ball.material.roughness=.23;ball.material.metalness=.07;
           if(id==='atom' && r>.4){
@@ -388,7 +481,7 @@ export function create(canvas,onPick,redraw) {
       animators.push(t=>{item.position.x=x-2+force*t*t/(2*mass)});
     }
   }
-  function render({model,values,shapes,parts,time,focus,yaw,tilt,zoom,pan,exam}){
+  function render({model,values,shapes,parts,time,focus,yaw,tilt,zoom,pan,exam,spread}){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const id=model.id;
     const size=[w,h,Math.min(devicePixelRatio||1,coarse?1:w<600?1.35:1.75)].join();
@@ -422,12 +515,15 @@ export function create(canvas,onPick,redraw) {
       if(solids.includes(id))geometry(id,values,parts,exam);
       else if(['heart','lungs','cell'].includes(id))anatomy(id,values,parts);
       else if(id==='newton')carriage(values,parts);
+      else if(id==='brain'){if(!brain(parts))convert(shapes,model,parts,exam)}
+      else if(id==='earthLayers')layers(shapes);
       else if(id==='relief')terrain(values,parts);
       else {
         if(model.subject==='geography')globe(parts);
         if(model.subject==='physics')apparatus(id,values,parts);
         convert(shapes,model,parts,exam);
       }
+      if(!exam)partition(parts);
       const fit=(id==='relief'?.86:id==='cube'||id==='box'||id==='net'||id==='pyramid'?.79:1.03)/span;
       const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.13:1;
       body.scale.setScalar(factor*fit);body.position.copy(center).multiplyScalar(-factor*fit);
@@ -446,9 +542,10 @@ export function create(canvas,onPick,redraw) {
       lastFocus=focus;
     }
     for(const fn of animators)fn(time,shapes);
+    for(const [name,{group,dir}] of groups)group.position.copy(dir).multiplyScalar(span*(spread.get(name)||0));
     pivot.rotation.set(tilt,yaw,0,'XYZ');
     const scale=solids.includes(id)&&!exam?Math.pow(values[0]/model.vars[0].value,.27):1;
-    pivot.scale.setScalar(zoom*Math.min(1,camera.aspect)*Math.min(1.16,scale));
+    pivot.scale.setScalar(zoom/(1+Math.max(0,...spread.values())*.85)*Math.min(1,camera.aspect)*Math.min(1.16,scale));
     const px=2*camera.position.z*Math.tan(camera.fov*Math.PI/360)/h;
     pivot.position.set(pan.x*px,-pan.y*px,0);
     const start=performance.now();
@@ -458,12 +555,23 @@ export function create(canvas,onPick,redraw) {
       if(slow>=5){coarse=true;renderer.shadowMap.enabled=false;world.environment=null}
     }
   }
-  function pick(event){
+  function pointer(event){
     const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster();
     ray.setFromCamera({x:(event.clientX-rect.left)/rect.width*2-1,y:1-(event.clientY-rect.top)/rect.height*2},camera);
+    return ray;
+  }
+  function vertex(event,begin){
+    const ray=pointer(event);
+    if(begin&&!ray.intersectObjects(meshes,false).some(h=>h.object.userData.handle))return;
+    const local=ray.ray.clone().applyMatrix4(body.matrixWorld.clone().invert());
+    if(Math.abs(local.direction.z)<.15)return;
+    return local.intersectPlane(new T.Plane(new T.Vector3(0,0,1),0),new T.Vector3());
+  }
+  function pick(event){
+    const ray=pointer(event);
     const hits=ray.intersectObjects(meshes,false).filter(hit=>hit.object.visible&&hit.object.userData.section&&!hit.object.userData.envelope);
     const hit=hits.find(h=>h.object.userData.opacity>=.5)||hits[0];
     if(hit)onPick(hit.object.userData.section);
   }
-  return {render,pick,dispose(){disposed=true;earth?.dispose();env.dispose();keyLight.shadow.dispose();reset();renderer.dispose();renderer.forceContextLoss()}};
+  return {render,pick,vertex,dispose(){disposed=true;earth?.dispose();env.dispose();keyLight.shadow.dispose();reset();renderer.dispose();renderer.forceContextLoss()}};
 }

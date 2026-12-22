@@ -29,6 +29,7 @@
   const rule=m=>t(m.rule[0],m.rule[1]||m.rule[0]);
   let model,values,yaw,tilt,zoom,time,playing=false,visible=true,last=0,frame=0,focus='',prediction;
   const dynamic=new Set(['newton','fall','slope','throw','series','parallel','field','pendulum','spring','reaction','plant','heart','lungs','circulation']);
+  for(const m of models)if(m.moving)dynamic.add(m.id);
   const play=button($('controls'),'',()=>{playing=!playing;animate()});
   const scale=delta=>{zoom=Math.max(.45,Math.min(2.5,zoom+delta));paint()};
   for(const [sign,d] of [['−',-.15],['+',.15]])button($('controls'),sign,()=>scale(d));
@@ -40,6 +41,7 @@
     const front=['physics','biology'].includes(model.subject);
     yaw=model.id==='globe'?-2.8:front?-.19:-.57;
     tilt=model.id==='globe'?.58:front?.12:.36;
+    if(model.flat||model.id==='earthLayers')yaw=tilt=0;
     zoom=1;pan.x=pan.y=0;
   }
   const center=button($('controls'),t('Камера','Камера'),()=>{resetCamera();paint()});
@@ -91,12 +93,14 @@
       ball:(p,r,c)=>push('ball',[p],c,r),label:(p,text)=>push('label',[p],'#fff',1,text)
     },...values);
     if(exam)return {shapes:shapes.filter(o=>o.kind!=='label'),parts};
+    if(parts.size)return {shapes,parts};
     if(['sphere','section'].includes(model.id)){
       parts.add(t('Шардын бети','Поверхность шара'));
       parts.add(model.id==='sphere'?t('Радиус','Радиус'):t('Кесилиш','Сечение'));
     }else if(['cube','box','cone','pyramid','prism','cylinder'].includes(model.id)){
       parts.add(t('Беттери','Грани и поверхность'));parts.add(t('Бийиктик','Высота'));
       if(!['prism','pyramid'].includes(model.id))parts.add(['cone','cylinder'].includes(model.id)?t('Радиус','Радиус'):t('Кыры','Ребро'));
+      if(['cube','box'].includes(model.id))for(const name of [t('Оң бет','Правая грань'),t('Сол бет','Левая грань'),t('Үстү','Верхняя грань'),t('Асты','Нижняя грань'),t('Алды','Передняя грань'),t('Арты','Задняя грань')])parts.add(name);
     }else if(model.subject==='chemistry'){
       parts.add(t('Бөлүкчөлөр','Частицы'));
       if(shapes.some(o=>o.kind==='line'))parts.add(model.id==='atom'?t('Катмарлар','Оболочки'):t('Байланыштар','Связи'));
@@ -117,7 +121,7 @@
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h||destroyed||!model)return;
     if(engine){
-      engine.render({model,values,shapes:scene().shapes,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam});
+      engine.render({model,values,shapes:scene().shapes,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
       return;
     }
     if(!ctx)return;
@@ -130,7 +134,7 @@
     const center=[0,1,2].map(i=>{const ns=pts.map(p=>p[i]);return (Math.max(...ns)+Math.min(...ns))/2});
     const span=Math.max(1,...shapes.flatMap(o=>o.points.map(p=>Math.hypot(...p.map((x,i)=>x-center[i]))+(o.kind==='ball'?o.size:0))));
     // Keep changes in size visible even when fitting similar solids to the viewport.
-    const factor=model.subject==='math'&&!['point','vector'].includes(model.id)
+    const factor=model.subject==='math'&&!model.interactive&&!['point','vector'].includes(model.id)
       ?Math.sqrt(values[0]/model.vars[0].max):1;
     const unit=Math.min(w,h)*.39*zoom*factor;
     const project=p=>window.AG_GEOMETRY.project(p.map((x,i)=>(x-center[i])/span),yaw,tilt,[w/2+pan.x,h/2+pan.y],unit);
@@ -176,7 +180,68 @@
     const ok=/^-?\d+(\.\d+)?$/.test(value)&&Math.abs(Number(value)-prediction)<=.0050001;
     $('answer').textContent=(ok?t('Туура! ','Верно! '):t('Формуланы текшер. ','Проверьте подстановку. '))+rule(model).split(' · ')[0]+' → '+fmt(prediction);
   };
+  const spread=new Map();
+  let tween,attempt=[],split=false,grip=false;
+  const modes=document.createElement('div');
+  modes.className='modes25';
+  if(!exam)$('parts').before(modes);
+  function separate(names){
+    cancelAnimationFrame(tween);
+    const before=new Map(spread),start=performance.now();
+    function step(now){
+      const u=reduced.matches?1:1-Math.pow(1-Math.min(1,(now-start)/480),3);
+      for(const name of partNames){
+        const x=before.get(name)||0;
+        spread.set(name,x+((names.includes(name)?1:0)-x)*u);
+      }
+      paint();if(u<1)tween=requestAnimationFrame(step);
+    }
+    tween=requestAnimationFrame(step);
+  }
+  const prompt=()=>t('Моделден табыңыз','Найдите на модели')+' · '+$('parts').children[partNames.indexOf(attempt[0])].textContent;
+  let assembling=false;
+  function task(name){
+    if(!attempt.length)return false;
+    if(name!==attempt[0]){
+      $('explain').textContent=t('Кайра аракет кылыңыз. ','Попробуйте ещё раз. ')+prompt();
+      return true;
+    }
+    attempt.shift();
+    if(assembling)separate(attempt);
+    if(!attempt.length){split=false;$('parts').hidden=false}
+    $('explain').textContent=t('Туура! ','Верно! ')+(attempt.length?prompt():name);
+    return true;
+  }
+  function tools(hint){
+    modes.replaceChildren();
+    if(!engine)return;
+    for(const [name,y,x] of [[t('Алдынан','Спереди'),0,0],[t('Үстүнөн','Сверху'),0,Math.PI/2],[t('Капталдан','Сбоку'),Math.PI/2,0]]){
+      button(modes,name,()=>{targetYaw=y;targetTilt=x;cancelAnimationFrame(motion);smooth()});
+    }
+    if(!['biology','chemistry'].includes(model.subject)&&!['earthLayers','cube','box'].includes(model.id)||partNames.length<2)return;
+    function reset(){
+      focus='';attempt=[];$('parts').hidden=false;$('explain').textContent=hint;
+      for(const b of $('parts').children)b.setAttribute('aria-pressed','false');
+    }
+    button(modes,t('Бөлүү','Разобрать'),()=>{reset();split=true;separate(partNames)});
+    button(modes,t('Чогултуу','Собрать'),()=>start(true));
+    button(modes,t('Бөлүктү тап','Найти часть'),()=>start(false));
+    button(modes,t('Көрүү','Обзор'),()=>{reset();split=false;separate([])});
+    function start(build){
+      reset();assembling=build;split=build;
+      attempt=partNames.slice(['box','cube'].includes(model.id)?3:0);
+      for(let i=attempt.length-1;i;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [attempt[i],attempt[j]]=[attempt[j],attempt[i]];
+      }
+      if(!build)attempt.length=1;
+      separate(build?partNames:[]);
+      $('parts').hidden=true;$('explain').textContent=prompt();
+    }
+  }
+  let currentHint;
   function load(m){
+    cancelAnimationFrame(tween);attempt=[];split=false;spread.clear();
     cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
     resetCamera();time=0;playing=false;animate();
     canvas.setAttribute('aria-label',label(m)+t(' · Жебелер менен бургула',' · Вращайте стрелками'));
@@ -209,14 +274,15 @@
       m.subject==='chemistry'?t('Түстөр шарттуу, масштаб сакталган эмес.','Условные цвета и размеры, без соблюдения масштаба.'):
       dynamic.has(m.id)?t('Кыймыл жай көрсөтүлөт, убакыт шарттуу.','Движение показано в условном времени.'):'');
     $('parts').replaceChildren();$('explain').textContent=hint;
-    partNames=[...scene().parts];
+    partNames=[...scene().parts];currentHint=hint;tools(hint);
     $('parts').hidden=Boolean(ctx)&&m.subject!=='biology';
     for(const text of partNames){
       const count=/^(Оң |Сол |Чоң |Кичине |Прав|Лев|Большой |Малый )/.test(text)?2:1;
       const names={lungs:[t('Кекиртек','Трахея'),t('Бронхтор','Бронхи'),t('Альвеолалар','Альвеолы')],
         plant:[t('Тамыр','Корни'),t('Ксилема','Ксилема'),t('Жалбырак','Лист')],cell:[t('Мембрана','Мембрана'),t('Ядро','Ядро'),t('Митохондрия','Митохондрии')]};
-      const short=names[m.id]?.[partNames.indexOf(text)]||(text.endsWith('.')?text.split(' ').slice(0,count).join(' '):text);
+      const short=names[m.id]?.[partNames.indexOf(text)]||(text.includes(' — ')?text.split(' — ')[0]:text.endsWith('.')?text.split(' ').slice(0,count).join(' '):text);
       const b=button($('parts'),short,()=>{
+        if(task(text))return;
         focus=focus===text?'':text;
         for(const node of $('parts').children)node.setAttribute('aria-pressed',node===b&&Boolean(focus));
         $('explain').textContent=focus||hint;paint();
@@ -238,6 +304,7 @@
   canvas.onpointerdown=e=>{
     canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);
     cancelAnimationFrame(motion);targetYaw=yaw;targetTilt=tilt;
+    grip=!exam&&model.drag&&pointers.size===1&&engine?.vertex(e,true);
     drag=e;start=pointers.size===1?e:null;if(!start)dist=distance();
   };
   canvas.onpointermove=e=>{
@@ -252,11 +319,19 @@
       const next=distance();if(dist>0)scale(zoom*(next/dist-1));dist=next;return;
     }
     if(!drag)return;
+    if(grip){
+      const point=engine.vertex(e);
+      if(point)for(const [i,k] of [[1,'x'],[2,'y']]){
+        const input=$('variables').querySelectorAll('input')[i];
+        input.value=Math.round(point[k]);input.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      return;
+    }
     targetYaw+=(e.clientX-drag.clientX)/110;targetTilt+=(e.clientY-drag.clientY)/110;drag=e;
     cancelAnimationFrame(motion);smooth();
   };
   canvas.onpointerup=e=>{
-    if(!exam&&start&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<5)engine?.pick(e);
+    if(!exam&&!grip&&start&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<5)engine?.pick(e);
   };
   canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId);drag=null;start=null};
   canvas.oncontextmenu=e=>e.preventDefault();
@@ -282,17 +357,32 @@
       if(destroyed)return;
       engine=module.create(canvas,text=>$('parts')?.children[partNames.indexOf(text)]?.click(),paint);
       if(!engine)return fallback();
-      canvas.dataset.renderer='webgl';paint();
+      canvas.dataset.renderer='webgl';if(!exam)tools(currentHint);paint();
     }catch(error){
       if(engine)throw error;
       fallback();
     }
   };
   begin();
-  return ()=>{
-    destroyed=true;events.abort();cancelAnimationFrame(frame);cancelAnimationFrame(motion);
+  const dispose=()=>{
+    destroyed=true;cancelAnimationFrame(tween);events.abort();cancelAnimationFrame(frame);cancelAnimationFrame(motion);
     observer.disconnect();resize.disconnect();engine?.dispose();root.replaceChildren();
   };
+  dispose.snapshot=()=>({id:model.id,values:values.slice(),yaw,tilt,zoom,time,playing,part:partNames.indexOf(focus),split,pan:[pan.x/canvas.clientWidth||0,pan.y/canvas.clientHeight||0]});
+  dispose.restore=state=>{
+    if(!state||state.id!==model.id)return;
+    cancelAnimationFrame(motion);
+    for(const [i,input] of [...$('variables').querySelectorAll('input')].entries()){
+      input.value=state.values[i];if(values[i]!==input.valueAsNumber)input.oninput();
+    }
+    ({yaw,tilt,zoom,time,playing,split}=state);
+    pan.x=state.pan[0]*canvas.clientWidth;pan.y=state.pan[1]*canvas.clientHeight;
+    focus=partNames[state.part]||'';$('explain').textContent=focus||currentHint;
+    for(const [i,b] of [...$('parts').children].entries())b.setAttribute('aria-pressed',i===state.part);
+    for(const name of partNames)spread.set(name,split?1:0);
+    animate();paint();
+  };
+  return dispose;
   }
   window.AG_STUDIO={mount};
   if(document.body.dataset.agPage==='lab'){

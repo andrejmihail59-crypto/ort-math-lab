@@ -6,7 +6,7 @@ const INSTALL_ICONS = new Set(['/icons/agartuu-app22-16.png', '/icons/agartuu-ap
 const PUBLIC = new Set([
   ...INSTALL_ICONS,
   '/challenge23.html','/challenge23.js','/challenge23.css','/journey23.html','/journey23.js','/journey23.css','/artwork/journey23.webp',
-  '/artwork/earth24.webp','/lab23-webgl.js','/assets/three-r180/three.module.min.js','/assets/three-r180/three.core.min.js',
+  '/interactive25.js','/artwork/brain25.glb','/artwork/earth24.webp','/lab23-webgl.js','/assets/three-r180/three.module.min.js','/assets/three-r180/three.core.min.js',
   '/lab23.html','/lab23-lessons.js','/geometry23.js','/lab23-models.js','/lab23.js','/lab23.css',
   '/', '/index.html', '/ort-platform.html', '/subject15.html', '/topics.html', '/study-guide.html', '/university.html', '/logic14.html',
   '/join.html', '/support181.html', '/legal181.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/scan-invite17.js', '/certificates.js', '/certificate.css',
@@ -45,6 +45,7 @@ function valid(response, path) {
   if (!response?.ok || response.redirected || response.headers.get('X-AGARTUU-Release') !== RELEASE) return false;
   const type = response.headers.get('Content-Type') || '';
   if (DOCUMENTS.has(path)) return type.startsWith('text/html');
+  if (path.endsWith('.glb')) return type.startsWith('model/gltf-binary');
   if (path.endsWith('.css')) return type.startsWith('text/css');
   if (path.endsWith('.js')) return /^(?:text|application)\/(?:java|ecma)script/i.test(type);
   if (/\.(ico|png|svg|webp)$/.test(path)) return type.startsWith('image/');

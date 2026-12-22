@@ -46,7 +46,7 @@ test('Journey subject extensions retain valid grade indices and independently so
 
 test('All Lab scenes have finite values and real coordinates across control limits',()=>{
   const models=require('../lab23-models');
-  assert.equal(new Set(models.map(m=>m.id)).size,42);
+  assert.equal(new Set(models.map(m=>m.id)).size,72);
   for(const m of models){
     for(const key of ['min','value','max']){
       const args=m.vars.map(v=>v[key]),points=[];
