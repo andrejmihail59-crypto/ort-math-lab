@@ -131,6 +131,7 @@
     root.innerHTML = `<div class="ag18-layout ag18-teacher"><section class="ag-hero ag18-hero" data-ag-reveal>
       <div class="ag18-hero-copy"><p class="ag18-date">${kind}</p><h1>${greeting(me)}</h1>
       <div class="ag-home-actions">${button(t('QR таймаш баштоо','Начать QR-турнир'),'multiplayer.html','qr')}
+        ${button('Smart Board','multiplayer.html#board','board',true)}
         ${button(t('Классты ачуу','Открыть класс'),'classroom13.html','users',true)}</div></div>
       <div class="ag18-hero-emblem" aria-hidden="true"><span>${icon('board')}</span></div></section>
       ${metrics ? '<div class="ag-metrics">'+metrics+'</div>' : ''}

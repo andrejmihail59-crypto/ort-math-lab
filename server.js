@@ -365,6 +365,17 @@ io.on('connection', socket => {
     } catch { socket.disconnect(true); }
   });
   /* ----- Мугалим ----- */
+  socket.on('host:lesson25',(payload,cb)=>{
+    const room=hostRoomOf(socket);
+    if(!room?.owner||room.status!=='lobby'||room.code!==payload?.code||Date.now()-(socket.data.lessonTime||0)<110)return cb?.(false);
+    socket.data.lessonTime=Date.now();
+    const board=payload.board===null?null:require('./lesson25-server')(payload.board);
+    if(!board&&payload.board!==null)return cb?.(false);
+    room.lesson25=board;
+    socket.to(room.code).emit('lesson25',board);
+    persistRoom(room);
+    cb?.(true);
+  });
   socket.on('host:create', async (opts, cb) => {
     try {
       const account = await app.locals.ortGetAccount(socket.request);
@@ -449,6 +460,7 @@ io.on('connection', socket => {
         question: ['question', 'paused', 'reveal'].includes(room.status) ? publicQuestion(room) : null,
         reveal: room.status === 'reveal' ? room.reveal : null, result: room.hostResult,
         countdown: room.status === 'countdown' ? countdownState(room) : null, progress: questionProgress(room) });
+      if(room.status==='lobby'&&room.lesson25)socket.emit('lesson25',room.lesson25);
       if (room.status === 'finished') publishCertificates(room);
     } catch { cb?.({ ok: false }); }
   });
@@ -508,6 +520,7 @@ io.on('connection', socket => {
     if (![...room.players.values()].some(player => player.connected)) return cb?.({ ok: false, error: 'Адегенде кеминде бир окуучу кошулсун' });
     if(room.meta.playMode==='duel'&&room.players.size!==2)return cb?.({ok:false,error:'Дуэль үчүн эки катышуучу керек'});
     if(room.meta.playMode==='teams'&&[...room.players.values()].filter(player=>player.connected).length<2)return cb?.({ok:false,error:'Командалык таймашка эки же көп катышуучу керек'});
+    room.lesson25=null;
     room.status = 'countdown';
     room.countdownUntil = Date.now() + 3_000;
     io.to(room.code).emit('game:started', countdownState(room));
@@ -580,10 +593,12 @@ io.on('connection', socket => {
         theme: roomTheme(room), seat: existing.seat, shareName: existing.shareName === true, players: roomAudience(room),
         countdown: room.status === 'countdown' ? countdownState(room) : null });
       if (room.status === 'lobby') updateLobby(room);
+      if(room.status==='lobby'&&room.lesson25)socket.emit('lesson25',room.lesson25);
       if (room.status === 'finished') publishCertificates(room);
       return;
     }
     if (room.status !== 'lobby') return cb?.({ ok: false, error: 'Таймаш башталып кеткен. Кийинки жолу эртерээк кошул.' });
+    if(room.lesson25?.locked)return cb?.({ok:false,error:'Кирүү жабык · Вход закрыт'});
     if(room.players.size>=(room.meta.playMode==='duel'?2:Math.min(100,room.participantLimit ?? 100)))return cb?.({ok:false,error:'Бөлмө толду'});
     const clean = cleanLabel(name, 20) || (account ? 'Окуучу' : '');
     if (!clean) return cb?.({ ok: false, error: 'Атыңды жаз' });
@@ -600,6 +615,7 @@ io.on('connection', socket => {
     socket.join(room.code); socket.data.playerRoom = room.code; socket.data.playerId = p.id;
     cb?.({ ok: true, playerId: p.id, name: p.name, code: room.code, status: room.status,
       theme: roomTheme(room), seat, shareName: p.shareName, players: roomAudience(room) });
+    if(room.lesson25)socket.emit('lesson25',room.lesson25);
     updateLobby(room);
   });
 
