@@ -134,7 +134,7 @@
   }
 
   function select(rows, count, { used = [], seen = [], exposures, topicMode = false, random = Math.random,
-    language = 'ky', section = sectionOf(rows[0] || {}), geometryLimit, hardGeometry = false, distribution, rotationHistory, targetLevel, languageMix } = {}) {
+    language = 'ky', section = sectionOf(rows[0] || {}), geometryLimit, hardGeometry = false, distribution, rotationHistory, targetLevel, languageMix, visualTarget } = {}) {
     const recent = new Set(seen.map(String));
     const ids = new Set(), signatures = new Set(), families = new Set(), skills = new Set(), shapes = new Set();
     const topics = new Map(), methods = new Map(), rotations = new Map(), levels = new Map(), domains = new Map(), pastTopics = new Map();
@@ -146,7 +146,7 @@
       recentSignatures.add(signature(row));
       if (row.passage) recentPassages.add(normalize(row.passage));
     }
-    let geometryCount = 0;
+    let geometryCount = 0, figures=0;
     const weights = distribution?.weights || (!topicMode && evidence?.byLanguage[language]?.[section]);
     const targets = weights ? quotas(weights,count) : null;
     const languageTargets = languageMix && language==='ky' && ['C','E'].includes(section)
@@ -208,6 +208,12 @@
         const rank = rotationHistory ?
           [alreadySeen,Number(recentMatch),candidate.views,rotationViews.get(candidate.rotation)||0,Number(overGeometry),rotations.get(candidate.rotation)||0,overBand,distance,balance,candidate.tie] : exposures ? [alreadySeen,candidate.views,Number(recent.has(candidate.id)),Number(overGeometry),familyCount,balance,candidate.tie] :
           [Number(recent.has(candidate.id)),balance,candidate.tie];
+        // Soft targets are only for a full public training run. Prefer unseen
+        // questions first, and never bypass a duplicate or a domain constraint.
+        if(visualTarget){
+          const picture=!!(candidate.row.figure||candidate.row.image);
+          rank.splice(rotationHistory?2:1,0,Number(!!overTarget),Number(picture!==(figures<visualTarget)));
+        }
         if (!bestRank || compareRank(rank,bestRank)<0) {
           bestRank = rank;
           best = candidate;
@@ -219,6 +225,7 @@
       increment(levels,tier(best.row));
       if (best.domain) increment(domains,best.domain);
       geometryCount += Number(best.geometry);
+      if(best.row.figure||best.row.image)figures++;
     }
     return chosen;
   }
@@ -257,6 +264,9 @@
         }).sort((a,b)=>compareRank(a.rank,b.rank));
         const best=ranked[0];
         if (!best) break;
+        // Preserve the author's sequence inside a complete reading unit.
+        const source=passages[best.index];
+        if(officialReading)best.items.sort((a,b)=>source.indexOf(a)-source.indexOf(b));
         chosen.push(...best.items);
         passages.splice(best.index,1);
         blocks++;
@@ -310,13 +320,20 @@
     return [...first,...second];
   }
 
+  // Internal AGARTUU targets, not official quotas.
+  const blueprint={
+    A:{arithmetic:10,algebra:9,geometry:8,trigonometry:2,reasoning:1},
+    B:{arithmetic:8,algebra:9,geometry:10,trigonometry:1,reasoning:2}
+  };
   function mock(rows,count,{level='all', full=false, ...preferences}={}) {
     const selected=[], available=[];
     for (const section of 'ABCDE') {
       const pool=rows.filter(row=>(!full || !row.practiceOnly) && sectionOf(row)===section && (level==='all' || levelOf(row)===level));
       const assemble=section==='D'?reading:section==='C'?verbal:select;
-      const part=assemble(pool,count,{...preferences,full,section,used:selected,languageMix:!full && level==='all',
-        officialReading:section==='D' && full && count===30 && preferences.language==='ky'});
+      const plan=full&&count===30&&blueprint[section];
+      const part=assemble(pool,count,{...preferences,full,section,
+        ...(plan?{distribution:{weights:plan,classify:domainOf},visualTarget:section==='A'?7:10}:{}),used:selected,languageMix:!full && level==='all',
+        officialReading:section==='D' && full && count===30});
       selected.push(...part);
       available.push(part.length);
     }
@@ -330,7 +347,7 @@
     return assemble(pool,count,{...preferences,section,topicMode:Boolean(topic),languageMix:level==='all'});
   }
 
-  const engine = { select, reading, verbal, math, mock, scoped, quotas, canonical, family, signature, conflicts, testConflicts,
+  const engine = { blueprint, select, reading, verbal, math, mock, scoped, quotas, canonical, family, signature, conflicts, testConflicts,
     shuffleOptions, isGeometry, domainOf, topicOf, rotationFamily, recentPractice, mathReadiness };
   if (typeof module === 'object' && module.exports) module.exports = engine;
   else global.AGARTUU_QUESTION_SELECTION = engine;

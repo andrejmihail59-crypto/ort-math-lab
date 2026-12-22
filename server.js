@@ -113,12 +113,13 @@ app.get('/api/search-index', (_req, res) => res.set('Cache-Control', 'public, ma
 app.get('/api/catalog', async (_req, res, next) => {
  try {
   const history = await app.locals.ortManagedQuestionHistory();
-  const mainLanguages = {ky:pickBank(history,'ky').all.length,ru:pickBank(history,'ru').all.length};
+  const ky=pickBank(history,'ky').all,ru=pickBank(history,'ru').all;
+  const mainLanguages={ky:ky.length,ru:ru.length};
   const modules = Object.entries(subjects).map(([id, subject]) => ({
     id, name: subject.name, questions: subject.activeRows.length, topics: new Set(subject.activeRows.map(row => row[0])).size
   }));
   res.json({
-    mainQuestions: mainLanguages.ky + mainLanguages.ru,
+    mainQuestions: require('./exam25-server').counts([...ky,...ru]).canonical,
     mainLanguages,
     mainTopics: bank.topics.length,
     subjects: modules.length,

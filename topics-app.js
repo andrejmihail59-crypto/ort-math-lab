@@ -258,7 +258,20 @@ function topic(id){
   }
   const topicHeading=$('#app h1');
   if (lesson) enhance(t,lesson);
+  const scenes={
+    cube14:'cube net',cubearea14:'net cube',cuboid14:'box',cone14:'cone frustum',cylinder14:'cylinder',cylarea14:'cylinder',
+    sphere14:'sphere section',spherearea14:'sphere section',prism14:'prism',pyramid14:'pyramid',solid:'cube box prism pyramid cylinder cone frustum sphere',
+    volumes:'box prism cylinder pyramid cone sphere',solidarea:'net cube sphere cylinder',pythag:'pythagoras',
+    triangle:'triangle25 pythagoras',tri_area14:'triangle25',trig:'unitCircle',trigeq:'unitCircle',
+    signed:'numberLine',int14:'numberLine',frac:'fraction',decimal:'fraction',percent:'sale fraction',discount14:'sale',
+    word:'meeting chase trip tank sale',speed:'meeting chase trip',work:'tank',ratio:'ratio25',scale14:'ratio25',
+    quad:'parabola',systems:'system25',linear:'balance',log:'log25',exponential:'log25',formulas:'squareSum',
+    arithprog14:'arithSeq',geomprog14:'geomSeq',vector14:'vector',coord3:'point vector',mean14:'mean25',
+    prob14:'prob25',stats:'mean25 prob25',prob:'prob25',comb14:'prob25'
+  };
+  if(scenes[id])window.AG_SUBJECT_3D?.inline($('#topicTheoryPanel'),scenes[id].split(' '));
   function show(mode) {
+    if(mode!=='theory')window.AG_SUBJECT_3D?.close();
     $('#topicTheoryPanel').hidden=mode!=='theory';
     $('#topicExamplesPanel').hidden=mode!=='examples';
     $('#topicExercises').hidden=['theory','examples'].includes(mode);
@@ -414,6 +427,7 @@ function refreshProgress(){
 window.addEventListener('ag:topic-progress',refreshProgress);
 let lastTrackedTopic;
 function route(event){
+  window.AG_SUBJECT_3D?.close();
   session=null;
   const raw=location.hash.slice(1);
   const [key, subpage]=raw.split('/');
