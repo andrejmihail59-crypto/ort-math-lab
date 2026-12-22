@@ -55,3 +55,30 @@ test('25 · three complete Russian reading units retain question order, options 
     }
   }
 });
+test('25 · the map passage has equivalent keys and two successive Kyrgyz reading sections do not overlap',()=>{
+  for(const rows of bank){
+    const path=rows.filter(row=>row.passageId==='ort25-path');
+    assert.equal(path.length,10);
+    assert.equal(path.map(row=>row.answer).join(''),'1302120312');
+    assert.equal(new Set(path.map(row=>row.question)).size,10);
+    assert.equal(new Set(path.map(row=>row.passage)).size,1);
+    const words=path[0].passage.split(/\s+/u).filter(w=>/\p{L}/u.test(w)).length;
+    assert(words>=400&&words<=850,words);
+    for(const row of path){
+      assert.equal(new Set(row.options).size,4);
+      assert(row.explanation.length>=40);
+    }
+  }
+  const pool=bank[0].filter(row=>row.sec==='D'&&!row.practiceOnly);
+  const config={full:true,officialReading:true,language:'ky',random:()=>.25};
+  const first=q.reading(pool,30,config);
+  const second=q.reading(pool,30,{...config,rotationHistory:first,seen:first.map(q.canonical),
+    exposures:Object.fromEntries(first.map(row=>[q.canonical(row),1]))});
+  assert.equal(first.length,30);
+  assert.equal(second.length,30);
+  assert.equal(new Set(first.concat(second).map(row=>row.passageId)).size,6);
+});
+test('25 · every public exercise resolves to a topic in the corresponding section',()=>{
+  const catalog=require('../bank-server').byId;
+  for(const row of bank.flat())assert.equal(catalog[row.topicId]?.sec,row.sec,String(row.id));
+});

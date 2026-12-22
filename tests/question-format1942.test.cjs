@@ -102,10 +102,12 @@ test('full Kyrgyz exams use two standalone passages and one linked pair, with ex
     assert.deepEqual([0,10,20].map(i=>reading[i].readingRole),['standalone','standalone','paired']);
     for(const index of [0,10,20]) assert.equal(new Set(reading.slice(index,index+10).map(row=>row.passageId)).size,1);
     pairs.add(reading[20].passageId);
-    rotations.add(reading.slice(0,20).map(row=>row.passageId).filter((id,i,a)=>a.indexOf(id)===i).sort().join('/'));
+    assert.notEqual(reading[0].passageId,reading[10].passageId);
+    rotations.add(reading[0].passageId).add(reading[10].passageId);
+    if(run===1)assert.equal(rotations.size,4);
     for(const row of selected) counts[quality.canonical(row)] = (counts[quality.canonical(row)] || 0) + 1;
   }
-  assert.equal(rotations.size,3);
+  assert.equal(rotations.size,4);
   assert.equal(pairs.size,2);
   const completions = newRows.filter(row=>row.kind==='completion');
   assert.deepEqual(completions.map(row=>row.question.match(/_{2,}/gu).length),[1,2,3,4]);
