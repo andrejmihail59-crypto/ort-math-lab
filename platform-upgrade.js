@@ -2,7 +2,7 @@
 'use strict';
 const quality = window.AGARTUU_QUESTION_SELECTION;
 const questionFormat = window.AGARTUU_QUESTION_FORMAT;
-const readingView = { open:true, numbered:false };
+const readingView = { open:true, numbered:true };
 const exposure = window.AGARTUU_QUESTION_EXPOSURE194;
 const ORT_QUESTIONS=window.ORT_buildBank(window).all;
 const RU_QUESTIONS=window.ORT_buildBank({...window,ORT_BANK_V7:window.ORT_RU72||[]}).all;
@@ -183,7 +183,8 @@ function setup(){
     ${accountName ? '' : `<div><label for="ptStudent">${translate('Аты (милдеттүү эмес)', 'Имя (необязательно)')}</label><input id="ptStudent" value="${esc(data.student)}"></div>`}</section>
     <aside class="card ag-study-panel">
       <h2 id="summary25"></h2>
-      <p id="ptMinutes" role="status"></p><div id="ptBankShortage" aria-live="polite" hidden></div>
+      <small id="training25" hidden>${translate('Машыгуу варианты. Тексттердин көлөмү өзгөрүшү мүмкүн. Бул ЦООМОнун расмий жыйынтыгы эмес.','Тренировочный вариант. Объём текстов может отличаться. Результат не является официальным баллом ЦООМО.')}</small>
+      <p id="ptMinutes"  role="status"></p><div id="ptBankShortage" aria-live="polite" hidden></div>
       <button type="button" class="primary-btn" data-action="start">${translate('Тестти баштоо', 'Начать тест')}</button>
       ${active?`<div class="toolbar"><button class="secondary-btn" data-action="resume">${translate('Улантуу','Продолжить')}</button><button class="secondary-btn" data-action="discard">${translate('Сакталган тестти өчүрүү','Удалить черновик')}</button></div>`:''}
       <p class="small muted" id="ag17ExamAvailability" hidden></p><a class="ag16-btn ag16-primary" href="assessment17.html" hidden id="ag17PrivateExam">${translate('Сервердик сынак', 'Серверный экзамен')}</a>
@@ -224,6 +225,7 @@ function updateExamSetup(){
  $('#ptTopicBlock').hidden=!practice;
  $('.exam21-rules').hidden=!full;
  $('#summary25').textContent=selected.closest('label').querySelector('strong').textContent;
+ $('#training25').hidden=!full;
  const scoped=!full && (examState.section || practice && examState.topic);
  $('#ptCountLabel').textContent=scoped?translate('Суроолордун саны','Количество заданий'):translate('Ар бир бөлүмдөгү суроо саны','Заданий в каждом разделе');
  const total = full ? 150 : scoped ? count : count * 5;
@@ -260,7 +262,7 @@ function renderTest(){
  const language = d.language || q.lang || q.language || (String(q.id).endsWith('-ru') ? 'ru' : examState.lang);
  const exerciseText = (ky,ru) => language === 'ru' ? ru : ky;
  const prompt = questionFormat.prompt({...q, sec:sectionOf(q)}, language);
- const headingA = q.columns?.length === 2 && (i === 0 || sectionOf(d.items[i-1]) !== "A");
+ const headingA = q.columns?.length === 2 && !d.items.slice(0,i).some(row=>row.columns?.length===2);
  const first = isExam(d) ? partStarts[d.part] : 0;
  const last = isExam(d) ? partStarts[d.part+1] : total;
  const heading = translate('Суроолор картасы','Карта вопросов');
@@ -273,10 +275,10 @@ function renderTest(){
      <span class="pt-clock" id="ptClock" role="timer">${d.deadline===null?translate('Машыгуу','Практика'):fmt(Math.max(0,Math.ceil((d.deadline-Date.now())/1000)))}</span></div>
    <p id="ptClockWarning" class="exam21-timer-note" role="status" hidden>${translate('Бир мүнөттөн аз убакыт калды','Осталось меньше минуты')}</p>
    <p class="exam21-progress-label">${translate('Жооп берилген','Есть ответ')} · ${answered} / ${total}</p><progress class="ag181-exam-progress" max="${total}" value="${answered}" aria-label="${translate('Жооп берилген суроолор','Вопросы с ответом')}"></progress>
-   ${headingA ? `<p class="ag-comparison-instruction">${exerciseText('А жана Б колонкаларындагы чоңдуктарды салыштырыңыз.','Сравните величины в колонках А и Б.')}</p>` : ''}
+   ${headingA ? `<p class="ag-comparison-instruction"><span>${exerciseText('А жана Б колонкаларындагы чоңдуктарды салыштырыңыз.','Сравните величины в колонках А и Б.')}</span><small>${questionFormat.comparisonKey(language)}</small></p>` : ''}
    ${q.passage?`<details class="ag-exam-passage"><summary>${esc(q.passageTitle||exerciseText('Текстти окуу','Открыть текст'))}</summary></details>`:''}
    <div class="pt-question ag-clean-prompt" lang="${language}" tabindex="-1" ${prompt ? '' : 'hidden'}></div>${(q.columns ? q.figure : q.diagram)||''}
-   <div lang="${language}" class="pt-options">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" aria-pressed="${d.answers[i]===j}" data-answer="${j}">${q.columns?'АБВГ'[j]+'. '+exerciseText(...[['А чоң','А больше'],['Б чоң','Б больше'],['Экөө барабар','Равны'],['Маалымат жетишсиз','Недостаточно данных']][j]):'АБВГД'[j]+'. '+esc(o)}</button>`).join('')}</div>
+   <div lang="${language}" class="pt-options">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" aria-pressed="${d.answers[i]===j}" data-answer="${j}">${q.columns?'АБВГ'[j]:'АБВГД'[j]+'. '+esc(o)}</button>`).join('')}</div>
    <div class="toolbar ag181-exam-actions" style="margin-top:18px">
      <button class="secondary-btn" data-action="prev" ${i===first?'disabled':''}>${translate('← Мурунку','← Назад')}</button>
      <button class="secondary-btn" data-ag-exam-map aria-expanded="false">${translate('Суроолор','Вопросы')}</button>
@@ -307,7 +309,7 @@ function renderTest(){
      column.append(heading, expression);
      columns.append(column);
    }
-   $('.pt-question').after(columns);
+   const choices=$('.pt-options');choices.before(columns);
  }
  if (!q.columns) document.querySelectorAll('.pt-option').forEach((button, option) =>
    questionFormat.renderText(button, 'АБВГД'[option]+'. '+q.options[option]));

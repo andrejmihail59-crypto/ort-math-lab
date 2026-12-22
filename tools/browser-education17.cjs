@@ -81,6 +81,8 @@ async function run() {
         .some(row => [14900001,710280].includes(row.id))),false);
       assert.equal(await page.locator('.ag-comparison-instruction').count(),1);
       assert.equal(await page.locator('.ag-compare > div').count(),2);
+      assert.deepEqual(await page.locator('.pt-option').allTextContents(),['А','Б','В','Г']);
+      await shot('25-comparison',true);
       await page.locator('[data-action=next]').press('Enter');
       assert.equal(await page.locator('.ag-comparison-instruction').count(),0);
       const advance = async last => {
@@ -95,7 +97,15 @@ async function run() {
       assert.equal(await page.locator('#scratchToggle').getAttribute('aria-expanded'),'true');
       await advance(89);
       assert.equal(await page.locator('details.ag-exam-passage').getAttribute('open'),'');
-      await page.getByRole('button',{name:'Сап номерлери'}).click();
+      assert.equal(await page.getByRole('button',{name:'Сап номерлери'}).getAttribute('aria-pressed'),'true');
+      if(mobile){
+        await page.locator('.ag-reading-text').evaluate(node=>node.scrollTop=125);
+        await page.waitForFunction(()=>document.querySelector('.ag-reading-text').scrollTop>100);
+        await page.locator('.readSwitch25').click();
+        await page.locator('.pt-option').first().waitFor();
+        await page.locator('.readSwitch25').click();
+        assert(await page.locator('.ag-reading-text').evaluate(node=>node.scrollTop>100));
+      }
       assert.deepEqual(await page.locator('.ag-reading-line > span:first-child').allTextContents()
         .then(values=>values.filter(Boolean).slice(0,3)),['5','10','15']);
       await page.locator('[data-action=next]').press('Enter');

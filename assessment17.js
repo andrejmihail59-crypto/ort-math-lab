@@ -72,7 +72,7 @@
       ${settings?.source ? `<a href="${esc(settings.source)}">${t('ЦООМОнун 2026-жылкы брошюрасы', 'Брошюра ЦООМО за 2026 год')}</a>` : ''}
       </section>`;
   }
-  const readingView = {open:true, numbered:false};
+  const readingView = {open:true, numbered:true};
   function questionMarkup(attempt) {
     const question = attempt.questions[index];
     const answered = attempt.answered;
@@ -82,7 +82,7 @@
         <header class="ag-exam-heading exam21-live-header"><div><p>${modeName(attempt.mode)} · ${title}</p><h1>${index + 1} / ${attempt.questions.length}</h1></div>
           <output class="ag-exam-clock" id="assessmentClock" role="timer"></output><span class="exam21-timer-note" role="status" hidden>${t('Бир мүнөттөн аз убакыт калды','Осталось меньше минуты')}</span></header>
         <p class="exam21-progress-label">${t('Жооп берилген','Есть ответ')} · ${answered} / ${attempt.total}</p><progress max="${attempt.total}" value="${answered}" aria-label="${t('Жооптор', 'Ответы')}"></progress>
-        ${attempt.sections[attempt.part] === 'A' && index === 0 ? `<p class="ag-comparison-instruction">${t('А жана Б колонкаларындагы чоңдуктарды салыштырыңыз.', 'Сравните величины в колонках А и Б.')}</p>` : ''}
+        ${attempt.sections[attempt.part] === 'A' && index === 0 ? `<p class="ag-comparison-instruction"><span>${t('А жана Б колонкаларындагы чоңдуктарды салыштырыңыз.', 'Сравните величины в колонках А и Б.')}</span><small>${window.AGARTUU_QUESTION_FORMAT.comparisonKey(attempt.language)}</small></p>` : ''}
         <p class="ag-question-prompt ag-clean-prompt" id="assessmentPrompt" ${question.prompt ? '' : 'hidden'}></p>
         ${question.passage ? '<details class="ag-exam-passage"><summary>' + t('Текстти окуу', 'Открыть текст') + '</summary></details>' : ''}
         ${question.diagram ? `<div class="ag-exam-diagram" aria-label="${t('Чийме', 'Чертёж')}">${svg[question.diagram] || ''}</div>` : ''}
@@ -164,7 +164,7 @@
       math('#assessmentPrompt', format.notation(question.prompt));
       format.mountReading(root.querySelector('.ag-exam-passage'), question.passage, attempt.language, readingView);
       question.columns?.forEach((text, i) => math(i ? '#assessmentColB' : '#assessmentColA', format.notation(text)));
-      question.options.forEach((text, i) => math('#assessmentChoice' + i, text));
+      if(!question.columns)question.options.forEach((text, i) => math('#assessmentChoice' + i, text));
       updateTime(false);
     } else {
       const select = document.getElementById('assessmentLanguage');

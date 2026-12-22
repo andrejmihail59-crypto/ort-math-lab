@@ -89,6 +89,10 @@
     target.replaceChildren(fragment);
   }
 
+  function comparisonKey(language){
+    return language==='ru'?'А — больше в колонке А · Б — больше в колонке Б · В — равны · Г — недостаточно данных':
+      'А — А колонкасындагы чоңдук чоң · Б — Б колонкасындагы чоңдук чоң · В — барабар · Г — маалымат жетишсиз';
+  }
   function readingLines(value, width = 58, measure = text => text.length) {
     let number = 0;
     return String(value ?? '').trim().split(/\n\s*\n/u).map(paragraph => {
@@ -120,7 +124,9 @@
       state.passage = value;
       state.scroll = 0;
     }
-    content.addEventListener('scroll', () => { state.scroll = content.scrollTop; });
+    content.addEventListener('scroll', () => {
+      if(content.isConnected&&details.open&&state.passage===value)state.scroll=content.scrollTop;
+    });
     function render() {
       button.setAttribute('aria-pressed', String(state.numbered));
       content.replaceChildren();
@@ -159,17 +165,41 @@
     details.addEventListener('toggle', () => { state.open = details.open; });
     button.addEventListener('click', () => {
       state.numbered = !state.numbered;
-      state.scroll = 0;
+      const fraction=content.scrollTop/Math.max(1,content.scrollHeight-content.clientHeight);
       render();
-      content.scrollTop = 0;
+      content.scrollTop=fraction*(content.scrollHeight-content.clientHeight);
+      state.scroll=content.scrollTop;
     });
+    // A line number belongs to the edition of the passage, independent of CSS wrapping.
+    const parent=details.parentElement;
+    const layout=global.document.createElement('div'),questions=global.document.createElement('div');
+    layout.className='reading25';questions.className='readingQuestions25';
+    const lead=parent.querySelector('.ag-clean-prompt');
+    const options=parent.querySelector('.pt-options,.ag-exam-choices');
+    if(lead&&options){
+      const anchor=details.compareDocumentPosition(lead)&4?details:lead;
+      anchor.before(layout);layout.append(details,questions);
+      for(const node of [lead,parent.querySelector('.ag-exam-diagram'),options])if(node)questions.append(node);
+      const toggle=global.document.createElement('button');
+      toggle.className='ag16-btn readSwitch25';toggle.type='button';
+      const sync=()=>{
+        toggle.textContent=details.open?(language==='ru'?'К вопросу':'Суроого'):(language==='ru'?'К тексту':'Текстке');
+        toggle.setAttribute('aria-expanded',details.open);
+      };
+      toggle.onclick=()=>{
+        details.open=!details.open;state.open=details.open;
+        if(details.open)content.scrollTop=state.scroll||0;
+        sync();
+      };
+      layout.prepend(toggle);sync();details.addEventListener('toggle',sync);
+    }
     details.append(button, content);
     render();
     content.scrollTop = state.scroll || 0;
 
   }
 
-  const api = { prompt, notation, renderText, readingLines, mountReading };
+  const api = { prompt, comparisonKey, notation, renderText, readingLines, mountReading };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else global.AGARTUU_QUESTION_FORMAT = api;
 })(typeof window === 'object' ? window : globalThis);
