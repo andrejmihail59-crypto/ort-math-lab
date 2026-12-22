@@ -29,7 +29,7 @@ function loadTopicInfo(){
     if ((document.documentElement.lang==='ru'?'ru':'ky')!==language) return;
     info=j;
     fillTopics();
-    preselectTopic();
+    preselectTopic();capacity25();
   }).catch(()=>{});
 }
 window.addEventListener('ag:language',()=>{setConn(socket?.connected);loadTopicInfo()});
@@ -40,7 +40,32 @@ function fillTopics(){
   $('#topic').innerHTML=Object.entries(groups).map(([k,l])=>`<optgroup label="${l}">${info.topics.filter(t=>t.sec===k&&t.count>0).map(t=>`<option value="${t.id}">${esc(document.documentElement.lang==='ru' ? window.AGARTUU_TOPIC_TITLES_RU?.[t.id] || t.title : t.title)} (${t.count})</option>`).join('')}</optgroup>`).join('');
 }
 
-/* ---- Вариант тандоо ---- */
+let serial25=0;
+async function capacity25(){
+  const stamp=++serial25, out=$('#capacity25'),count=$('#count');
+  const reset=(max)=>{
+    const before=Number(count.value);
+    const sizes=[...new Set([1,2,3,5,10,15,20,25,30,Math.min(30,max)])].filter(x=>x>0&&x<=max).sort((a,b)=>a-b);
+    count.replaceChildren(...sizes.map(v=>new Option(v,v)));
+    count.value=String(sizes.includes(before)?before:(before?sizes.at(-1):Math.min(max,5)));
+  };
+  if(variant!=='topic'){reset(30);$('#create').disabled=false;return}
+  const ids=[...$('#topic').selectedOptions].map(o=>o.value);
+  $('#create').disabled=true;
+  if(!ids.length||ids.length>30){out.textContent=t('1–30 теманы тандаңыз','Выберите 1–30 тем');return}
+  out.textContent='…';
+  const query=new URLSearchParams({language:document.documentElement.lang,topics:ids.join(','),difficulty:$('#difficulty14').value,params:Number($('#param25').checked)});
+  try{
+    const res=await fetch('/api/info?'+query,{cache:'no-store'});
+    const data=await res.json();
+    if(!res.ok||!Number.isInteger(data.count))throw Error();
+    if(serial25!==stamp)return;
+    out.textContent=t('Жеткиликтүү','Доступно')+' · '+data.count+'   /   '+t('Тапшырма түрлөрү','Типов заданий')+' · '+data.families;
+    reset(data.count);$('#create').disabled=!data.count;
+  }catch{if(serial25===stamp)out.textContent=t('Кайра тандаңыз','Выберите тему повторно')}
+}
+for(const selector of ['#topic','#difficulty14','#param25'])$(selector).addEventListener('change',capacity25);
+
 document.querySelectorAll('.variant').forEach(v=>v.onclick=()=>{
   document.querySelectorAll('.variant').forEach(x=>x.classList.remove('active'));v.classList.add('active');variant=v.dataset.v;
   $('#topicRow').classList.toggle('hide',variant!=='topic');$('#customRow').classList.toggle('hide',variant!=='custom');
@@ -48,6 +73,7 @@ document.querySelectorAll('.variant').forEach(v=>v.onclick=()=>{
   $('#savedLabel').classList.toggle('hide',variant!=='saved');
   $('#count').disabled=$('#seconds').disabled=variant==='saved'||variant==='custom';
   $('#seconds').disabled=variant==='saved';
+  capacity25();
   $('#countHint').textContent=variant==='ort'?t("ОРТ: ар бир бөлүмдөн ушунча суроо (жалпы ×5).","ОРТ: столько вопросов в каждом разделе (всего ×5)."):t("Бардыгы болуп ушунча суроо.","Общее количество вопросов.");
 });
 
@@ -135,7 +161,7 @@ $('#create').onclick=()=>{
   if(!socket||!socket.connected){$('#setupErr').textContent=t("Серверге туташкан жок. Бир аз күтүп кайра бас.","Нет подключения к серверу. Повторите через несколько секунд.");return}
   let custom=null;if(variant==='custom'){custom=$('#customQuestions').value.trim().split(/\n/).filter(Boolean).map(line=>{const a=line.split('|').map(x=>x.trim());return {question:a[0],options:a.slice(1,5),answer:Number(a[5])-1}});if(!custom.length||custom.length>30||custom.some(q=>!q.question||q.options.length!==4||q.options.some(x=>!x)||!Number.isInteger(q.answer)||q.answer<0||q.answer>3)){$('#setupErr').textContent=t("Ар бир саптагы 6 бөлүктү жана жооптун 1–4 номерин текшер.","Проверьте шесть полей в каждой строке и номер ответа от 1 до 4.");return}}
   $('#create').disabled=true;
-  socket.timeout(10000).emit('host:create',{variant,language:document.documentElement.lang,custom,contest:$('#contestName').value,organizer:$('#organizerName').value,theme:document.body.dataset.theme,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,difficulty:$('#difficulty14').value,topicId:variant==='topic'?$('#topic').value||null:null,topicIds:variant==='topic'||variant==='subject'?[...(variant==='topic'?$('#topic'):$('#liveSubjectTopic')).selectedOptions].map(option=>option.value):[],subject:$('#liveSubject').value,testId:savedId},(error,res)=>{
+  socket.timeout(10000).emit('host:create',{variant,language:document.documentElement.lang,custom,contest:$('#contestName').value,organizer:$('#organizerName').value,theme:document.body.dataset.theme,playMode:$('#playMode').value,count:+$('#count').value,seconds:+$('#seconds').value,params:$('#param25').checked,difficulty:$('#difficulty14').value,topicId:variant==='topic'?$('#topic').value||null:null,topicIds:variant==='topic'||variant==='subject'?[...(variant==='topic'?$('#topic'):$('#liveSubjectTopic')).selectedOptions].map(option=>option.value):[],subject:$('#liveSubject').value,testId:savedId},(error,res)=>{
     $('#create').disabled=false;
     if(error||!res?.ok){$('#setupErr').textContent=res?.error||t("Бөлмө ачылган жок","Комната не открылась");return}
     room={code:res.code,hostKey:res.hostKey,total:res.total};

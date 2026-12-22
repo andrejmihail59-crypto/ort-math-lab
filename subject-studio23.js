@@ -31,7 +31,7 @@
   };
   // Only illustrations where the geometry is supplied or schematic. No computed labels,
   // formulas, animation, sliders, textual part descriptions or checked answers in a test.
-  const figures={cube:[3],box:[3,4,12],cone:[2,4],section:[1,50],pyramid:[1,1],cylinder:[1,2],
+  const figures={sphere:[1],cube:[3],box:[3,4,12],cone:[2,4],section:[1,50],pyramid:[1,1],cylinder:[1,2],
     fall:[4],mirror:[65],refraction:[30,1.5],pendulum:[2],cell:[5],heart:[72,70]};
   let loading,dispose,current,revision=0;
   function asset(file){
@@ -87,6 +87,9 @@
     lesson(section,subject,topic){
       const ids=topics[subject]?.[topic];
       if(ids)insert(section,ids.split(' '));
+    },
+    qr(field,id){
+      if(Object.hasOwn(figures,id))insert(field,[id],figures[id]);
     },
     figure(field,question){
       const id=question[7];

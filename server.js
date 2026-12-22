@@ -5,6 +5,7 @@ const http = require('http');
 const os = require('os');
 const { Server } = require('socket.io');
 const bank = require('./bank-server.js');
+const qr25=require('./qr25-server');
 const subjects = require('./subjects-server');
 const managed = require('./managed-question-bank17-server');
 const selection = require('./question-selection19');
@@ -137,8 +138,15 @@ app.get('/api/info', async (req, res, next) => {
     const language=req.query.language==='ru'?'ru':'ky';
     const history=await app.locals.ortManagedQuestionHistory();
     const current=pickBank(history,language);
-    res.set('Cache-Control','no-store').json({ ok:true,port,lan,topics:bank.topics.map(t=>({
-      id:t.id,title:t.title,sec:t.sec,count:current.forTopic(t.id).length })) });
+    res.set('Cache-Control','no-store');
+    if(typeof req.query.topics==='string'){
+      const ids=req.query.topics.split(',').filter(id=>Object.hasOwn(bank.byId,id)).slice(0,30);
+      const {count,families}=qr25.prepare(current,language,ids,req.query.difficulty,req.query.params==='1');
+      return res.json({count,families});
+    }
+    res.json({ok:true,port,lan,topics:bank.topics.map(({id,title,sec})=>({
+      id,title,sec,count:qr25.prepare(current,language,[id],'all').count
+    }))});
   } catch (error) { next(error); }
 });
 
@@ -212,7 +220,7 @@ function publicQuestion(room) {
   return {
     leaders: room.current>0 ? ranking(room).slice(0,3).map(p=>publicPlayer(room,p)) : [],
     index: room.current + 1, total: room.questions.length, theme: roomTheme(room), seconds: room.seconds, endsAt: room.endsAt, serverNow: Date.now(), paused: room.status === 'paused', remaining: room.remaining ?? null,
-    question: { category: q.category && !String(q.category).startsWith('Тема:') ? q.category : (bank.byId[q.topicId]?.title || ''), section: bank.SEC_LABEL[q.sec] || '', question: q.question, image: q.image || '', columns: q.columns || null, options: q.options, diagram: q.diagram || '', passage: q.passage || '', passageTitle: q.passageTitle || '' },
+    question: { model:q.model||null, category: q.category && !String(q.category).startsWith('Тема:') ? q.category : (bank.byId[q.topicId]?.title || ''), section: bank.SEC_LABEL[q.sec] || '', question: q.question, image: q.image || '', columns: q.columns || null, options: q.options, diagram: q.diagram || '', passage: q.passage || '', passageTitle: q.passageTitle || '' },
   };
 }
 function clearTimer(room) { if (room.timer) { clearTimeout(room.timer); room.timer = null; } }
@@ -394,7 +402,12 @@ io.on('connection', socket => {
         const currentBank = pickBank(history,language);
         const seen = account ? [...rooms.values()].filter(room => room.owner === account.email).slice(-10)
           .flatMap(room => room.questions.map(selection.canonical)) : [];
-        questions = currentBank.pick({ variant,count,seen,language,topicId:opts?.topicId,topicIds,difficulty:opts?.difficulty });
+        if(variant==='topic'){
+          const ids=topicIds.length?topicIds:[opts?.topicId];
+          const pool=qr25.prepare(currentBank,language,ids,opts?.difficulty,opts?.params===true,seen);
+          if(count>pool.count)return cb?.({ok:false,error:(language==='ru'?'Доступно заданий: ':'Жеткиликтүү суроолор: ')+pool.count});
+          questions=pool.pick(count);
+        }else questions = currentBank.pick({ variant,count,seen,language,topicId:opts?.topicId,topicIds,difficulty:opts?.difficulty });
         if (questions.length !== (variant === 'ort' ? 5 * count : count)) questions = [];
       }
       const playMode=['solo','teams'].includes(opts?.playMode)?opts.playMode:'solo';

@@ -33,6 +33,7 @@
     if(!motion())cancelShow?.();
   }
   function show(id) {
+    if(id!=='s-q')window.AG_SUBJECT_3D?.close();
     if(id!=='s-end' && cancelShow){cancelShow();cancelShow=null}
     body.dataset.screen = id.slice(2);
     window.scrollTo(0,0);
@@ -166,7 +167,9 @@
     passage.textContent = question.passage ? [question.passageTitle, question.passage].filter(Boolean).join('\n') : '';
     passage.classList.toggle('hide', !question.passage);
     const diagram = q('#qDiagram');
+    window.AG_SUBJECT_3D?.close();
     diagram.innerHTML = question.diagram || '';
+    if(question.model)window.AG_SUBJECT_3D?.qr(diagram,question.model);
     if (question.image) {
       const image = new Image();
       image.alt = 'Суроонун тиркелген сүрөтү';

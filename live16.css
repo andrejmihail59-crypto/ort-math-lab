@@ -395,3 +395,8 @@ background:linear-gradient(110deg,#ffffff15,transparent 44%,#0004),var(--dark);b
 .nexus .nexus-glory .podium{margin:38px auto 26px}
 #leaders24{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 18px;font-size:13px;color:var(--accent);font-weight:700;overflow-wrap:anywhere}
 #leaders24>span{min-width:0}
+#capacity25{display:block;font-size:.9rem;font-weight:700;margin:10px 0;color:inherit}
+#qDiagram .scene-trigger{padding:10px 14px;border-radius:14px;background:#145ab4;color:white;font:600 15px system-ui;cursor:pointer}
+#qDiagram .figure23{width:min(440px,100%);margin-inline:auto}
+#qDiagram .figure23 #scene{height:230px}
+#qDiagram .ort-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:1.1em}
