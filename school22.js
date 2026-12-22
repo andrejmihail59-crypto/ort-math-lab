@@ -121,6 +121,17 @@
       const example=add(card,'div',undefined,'ag-program-example');
       add(example,'strong',t('Чечилген мисал','Разобранный пример'));add(example,'p',label(row.example));
       figure(card,row);
+      const scenes={
+        '1-1':'numberLine','1-2':'numberLine','1-3':'numberLine','2-3':'array25','3-3':'array25','3-4':'fraction',
+        '4-3':'trip meeting chase','5-2':'fraction','5-3':'fraction','5-4':'sale fraction',
+        '6-1':'ratio25','6-2':'numberLine','6-3':'ratio25 tank','7-1':'squareSum','7-2':'balance','7-3':'triangle25',
+        '7-4':'system25','8-1':'pythagoras','8-2':'polygon','8-3':'pythagoras','8-4':'system25',
+        '9-1':'parabola','9-2':'arithSeq geomSeq','9-3':'triangle25','9-4':'prob25',
+        '10-1':'unitCircle','10-2':'log25 geomSeq','10-3':'cube box prism pyramid cylinder cone frustum sphere section net',
+        '11-1':'tangent','11-2':'parabola tangent','11-3':'integral','11-4':'mean25'
+      };
+      const ids=id.startsWith('math-')?scenes[id.slice(5)]:id==='physics-7-3'?'pressure':null;
+      if(ids)window.AG_SUBJECT_3D?.inline(card,ids.split(' '));
       const controls=add(card,'div',undefined,'ag16-actions');
       const teacher=['teacher','admin'].includes(account?.viewMode||account?.role);
       for (const [mode,title] of Object.entries(events)) action(controls,label(title),()=>start(id,mode),mode==='practice');
@@ -135,7 +146,7 @@
   function drawCatalog() {
     if (!data) return;
     selection++;
-    menu.replaceChildren();
+    window.AG_SUBJECT_3D?.close();menu.replaceChildren();
     const filters=panel(menu,t('Классты тандаңыз','Выбрать класс'));
     drawGrades(filters);
     const complete=new Set(saved.filter(row=>row.track==='school' && row.points>0 && row.mode==='topic').map(row=>row.target));
@@ -256,6 +267,8 @@
   window.addEventListener('ag:language',()=>{drawCatalog();drawHistory();});
   Promise.all([api('/api/school22/catalog'),window.AGARTUU16.account.catch(()=>null)]).then(async payload=>{
     [data,account]=payload;
+    const initial=data.units.find(u=>u.id===new URLSearchParams(location.search).get('unit'));
+    if(track==='school'&&initial){grade=initial.grade;quarter=initial.quarter;schoolSubject=initial.subject}
     if (account?.profileId) {
       const state=await api(endpoint);saved=state.history;exam=state.active[track];
     }

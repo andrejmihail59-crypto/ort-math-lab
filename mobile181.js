@@ -117,7 +117,7 @@
         <p><strong>${t('Билимден башталган келечек','Будущее начинается со знаний')}</strong></p>
         <p>${t('ОРТга даярдануу, сабактар жана окуу таймаштары.','Подготовка к ОРТ, уроки и учебные турниры.')}</p>${install}</div>
         ${chapter(t('Платформа','Платформа'),row('/index.html','Башкы бет','Главная')+
-          row('/ort-platform.html#setup','Сынамык ОРТ','Пробный ОРТ')+row('/topics.html','ОРТ темалары','Темы ОРТ')+
+          row('/ort-platform.html#setup','Сынамык ЖРТ','Пробный ОРТ')+row('/topics.html','ОРТ темалары','Темы ОРТ')+
           row('/smart-study.html#calculator','ЖРТ калькулятору','Калькулятор ОРТ')+row('/join.html','QR таймаш','QR-турнир')+
           row('/login14.html?role=teacher','Мугалимдерге','Учителям')+row('/legal181.html#about','Биз жөнүндө','О платформе'))}
         ${chapter(t('Жардам жана байланыш','Помощь и связь'),support()+
@@ -127,7 +127,7 @@
           row('/legal181.html#data','Жеке маалыматтарды коргоо','Защита персональных данных')+
           row('/legal181.html#cookies','Cookie саясаты','Политика cookie')+
           row('/legal181.html#owner','Платформанын ээси','Владелец платформы'))}</div>`;
-    target.innerHTML = `<div class="ag181-footer-inner">${links}<div class="ag181-footer-meta"><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 24.0</span>
+    target.innerHTML = `<div class="ag181-footer-inner">${links}<div class="ag181-footer-meta"><span>© ${year()} AGARTUU <i aria-hidden="true"></i> 25.0</span>
       <button type="button" data-ag-top aria-label="${t('Жогору кайтуу','Наверх')}">↑ <span>${t('Жогору','Наверх')}</span></button></div></div>`;
     target.querySelector('.ag181-footer-meta').before(contactBlock(contacts, preview));
     if (target === footer) openFooterGroups();

@@ -18,7 +18,7 @@ server.removeAllListeners('request');
 server.on('request',(req,res)=>{
   if(legacy && req.url.startsWith('/manifest.webmanifest')){
     const old=JSON.parse(fs.readFileSync(path.join(__dirname,'../manifest.webmanifest')));
-    old.name=old.short_name='AGARTUU 22.0';
+    old.name=old.short_name='AGARTUU 24.0';
     res.setHeader('Content-Type','application/manifest+json');return res.end(JSON.stringify(old));
   }
   if(legacy && req.url==='/sw.js'){
@@ -40,7 +40,7 @@ server.on('request',(req,res)=>{
     await page.waitForFunction(()=>navigator.serviceWorker.controller);
     await page.evaluate(()=>localStorage.setItem('progress-marker','retained'));
     const app={manifestId:base+'/'};
-    assert.equal(JSON.parse((await dev.send('Page.getAppManifest')).data).name,'AGARTUU 22.0');
+    assert.equal(JSON.parse((await dev.send('Page.getAppManifest')).data).name,'AGARTUU 24.0');
     await dev.send('PWA.install',{...app,installUrlOrBundleUrl:base+'/index.html'});
     await dev.send('PWA.getOsAppState',app);
     await dev.send('PWA.openCurrentPageInApp',app);
@@ -61,7 +61,7 @@ server.on('request',(req,res)=>{
     }));
     assert(state.installed);assert.equal(state.progress,'retained');
     assert.equal(state.me.profileId,profile.profileId);assert.equal(state.me.profile.target,222);
-    assert.equal(state.manifest.name,'AGARTUU 24.0');assert.equal(state.manifest.short_name,state.manifest.name);
+    assert.equal(state.manifest.name,'AGARTUU 25.0');assert.equal(state.manifest.short_name,state.manifest.name);
     assert.equal(state.cache.length,1);
     if(process.env.AG23_SHOTS)await page.screenshot({path:path.join(process.env.AG23_SHOTS,'installed.png')});
     console.log('PASS installed Chromium PWA, simulated previous manifest/worker, update, session, goal and local storage');

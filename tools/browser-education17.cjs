@@ -55,7 +55,7 @@ async function run() {
        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,name+' '+screen);
       }
       await go('ort-platform.html#setup');
-      await page.getByRole('heading',{name:'Сынамык ОРТ'}).waitFor();
+      await page.getByRole('heading',{name:'Сынамык ЖРТ'}).waitFor();
       await shot('01-ort-setup',true);
       await page.waitForFunction(() => !!navigator.serviceWorker.controller);
       await page.evaluate(() => localStorage.setItem('agartuu19_published_practice_ky',

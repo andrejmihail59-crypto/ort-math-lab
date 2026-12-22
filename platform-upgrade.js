@@ -124,7 +124,7 @@ function home(){
  }).join('');
  const recent=history.slice(-10).reverse().map(row=>`<div class="list-row"><button class="secondary-btn" data-result-id="${esc(row.id)}">${esc(resultDateText(row))}</button>
  <b>${esc(row.score)} / ${esc(row.maxScore??245)}</b></div>`).join('');
- $('#ptMain').innerHTML=`<header class="ag-exam-intro"><div><h1>${translate('Менин жыйынтыктарым','Мои результаты')}</h1></div><button class="primary-btn" data-go="setup">${translate('Сынамык ОРТ','Пробный ОРТ')}</button></header>
+ $('#ptMain').innerHTML=`<header class="ag-exam-intro"><div><h1>${translate('Менин жыйынтыктарым','Мои результаты')}</h1></div><button class="primary-btn" data-go="setup">${translate('Сынамык ЖРТ','Пробный ОРТ')}</button></header>
  <div class="ag-result-metrics">${stat(translate('Тесттер','Тесты'),history.length)}${stat(translate('Эң жогорку балл','Лучший балл'),scores.length?Math.max(...scores)+' / 245':'—')}
  ${stat(translate('Орточо балл','Средний балл'),scores.length?Math.round(scores.reduce((sum,n)=>sum+n,0)/scores.length)+' / 245':'—')}
  ${stat(translate('Акыркы жыйынтык','Последний результат'),last?esc(last.score)+' / '+esc(last.maxScore??245):'—')}
@@ -162,8 +162,8 @@ const examState = { mode: examModes.some(([mode])=>mode===requestedMode.get('mod
 function setup(){
  const active = data.draft;
  const { icon } = window.AG_UI;
- $('#ptMain').innerHTML=`<div class="ag-exam-center"><header class="ag-exam-intro ag-hero exam21-intro">
-   <div><h1>${translate('Сынамык ОРТ','Пробный ОРТ')}</h1><p>${translate('Беш бөлүм боюнча машыгуу', 'Подготовка по пяти разделам')}</p></div>
+ $('#ptMain').innerHTML=`<div class="ag-exam-center setup25"><header class="ag-exam-intro ag-hero exam21-intro">
+   <div><h1>${translate('Сынамык ЖРТ','Пробный ОРТ')}</h1><p>${translate('Беш бөлүм боюнча машыгуу', 'Подготовка по пяти разделам')}</p></div>
    <a class="ag16-btn ag16-plain" href="study-guide.html#official">${translate('Расмий формат', 'Официальный формат')}</a></header>
    <fieldset class="ag-exam-mode-grid"><legend>${translate('Тест режими', 'Режим теста')}</legend>
    ${examModes.map(([value,symbol,ky,ru,detailKy,detailRu])=>`<label class="ag-exam-mode">
@@ -182,7 +182,7 @@ function setup(){
     ${[['all','Бардык деңгээл','Все уровни'],['Жеңил','Жеңил','Лёгкий'],['Орто','Орто','Средний'],['Кыйын','Кыйын','Сложный'],['Өтө кыйын','Өтө кыйын','Повышенная сложность']].map(([value,ky,ru])=>`<option value="${value}">${translate(ky,ru)}</option>`).join('')}</select></div>
     ${accountName ? '' : `<div><label for="ptStudent">${translate('Аты (милдеттүү эмес)', 'Имя (необязательно)')}</label><input id="ptStudent" value="${esc(data.student)}"></div>`}</section>
     <aside class="card ag-study-panel">
-      <h2>${translate('Тесттин курамы', 'Состав теста')}</h2>
+      <h2 id="summary25"></h2>
       <p id="ptMinutes" role="status"></p><div id="ptBankShortage" aria-live="polite" hidden></div>
       <button type="button" class="primary-btn" data-action="start">${translate('Тестти баштоо', 'Начать тест')}</button>
       ${active?`<div class="toolbar"><button class="secondary-btn" data-action="resume">${translate('Улантуу','Продолжить')}</button><button class="secondary-btn" data-action="discard">${translate('Сакталган тестти өчүрүү','Удалить черновик')}</button></div>`:''}
@@ -223,6 +223,7 @@ function updateExamSetup(){
  $('#ptSectionBlock').hidden=full;
  $('#ptTopicBlock').hidden=!practice;
  $('.exam21-rules').hidden=!full;
+ $('#summary25').textContent=selected.closest('label').querySelector('strong').textContent;
  const scoped=!full && (examState.section || practice && examState.topic);
  $('#ptCountLabel').textContent=scoped?translate('Суроолордун саны','Количество заданий'):translate('Ар бир бөлүмдөгү суроо саны','Заданий в каждом разделе');
  const total = full ? 150 : scoped ? count : count * 5;
@@ -267,7 +268,7 @@ function renderTest(){
    ? isExam(d) ? translate('Бөлүмдү аяктоо','Завершить раздел') : translate('Аяктоо','Завершить')
    : translate('Кийинки →','Далее →');
  $('#ptMain').innerHTML = `<div class="pt-layout"><div class="pt-workspace"><div class="card">
-   <div class="pt-meta exam21-live-header"><div><small>${translate('Сынамык ОРТ','Пробный ОРТ')} · ${sectionName(sec)}</small>
+   <div class="pt-meta exam21-live-header"><div><small>${translate('Сынамык ЖРТ','Пробный ОРТ')} · ${sectionName(sec)}</small>
      <div class="ag181-question-count">${translate('Суроо','Вопрос')} <b>${i+1} / ${total}</b></div></div>
      <span class="pt-clock" id="ptClock" role="timer">${d.deadline===null?translate('Машыгуу','Практика'):fmt(Math.max(0,Math.ceil((d.deadline-Date.now())/1000)))}</span></div>
    <p id="ptClockWarning" class="exam21-timer-note" role="status" hidden>${translate('Бир мүнөттөн аз убакыт калды','Осталось меньше минуты')}</p>
@@ -626,7 +627,7 @@ function boot(){
  save();
  if(data.draft){let d=data.draft;d.answers=d.answers||Array(d.items.length).fill(null);d.flags=d.flags||[]}
  openView(location.hash.slice(1)||'setup');
- if(data.draft&&view!=='resume'){const resume=document.createElement('div');resume.className='pt-warning';resume.style.marginBottom='12px';resume.textContent=translate('Сакталган тест бар. «Сынамык ОРТ» бөлүмүнөн уланта аласыз.','Есть сохранённый тест. Продолжите его в разделе «Пробный ОРТ».');$('#ptMain').prepend(resume)}
+ if(data.draft&&view!=='resume'){const resume=document.createElement('div');resume.className='pt-warning';resume.style.marginBottom='12px';resume.textContent=translate('Сакталган тест бар. «Сынамык ЖРТ» бөлүмүнөн уланта аласыз.','Есть сохранённый тест. Продолжите его в разделе «Пробный ОРТ».');$('#ptMain').prepend(resume)}
 }
 boot();
 window.addEventListener('ag:language', () => {

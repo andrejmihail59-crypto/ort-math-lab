@@ -150,7 +150,7 @@ async function run() {
     await go('/ort-platform.html#setup');
     await page.getByRole('heading',{name:'Пробный ОРТ',exact:true}).waitFor();
     await switchLocale(page,'ky');
-    await page.getByRole('heading',{name:'Сынамык ОРТ',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Сынамык ЖРТ',exact:true}).waitFor();
   }
   try {
     browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH || '/usr/bin/chromium', args:['--no-sandbox'] });

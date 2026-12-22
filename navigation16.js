@@ -21,14 +21,13 @@
     support: ['logic', 'support181.html', 'Жардам борбору', 'Центр помощи'],
     legal: ['shield', 'legal181.html', 'AGARTUU жөнүндө', 'О платформе'],
     home: ['home', 'index.html', 'Башкы бет', 'Главная'],
-    exam: ['exam', 'ort-platform.html#setup', 'Сынамык ОРТ', 'Пробный ОРТ'],
+    exam: ['exam', 'ort-platform.html#setup', 'Сынамык ЖРТ', 'Пробный ОРТ'],
     topics: ['book', 'topics.html', 'ОРТ темалары', 'Темы ОРТ'],
     guide: ['book', 'study-guide.html', 'ОРТ колдонмосу', 'Руководство по ОРТ'],
     subjects: ['subject', 'subject15.html', 'Кошумча предметтер', 'Предметные тесты'],
     logic: ['logic', 'logic14.html', 'Логикалык табышмактар', 'Логические задачи'],
     calculator: ['chart', 'smart-study.html#calculator', 'ЖРТ калькулятору', 'Калькулятор ОРТ'],
     mistakes: ['logic', 'ort-platform.html#mistakes', 'Каталарым', 'Мои ошибки'],
-    school: ['school','school22.html','Мектеп','Школа'],
     challenge: ['exam','challenge23.html','AGARTUU Challenge','AGARTUU Challenge'],
     journey: ['chart','journey23.html','Менин жолум','Мой путь'],
     olympiad: ['exam','olympiad22.html','Олимпиадалар','Олимпиады'],
@@ -85,23 +84,23 @@
     if (role === 'teacher') return [
       ['study', ['home', 'exam', 'topics']],
       ['tools', ['teacher', 'live', 'classroom', 'bank', ...(currentAccount?.tariffs ? ['testBuilder'] : [])]],
-      ['more', ['school', 'olympiad', 'plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
+      ['more', ['olympiad', 'plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
     ];
     if (role === 'student') return [
       ['study', ['home', 'exam', 'topics', 'calculator']],
-      ['platform', ['groups', 'results', 'join']], ['more', ['school', 'olympiad', 'plans', 'subjects', 'guide', 'logic', 'university']]
+      ['platform', ['groups', 'results', 'join']], ['more', ['olympiad', 'plans', 'subjects', 'guide', 'logic', 'university']]
     ];
     if (isPractice()) return [
       ['study', study], ['smart', ['calculator', 'university']], ['platform', ['join']], ['more', []]
     ];
-    return [['study', ['home', 'topics', 'subjects', 'school', 'olympiad', 'join', 'plans']]];
+    return [['study', ['home', 'topics', 'subjects', 'olympiad', 'join', 'plans']]];
   }
 
   if (!classic) {
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="/icons/agartuu-standard.png" alt=""><span><b>AGARTUU</b><small>24.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 24.0</div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="/icons/agartuu-standard.png" alt=""><span><b>AGARTUU</b><small>25.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 25.0</div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';

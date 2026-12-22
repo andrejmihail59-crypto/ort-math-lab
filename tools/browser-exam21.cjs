@@ -140,6 +140,10 @@ async function check(browser,base,screens) {
   await page.reload();
   await page.locator('link[rel=icon][href^="/icons/agartuu-app22-32.png?v="]').waitFor({state:'attached'});
   await choose('short');
+  await shot('exam-quick-desktop');
+  await page.setViewportSize({width:390,height:900});
+  await shot('exam-quick-phone');
+  await page.setViewportSize({width:1440,height:1000});
   await page.locator('#ptSection').selectOption('B');
   await page.locator('#ptCount').selectOption('2');
   await page.locator('#ptLanguage').selectOption('ru');

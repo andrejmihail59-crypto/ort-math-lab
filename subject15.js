@@ -212,6 +212,24 @@
     if(scope)theory.append(el('p', t(...scope.focus)),el('small',t('ЦООМО 2026, б. ','ЦООМО 2026, с. ')+scope.pages,'ag16-muted'));
     if(selectedSubject==='history')theory.append(historyTimeline());
     theory.append(courseProgress);
+    if(['math','physics','russian'].includes(selectedSubject)){
+      const catalog=el('details',undefined,'ag16-theory-lesson');
+      catalog.append(el('summary',t('Класстар боюнча сабактар','Уроки по классам')));
+      const list=el('div',undefined,'ag16-actions');
+      catalog.append(list);theory.append(catalog);
+      catalog.ontoggle=async()=>{
+        if(!catalog.open||list.childElementCount)return;
+        try{
+          const {units}=await (await fetch('/api/school22/catalog')).json();
+          list.replaceChildren();
+          for(const u of units.filter(row=>row.subject===selectedSubject)){
+            const link=el('a',u.grade+t('-класс',' класс')+' · '+t(...u.title),'ag16-btn');
+            link.href='/school22.html?unit='+encodeURIComponent(u.id);
+            list.append(link);
+          }
+        }catch{list.textContent=t('Жүктөө катасы','Не удалось загрузить уроки')}
+      };
+    }
     lessonBadges.clear();
     for (const lesson of lessons) {
       const section = el('details', undefined, 'ag16-theory-lesson');

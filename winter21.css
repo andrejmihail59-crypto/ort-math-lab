@@ -231,3 +231,9 @@ html:not(.winter21) body.dark:not(.winter21) .ag181-footer { background:linear-g
 .ag181-footer .ag181-footer-inner .ag181-contact-block h2 { color:#b3f9e9; }
 .ag181-footer .ag181-footer-inner .ag181-social { border-radius:12px; background:#ffffff0d; }
 .ag181-footer a:focus-visible { outline:2px solid #70f8de; outline-offset:3px; }
+
+body:is(.ag17-testing,.ag-study-testing) .ag181-footer{display:none!important}
+body .ag181-footer:not(.ag181-contact-preview){margin-top:12px;padding-block:13px max(8px,env(safe-area-inset-bottom))}
+body .ag181-footer .ag181-contact-block{margin-top:8px;padding:6px 8px}
+body .ag181-footer .ag181-contact-actions .ag181-social{min-height:44px;padding:4px 7px}
+body .ag181-footer .ag181-footer-meta{margin-top:9px;padding-top:8px}
