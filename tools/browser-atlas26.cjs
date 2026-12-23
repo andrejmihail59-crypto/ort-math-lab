@@ -8,6 +8,37 @@ process.env.ORT_DATA_DIR=dir;
 const staging=process.argv.includes('--staging');
 const {server,io}=staging?{}:require('../server');
 const folder=process.env.AG23_SHOTS||dir;
+async function practice(page,base,language){
+  await page.goto(base+'/ort-platform.html#setup');
+  await page.locator('#ptMain .ag-exam-mode').first().waitFor();
+  // Restore an anonymous local draft in a disposable browser context. Never
+  // submit results or upload content to staging.
+  const stems=await page.evaluate(language=>{
+    const source=(language==='ky'?window.ORT_BANK_V7:window.ORT_RU72)
+      .filter(row=>String(row.id).startsWith('ort26-'));
+    if(new Set(source.map(r=>r.canonicalId)).size!==200)throw Error('Missing language edition');
+    const items=['pair-021','math-021','math-050','math-071'].map(slug=>
+      source.find(r=>r.id==='ort26-'+slug+'-'+language));
+    const started=Date.now();
+    const draft={items,answers:items.map(()=>null),flags:[],index:0,seconds:3600,
+      deadline:started+3600000,mode:'quick',language,started};
+    localStorage.setItem(window.ORT_PROFILE12.key('ort_platform_6_state'),JSON.stringify({bankVersion:7,draft}));
+    location.hash='resume';
+    return items.map(q=>q.question);
+  },language);
+  await page.reload();
+  await page.locator('[data-answer]').first().waitFor();
+  for(let i=0;i<stems.length;i++){
+    await page.locator('[data-jump="'+i+'"]').evaluate(b=>b.click());
+    await page.evaluate(async()=>{await document.fonts.ready;scrollTo(0,0)});
+    const prompt=page.locator('.pt-question');
+    if(!i)assert.equal((await prompt.innerText()).trim(),stems[i]);
+    if(i===1)await page.locator('.pt-workspace svg[role="img"]').first().waitFor();
+    if(i>=2)await prompt.locator('.katex').first().waitFor();
+    assert(await prompt.evaluate(el=>el.scrollWidth<=el.clientWidth+3&&document.documentElement.scrollWidth<=innerWidth+1),'Overflow '+i);
+    await page.screenshot({path:path.join(folder,language+'-practice-'+i+'.png'),animations:'disabled'});
+  }
+}
 async function run(){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',
     args:['--no-sandbox','--enable-unsafe-swiftshader']});
@@ -76,6 +107,7 @@ async function run(){
           await page.locator('#controls button').first().click();
         }
       }
+      await practice(page,base,mobile?'ky':'ru');
       await page.close();
     }
     assert.deepEqual(errors,[]);
