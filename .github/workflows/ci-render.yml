@@ -62,6 +62,32 @@ jobs:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
 
+  atlas-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/agartuu-16'
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Capture public lesson models from the verified staging commit
+        run: |
+          npm install --prefix "$RUNNER_TEMP/atlas" --no-audit --no-fund playwright-core@1.65.2
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/atlas/node_modules/playwright-core"
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          export AG23_SHOTS="$RUNNER_TEMP/atlas-images"
+          node tools/browser-atlas26.cjs --staging
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atlas-staging
+          path: ${{ runner.temp }}/atlas-images/*.png
+          retention-days: 7
+
   production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: test
