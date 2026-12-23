@@ -268,7 +268,7 @@
         label.append(name,range);study.append(label);
       }
       slider(t('Кесилиш','Сечение'),-.95,1,n=>cut=n);
-      slider(t('Тунуктук','Непрозрачность'),.1,1,n=>alpha=n);
+      slider(t('Тунук эместик','Непрозрачность'),.1,1,n=>alpha=n);
       slider(t('Ылдамдык','Скорость'),.1,2,n=>speed=n);
       button(study,t('Тандалганын жашыруу','Скрыть выбранное'),()=>{
         if(!focus||attempt.length)return;

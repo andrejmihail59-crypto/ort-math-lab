@@ -24,7 +24,7 @@ async function run(){
       const page=await browser.newPage({serviceWorkers:'block',viewport:mobile?{width:390,height:844}:{width:1440,height:1020},hasTouch:mobile,isMobile:mobile});
       page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
       page.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,150))});
-      if(!mobile)await page.addInitScript(()=>localStorage.setItem('agartuu_language_v16','ru'));
+      await page.addInitScript(language=>localStorage.setItem('agartuu_language_v16',language),mobile?'ky':'ru');
       await page.goto(base+'/lab23.html#cubeSum');
       page.setDefaultTimeout(60000);
       for(const id of (process.env.ATLAS26_IDS||'cubeSum brain heart lungs skeleton').split(' ')){
@@ -53,6 +53,10 @@ async function run(){
         await btn.nth(4).click();await page.waitForTimeout(650);
         await page.locator('#parts button').first().click();
         assert.match(await page.locator('#explain').innerText(),/ — /);
+        if(id!=='cubeSum'){
+          const model=require('../lab23-models').find(item=>item.id===id);
+          assert.equal(await page.locator('#explain').innerText(),model.atlasParts[0].split('|')[mobile?0:1]);
+        }
         console.log(mobile,id,(await page.locator('#explain').innerText()).slice(0,78));
         await page.locator('#parts button').first().click();
         if(id==='cubeSum'){

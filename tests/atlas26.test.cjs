@@ -70,3 +70,16 @@ test('The live pointer accepts board coordinates only',()=>{
   assert.deepEqual(lesson({items:[],laser:[187,340]}).laser,[187,340]);
   for(const laser of [[10,-1],[NaN,99],[1,2,3],'<svg/>'])assert.equal(lesson({items:[],laser}),null);
 });
+
+test('Every 3D lesson supplies Kyrgyz and Russian titles and lesson text',()=>{
+  for(const index of [0,1]){
+    const scope={AGARTUU_I18N:{t:(...versions)=>versions[index]}};
+    const document={createElement:()=>({append(){}})};
+    require('node:vm').runInNewContext(readFileSync(require.resolve('../lab23-lessons'),'utf8'),{window:scope,document});
+    for(const model of models){
+      assert(model.title[index]?.trim(),model.id);
+      const lesson=scope.AG23_LESSON(model);
+      assert(lesson.textContent?.trim(),model.id);
+    }
+  }
+});
