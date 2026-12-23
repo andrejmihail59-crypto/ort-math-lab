@@ -19,6 +19,8 @@ export function create(canvas,onPick,redraw) {
     source.position.set(x,y,z);world.add(source);return source;
   }
   const low=(navigator.deviceMemory||8)<4 || (navigator.hardwareConcurrency||8)<4 || gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096;
+  const debug=gl.getExtension('WEBGL_debug_renderer_info');
+  const software=debug&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
   renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.03;
   renderer.shadowMap.enabled=!low;
@@ -737,7 +739,10 @@ export function create(canvas,onPick,redraw) {
     if(camera.zoom!==optical){camera.zoom=optical;camera.updateProjectionMatrix()}
     plane.constant=cut*1.45;
     renderer.clippingPlanes=cut<1?[plane]:[];
-    const size=[w,h,Math.min(devicePixelRatio||1,coarse?1:w<600?1.35:1.75)].join();
+    const moving=motionFrame&&model.atlasParts;
+    const cap=moving&&software?.48:moving&&coarse?.8:coarse?1:w<600?1.35:1.75;
+    const size=[w,h,Math.min(devicePixelRatio||1,cap)].join();
+    renderer.shadowMap.enabled=!coarse&&!(moving&&software);
     if(size!==currentSize){
       renderer.setPixelRatio(Number(size.split(',')[2]));renderer.setSize(w,h,false);
       camera.aspect=w/h;camera.updateProjectionMatrix();currentSize=size;

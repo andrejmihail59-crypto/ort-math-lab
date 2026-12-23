@@ -1,5 +1,5 @@
 'use strict';
-// Reproduce five consecutive public training runs per language without accounts,
+// Reproduce ten fixed-seed consecutive public training runs per language without accounts,
 // personal history or the closed exam bank. The seed only controls sampling.
 const q=require('../question-selection19');
 const managed=require('../managed-question-bank17-server');
@@ -9,7 +9,7 @@ const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/2**32);
 const report={seed,ky:[],ru:[]};
 for(const language of ['ky','ru']){
   const all=managed.teacherRows(null,language),exposures={},batches=[];
-  for(let attempt=1;attempt<=5;attempt++){
+  for(let attempt=1;attempt<=10;attempt++){
     const seen=q.recentPractice(batches);
     const rotationHistory=all.filter(r=>exposures[q.canonical(r)]);
     const {selected:rows}=q.mock(all,30,{language,full:true,exposures,seen,rotationHistory,random});

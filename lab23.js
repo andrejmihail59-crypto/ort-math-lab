@@ -81,8 +81,8 @@
     last=0;
     if(destroyed||!playing||!visible||document.hidden)return;
     function tick(now){
-      if(now-last>=40){
-        const elapsed=last?Math.min(100,now-last):0;
+      if(now-last>=32){
+        const elapsed=last?Math.min(500,now-last):0;
         last=now;
         if(dynamic.has(model.id))time=(time+elapsed*speed*(['heart','lungs'].includes(model.id)?values[0]/60000:1/4000))%1;
         else yaw+=elapsed*speed/2600;
