@@ -69,7 +69,7 @@ test('the completed comparison stage preserves keys and has independent mathemat
   };
   const checked = new Set();
   for (const [language,total] of [['ky',50],['ru',45]]) {
-    const rows=bank.teacherRows(null,language).filter(row=>!/^ort(?:21[34567][bcdef]?|23|25)-/.test(String(row.id))).filter(row=>row.sec==='A');
+    const rows=bank.teacherRows(null,language).filter(row=>!/^ort(?:21[34567][bcdef]?|23|25|26)-/.test(String(row.id))).filter(row=>row.sec==='A');
     assert.equal(rows.length,total);
     for(const row of rows) {
       if(old[row.id]) {
@@ -157,7 +157,7 @@ test('completed mathematics solutions match independently derived answers and ke
   };
   const checked = new Set();
   for (const [laneIndex,language] of ['ky','ru'].entries()) {
-    const rows=bank.teacherRows(null,language).filter(row=>!/^ort(?:21[34567][bcdef]?|23|25)-/.test(String(row.id))).filter(row=>row.sec==='B');
+    const rows=bank.teacherRows(null,language).filter(row=>!/^ort(?:21[34567][bcdef]?|23|25|26)-/.test(String(row.id))).filter(row=>row.sec==='B');
     assert.equal(rows.length,language==='ky'?70:59);
     for(const row of rows) {
       if(old[row.id]) {

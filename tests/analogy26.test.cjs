@@ -24,7 +24,7 @@ test('A hundred authored analogies have short prompts and retain the intended ta
   const {canonical}=require('../question-selection19');
   for(const lang of ['ky','ru']){
     const all=bank.teacherRows(null,lang);
-    const rows=all.filter(r=>String(r.id).startsWith('ort26-'));
+    const rows=all.filter(r=>String(r.id).startsWith('ort26-pair-'));
     assert.equal(rows.length,100);
     const targets=lang==='ky'?targetKy:targetRu;
     assert.deepEqual(inspect(rows,lang).findings,[]);
