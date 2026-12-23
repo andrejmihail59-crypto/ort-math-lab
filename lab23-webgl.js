@@ -6,27 +6,28 @@ const mint=0x25d8c1, sky=0x358af3, gold=0xffb449, ice=0xcef7ff;
 const solids=['cube','box','cylinder','pyramid','prism','cone','sphere','section'];
 
 export function create(canvas,onPick,redraw) {
-  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'default'});
   if(!gl)return null;
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
   const world=new T.Scene(), camera=new T.PerspectiveCamera(34,1,.02,120);
   const pivot=new T.Group(),body=new T.Group();
   world.add(pivot);pivot.add(body);
-  camera.position.z=4.6;
-  world.add(new T.HemisphereLight(0xe6faff,0x50658f,1.08));
+  camera.position.z=4.25;
+  world.add(new T.HemisphereLight(0xf4f8ff,0x576477,1.32));
   function light(color,intensity,x,y,z){
     const source=new T.DirectionalLight(color,intensity);
     source.position.set(x,y,z);world.add(source);return source;
   }
   const low=(navigator.deviceMemory||8)<4 || (navigator.hardwareConcurrency||8)<4 || gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096;
   renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.1;
+  renderer.toneMappingExposure=1.03;
   renderer.shadowMap.enabled=!low;
   renderer.shadowMap.type=T.PCFShadowMap;
-  const keyLight=light(0xfff0d6,2.35,4,6,5);
-  light(0x9ad6ff,2.1,-5,2,-3);
+  const keyLight=light(0xfff5e7,2.7,-3.5,5,6);
+  light(0xe0edff,1.05,4,1,3);
+  light(0xa9cfff,2.2,-1,3,-5);
   keyLight.castShadow=!low;
-  keyLight.shadow.mapSize.set(512,512);
+  keyLight.shadow.mapSize.set(low?512:1024,low?512:1024);
   Object.assign(keyLight.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.1,far:16});
   keyLight.shadow.normalBias=.007;
   // Equirectangular soft boxes for reflections on polished surfaces.
@@ -109,8 +110,8 @@ export function create(canvas,onPick,redraw) {
     meshes.push(object);body.add(object);
     return object;
   }
-  function mesh(geometry,color,p=[0,0,0],alpha=1,metal=.13){
-    const mat=use(new T.MeshStandardMaterial({color,metalness:metal,roughness:.34,
+  function mesh(geometry,color,p=[0,0,0],alpha=1,metal=.07){
+    const mat=use(new T.MeshStandardMaterial({color,metalness:metal,roughness:.42,
       transparent:alpha<1,opacity:alpha,depthWrite:alpha===1,side:alpha===1?T.DoubleSide:T.FrontSide}));
     const shape=put(new T.Mesh(use(geometry),mat),p);
     shape.castShadow=alpha===1;shape.receiveShadow=alpha===1;
@@ -121,6 +122,17 @@ export function create(canvas,onPick,redraw) {
     const obj=mesh(new T.SphereGeometry(1,detail,Math.floor(detail*.75)),color,p,alpha);
     obj.scale.copy(vec(r));obj.scale.z=Math.abs(obj.scale.z);
     return obj;
+  }
+  // Identical small anatomical structures share a single draw call.
+  function cluster(points,radii,color,detail=12){
+    if(!points.length)return;
+    const material=use(new T.MeshStandardMaterial({color,roughness:.64,metalness:0,side:T.DoubleSide}));
+    const object=use(new T.InstancedMesh(use(new T.SphereGeometry(1,detail,Math.ceil(detail*.7))),material,points.length));
+    const q=new T.Quaternion(),scale=vec(radii);scale.z=Math.abs(scale.z);
+    const matrix=new T.Matrix4();
+    points.forEach((p,i)=>object.setMatrixAt(i,matrix.compose(vec(p),q,scale)));
+    object.instanceMatrix.needsUpdate=true;object.computeBoundingSphere();
+    return put(object,[0,0,0]);
   }
   function line(points,color,r=.018,smooth=false){
     if(points.length<2)return;
@@ -173,12 +185,12 @@ export function create(canvas,onPick,redraw) {
       for(let i=0;i<6;i++){
         section=parts[3+i];
         const panel=geo.clone();panel.setDrawRange(i*6,6);
-        const side=mesh(panel,i%2?sky:mint,[0,0,0],.66);
+        const side=mesh(panel,[0x31aaac,0x2482ba,0x87d9d2,0x3579aa,0x49c4c4,0x246b85][i],[0,0,0],.76,.12);
         side.material.side=T.DoubleSide;
       }
       section=parts[0];
     }else{
-    const shell=mesh(geo,mint,[0,0,0],id==='section'?.24:.68,.22);
+    const shell=mesh(geo,mint,[0,0,0],id==='section'?.22:.79,.12);
     shell.material.side=T.DoubleSide;shell.material.roughness=.24;
     }
     if(!['sphere','section'].includes(id)){
@@ -205,37 +217,78 @@ export function create(canvas,onPick,redraw) {
     }
     if(exam&&id==='cylinder')face([[-a,0,-b/2],[a,0,-b/2],[a,0,b/2],[-a,0,b/2]],gold,.7);
   }
-  // Smoothly tapered cross-sections for schematic anatomy, in anterior view.
-  function organ(rows,color,opacity=1){
-    const pts=[],index=[],n=36;
+  // Original educational anatomical meshes. The loft's closed rings represent
+  // gross structure, not patient data or a diagnostic-grade scan.
+  const tissueMaps=new Map();
+  function tissue(kind){
+    if(tissueMaps.has(kind))return tissueMaps.get(kind);
+    const size=256,data=new Uint8Array(size*size*4),bumpData=new Uint8Array(size*size);
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const i=y*size+x,u=x/size*Math.PI*2,v=y/size*Math.PI*2;
+      const grain=Math.sin(97*u+13*Math.sin(11*v))*Math.sin(83*v+9*Math.cos(15*u));
+      const fiber=Math.sin(43*u+12*Math.sin(3*v)+6*v)*Math.sin(7*v-5*u);
+      const mottling=Math.sin(5*u+3*v)*Math.sin(7*v-2*u)+.45*Math.cos(13*u-11*v);
+      const t=Math.max(0,Math.min(1,.87+.06*mottling+.035*grain+.025*fiber));
+      data[i*4]=Math.round(255*t);
+      data[i*4+1]=Math.round(255*t*(kind==='lung'?.95:.91));
+      data[i*4+2]=Math.round(255*t*(kind==='lung'?.94:.88));
+      data[i*4+3]=255;
+      bumpData[i]=Math.round(128+26*grain+21*fiber+12*mottling);
+    }
+    const color=new T.DataTexture(data,size,size,T.RGBAFormat);
+    color.colorSpace=T.SRGBColorSpace;
+    const bump=new T.DataTexture(bumpData,size,size,T.RedFormat);
+    for(const map of [color,bump]){
+      map.wrapS=T.RepeatWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
+      map.generateMipmaps=true;map.needsUpdate=true;
+    }
+    const maps={color,bump};tissueMaps.set(kind,maps);return maps;
+  }
+  function skin(o,kind='heart'){
+    const maps=tissue(kind);
+    o.material.map=maps.color;
+    if(!coarse){o.material.bumpMap=maps.bump;o.material.bumpScale=kind==='lung'?.016:.013;}
+    o.material.roughness=kind==='lung'?.70:.49;
+    o.material.metalness=0;o.material.needsUpdate=true;
+    return o;
+  }
+  function profile(rows){
     const curves=[0,1,2,3].map(k=>new T.SplineCurve(rows.map((row,i)=>new T.Vector2(i,row[k]))));
-    const m=24;
+    return u=>curves.map((c,i)=>i>1?Math.max(.002,c.getPoint(u).y):c.getPoint(u).y);
+  }
+  function organ(rows,color,opacity=1,kind='heart',deform=()=>1){
+    const pts=[],index=[],uv=[],n=coarse?40:88,m=coarse?36:76,at=profile(rows);
     for(let j=0;j<=m;j++){
-      const [x,z,rx,ry]=curves.map(c=>c.getPoint(j/m).y);
-      for(let i=0;i<n;i++){
-        const angle=i*2*Math.PI/n;
-        pts.push(x+Math.cos(angle)*rx,z,Math.sin(angle)*ry);
-        const v=j*n+i,w=j*n+(i+1)%n;
-        if(j)index.push(v-n,v,w-n,v,w,w-n);
+      const u=j/m,[x,z,rx,ry]=at(u);
+      for(let i=0;i<=n;i++){
+        const angle=i*2*Math.PI/n,f=deform(u,angle);
+        pts.push(x+Math.cos(angle)*rx*f,z,Math.sin(angle)*ry*f);
+        uv.push(i/n,u);
+        const v=j*(n+1)+i;
+        // Two triangles per quad, including the UV seam.
+        if(j&&i)index.push(v-n-2,v-1,v-n-1,v-1,v,v-n-1);
       }
     }
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setIndex(index);g.computeVertexNormals();
-    const o=mesh(g,color,[0,0,0],opacity,.035);
-    if(!coarse){
-      // Fine fibrillar tissue grain, with deterministic noise across frames.
-      const data=new Uint8Array(128*128),uv=[];
-      for(let i=0;i<data.length;i++)data[i]=120+36*Math.sin(i*.71)+24*Math.sin((i%128)*.28+Math.floor(i/128)*.4);
-      for(let j=0;j<=m;j++)for(let i=0;i<n;i++)uv.push(i/n,j/m);
-      g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-      const bump=use(new T.DataTexture(data,128,128,T.RedFormat));
-      bump.needsUpdate=true;o.material.bumpMap=bump;o.material.bumpScale=.009;
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();
+    return skin(mesh(g,color,[0,0,0],opacity,0),kind);
+  }
+  // A curved vessel with annular rim and dark lumen at its external end.
+  function vesselTube(points,r,color,open=true){
+    const tube=line(points,color,r,true);if(!tube)return tube;
+    tube.material.metalness=0;tube.material.roughness=.46;
+    if(open){
+      const end=vec(points.at(-1)),before=vec(points.at(-2)),axis=end.clone().sub(before).normalize();
+      const rim=mesh(new T.TorusGeometry(r*.83,r*.18,10,32),color);
+      rim.position.copy(end);rim.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),axis);
+      const lumen=mesh(new T.CircleGeometry(r*.68,32),0x36191d);
+      lumen.position.copy(end).addScaledVector(axis,.001);lumen.quaternion.copy(rim.quaternion);
     }
-    o.material.roughness=.53;
-    return o;
+    return tube;
   }
   function anatomy(id,[rate,volume],parts){
     if(id==='heart'){
-      const red=0xad4642,blue=0x565078;
+      const red=0xa8433f,blue=0x79566d;
       for(const s of [-1,1]){
         const k=s<0?0:2,c=s<0?blue:red;
         section=parts[k];
@@ -254,23 +307,25 @@ export function create(canvas,onPick,redraw) {
       section=parts[3];
       const contour=[[.48,-1.7,0,0],[.44,-1.49,.37,.32],[.22,-1.13,.72,.51],
         [.05,-.63,1.04,.64],[0,-.12,1.18,.71],[0,.29,1.14,.64],[-.03,.57,.81,.47],[0,.78,0,0]];
-      const outer=organ(contour,0x963e42);
+      const sculpt=(u,a)=>1-.065*Math.exp(-Math.pow((a-Math.PI*.55)/.17,2))*Math.sin(Math.PI*u)+.026*Math.cos(a*3+u*2)*Math.sin(Math.PI*u);
+      const outer=organ(contour,0xb15e51,1,'heart',sculpt);
       outer.userData.envelope=true;
       const curves=[0,1,2,3].map(k=>new T.SplineCurve(contour.map((row,i)=>new T.Vector2(i,row[k]))));
       const surface=(u,a)=>{
         const [x,z,rx,ry]=curves.map(c=>c.getPoint(u).y);
-        return [x+rx*Math.sin(a),-(ry+.016)*Math.cos(a),z];
+        const f=sculpt(u,Math.PI/2-a);
+        return [x+rx*f*Math.sin(a),-(ry*f+.018)*Math.cos(a),z];
       };
       const vessel=(fn,r,c)=>line(Array.from({length:17},(_,i)=>fn(i/16)),c,r,true);
-      const redBranch=0xe78b67,blueBranch=0x485074;
+      const redBranch=0xb82e2e,blueBranch=0x66516f;
       const start=meshes.length;
       for(const [offset,color] of [[0,redBranch],[.068,blueBranch]]){
-        vessel(t=>surface(.8-.68*t,.25-.44*t+offset),.024,color);
-        vessel(t=>surface(.73+.026*Math.sin(8*t),-1.9+3.8*t+offset),.022,color);
-        for(let i=0;i<5;i++){
-          const u=.18+i*.12;
+        vessel(t=>surface(.8-.68*t,.25-.44*t+offset),.032,color);
+        vessel(t=>surface(.73+.026*Math.sin(8*t),-1.9+3.8*t+offset),.025,color);
+        for(let i=0;i<6;i++){
+          const u=.14+i*.112;
           const sign=i%2===0?1:-1;
-          vessel(t=>surface(.8-.68*u-.12*t,.25-.44*u+offset+sign*t*1.39),.014,color);
+          vessel(t=>surface(.8-.68*u-.12*t,.25-.44*u+offset+sign*t*1.39),.012,color);
         }
       }
       const vessels=meshes.slice(start);
@@ -279,43 +334,134 @@ export function create(canvas,onPick,redraw) {
         const contraction=1-.038*Math.max(0,Math.sin(time*Math.PI*2))*volume/100;
         for(const item of [outer,...vessels])item.scale.set(contraction,1,contraction);
       });
-      line([[.44,.15,-.13],[.13,.15,.71],[.08,.2,1.52],[.47,.22,1.93],[.98,.32,1.67],[1.02,.58,.28]],red,.205,true);
-      for(let i=0;i<3;i++)line([[.22+i*.22,.2,1.76],[.14+i*.3,.2,2.28]],red,.075);
+      vesselTube([[.44,.15,-.13],[.13,.15,.71],[.08,.2,1.52],[.47,.22,1.93],[.98,.32,1.67],[1.02,.58,.28]],.23,0xb9584d,false);
+      for(let i=0;i<3;i++)vesselTube([[.22+i*.22,.2,1.76],[.14+i*.3,.2,2.28]],.085,0xbf6b58);
       section=parts[1];
-      line([[-.52,-.3,-.21],[-.17,-.47,.32],[-.23,-.4,1.22],[-1.45,.16,1.4]],blue,.16,true);
-      line([[-.23,-.4,1.2],[.45,-.25,1.34],[1.44,.05,1.41]],blue,.135,true);
+      vesselTube([[-.52,-.3,-.21],[-.17,-.47,.32],[-.23,-.4,1.22],[-1.45,.16,1.4]],.17,blue);
+      vesselTube([[-.23,-.4,1.2],[.45,-.25,1.34],[1.44,.05,1.41]],.15,blue);
     }else if(id==='lungs'){
       section=parts[0];
-      line([[0,0,.42],[0,0,2.15]],0xebc0a0,.16);
-      for(let i=0;i<11;i++)mesh(new T.TorusGeometry(.16,.018,6,24),ice,[0,0,.57+.14*i]).rotation.x=Math.PI/2;
-      for(const s of [-1,1]){
-        section=parts[2];
-        const lung=organ([[s*.96,-1.59,0,0],[s*.98,-1.48,.82,.62],[s*1.02,-.6,.77,.7],[s*.93,.48,.57,.59],[s*.85,1.22,.34,.37],[s*.8,1.45,0,0]],0xce827c,.55);
-        const fissures=s<0?[.03,-.49]:[-.37];
-        for(const z of fissures)line([[s*.47,-.26,z-.32],[s*.98,-.66,z],[s*1.51,-.34,z+.26]],0x833f43,.019,true);
-        animators.push(time=>{lung.scale.y=1+Math.sin(2*Math.PI*time)*volume/13000});
+      vesselTube([[0,0,.44],[0,0,1.36],[0,0,2.18]],.155,0xf0c5ab);
+      for(let i=0;i<12;i++)mesh(new T.TorusGeometry(.151,.022,9,40),0xf0d6c3,[0,0,.55+.132*i]).rotation.x=Math.PI/2;
+      for(const side of [-1,1]){
+        // In anterior view the subject's right lung is on the viewer's left.
+        const right=side<0;
+        const rows=right?
+          [[side*.96,-1.54,.025,.025],[side*1.02,-1.42,.84,.53],[side*1.04,-.88,.89,.69],
+           [side*.99,-.12,.86,.72],[side*.91,.52,.67,.62],[side*.83,1.14,.35,.39],[side*.78,1.48,0,0]]:
+          [[side*1.08,-1.67,.025,.025],[side*1.1,-1.50,.78,.53],[side*1.11,-.92,.76,.65],
+           [side*1.19,-.26,.59,.66],[side*.96,.45,.65,.62],[side*.83,1.1,.36,.39],[side*.78,1.48,0,0]];
+        const at=profile(rows);
+        const fissures=right?[u=>.45+.12*Math.cos(u),u=>.66+.042*Math.sin(u)]:[u=>.42+.14*Math.cos(u)];
+        const groove=(u,angle)=>1-.033*fissures.reduce((n,f)=>n+Math.exp(-Math.pow((u-f(angle))/.012,2)),0)+.013*Math.sin(5*angle+u*5)*Math.sin(Math.PI*u);
+        section=parts[right?3:4]||parts[2];
+        const shell=organ(rows,right?0xb56e6e:0xc0807b,.94,'lung',groove);
+        const skinPieces=[shell];
+        // Fissures lie on the pleural surface, following the oblique lobar boundary.
+        for(const f of fissures){
+          const points=Array.from({length:73},(_,i)=>{
+            const angle=i*Math.PI*2/72,u=f(angle),[x,z,rx,ry]=at(u),d=groove(u,angle);
+            return [x+(rx*d+.008)*Math.cos(angle),-(ry*d+.008)*Math.sin(angle),z];
+          });
+          skinPieces.push(line(points,0x81494c,.013,true));
+        }
+        for(const piece of skinPieces)piece.userData.lungShell=true;
+        // Branching conducting airway, separate from terminal air sacs.
         section=parts[1];
-        line([[0,0,.5],[s*.66,0,.04],[s*.95,0,-.88]],0xf7d3a4,.095,true);
-        for(let j=0;j<5;j++){
-          const z=.1-j*.24, x=s*(.65+.075*j);
-          const end=[s*(1.14+.085*j),.17*Math.cos(j),z+.64-.23*j];
-          line([[x,0,z],end],0xffdfbc,.045);
+        vesselTube([[0,0,.49],[side*.49,-.03,.18],[side*.83,-.03,-.32]],.10,0xf2d0ac,false);
+        const terminals=[];
+        const branch=(a,b,r,level,seed)=>{
+          line([a,a.map((v,i)=>v+(b[i]-v)*.48+[0,.025*Math.sin(seed),.03][i]),b],0xf0cea8,r,true);
+          if(level===0){terminals.push(b);return;}
           for(const d of [-1,1]){
-            const tip=[end[0]+.095*s,end[1]+.16*d,end[2]+.13*d];
-            line([end,tip],ice,.022);
-            section=parts[2];oval(tip,[.067,.072,.06],0xffb084,1,10);section=parts[1];
+            const target=[b[0]+side*(.13+.075*level),b[1]+d*.17/(4-level),b[2]+d*.18*(level+.4)];
+            branch(b,target,r*.65,level-1,seed+7+d);
+          }
+        };
+        for(let i=0;i<5;i++){
+          branch([side*.73,-.03,-.21],[side*(.83+.025*i),.045*Math.sin(i*1.6),.62-i*.35],.055,2,i+2);
+        }
+        section=parts[2];
+        const sacs=[];
+        for(const [i,tip] of terminals.entries()){
+          for(let j=0;j<5;j++){
+            const a=j*Math.PI*2/5+i*.38;
+            const p=[tip[0]+Math.cos(a)*.047,tip[1]+Math.sin(a)*.047,tip[2]+.025*Math.sin(a*2)];
+            sacs.push(p);
           }
         }
+        cluster(sacs,[.043,.047,.046],0xeab4a3);
+        animators.push(time=>{
+          const scale=1+.055*volume/500*Math.sin(time*2*Math.PI);
+          for(const piece of skinPieces)piece.scale.set(1+(scale-1)*.28,scale,1+(scale-1)*.45);
+        });
       }
     }else{
-      section=parts[0];oval([0,0,0],[rate,rate,rate],0x49ded1,.21,44);
-      section=parts[1];oval([0,0,0],[rate*.4,rate*.36,rate*.4],0x7864ef,.83,36);
-      oval([0,-.19*rate,.056*rate],Array(3).fill(.145*rate),0xe49afa);
+      section=parts[0];
+      const g=new T.SphereGeometry(rate,coarse?48:88,coarse?32:56);
+      const pos=g.attributes.position;
+      for(let i=0;i<pos.count;i++){
+        const v=new T.Vector3().fromBufferAttribute(pos,i),u=v.clone().normalize();
+        const f=1+.028*Math.sin(u.x*7+u.z*4)*Math.cos(u.y*8)+.014*Math.sin(u.z*12);
+        v.multiplyScalar(f);pos.setXYZ(i,v.x,v.y,v.z);
+      }
+      g.computeVertexNormals();
+      const membrane=mesh(g,0x75bfb3,[0,0,0],.23,0);
+      membrane.material.roughness=.28;membrane.material.side=T.DoubleSide;
+      membrane.userData.cellShell=true;
+      section=parts[1];
+      const nucleus=oval([0,0,.08*rate],[.40*rate,.36*rate,.40*rate],0x8265b8,.9,60);
+      nucleus.material.roughness=.55;nucleus.material.metalness=0;
+      oval([0,-.22*rate,.13*rate],Array(3).fill(.12*rate),0xd5a0c5);
+      const pores=coarse?24:54, porePoints=[];
+      for(let i=0;i<pores;i++){
+        const q=2*(i+.5)/pores-1,theta=i*2.39996,r=Math.sqrt(1-q*q);
+        const point=[.4*rate*r*Math.cos(theta),.36*rate*r*Math.sin(theta),.08*rate+.4*rate*q];
+        porePoints.push(point);
+      }
+      cluster(porePoints,Array(3).fill(rate*.018),0xcea5d7);
       section=parts[2];
       for(let i=0;i<7;i++){
         const a=i*2*Math.PI/7,p=[.68*Math.cos(a),.68*Math.sin(a),.22*Math.sin(3*a)].map(v=>v*rate);
-        const organelle=oval(p,[.23*rate,.09*rate,.11*rate],gold,.75);organelle.rotation.y=a+Math.PI/2;
-        line(Array.from({length:13},(_,j)=>[p[0]-(j-6)*.028*rate*Math.sin(a),p[1]+(j-6)*.028*rate*Math.cos(a),p[2]+.072*rate*Math.cos(j*Math.PI)]),0xff654a,.012*rate);
+        const organelle=oval(p,[.225*rate,.105*rate,.115*rate],0xc98148,.52,36);
+        organelle.rotation.y=a+Math.PI/2;organelle.material.roughness=.37;
+        // Repeating folds are an illustrative representation of inner-membrane cristae.
+        const points=Array.from({length:49},(_,j)=>{
+          const u=(j/48-.5)*.38*rate,w=.056*rate*Math.sin(j/48*Math.PI*12);
+          return [p[0]-u*Math.sin(a)+w*Math.cos(a),p[1]+u*Math.cos(a)+w*Math.sin(a),p[2]+.012*rate*Math.cos(j/48*Math.PI*12)];
+        });
+        line(points,0xf8c074,.018*rate,true);
+      }
+      section=parts[3];
+      // Layered curved membrane sheets of the endoplasmic reticulum.
+      for(let i=0;i<4;i++){
+        const r=(.40+.065*i)*rate;
+        for(let k=0;k<2;k++){
+          const pts=Array.from({length:43},(_,j)=>{
+            const a=.35+j/42*2.18;
+            return [r*Math.cos(a),r*Math.sin(a),rate*(-.30+.045*i+.035*Math.sin(a*4)+k*.022)];
+          });
+          line(pts,0x80acc6,.021*rate,true);
+          if(k===0)for(let j=0;j<pts.length;j+=5){
+            const v=pts[j];section=parts[5];
+            oval([v[0],v[1],v[2]-.027*rate],Array(3).fill(.014*rate),0xf1dcc5,1,10);
+            section=parts[3];
+          }
+        }
+      }
+      section=parts[4];
+      for(let i=0;i<5;i++){
+        const points=Array.from({length:40},(_,j)=>{
+          const a=j/39*Math.PI;
+          return [rate*(-.58+.24*Math.cos(a)),rate*(-.28+.17*Math.sin(a)),rate*(-.09+i*.061+.035*Math.cos(a))];
+        });
+        line(points,0xd47b9a,.026*rate,true);
+        oval([rate*(-.35+.015*i),-.29*rate,rate*(-.09+i*.061)],Array(3).fill(.039*rate),0xe3a2b1,1,14);
+      }
+      section=parts[5];
+      for(let i=0;i<25;i++){
+        const a=i*2.39996;
+        oval([rate*.82*Math.cos(a),rate*.82*Math.sin(a),rate*.25*Math.sin(i*1.8)],Array(3).fill(.017*rate),0xece0cc,1,10);
       }
     }
   }
@@ -419,7 +565,7 @@ export function create(canvas,onPick,redraw) {
             use(new T.LineBasicMaterial({color:ice,transparent:true,opacity:.26}))),[0,0,0]);
           wire.userData.section=parts[0];continue;
         }
-        const wire=line(p,id==='spring'?0xb6c5d0:c,model.subject==='chemistry'&&id!=='atom'?.051:span*r*.003, p.length>2 && ['spring','field','circulation','throw','globe','parallelLength','day','atom'].includes(id));
+        const wire=line(p,id==='spring'?0xb6c5d0:c,model.subject==='chemistry'&&id!=='atom'?.051:span*r*.003, p.length>2 && ['spring','field','circulation','throw','globe','parallelLength','day','atom','dna'].includes(id));
         if(!wire)continue;
         if(id==='spring'){
           const initial=p.at(-1)[2];animators.push((_,next)=>{wire.scale.y=next[i].points.at(-1)[2]/initial});
@@ -524,7 +670,7 @@ export function create(canvas,onPick,redraw) {
         convert(shapes,model,parts,exam);
       }
       if(!exam)partition(parts);
-      const fit=(id==='relief'?.86:id==='cube'||id==='box'||id==='net'||id==='pyramid'?.79:1.03)/span;
+      const fit=(id==='relief'?.94:id==='cube'||id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
       const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.13:1;
       body.scale.setScalar(factor*fit);body.position.copy(center).multiplyScalar(-factor*fit);
     }
@@ -542,6 +688,8 @@ export function create(canvas,onPick,redraw) {
       lastFocus=focus;
     }
     for(const fn of animators)fn(time,shapes);
+    const exploded=Math.max(0,...spread.values());
+    for(const o of meshes)if(o.userData.envelope)o.visible=!focus&&exploded<.04;
     for(const [name,{group,dir}] of groups)group.position.copy(dir).multiplyScalar(span*(spread.get(name)||0));
     pivot.rotation.set(tilt,yaw,0,'XYZ');
     const scale=solids.includes(id)&&!exam?Math.pow(values[0]/model.vars[0].value,.27):1;
@@ -573,5 +721,5 @@ export function create(canvas,onPick,redraw) {
     const hit=hits.find(h=>h.object.userData.opacity>=.5)||hits[0];
     if(hit)onPick(hit.object.userData.section);
   }
-  return {render,pick,vertex,dispose(){disposed=true;earth?.dispose();env.dispose();keyLight.shadow.dispose();reset();renderer.dispose();renderer.forceContextLoss()}};
+  return {render,pick,vertex,dispose(){disposed=true;earth?.dispose();env.dispose();for(const {color,bump} of tissueMaps.values()){color.dispose();bump.dispose()}tissueMaps.clear();keyLight.shadow.dispose();reset();renderer.dispose();renderer.forceContextLoss()}};
 }
