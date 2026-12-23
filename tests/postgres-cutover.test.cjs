@@ -80,7 +80,9 @@ test('PostgreSQL regression: cutover fences stale writers and concurrent saves, 
       await exited;
     }));
     await pool.end();
-    if (postgresStarted) postgresCommand('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop']);
+    // pg-pool can resolve end() before the last socket has closed. Allow the
+    // fixture backends to drain instead of forcing a disconnect during teardown.
+    if (postgresStarted) postgresCommand('pg_ctl', ['-D', data, '-m', 'smart', '-w', 'stop']);
     await fs.rm(root, { recursive: true, force: true });
   });
   postgresCommand('initdb', ['-D', data, '-A', 'trust', '--no-locale', '--encoding=UTF8', '-U', user]);
