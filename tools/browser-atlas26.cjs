@@ -5,22 +5,28 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 for(const name of ['DATABASE_URL','RENDER','ORT_HTTPS'])delete process.env[name];
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'lab24-'));
 process.env.ORT_DATA_DIR=dir;
-const {server,io}=require('../server');
+const staging=process.argv.includes('--staging');
+const {server,io}=staging?{}:require('../server');
 const folder=process.env.AG23_SHOTS||dir;
 async function run(){
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',
     args:['--no-sandbox','--enable-unsafe-swiftshader']});
   try{
-    const base='http://127.0.0.1:'+server.address().port;
+    const base=staging?'https://agartuu-staging.onrender.com':'http://127.0.0.1:'+server.address().port;
+    if(staging){
+      const health=await (await fetch(base+'/health')).json();
+      assert(health.ok&&health.commit&&health.commit===process.env.GITHUB_SHA,'Unexpected staging revision');
+    }
     const errors=[];
 
     fs.mkdirSync(folder,{recursive:true});
-    for(const mobile of [false,true]){
+    for(const mobile of process.env.ATLAS26_MOBILE?[true]:[false,true]){
       const page=await browser.newPage({serviceWorkers:'block',viewport:mobile?{width:390,height:844}:{width:1440,height:1020},hasTouch:mobile,isMobile:mobile});
       page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
       page.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,150))});
       if(!mobile)await page.addInitScript(()=>localStorage.setItem('agartuu_language_v16','ru'));
-      await page.goto(base+'/lab23.html#heart');
+      await page.goto(base+'/lab23.html#cubeSum');
+      page.setDefaultTimeout(60000);
       for(const id of (process.env.ATLAS26_IDS||'cubeSum brain heart lungs skeleton').split(' ')){
         await page.evaluate(id=>{location.hash=id},id);
         await page.waitForFunction(id=>document.querySelector('#models23').value===id,id);
@@ -28,12 +34,22 @@ async function run(){
         if(id!=='cubeSum')await page.locator('#scene[data-anatomy=glb]').waitFor();
         await page.waitForTimeout(400);
         const file=path.join(folder,(mobile?'phone-':'pc-')+id);
-        await page.locator('.stage').screenshot({path:file+'.png'});
+        async function capture(suffix=''){
+          const stage=page.locator('.stage');
+          await stage.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+          await page.waitForTimeout(250);
+          assert(await page.locator('#scene').evaluate(node=>{
+            const r=node.getBoundingClientRect();
+            return document.elementFromPoint(r.left+r.width/2,r.top+12)===node;
+          }),id+' obscured');
+          await stage.screenshot({path:file+suffix+'.png'});
+        }
+        await capture();
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id);
         const btn=page.locator('.modes25 button');
         await btn.nth(3).click();
         await page.waitForTimeout(850);
-        await page.locator('.stage').screenshot({path:file+'-split.png'});
+        await capture('-split');
         await btn.nth(4).click();await page.waitForTimeout(650);
         await page.locator('#parts button').first().click();
         assert.match(await page.locator('#explain').innerText(),/ — /);
@@ -47,7 +63,7 @@ async function run(){
           assert.match(await page.locator('#formula').innerText(),/512/);
         }else if(id==='heart'){
           await page.locator('.study26 input').first().fill('0.1');
-          await page.locator('.stage').screenshot({path:file+'-cut.png'});
+          await capture('-cut');
           await page.locator('#parts button').nth(4).click();
           await page.locator('.study26 button').first().click();
           await page.locator('.study26 button').nth(1).click();
@@ -61,5 +77,12 @@ async function run(){
     assert.deepEqual(errors,[]);
   }finally{await browser.close()}
 }
-server.listen(0,'127.0.0.1',()=>run().catch(e=>{console.error(e);process.exitCode=1})
-  .finally(()=>io.close(()=>fs.rmSync(dir,{recursive:true,force:true}))));
+async function main(){
+  if(!staging)await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{await run()}
+  finally{
+    if(io)await new Promise(resolve=>io.close(resolve));
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

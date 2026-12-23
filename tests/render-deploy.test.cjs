@@ -10,7 +10,7 @@ const base = {
   RENDER_SERVICE_ID: 'srv-testfixture', RENDER_API_KEY: 'fake-key-for-ci-test'
 };
 const head = () => sha, wait = async () => {};
-const practiceFiles = ['ort1942-ky.js','ort213-practice.js','ort214-math.js','ort214-kyrgyz.js','ort215-math.js','ort215-kyrgyz.js','ort216-math.js','ort216-kyrgyz.js','ort23.js','ort217-math.js','ort217-kyrgyz.js','ort217b-math.js','ort217b-verbal.js','ort217c-math.js','ort217c-verbal.js','ort217d-math.js','ort217d-verbal.js','ort217e-reading.js','ort217f-math.js','ort217f-verbal.js','short-result213.js','question-format1942.js','answer-explanation1944.js','answer-review1944.js','ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js','ort1945-grammar.js'];
+const practiceFiles = ['ort1942-ky.js','ort213-practice.js','ort214-math.js','ort214-kyrgyz.js','ort215-math.js','ort215-kyrgyz.js','ort216-math.js','ort216-kyrgyz.js','ort23.js','ort25.js','ort25-reading.js','ort26.js','ort217-math.js','ort217-kyrgyz.js','ort217b-math.js','ort217b-verbal.js','ort217c-math.js','ort217c-verbal.js','ort217d-math.js','ort217d-verbal.js','ort217e-reading.js','ort217f-math.js','ort217f-verbal.js','short-result213.js','question-format1942.js','answer-explanation1944.js','answer-review1944.js','ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js','ort1945-grammar.js'];
 const reply = data => new Response(JSON.stringify(data), { status: 200 });
 
 function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankReady = true) {
@@ -34,6 +34,7 @@ function render(ready = true, branch = 'agartuu-16', assetsReady = true, bankRea
         return Response.json({...plans.view(plans.settings()),plans:[],audience:null,sandbox:true}, {headers:{'Cache-Control':'no-store'}});
       }
       if (url.endsWith('/api/winter21')) return reply({enabled:true,expiresAt:require('../winter21-server').expiresAt});
+      if (/\/artwork\/(heart|brain|lungs|skeleton)26\.glb$/.test(url)) return new Response(null,{headers:{...headers,'Content-Type':'model/gltf-binary'}});
       if (/\/artwork\/winter21(?:7-(?:banner|footer))?\.webp$/.test(url)) return new Response(null,{headers:{...headers,'Content-Type':'image/webp'}});
       if (url===site+'/winter21.css?v='+release) return new Response(null,{headers:{...headers,'Content-Type':'text/css'}});
       if (url===site+'/manifest.webmanifest') return Response.json(JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'../manifest.webmanifest'),'utf8')),

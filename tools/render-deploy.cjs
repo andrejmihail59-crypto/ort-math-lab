@@ -75,7 +75,7 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
   }
 
   async function verifyPractice(release) {
-    const files = ['ort1942-ky.js','ort213-practice.js','ort214-math.js','ort214-kyrgyz.js','ort215-math.js','ort215-kyrgyz.js','ort216-math.js','ort216-kyrgyz.js','ort23.js','ort217-math.js','ort217-kyrgyz.js','ort217b-math.js','ort217b-verbal.js','ort217c-math.js','ort217c-verbal.js','ort217d-math.js','ort217d-verbal.js','ort217e-reading.js','ort217f-math.js','ort217f-verbal.js','short-result213.js', 'question-format1942.js', 'answer-explanation1944.js', 'answer-review1944.js', 'ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js','ort1945-grammar.js'];
+    const files = ['ort1942-ky.js','ort213-practice.js','ort214-math.js','ort214-kyrgyz.js','ort215-math.js','ort215-kyrgyz.js','ort216-math.js','ort216-kyrgyz.js','ort23.js','ort25.js','ort25-reading.js','ort26.js','ort217-math.js','ort217-kyrgyz.js','ort217b-math.js','ort217b-verbal.js','ort217c-math.js','ort217c-verbal.js','ort217d-math.js','ort217d-verbal.js','ort217e-reading.js','ort217f-math.js','ort217f-verbal.js','short-result213.js', 'question-format1942.js', 'answer-explanation1944.js', 'answer-review1944.js', 'ort1944-explanations.js','ort1945-comparisons.js','ort1945-mathematics.js','ort1945-verbal.js','ort1945-reading.js','ort1945-grammar.js'];
     const [page, worker, bank, ...scripts] = await Promise.all([
       resource(destination.url + '/ort-platform.html'),
       resource(destination.url + '/sw.js'),
@@ -106,6 +106,14 @@ async function deploy(target, env, fetcher = fetch, wait = pause, head = branch 
       if(asset.headers.get('X-AGARTUU-Release')!==release || !/javascript/i.test(asset.headers.get('Content-Type')||''))
         throw Error('Stale or missing cabinet or subject asset '+path);
     }));
+    if (destination.url === 'https://agartuu-staging.onrender.com') {
+      for (const id of ['heart','brain','lungs','skeleton']) {
+        const asset=await resource(destination.url+'/artwork/'+id+'26.glb',{method:'HEAD'});
+        if (asset.headers.get('X-AGARTUU-Release')!==release ||
+            !asset.headers.get('Content-Type')?.startsWith('model/gltf-binary'))
+          throw Error('Missing or stale staging anatomy asset '+id);
+      }
+    }
     for (const path of ['/api/account/learning20/map','/api/account/ai20/status','/api/account/journey23']) {
       const response = await fetcher(destination.url+path,{redirect:'error',signal:AbortSignal.timeout(15000)});
       if (response.status!==401) throw Error('Private learning and AI endpoints must require authentication.');
