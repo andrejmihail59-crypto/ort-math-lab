@@ -180,3 +180,8 @@ body #ptMain .ag-compare+.pt-options button,body .ag-compare+.ag-exam-choices bu
 #ptMain .readingQuestions25 .pt-option{width:100%;white-space:normal;font-size:15px;line-height:1.45}
 #ptMain .readingQuestions25 .pt-question{font-size:clamp(16px,1.6vw,20px)}
 #ptMain .pt-workspace:has(.reading25) .scratch-panel{grid-column:1/-1}
+
+/* Keep word pairs in one reading column, in their original order. */
+body #ptMain .pt-options.ag-pairs26{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+body #ptMain .ag-pairs26 .pt-option{width:100%;margin:0;min-height:44px;padding:10px 14px;line-height:1.4;text-align:start}
+body #ptMain .pt-question:focus-visible{outline-offset:4px;border-radius:4px}

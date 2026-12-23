@@ -278,7 +278,7 @@ function renderTest(){
    ${headingA ? `<p class="ag-comparison-instruction"><span>${exerciseText('А жана Б колонкаларындагы чоңдуктарды салыштырыңыз.','Сравните величины в колонках А и Б.')}</span><small>${questionFormat.comparisonKey(language)}</small></p>` : ''}
    ${q.passage?`<details class="ag-exam-passage"><summary>${esc(q.passageTitle||exerciseText('Текстти окуу','Открыть текст'))}</summary></details>`:''}
    <div class="pt-question ag-clean-prompt" lang="${language}" tabindex="-1" ${prompt ? '' : 'hidden'}></div>${(q.columns ? q.figure : q.diagram)||''}
-   <div lang="${language}" class="pt-options">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" aria-pressed="${d.answers[i]===j}" data-answer="${j}">${q.columns?'АБВГ'[j]:'АБВГД'[j]+'. '+esc(o)}</button>`).join('')}</div>
+   <div lang="${language}" class="pt-options${sectionOf(q)==='C'&&(q.kind==='analogy'||String(q.topicId||q.topic).startsWith('analogy'))?' ag-pairs26':''}">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" aria-pressed="${d.answers[i]===j}" data-answer="${j}">${q.columns?'АБВГ'[j]:'АБВГД'[j]+'. '+esc(o)}</button>`).join('')}</div>
    <div class="toolbar ag181-exam-actions" style="margin-top:18px">
      <button class="secondary-btn" data-action="prev" ${i===first?'disabled':''}>${translate('← Мурунку','← Назад')}</button>
      <button class="secondary-btn" data-ag-exam-map aria-expanded="false">${translate('Суроолор','Вопросы')}</button>
@@ -312,7 +312,7 @@ function renderTest(){
    const choices=$('.pt-options');choices.before(columns);
  }
  if (!q.columns) document.querySelectorAll('.pt-option').forEach((button, option) =>
-   questionFormat.renderText(button, 'АБВГД'[option]+'. '+q.options[option]));
+   questionFormat.renderText(button, 'АБВГД'[option]+') '+(sectionOf(q)==='B'?questionFormat.notation(q.options[option]):q.options[option])));
  window.ORTScratch13?.mount($('#scratch13'),d,save,{collapsed:['C','D','E'].includes(sec?.id),language});
 }
 function chooseAnswer(n){let d=data.draft;if(!d)return;d.answers[d.index]=n;save();renderTest()}

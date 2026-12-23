@@ -164,7 +164,7 @@
       math('#assessmentPrompt', format.notation(question.prompt));
       format.mountReading(root.querySelector('.ag-exam-passage'), question.passage, attempt.language, readingView);
       question.columns?.forEach((text, i) => math(i ? '#assessmentColB' : '#assessmentColA', format.notation(text)));
-      if(!question.columns)question.options.forEach((text, i) => math('#assessmentChoice' + i, text));
+      if(!question.columns)question.options.forEach((text, i) => math('#assessmentChoice' + i, attempt.sections[attempt.part]==='B'?format.notation(text):text));
       updateTime(false);
     } else {
       const select = document.getElementById('assessmentLanguage');

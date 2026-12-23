@@ -48,6 +48,10 @@
       return notation(formula) + '\n' + goals[locale].split('\n').map(notation).join('\n');
     }
     if (section === 'C') {
+      if (row.kind !== 'completion') {
+        const quoted=original.match(/«([\p{L} -]+\s*:\s*[\p{L} -]+)»/u);
+        if(quoted && /^(?:Электр тогун өлчөөчү|Выберите пару с той же связью)/u.test(original))return quoted[1].replace(/\s*:\s*/u,' : ');
+      }
       const stem = original.match(/^([\p{L}][\p{L}\p{M}\s–-]{0,48}\s*:\s*[\p{L}][\p{L}\p{M}\s–-]{0,48})(?=[.!?\n]|\s*=\s*\?|$)/u);
       if (stem && row.kind !== 'completion' && !/_{2,}|…\s*…/u.test(original)) {
         return stem[1].replace(/\s*:\s*/u, ' : ').trim();
@@ -66,7 +70,7 @@
     const tex = expression
       .replace(/[−–]/gu, '-')
       .replace(/√\(([^()]+)\)/gu, '\\sqrt{$1}')
-      .replace(/√([\da-zA-Z])/gu, '\\sqrt{$1}')
+      .replace(/√(\d+(?:[.,]\d+)?|[a-zA-Z])/gu, '\\sqrt{$1}')
       .replace(/(\d+)\/(\d+)/gu, '\\frac{$1}{$2}')
       .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/gu, digits => '^{' + [...digits].map(digit => superscripts.indexOf(digit)).join('') + '}')
       .replace(/[ℝ≤≥≠∈°%]/gu, symbol => ({ℝ:'\\mathbb{R}', '≤':'\\le ', '≥':'\\ge ', '≠':'\\ne ', '∈':'\\in ', '°':'^{\\circ}', '%':'\\%'})[symbol]);

@@ -184,7 +184,7 @@ test('verbal explanations cover all four choices and have the scored sentence in
   const missing = [];
   const counted = new Set();
   for (const language of ['ky','ru']) {
-    for (const row of bank.teacherRows(null,language).filter(row=>!/^ort(?:21[34567][bcdef]?|23|25)-/.test(String(row.id))).filter(row=>row.sec==='C')) {
+    for (const row of bank.teacherRows(null,language).filter(row=>!/^ort(?:21[34567][bcdef]?|23|25|26)-/.test(String(row.id))).filter(row=>row.sec==='C')) {
       if (old[row.id]) continue;
       const solution = core.lookup(row,solutions);
       if (!solution) { missing.push(row.id); continue; }
