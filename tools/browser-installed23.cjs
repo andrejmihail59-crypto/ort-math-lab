@@ -61,7 +61,7 @@ server.on('request',(req,res)=>{
     }));
     assert(state.installed);assert.equal(state.progress,'retained');
     assert.equal(state.me.profileId,profile.profileId);assert.equal(state.me.profile.target,222);
-    assert.equal(state.manifest.name,'AGARTUU 25.0');assert.equal(state.manifest.short_name,state.manifest.name);
+    assert.equal(state.manifest.name,'AGARTUU 26.0');assert.equal(state.manifest.short_name,state.manifest.name);
     assert.equal(state.cache.length,1);
     if(process.env.AG23_SHOTS)await page.screenshot({path:path.join(process.env.AG23_SHOTS,'installed.png')});
     console.log('PASS installed Chromium PWA, simulated previous manifest/worker, update, session, goal and local storage');

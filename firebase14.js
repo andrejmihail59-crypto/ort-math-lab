@@ -8,7 +8,7 @@ const roleChoice = parameters.get('role') || sessionStorage.getItem('ort14_reque
 const requestedRole = roleChoice === 'teacher' ? 'teacher' : 'student';
 const { t, activate, error:localError } = window.AGARTUU_I18N;
 function translateAuth(){
-document.title = 'AGARTUU 25.0 · ' + t('Кирүү', 'Вход');
+document.title = 'AGARTUU 26.0 · ' + t('Кирүү', 'Вход');
 for (const [id, ky, ru] of [
   ['authBack', '← Кирүү жолун тандоо', '← Выбрать способ входа'],
   ['authArtTitle', 'Билимден башталган келечек', 'Будущее начинается со знаний'],
