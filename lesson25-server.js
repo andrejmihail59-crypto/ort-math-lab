@@ -10,9 +10,20 @@ function scene(data){
     const x=values[i],steps=(x-min)/step;
     if(!number(x,min,max)||Math.abs(steps-Math.round(steps))>1e-6)return null;
   }
-  if(!number(yaw,-1e4,1e4)||!number(tilt,-1e4,1e4)||!number(zoom,.45,2.5)||!pair(pan,-1,1)||
-     !number(time,0,1)||!Number.isInteger(part)||!number(part,-1,12))return null;
-  return {id,values,yaw,tilt,zoom,pan,playing:playing===true,time,part,split:split===true};
+  if(!number(yaw,-1e4,1e4)||!number(tilt,-1e4,1e4)||!number(zoom,.45,6)||!pair(pan,-1,1)||
+     !number(time,0,1)||!Number.isInteger(part)||!number(part,-1,model.atlasParts?model.atlasParts.length-1:12))return null;
+  const extra={};
+  for(const [key,min,max] of [['cut',-.95,1],['alpha',.1,1],['speed',.1,2],['stepGroup',-1,id==='cubeSum'?3:-1]]){
+    if(data[key]===undefined)continue;
+    if(!number(data[key],min,max)||key==='stepGroup'&&!Number.isInteger(data[key]))return null;
+    extra[key]=data[key];
+  }
+  if(data.hidden!==undefined){
+    const n=model.atlasParts?.length||(id==='cubeSum'?8:0);
+    if(!Array.isArray(data.hidden)||data.hidden.length>n||!data.hidden.every(i=>Number.isInteger(i)&&i>=0&&i<n))return null;
+    extra.hidden=[...new Set(data.hidden)];
+  }
+  return {id,values,yaw,tilt,zoom,pan,...extra,playing:playing===true,time,part,split:split===true};
 }
 function lesson(data){
   if(!Array.isArray(data?.items)||data.items.length>150)return null;
@@ -32,6 +43,7 @@ function lesson(data){
   }
   const model=data.model?scene(data.model):null;
   if(data.model&&!model)return null;
-  return {items,model,explore:data.explore===true,locked:data.locked===true};
+  if(data.laser!==undefined&&!pair(data.laser,0,1000))return null;
+  return {items,model,...(data.laser?{laser:data.laser}:{}),explore:data.explore===true,locked:data.locked===true};
 }
 module.exports=lesson;

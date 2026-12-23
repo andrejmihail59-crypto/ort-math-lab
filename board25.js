@@ -72,11 +72,25 @@
     return group;
   }
   function repaint(){paper.replaceChildren();items.forEach(draw)}
+  // A temporary pointer is transmitted with the live lesson only. It
+  // never consumes a stroke or becomes part of a saved worksheet.
+  let laser,expiry;
+  function illuminate(point){
+    clearTimeout(expiry);
+    grid.querySelector('.pointer26')?.remove();
+    laser=point;
+    if(!point)return;
+    const dot=svg(paper,'g',{class:'pointer26','pointer-events':'none'});
+    for(const [r,opacity] of [[24,.22],[14,.5],[8,1]]){
+      svg(dot,'circle',{cx:point[0],cy:point[1],r,fill:r===8?'white':'#ff4565',opacity});
+    }
+    expiry=setTimeout(()=>illuminate(null),1100);
+  }
   function changed(){
     if(!live||pending)return;
     pending=setTimeout(()=>{
       pending=0;
-      if(live)send(state());
+      if(live)send(laser?{...state(),laser}:state());
     },200);
   }
   function send(board){
@@ -92,7 +106,7 @@
     share.setAttribute('aria-pressed',active);
   }
   async function display(board){
-    items=board.items;redo=[];repaint();
+    items=board.items;redo=[];repaint();illuminate(board.laser);
     if(host){
       explore.checked=board.explore;locked.checked=board.locked;
     }else visual.inert=!board.explore;
@@ -165,7 +179,7 @@
     if(live){sharing(false);setTimeout(()=>{if(!live)send(null)},200)}
   };
   const tool=add(tools,'select');
-  for(const [id,ky,ru] of [['ink','Калем','Перо'],['line','Кесинди','Отрезок'],['circle','Циркуль','Циркуль'],['ruler','Сызгыч','Линейка'],['angle','Транспортир','Транспортир'],['formula','Формула','Формула']])tool.add(new Option(t(ky,ru),id));
+  for(const [id,ky,ru] of [['ink','Калем','Перо'],['laser','Лазердик көрсөткүч','Лазерная указка'],['line','Кесинди','Отрезок'],['circle','Циркуль','Циркуль'],['ruler','Сызгыч','Линейка'],['angle','Транспортир','Транспортир'],['formula','Формула','Формула']])tool.add(new Option(t(ky,ru),id));
   const color=add(tools,'select');
   for(const [c,ky,ru] of [['#8af5dd','Жалбыз','Мята'],['#ffc265','Алтын','Золото'],['#fbfdff','Ак','Белый'],['#ff8292','Кызыл','Красный']])color.add(new Option(t(ky,ru),c));
   const formula=add(tools,'input');
@@ -190,6 +204,10 @@
   }
   paper.onpointerdown=e=>{
     if(current)return;
+    if(tool.value==='laser'){
+      current={id:e.pointerId,temporary:true};paper.setPointerCapture(e.pointerId);
+      illuminate(point(e));changed();return;
+    }
     const count=items.reduce((n,i)=>n+i.points.length,0);
     if(items.length>=150||count>=2999){message.textContent=t('Такта толду','Доска заполнена');return}
     const p=point(e);
@@ -203,6 +221,7 @@
   };
   paper.onpointermove=e=>{
     if(current?.id!==e.pointerId)return;
+    if(current.temporary){illuminate(point(e));changed();return}
     const {item,node}=current,p=point(e);
     if(item.tool==='formula')return;
     if(item.tool==='ink'){
@@ -213,6 +232,7 @@
   };
   paper.onlostpointercapture=e=>{
     if(current?.id!==e.pointerId)return;
+    if(current.temporary){current=null;return}
     items.push(current.item);redo=[];current=null;changed();
   };
   async function catalogue(){

@@ -265,7 +265,7 @@ function topic(id){
     triangle:'triangle25 pythagoras',tri_area14:'triangle25',trig:'unitCircle',trigeq:'unitCircle',
     signed:'numberLine',int14:'numberLine',frac:'fraction',decimal:'fraction',percent:'sale fraction',discount14:'sale',
     word:'meeting chase trip tank sale',speed:'meeting chase trip',work:'tank',ratio:'ratio25',scale14:'ratio25',
-    quad:'parabola',systems:'system25',linear:'balance',log:'log25',exponential:'log25',formulas:'squareSum',
+    quad:'parabola',systems:'system25',linear:'balance',log:'log25',exponential:'log25',formulas:'squareSum cubeSum',
     arithprog14:'arithSeq',geomprog14:'geomSeq',vector14:'vector',coord3:'point vector',mean14:'mean25',
     prob14:'prob25',stats:'mean25 prob25',prob:'prob25',comb14:'prob25'
   };

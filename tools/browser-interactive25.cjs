@@ -57,6 +57,10 @@ async function check(engine,opts){
       await teacher.mouse.down();await teacher.mouse.move(box.x+x2*box.width,box.y+y2*box.height,{steps:8});await teacher.mouse.up();
     };
     const tool=teacher.locator('#board25 nav select').first();
+    await tool.selectOption('laser');
+    await draw(.1,.1,.4,.5);
+    await teacher.locator('#board25 .pointer26').waitFor({state:'attached'});
+    await teacher.locator('#board25 .pointer26').waitFor({state:'detached'});
     await tool.selectOption('line');
     await draw(.2,.72,.8,.72);await draw(.8,.72,.38,.23);await draw(.38,.23,.2,.72);
     await tool.selectOption('formula');

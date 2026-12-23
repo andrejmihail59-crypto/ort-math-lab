@@ -30,11 +30,21 @@
   let model,values,yaw,tilt,zoom,time,playing=false,visible=true,last=0,frame=0,focus='',prediction;
   const dynamic=new Set(['newton','fall','slope','throw','series','parallel','field','pendulum','spring','reaction','plant','heart','lungs','circulation']);
   for(const m of models)if(m.moving)dynamic.add(m.id);
-  const play=button($('controls'),'',()=>{playing=!playing;animate()});
-  const scale=delta=>{zoom=Math.max(.45,Math.min(2.5,zoom+delta));paint()};
+  const play=button($('controls'),'',()=>{playing=!playing;animate();if(!playing)paint()});
+  const scale=delta=>{zoom=Math.max(.45,Math.min(exam?2.5:6,zoom+delta));paint()};
   for(const [sign,d] of [['−',-.15],['+',.15]])button($('controls'),sign,()=>scale(d));
   button($('controls'),t('Калыбына келтирүү','Сбросить'),()=>load(model));
   const stage=canvas.parentElement;
+  const status=document.createElement('div');
+  status.className='atlasStatus26';status.hidden=true;status.setAttribute('role','status');stage.append(status);
+  const loading=new MutationObserver(()=>{
+    const state=canvas.dataset.anatomy;
+    status.hidden=state!=='loading'&&state!=='error';
+    status.replaceChildren();
+    if(state==='loading')status.textContent=t('Модель жүктөлүүдө…','Загрузка модели…');
+    if(state==='error')button(status,t('Кайра жүктөө','Повторить загрузку'),()=>engine?.retry());
+  });
+  loading.observe(canvas,{attributes:true,attributeFilter:['data-anatomy']});
   const pan={x:0,y:0};
   function resetCamera(){
     cancelAnimationFrame(motion);
@@ -42,6 +52,8 @@
     yaw=model.id==='globe'?-2.8:front?-.19:-.57;
     tilt=model.id==='globe'?.58:front?.12:.36;
     if(model.flat||model.id==='earthLayers')yaw=tilt=0;
+    if(model.id==='brain'){yaw=-.98;tilt=.27}
+    if(model.id==='skeleton'||model.id==='lungs'){yaw=0;tilt=0}
     zoom=1;pan.x=pan.y=0;
   }
   const center=button($('controls'),t('Камера','Камера'),()=>{resetCamera();paint()});
@@ -72,9 +84,9 @@
       if(now-last>=40){
         const elapsed=last?Math.min(100,now-last):0;
         last=now;
-        if(dynamic.has(model.id))time=(time+elapsed/4000)%1;
-        else yaw+=elapsed/2600;
-        paint();
+        if(dynamic.has(model.id))time=(time+elapsed*speed*(['heart','lungs'].includes(model.id)?values[0]/60000:1/4000))%1;
+        else yaw+=elapsed*speed/2600;
+        paint(true);
       }
       frame=requestAnimationFrame(tick);
     }
@@ -117,11 +129,11 @@
     }
     return {shapes,parts};
   }
-  function paint(){
+  function paint(motionFrame=false){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h||destroyed||!model)return;
     if(engine){
-      engine.render({model,values,shapes:scene().shapes,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
+      engine.render({motionFrame:motionFrame===true,model,values,shapes:model.atlasParts?[]:scene().shapes,cut,alpha,hiddenParts,stepGroup,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
       return;
     }
     if(!ctx)return;
@@ -166,6 +178,11 @@
   function update(){
     const result=model.value(...values);
     const expressions=rule(model).split(' · ');
+    if(stepGroup>=0){stepGroup=-1;$('explain').textContent=currentHint}
+    if(focus&&model.id==='cubeSum'){
+      const selected=$('parts').children[partNames.indexOf(focus)];
+      focus='';selected.click();
+    }
     $('formula').textContent=result.map((v,i)=>expressions[i]+' → '+fmt(v)).join('\n');
     const variable=model.vars[0],newValues=values.slice();
     newValues[0]=values[0]===variable.max?variable.min:Math.min(variable.max,values[0]+variable.step);
@@ -181,20 +198,32 @@
     $('answer').textContent=(ok?t('Туура! ','Верно! '):t('Формуланы текшер. ','Проверьте подстановку. '))+rule(model).split(' · ')[0]+' → '+fmt(prediction);
   };
   const spread=new Map();
+  let cut=1,alpha=1,speed=1,stepGroup=-1;
+  const hiddenParts=new Set();
+  const study=document.createElement('div');
+  study.className='study26';
   let tween,attempt=[],split=false,grip=false;
   const modes=document.createElement('div');
   modes.className='modes25';
-  if(!exam)$('parts').before(modes);
+  if(!exam)$('parts').before(modes,study);
   function separate(names){
     cancelAnimationFrame(tween);
     const before=new Map(spread),start=performance.now();
+    const align=Boolean((model.atlasParts||model.id==='cubeSum')&&names.length===partNames.length);
+    const fromYaw=yaw,fromTilt=tilt;
+    if(align)cancelAnimationFrame(motion);
     function step(now){
       const u=reduced.matches?1:1-Math.pow(1-Math.min(1,(now-start)/480),3);
+      if(align){
+        const dy=fromYaw+(model.id==='cubeSum'?.57:0),dx=fromTilt-(model.id==='cubeSum'?.36:0);
+        yaw=fromYaw-Math.atan2(Math.sin(dy),Math.cos(dy))*u;
+        tilt=fromTilt-Math.atan2(Math.sin(dx),Math.cos(dx))*u;
+      }
       for(const name of partNames){
         const x=before.get(name)||0;
         spread.set(name,x+((names.includes(name)?1:0)-x)*u);
       }
-      paint();if(u<1)tween=requestAnimationFrame(step);
+      paint(u<1);if(u<1)tween=requestAnimationFrame(step);
     }
     tween=requestAnimationFrame(step);
   }
@@ -213,20 +242,56 @@
     return true;
   }
   function tools(hint){
-    modes.replaceChildren();
+    modes.replaceChildren();study.replaceChildren();
     if(!engine)return;
     for(const [name,y,x] of [[t('Алдынан','Спереди'),0,0],[t('Үстүнөн','Сверху'),0,Math.PI/2],[t('Капталдан','Сбоку'),Math.PI/2,0]]){
       button(modes,name,()=>{targetYaw=y;targetTilt=x;cancelAnimationFrame(motion);smooth()});
     }
-    if(!['biology','chemistry'].includes(model.subject)&&!['earthLayers','cube','box'].includes(model.id)||partNames.length<2)return;
+    if(!['biology','chemistry'].includes(model.subject)&&!['earthLayers','cube','box','cubeSum'].includes(model.id)||partNames.length<2)return;
     function reset(){
+      stepGroup=-1;hiddenParts.clear();cut=alpha=1;
+      for(const range of study.querySelectorAll('input'))range.value=1;
+      speed=1;
       focus='';attempt=[];$('parts').hidden=false;$('explain').textContent=hint;
       for(const b of $('parts').children)b.setAttribute('aria-pressed','false');
     }
     button(modes,t('Бөлүү','Разобрать'),()=>{reset();split=true;separate(partNames)});
-    button(modes,t('Чогултуу','Собрать'),()=>start(true));
+    button(modes,t('Чогултуу','Собрать'),()=>{reset();split=false;separate([])});
+    button(modes,t('Өзүң чогулт','Собрать самому'),()=>start(true));
     button(modes,t('Бөлүктү тап','Найти часть'),()=>start(false));
     button(modes,t('Көрүү','Обзор'),()=>{reset();split=false;separate([])});
+    if(model.atlasParts||model.id==='cubeSum'){
+      function slider(name,min,max,set){
+        const label=document.createElement('label'),range=document.createElement('input');
+        Object.assign(range,{type:'range',min,max,value:1,step:.05});
+        range.oninput=()=>{set(range.valueAsNumber);paint()};
+        label.append(name,range);study.append(label);
+      }
+      slider(t('Кесилиш','Сечение'),-.95,1,n=>cut=n);
+      slider(t('Тунуктук','Непрозрачность'),.1,1,n=>alpha=n);
+      slider(t('Ылдамдык','Скорость'),.1,2,n=>speed=n);
+      button(study,t('Тандалганын жашыруу','Скрыть выбранное'),()=>{
+        if(!focus||attempt.length)return;
+        hiddenParts.add(focus);focus='';$('explain').textContent=hint;
+        for(const b of $('parts').children)b.setAttribute('aria-pressed','false');
+        paint();
+      });
+      button(study,t('Баарын көрсөтүү','Показать всё'),()=>{reset();paint()});
+      if(model.id==='cubeSum'){
+        button(study,t('Кийинки кадам','Следующий шаг'),()=>{
+          const next=(stepGroup+1)%4;
+          reset();stepGroup=next;split=true;separate(partNames);
+          const [a,b]=values;
+          $('explain').textContent=(next+1)+'/4 · '+['a³','3a²b','3ab²','b³'][next]+' = '+
+            [a**3,3*a*a*b,3*a*b*b,b**3][next]+' · '+['a³','a³ + 3a²b','a³ + 3a²b + 3ab²','a³ + 3a²b + 3ab² + b³ = '+(a+b)**3][next];
+        });
+      }else{
+        const ref=document.createElement('a');
+        ref.href='https://creativecommons.org/licenses/by/4.0/';ref.target='_blank';ref.rel='noopener';
+        ref.textContent=(model.id==='lungs'?'K. Browne, H. Schlehlein · HRA / HuBMAP':'BodyParts3D © The Database Center for Life Science')+' · CC BY 4.0 · AGARTUU';
+        study.append(ref);
+      }
+    }
     function start(build){
       reset();assembling=build;split=build;
       attempt=partNames.slice(['box','cube'].includes(model.id)?3:0);
@@ -241,6 +306,7 @@
   }
   let currentHint;
   function load(m){
+    hiddenParts.clear();stepGroup=-1;cut=alpha=speed=1;
     cancelAnimationFrame(tween);attempt=[];split=false;spread.clear();
     cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
     resetCamera();time=0;playing=false;animate();
@@ -274,18 +340,23 @@
       m.subject==='chemistry'?t('Түстөр шарттуу, масштаб сакталган эмес.','Условные цвета и размеры, без соблюдения масштаба.'):
       dynamic.has(m.id)?t('Кыймыл жай көрсөтүлөт, убакыт шарттуу.','Движение показано в условном времени.'):'');
     $('parts').replaceChildren();$('explain').textContent=hint;
-    partNames=[...scene().parts];currentHint=hint;tools(hint);
+    partNames=m.atlasParts&&!ctx?m.atlasParts.map(pair=>t(...pair.split('|'))):[...scene().parts];currentHint=hint;tools(hint);
     $('parts').hidden=Boolean(ctx)&&m.subject!=='biology';
     for(const text of partNames){
       const count=/^(Оң |Сол |Чоң |Кичине |Прав|Лев|Большой |Малый )/.test(text)?2:1;
       const names={lungs:[t('Кекиртек','Трахея'),t('Бронхтор','Бронхи'),t('Альвеолалар','Альвеолы'),t('Оң өпкө','Правое лёгкое'),t('Сол өпкө','Левое лёгкое')],
         plant:[t('Тамыр','Корни'),t('Ксилема','Ксилема'),t('Жалбырак','Лист')],cell:[t('Мембрана','Мембрана'),t('Ядро','Ядро'),t('Митохондрия','Митохондрии'),t('Эндоплазмалык тор','Эндоплазматическая сеть'),t('Гольджи аппараты','Аппарат Гольджи'),t('Рибосомалар','Рибосомы')]};
-      const short=names[m.id]?.[partNames.indexOf(text)]||(text.includes(' — ')?text.split(' — ')[0]:text.endsWith('.')?text.split(' ').slice(0,count).join(' '):text);
+      const short=(!m.atlasParts||ctx)&&names[m.id]?.[partNames.indexOf(text)]||(text.includes(' — ')?text.split(' — ')[0]:text.endsWith('.')?text.split(' ').slice(0,count).join(' '):text);
       const b=button($('parts'),short,()=>{
         if(task(text))return;
-        focus=focus===text?'':text;
+        hiddenParts.delete(text);stepGroup=-1;focus=focus===text?'':text;
         for(const node of $('parts').children)node.setAttribute('aria-pressed',node===b&&Boolean(focus));
-        $('explain').textContent=focus||hint;paint();
+        $('explain').textContent=focus||hint;
+        if(model.id==='cubeSum'&&focus){
+          const dims=focus.split(' — ')[0].split(' × ').map(letter=>values[letter==='a'?0:1]);
+          $('explain').textContent+=' = '+dims.join(' × ')+' = '+dims.reduce((a,b)=>a*b);
+        }
+        paint();
       });
     }
     update();
@@ -348,7 +419,9 @@
   const fallback=()=>{
     if(destroyed)return;
     if(!exam)$('parts').hidden=model.subject!=='biology';
-    ctx=canvas.getContext('2d');canvas.dataset.renderer='2d';
+    ctx=canvas.getContext('2d');
+    if(!exam&&model.atlasParts)load(model);
+    canvas.dataset.renderer='2d';
     canvas.title=t('Эки өлчөмдүү схема','Двумерная схема');paint();
   };
   const begin=async()=>{
@@ -366,16 +439,20 @@
   begin();
   const dispose=()=>{
     destroyed=true;cancelAnimationFrame(tween);events.abort();cancelAnimationFrame(frame);cancelAnimationFrame(motion);
-    observer.disconnect();resize.disconnect();engine?.dispose();root.replaceChildren();
+    observer.disconnect();loading.disconnect();resize.disconnect();engine?.dispose();root.replaceChildren();
   };
-  dispose.snapshot=()=>({id:model.id,values:values.slice(),yaw,tilt,zoom,time,playing,part:partNames.indexOf(focus),split,pan:[pan.x/canvas.clientWidth||0,pan.y/canvas.clientHeight||0]});
+  dispose.snapshot=()=>({id:model.id,values:values.slice(),yaw,tilt,zoom,time,playing,cut,alpha,speed,stepGroup,hidden:[...hiddenParts].map(name=>partNames.indexOf(name)),part:partNames.indexOf(focus),split,pan:[pan.x/canvas.clientWidth||0,pan.y/canvas.clientHeight||0]});
   dispose.restore=state=>{
     if(!state||state.id!==model.id)return;
     cancelAnimationFrame(motion);
     for(const [i,input] of [...$('variables').querySelectorAll('input')].entries()){
       input.value=state.values[i];if(values[i]!==input.valueAsNumber)input.oninput();
     }
-    ({yaw,tilt,zoom,time,playing,split}=state);
+    cancelAnimationFrame(tween);
+    ({yaw,tilt,zoom,time,playing,split,cut=1,alpha=1,speed=1,stepGroup=-1}=state);
+    for(const [i,input] of [...study.querySelectorAll('input')].entries())input.value=[cut,alpha,speed][i];
+    hiddenParts.clear();
+    for(const index of state.hidden||[])if(partNames[index])hiddenParts.add(partNames[index]);
     pan.x=state.pan[0]*canvas.clientWidth;pan.y=state.pan[1]*canvas.clientHeight;
     focus=partNames[state.part]||'';$('explain').textContent=focus||currentHint;
     for(const [i,b] of [...$('parts').children].entries())b.setAttribute('aria-pressed',i===state.part);

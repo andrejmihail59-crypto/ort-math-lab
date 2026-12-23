@@ -222,24 +222,36 @@ export function create(canvas,onPick,redraw) {
   const tissueMaps=new Map();
   function tissue(kind){
     if(tissueMaps.has(kind))return tissueMaps.get(kind);
-    const size=256,data=new Uint8Array(size*size*4),bumpData=new Uint8Array(size*size);
+    const size=low?512:1024,data=new Uint8Array(size*size*4),bumpData=new Uint8Array(size*size);
+    // Tileable multiscale value noise, independent of mesh tessellation.
+    const tone=new Float32Array(size*size);
+    let seed=416;
+    for(let n=8;n<=size;n*=2){
+      const field=Float32Array.from({length:n*n},()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/2**32)-.5);
+      const weight=.125*(8/n)**.23;
+      for(let y=0;y<size;y++){
+        const v=y*n/size,j=Math.floor(v),k=(j+1)%n,t=v-j,fy=t*t*(3-2*t);
+        for(let x=0;x<size;x++){
+          const u=x*n/size,i=Math.floor(u),l=(i+1)%n,f=u-i,fx=f*f*(3-2*f);
+          tone[y*size+x]+=weight*((1-fy)*(field[j*n+i]*(1-fx)+field[j*n+l]*fx)+fy*(field[k*n+i]*(1-fx)+field[k*n+l]*fx));
+        }
+      }
+    }
     for(let y=0;y<size;y++)for(let x=0;x<size;x++){
       const i=y*size+x,u=x/size*Math.PI*2,v=y/size*Math.PI*2;
-      const grain=Math.sin(97*u+13*Math.sin(11*v))*Math.sin(83*v+9*Math.cos(15*u));
-      const fiber=Math.sin(43*u+12*Math.sin(3*v)+6*v)*Math.sin(7*v-5*u);
-      const mottling=Math.sin(5*u+3*v)*Math.sin(7*v-2*u)+.45*Math.cos(13*u-11*v);
-      const t=Math.max(0,Math.min(1,.87+.06*mottling+.035*grain+.025*fiber));
+      const fiber=kind==='heart'?Math.sin(57*u+28*v+7*Math.sin(5*v)+tone[i]*17):0;
+      const t=Math.min(1,.87+tone[i]*(kind==='skeleton'?.6:1)+.017*fiber);
       data[i*4]=Math.round(255*t);
       data[i*4+1]=Math.round(255*t*(kind==='lung'?.95:.91));
       data[i*4+2]=Math.round(255*t*(kind==='lung'?.94:.88));
       data[i*4+3]=255;
-      bumpData[i]=Math.round(128+26*grain+21*fiber+12*mottling);
+      bumpData[i]=Math.round(128+15*fiber+255*tone[i]);
     }
     const color=new T.DataTexture(data,size,size,T.RGBAFormat);
     color.colorSpace=T.SRGBColorSpace;
     const bump=new T.DataTexture(bumpData,size,size,T.RedFormat);
     for(const map of [color,bump]){
-      map.wrapS=T.RepeatWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
+      map.wrapT=map.wrapS=T.RepeatWrapping;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;
       map.generateMipmaps=true;map.needsUpdate=true;
     }
     const maps={color,bump};tissueMaps.set(kind,maps);return maps;
@@ -465,14 +477,19 @@ export function create(canvas,onPick,redraw) {
       }
     }
   }
-  // Narrow reader for our own indexed, untransformed, single-buffer GLB (tools/brain25.cjs).
-  let asset,fetching=false;
-  function brain(parts){
-    if(!asset){
-      if(!fetching){
-        fetching=true;
-        fetch('/artwork/brain25.glb').then(r=>r.arrayBuffer()).then(bytes=>{
-          if(disposed)return;
+  // Indexed, untransformed, single-buffer lessons produced by tools/atlas26.py.
+  let atlasId,asset,request;
+  const plane=new T.Plane(new T.Vector3(0,0,-1),1);
+  function atlas(id,parts,values){
+    if(atlasId!==id){
+      request?.abort();
+      atlasId=id;asset=null;
+      const controller=request=new AbortController();
+      canvas.dataset.anatomy='loading';
+      fetch('/artwork/'+id+'26.glb',{signal:controller.signal})
+        .then(r=>{if(!r.ok)throw Error('atlas');return r.arrayBuffer()})
+        .then(bytes=>{
+          if(disposed||controller.signal.aborted)return;
           const view=new DataView(bytes);
           if(view.getUint32(0,true)!==0x46546c67)throw Error('GLB');
           const length=view.getUint32(12,true);
@@ -488,20 +505,57 @@ export function create(canvas,onPick,redraw) {
               color:json.materials[p.material].pbrMetallicRoughness.baseColorFactor};
           });
           previous='';redraw();
-        }).catch(()=>{canvas.dataset.anatomy='schematic'});
-      }
-      return false;
+        }).catch(()=>{if(!controller.signal.aborted&&!disposed){atlasId=null;canvas.dataset.anatomy='error'}});
     }
+    if(!asset){canvas.dataset.anatomy='loading';return}
     for(const p of asset){
       section=parts[p.part];
       const g=new T.BufferGeometry();
       for(const name of ['position','normal'])g.setAttribute(name,new T.BufferAttribute(p[name],3));
+      const uv=new Float32Array(p.position.length/3*2);
+      for(let j=0,k=0;j<p.position.length;j+=3){
+        const [x,y,z]=[p.position[j],p.position[j+1],p.position[j+2]];
+        uv[k++]=.68*x+.32*z;uv[k++]=.61*y-.24*z;
+      }
+      g.setAttribute('uv',new T.BufferAttribute(uv,2));
       g.setIndex(new T.BufferAttribute(p.index,1));
-      const obj=mesh(g,0xffffff);
-      obj.material.color.fromArray(p.color);obj.material.roughness=.65;
+      const obj=skin(mesh(g,0xffffff),id==='lungs'?'lung':id);
+      obj.material.color.fromArray(p.color);
+      obj.material.roughness={brain:.54,heart:.42,lungs:.61,skeleton:.78}[id];
+      if(id==='heart'){
+        const region=p.part;
+        g.computeBoundingBox();
+        const origin=g.boundingBox.getCenter(new T.Vector3());
+        animators.push(t=>{
+          // Systole follows atrial contraction. Move vessels with the wall.
+          const pulse=(start,duration)=>Math.sin(Math.PI*T.MathUtils.clamp((t-start)/duration,0,1))**2;
+          const contraction=pulse(.17,.49)*values[1]/70;
+          const atrium=region===0||region===2;
+          const beat=atrium?pulse(0,.2):contraction;
+          const valve=region>=5&&region<=8;
+          const factor=valve?.19*(region<7?1-pulse(.18,.47):pulse(.18,.47)):0;
+          const r=1-beat*(region>=9&&region<13?.014:.067)-factor;
+          obj.scale.set(r,1-.041*beat,r);
+          obj.position.set(valve?origin.x*factor:0,.03*beat,valve?origin.z*factor:0);
+        });
+      }else if(id==='lungs'&&p.part!==0){
+        animators.push(t=>{
+          const amount=(1-Math.cos(2*Math.PI*t))*values[1]/1000;
+          const d=amount*(p.part===1?.024:.047);
+          obj.scale.set(1+d,1+d,1+d);obj.position.y=-d*.55;
+        });
+      }
     }
-    canvas.dataset.anatomy='glb';return true;
+    canvas.dataset.anatomy='glb';
   }
+  // Separate around local centroids. Keep the narrow valves individually
+  // accessible and the bones at their relative anatomical scale.
+  const layouts={
+    heart:[[-1.25,.2],[ -1.3,-.67],[1.23,.2],[1.3,-.67],[0,.23],[-.94,-1.45],[-.32,-1.45],[.32,-1.45],[.94,-1.45],[-.52,1.2],[.48,1.2],[1.44,1.18],[-1.43,1.18],[0,-.76]],
+    brain:[[-1.17,.94],[-1.17,-1.03],[0,-1.1],[0,1.12],[1.17,.91],[1.17,-.98],[0,0],[1.34,0]],
+    lungs:[[0,1.07],[0,.07],[-1.18,1.0],[-1.18,.02],[-1.15,-1.05],[1.18,.86],[1.18,-.8]],
+    skeleton:[[0,1.45],[0,.44],[-.88,.83],[0,-.31],[.92,1.12],[.9,.27],[.9,-.31],[0,-1.13],[.83,-1.42]]
+  };
   function layers(shapes){
     let inner=0;
     for(const o of shapes.slice(0,4)){
@@ -527,7 +581,7 @@ export function create(canvas,onPick,redraw) {
     });
   }
   const groups=new Map();
-  function partition(parts){
+  function partition(parts,id,values){
     for(const [i,name] of parts.entries()){
       const group=new T.Group(),angle=2*Math.PI*i/parts.length+.5;
       body.add(group);
@@ -537,7 +591,48 @@ export function create(canvas,onPick,redraw) {
         dir.set(0,0,0);
         if(i>=3)dir.setComponent(Math.floor((i-3)/2),i%2?1:-1);
       }
-      groups.set(name,{group,dir});
+      let ratio=1;
+      if(layouts[id]){
+        const box=new T.Box3().setFromObject(group),center=box.getCenter(new T.Vector3());
+        const width=Math.max(.01,...box.getSize(new T.Vector3()).toArray());
+        const [x,y]=layouts[id][i];
+        ratio=id==='skeleton'?1.12:Math.min(2.4,(id==='heart'?(i>=5&&i<=8?.48:.83):id==='lungs'&&i>4?1.31:1.01)/width);
+        dir.set(x,y,0).addScaledVector(center,-ratio);
+      }
+      if(id==='cubeSum'){
+        // Two corner cubes, three slabs, three rods. Align the tray to
+        // the initial camera so all eight volumes are individually visible.
+        const [x,y]=[[-.99,1.85],[-1.93,0],[0,0],[-1.93,-1.92],[1.93,0],[0,-1.92],[1.93,-1.92],[.99,1.85]][i];
+        const target=new T.Vector3(x,y,0).applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(.36,-.57,0)).invert());
+        const center=new T.Box3().setFromObject(group).getCenter(new T.Vector3());
+        ratio=Math.min(1,1.12*span/Math.max(...values));
+        dir.copy(target).add(new T.Vector3(1,1,-1)).addScaledVector(center,-ratio/span);
+      }
+      groups.set(name,{group,dir,ratio});
+    }
+  }
+  function sumBlocks(shapes){
+    for(let i=0;i<shapes.length;i+=6){
+      const box=new T.Box3().setFromPoints(shapes.slice(i,i+6).flatMap(s=>s.points.map(vec)));
+      section=shapes[i].section;
+      const half=box.getSize(new T.Vector3()).multiplyScalar(.5);
+      const geo=new T.BoxGeometry(...half.clone().multiplyScalar(2).toArray(),5,5,5);
+      const radius=.024*Math.min(...half.toArray()),inner=half.clone().subScalar(radius);
+      const {position,normal}=geo.attributes;
+      for(let j=0;j<position.count;j++){
+        const p=new T.Vector3().fromBufferAttribute(position,j);
+        for(const key of ['x','y','z']){
+          const edge=half[key],r=Math.round(2.5*(1+p[key]/edge));
+          p[key]=[-edge,-edge+.5*radius,-edge+radius,edge-radius,edge-.5*radius,edge][r];
+        }
+        const core=p.clone().clamp(inner.clone().negate(),inner);
+        const n=p.sub(core).normalize();
+        normal.setXYZ(j,...n.toArray());
+        position.setXYZ(j,...core.addScaledVector(n,radius).toArray());
+      }
+      const part=mesh(geo,shapes[i].color);
+      box.getCenter(part.position);
+      part.material.roughness=.66;
     }
   }
   function convert(shapes,model,parts,exam){
@@ -627,9 +722,21 @@ export function create(canvas,onPick,redraw) {
       animators.push(t=>{item.position.x=x-2+force*t*t/(2*mass)});
     }
   }
-  function render({model,values,shapes,parts,time,focus,yaw,tilt,zoom,pan,exam,spread}){
+  // Let the GPU finish the last animation frame before queueing another.
+  // User input and the final resting frame always get through.
+  let fence=null;
+  function render({motionFrame,model,values,shapes,parts,time,focus,yaw,tilt,zoom,pan,exam,spread,cut=1,alpha=1,hiddenParts,stepGroup=-1}){
+    if(fence){
+      if(motionFrame&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return;
+      gl.deleteSync(fence);fence=null;
+    }
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const id=model.id;
+    if(!model.atlasParts&&atlasId){request?.abort();atlasId=null;asset=null}
+    const optical=model.atlasParts||id==='cubeSum'?zoom:1;
+    if(camera.zoom!==optical){camera.zoom=optical;camera.updateProjectionMatrix()}
+    plane.constant=cut*1.45;
+    renderer.clippingPlanes=cut<1?[plane]:[];
     const size=[w,h,Math.min(devicePixelRatio||1,coarse?1:w<600?1.35:1.75)].join();
     if(size!==currentSize){
       renderer.setPixelRatio(Number(size.split(',')[2]));renderer.setSize(w,h,false);
@@ -656,12 +763,14 @@ export function create(canvas,onPick,redraw) {
         const depth=id==='spring'?2+values[0]*9.81/values[1]:values[0];
         bounds.expandByPoint(new T.Vector3(0,-depth-.7,0));bounds.expandByPoint(new T.Vector3(0,.15,0));
       }
+      if(model.atlasParts)bounds.set(new T.Vector3(-1,-1,-1),new T.Vector3(1,1,1));
       const center=bounds.getCenter(new T.Vector3());
       span=Math.max(.01,...bounds.getSize(new T.Vector3()).toArray())*.5;
-      if(solids.includes(id))geometry(id,values,parts,exam);
+      if(model.atlasParts)atlas(id,parts,values);
+      else if(id==='cubeSum')sumBlocks(shapes);
+      else if(solids.includes(id))geometry(id,values,parts,exam);
       else if(['heart','lungs','cell'].includes(id))anatomy(id,values,parts);
       else if(id==='newton')carriage(values,parts);
-      else if(id==='brain'){if(!brain(parts))convert(shapes,model,parts,exam)}
       else if(id==='earthLayers')layers(shapes);
       else if(id==='relief')terrain(values,parts);
       else {
@@ -669,35 +778,46 @@ export function create(canvas,onPick,redraw) {
         if(model.subject==='physics')apparatus(id,values,parts);
         convert(shapes,model,parts,exam);
       }
-      if(!exam)partition(parts);
-      const fit=(id==='relief'?.94:id==='cube'||id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
+      if(!exam)partition(parts,id,values);
+      const fit=(id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='cube'||id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
       const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.13:1;
       body.scale.setScalar(factor*fit);body.position.copy(center).multiplyScalar(-factor*fit);
     }
-    if(focus!==lastFocus){
+    const visual=[focus,alpha,stepGroup,...(hiddenParts||[])].join(';');
+    if(visual!==lastFocus){
       for(const o of meshes){
         if(o.userData.envelope)o.visible=!focus;
         const active=focus && o.userData.section===focus;
-        const faded=focus&&!active;
-        o.material.opacity=faded?.095:o.userData.opacity;
+        if(!o.userData.envelope)o.visible=!hiddenParts?.has(o.userData.section);
+        const k=parts.indexOf(o.userData.section);
+        const faded=stepGroup>=0?[0,1,1,2,1,2,2,3][k]!==stepGroup:focus&&!active;
+        if(model.atlasParts||id==='cubeSum')o.castShadow=!faded&&alpha===1;
+        o.material.opacity=faded?.055:active?1:o.userData.opacity*alpha;
         o.material.transparent=o.material.opacity<1||o.isSprite===true;
         o.material.depthWrite=!o.material.transparent;
         o.material.emissive?.setHex(active?0x254d54:0);
         o.material.needsUpdate=true;
       }
-      lastFocus=focus;
+      lastFocus=visual;
     }
     for(const fn of animators)fn(time,shapes);
     const exploded=Math.max(0,...spread.values());
     for(const o of meshes)if(o.userData.envelope)o.visible=!focus&&exploded<.04;
-    for(const [name,{group,dir}] of groups)group.position.copy(dir).multiplyScalar(span*(spread.get(name)||0));
+    for(const [name,{group,dir,ratio}] of groups){
+      const u=spread.get(name)||0;
+      group.position.copy(dir).multiplyScalar(span*u);
+      group.scale.setScalar(1+(ratio-1)*u);
+    }
     pivot.rotation.set(tilt,yaw,0,'XYZ');
     const scale=solids.includes(id)&&!exam?Math.pow(values[0]/model.vars[0].value,.27):1;
-    pivot.scale.setScalar(zoom/(1+Math.max(0,...spread.values())*.85)*Math.min(1,camera.aspect)*Math.min(1.16,scale));
-    const px=2*camera.position.z*Math.tan(camera.fov*Math.PI/360)/h;
+    pivot.scale.setScalar(zoom/optical/(1+exploded*(id==="cubeSum"?1.02:.85))*Math.min(1,camera.aspect)*Math.min(1.16,scale));
+    const px=2*camera.position.z*Math.tan(camera.fov*Math.PI/360)/h/optical;
     pivot.position.set(pan.x*px,-pan.y*px,0);
     const start=performance.now();
     renderer.render(world,camera);
+    if(motionFrame){
+      fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
+    }
     if(!coarse){
       slow=performance.now()-start>42?slow+1:Math.max(0,slow-1);
       if(slow>=5){coarse=true;renderer.shadowMap.enabled=false;world.environment=null}
@@ -717,9 +837,9 @@ export function create(canvas,onPick,redraw) {
   }
   function pick(event){
     const ray=pointer(event);
-    const hits=ray.intersectObjects(meshes,false).filter(hit=>hit.object.visible&&hit.object.userData.section&&!hit.object.userData.envelope);
-    const hit=hits.find(h=>h.object.userData.opacity>=.5)||hits[0];
+    const hits=ray.intersectObjects(meshes,false).filter(hit=>renderer.clippingPlanes.every(p=>p.distanceToPoint(hit.point)>=0)&&hit.object.visible&&hit.object.userData.section&&!hit.object.userData.envelope);
+    const hit=hits.find(h=>h.object.material.opacity>=.5)||hits[0];
     if(hit)onPick(hit.object.userData.section);
   }
-  return {render,pick,vertex,dispose(){disposed=true;earth?.dispose();env.dispose();for(const {color,bump} of tissueMaps.values()){color.dispose();bump.dispose()}tissueMaps.clear();keyLight.shadow.dispose();reset();renderer.dispose();renderer.forceContextLoss()}};
+  return {render,pick,vertex,retry(){previous='';redraw()},dispose(){disposed=true;if(fence)gl.deleteSync(fence);request?.abort();earth?.dispose();env.dispose();for(const {color,bump} of tissueMaps.values()){color.dispose();bump.dispose()}tissueMaps.clear();keyLight.shadow.dispose();reset();renderer.dispose();renderer.forceContextLoss()}};
 }

@@ -30,7 +30,7 @@ function installWebAssets(app, express, directory = __dirname) {
   const installIcons = manifest.icons.map(icon=>icon.src.slice(1));
   installIcons.push('icons/agartuu-app22.ico','icons/agartuu-app22-16.png','icons/agartuu-app22-32.png',
     'icons/agartuu-app22-48.png','icons/agartuu-app22-apple.png');
-  const publicFiles = new Set([...files, ...fonts, ...icons, ...installIcons, 'artwork/brain25.glb','artwork/earth24.webp','artwork/journey23.webp','artwork/winter21.webp', 'artwork/winter217-banner.webp', 'artwork/winter217-footer.webp']);
+  const publicFiles = new Set([...files, ...fonts, ...icons, ...installIcons, 'artwork/heart26.glb','artwork/lungs26.glb','artwork/skeleton26.glb','artwork/brain26.glb','artwork/brain25.glb','artwork/earth24.webp','artwork/journey23.webp','artwork/winter21.webp', 'artwork/winter217-banner.webp', 'artwork/winter217-footer.webp']);
   const assetFiles = new Set([...publicFiles].filter(name => /\.(css|js)$/.test(name)).concat(Object.keys(scriptFiles)));
   function releaseId() {
     const hash = createHash('sha256');
@@ -43,7 +43,7 @@ function installWebAssets(app, express, directory = __dirname) {
     return hash.digest('hex').slice(0, 16);
   }
   const release = releaseId();
-  let brainGzip;
+  const zipped = new Map();
   const documents = new Map();
   const staticFiles = express.static(directory, { dotfiles: 'ignore', cacheControl: false });
   const worker = fs.readFileSync(path.join(directory, 'sw.js'), 'utf8').replace('__AGARTUU_RELEASE__', release);
@@ -94,11 +94,11 @@ function installWebAssets(app, express, directory = __dirname) {
     const dependency = Object.hasOwn(scriptFiles, name) ? scriptFiles[name] : null;
     if (!dependency && !publicFiles.has(name)) return next();
     res.set('X-AGARTUU-Release', release);
-    if(name==='artwork/brain25.glb'){
+    if(name.endsWith('.glb')){
       res.vary('Accept-Encoding').set('Cache-Control','no-cache').type('model/gltf-binary');
       if(req.acceptsEncodings('gzip','identity')==='gzip'){
-        brainGzip??=require('node:zlib').gzipSync(fs.readFileSync(path.join(directory,name)));
-        return res.set('Content-Encoding','gzip').send(brainGzip);
+        if(!zipped.has(name))zipped.set(name,require('node:zlib').gzipSync(fs.readFileSync(path.join(directory,name))));
+        return res.set('Content-Encoding','gzip').send(zipped.get(name));
       }
     }
     if (name === 'sw.js') return res.set('Cache-Control', 'no-store').type('application/javascript').send(worker);

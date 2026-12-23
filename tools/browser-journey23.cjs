@@ -231,7 +231,7 @@ async function check(engine,opts){
     assert.equal(await peer.locator('#progress b').first().innerText(),'—');
     await shot('journey-ru',peer);
     if(errors.length)throw Error(errors.join('\n'));
-    console.log('PASS Journey, goal ownership, responsive layouts and 72 Lab scenes',engine.name());
+    console.log('PASS Journey, goal ownership, responsive layouts and 74 Lab scenes',engine.name());
   }catch(e){console.error(errors,await page.locator('body').innerText().then(s=>s.slice(0,270)));throw e}
   finally{await browser.close()}
 }

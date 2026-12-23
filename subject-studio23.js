@@ -5,14 +5,14 @@
   const topics={
     math:{
       'Геометрия':'cube box prism pyramid cylinder cone sphere section net frustum triangle25 pythagoras polygon',
-      'Алгебра':'balance numberLine array25 fraction squareSum',
+      'Алгебра':'balance numberLine array25 fraction squareSum cubeSum',
       'Логарифм':'log25','Логарифмдик теңдемелер':'log25','Тригонометрия':'unitCircle',
       'Туунду':'tangent integral','Туундунун белгиси жана экстремум':'tangent',
       'Теңдемелер системасы':'system25 balance','Түз сызыктын теңдемеси':'system25',
       'Прогрессия':'arithSeq geomSeq','Геометриялык прогрессия':'geomSeq',
       'Ыктымалдуулук':'prob25','Орточо сан, медиана жана мода':'mean25',
       'Катыш жана пропорция':'ratio25 fraction sale trip meeting chase tank',
-      'Көп мүчөнү ажыратуу':'squareSum parabola','Окшош үч бурчтуктар':'triangle25 pythagoras',
+      'Көп мүчөнү ажыратуу':'squareSum cubeSum parabola','Окшош үч бурчтуктар':'triangle25 pythagoras',
       'Парабола жана квадраттык моделдер':'parabola tangent',
       'Векторлор':'point vector'
     },
@@ -32,7 +32,7 @@
       'Реакциянын теңдемеси жана чектөөчү реагент':'reaction','Углеводороддор жана гомологдук катарлар':'methane'
     },
     biology:{
-      'Клетка':'cell','Клетка мембранасы жана осмос':'cell','Анатомия':'heart lungs circulation brain','Генетика':'dna',
+      'Клетка':'cell','Клетка мембранасы жана осмос':'cell','Анатомия':'heart lungs circulation brain skeleton','Генетика':'dna',
       'Ботаника':'plant','Кан айлануунун чоң жана кичине айлампасы':'circulation heart',
       'Өпкөдө жана ткандарда газ алмашуу':'lungs circulation','Өсүмдүктөгү зат ташуу':'plant'
     },
