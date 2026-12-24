@@ -159,7 +159,7 @@ export function create(canvas,onPick,redraw) {
     pen.strokeStyle='#002338';pen.strokeText(str,128,43,250);pen.fillStyle='white';pen.fillText(str,128,43,250);
     const map=use(new T.CanvasTexture(c));map.colorSpace=T.SRGBColorSpace;
     const sprite=put(new T.Sprite(use(new T.SpriteMaterial({map,depthTest:false}))),p);
-    sprite.scale.set(.68*span,.17*span,1);sprite.renderOrder=4;
+    sprite.scale.set(.68*span,.17*span,1);sprite.renderOrder=4;return sprite;
   }
   function face(points,color,opacity){
     const vertices=points.map(vec), geo=new T.BufferGeometry().setFromPoints(vertices);
@@ -239,7 +239,41 @@ export function create(canvas,onPick,redraw) {
     line([[0,0,-h/2],[r,0,-h/2]],gold,.017*span);
     text([r*.54,0,-h/2+.12*span],'r');
   }
+  function panelNet(id,[a,h],parts){
+    const panels=globalThis.AG_GEOMETRY.hingedFaces(id,a,h);
+    const colors=id==='pyramid'?[gold,mint,sky,mint,sky]:[mint,sky,0x239fb1,gold,gold];
+    for (const [index,{points,turn}] of panels.entries()){
+      section=parts[index];
+      const f=face(points,colors[index],.84);
+      f.material.roughness=.32;
+      const [p,q]=points;
+      for(let i=0;i<points.length;i++)line([points[i],points[(i+1)%points.length]],ice,.006*span);
+      if(id==='pyramid' && index===1){
+        const mid=[0,-a/2,-h/2],apex=points[2];
+        line([mid,apex],gold,.012*span);
+        text([0,-a/4,0],'l');
+      }
+      if(!index){
+        line([p,q],gold,.013*span);
+        text([0,p[1],p[2]],'a');
+      }
+      if(id==='prism'&&index===2){
+        line([p,q],gold,.013*span);
+        text([p[0],p[1],0],'h');
+      }
+      // Transform the owning group about its edge rather than about its centroid.
+      if(turn)f.userData.hinge={origin:vec(p),axis:vec(q).sub(vec(p)).normalize(),turn};
+    }
+    if(id==='pyramid'){
+      section=parts[0];
+      const height=line([[0,0,-h/2],[0,0,h/2]],gold,.013*span);
+      height.userData.envelope=true;
+      text([0,0,0],'h').userData.envelope=true;
+    }
+  }
+
   function geometry(id,values,parts,exam){
+    if(!exam&&(id==='prism'||id==='pyramid'))return panelNet(id,values,parts);
     if(!exam && (id==='cylinder'||id==='cone'))return roundNet(id,values,parts);
     const [a,b,h]=values;
     section=parts[0];
@@ -688,7 +722,9 @@ export function create(canvas,onPick,redraw) {
         ratio=Math.min(1,1.12*span/Math.max(...values));
         dir.copy(target).add(new T.Vector3(1,1,-1)).addScaledVector(center,-ratio/span);
       }
-      groups.set(name,{group,dir,ratio});
+      const hinge=group.children.find(o=>o.userData.hinge)?.userData.hinge;
+      if(id==='pyramid'||id==='prism')dir.set(0,0,0);
+      groups.set(name,{group,dir,ratio,hinge});
     }
   }
   function sumBlocks(shapes){
@@ -846,6 +882,10 @@ export function create(canvas,onPick,redraw) {
         const depth=id==='spring'?2+values[0]*9.81/values[1]:values[0];
         bounds.expandByPoint(new T.Vector3(0,-depth-.7,0));bounds.expandByPoint(new T.Vector3(0,.15,0));
       }
+      if(!exam && id==='prism'){
+        const [a,h]=values;
+        bounds.set(new T.Vector3(-a/2,-h/2,-a/Math.sqrt(3)),new T.Vector3(a/2,h/2,a/Math.sqrt(12)));
+      }
       if(model.atlasParts)bounds.set(new T.Vector3(-1,-1,-1),new T.Vector3(1,1,1));
       const center=bounds.getCenter(new T.Vector3());
       span=Math.max(.01,...bounds.getSize(new T.Vector3()).toArray())*.5;
@@ -886,9 +926,13 @@ export function create(canvas,onPick,redraw) {
     for(const fn of animators)fn(time,shapes,spread);
     const exploded=Math.max(0,...spread.values());
     for(const o of meshes)if(o.userData.envelope)o.visible=!focus&&exploded<.04;
-    for(const [name,{group,dir,ratio}] of groups){
+    for(const [name,{group,dir,ratio,hinge}] of groups){
       const u=spread.get(name)||0;
       group.position.copy(dir).multiplyScalar(span*u);
+      if(hinge){
+        group.quaternion.setFromAxisAngle(hinge.axis,hinge.turn*u);
+        group.position.copy(hinge.origin).applyQuaternion(group.quaternion).negate().add(hinge.origin);
+      }
       group.scale.setScalar(1+(ratio-1)*u);
     }
     pivot.rotation.set(tilt,yaw,0,'XYZ');
@@ -901,6 +945,22 @@ export function create(canvas,onPick,redraw) {
       const fit=span/Math.max(height,(extent+1.8*r)/camera.aspect);
       const initial=.765*Math.min(1,camera.aspect);
       factor=1/((1-exploded)/initial+exploded/fit);
+    }
+    if(!exam && (id==='pyramid'||id==='prism')){
+      const [a,h]=values, pyramid=id==='pyramid';
+      const x=pyramid?a/2+Math.hypot(a/2,h):1.5*a;
+      const y=pyramid?x:h/2+Math.sqrt(3)*a/2;
+      const size=body.scale.x;
+      const flat=1.08/(size*Math.max(x/camera.aspect,y));
+      const start=.78*Math.min(1,camera.aspect);
+      factor=1/((1-exploded)/start+exploded/flat);
+      // Centre the plane of the net at the pivot when open.
+      if(pyramid)body.position.y=exploded*h/2*size;
+      else body.position.z=(1-3*exploded)*a/Math.sqrt(48)*size;
+      for(const o of meshes)if(o.isSprite){
+        const label=.192/(size*factor);
+        o.scale.set(4*label,label,1);
+      }
     }
     pivot.scale.setScalar(zoom/optical*factor);
     if(!exam && (id==='cone'||id==='cylinder')){

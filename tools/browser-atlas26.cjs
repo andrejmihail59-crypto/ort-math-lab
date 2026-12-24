@@ -64,11 +64,11 @@ async function run(){
       await start.check(page,100,lang,process.env.AG23_SHOTS && 'guest-start-'+lang);
       await page.goto(base+'/lab23.html#cubeSum');
       page.setDefaultTimeout(60000);
-      for(const id of (process.env.ATLAS26_IDS||'cubeSum brain heart lungs skeleton cone cylinder').split(' ')){
+      for(const id of (process.env.ATLAS26_IDS||'cubeSum brain heart lungs skeleton cone cylinder pyramid prism').split(' ')){
         await page.evaluate(id=>{location.hash=id},id);
         await page.waitForFunction(id=>document.querySelector('#models23').value===id,id);
         await page.locator('#scene[data-renderer=webgl]').waitFor();
-        if(!['cubeSum','cone','cylinder'].includes(id))await page.locator('#scene[data-anatomy=glb]').waitFor();
+        if(!['cubeSum','cone','cylinder','pyramid','prism'].includes(id))await page.locator('#scene[data-anatomy=glb]').waitFor();
         await page.waitForTimeout(400);
         const file=path.join(folder,(mobile?'phone-':'pc-')+id);
         async function capture(suffix=''){
@@ -90,7 +90,7 @@ async function run(){
         await btn.nth(4).click();await page.waitForTimeout(650);
         await page.locator('#parts button').first().click();
         assert.match(await page.locator('#explain').innerText(),/ — /);
-        if(!['cubeSum','cone','cylinder'].includes(id)){
+        if(!['cubeSum','cone','cylinder','pyramid','prism'].includes(id)){
           const model=require('../lab23-models').find(item=>item.id===id);
           assert.equal(await page.locator('#explain').innerText(),model.atlasParts[0].split('|')[mobile?0:1]);
         }
@@ -102,6 +102,13 @@ async function run(){
           assert.match(await page.locator('#explain').innerText(),/4\/4 .*343$/);
           await page.locator('#variables input').first().fill('5');
           assert.match(await page.locator('#formula').innerText(),/512/);
+        }else if(['pyramid','prism'].includes(id)){
+          assert.equal(await page.locator('#parts button').count(),5);
+          await page.locator('#variables input').first().fill('4');
+          await page.locator('.study26 button').last().click();
+          assert((await page.locator('#explain').innerText()).includes(id==='pyramid'?'2al':'3ah'));
+          await page.waitForTimeout(700);
+          await capture('-net');
         }else if(['cone','cylinder'].includes(id)){
           await page.locator('#variables input').first().fill('3');
           await page.locator('.study26 button').last().click();

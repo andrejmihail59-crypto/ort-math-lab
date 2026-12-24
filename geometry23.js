@@ -61,7 +61,31 @@
     return intersections.length >= 2 ? intersections.slice(0, 2) : null;
   }
 
-  const geometry={models,project,slice};
+  // Coordinates are in lesson units, Z points up. The first edge of each
+  // moving face is the physical hinge. A rigid rotation preserves its area.
+  function hingedFaces(id,a,h) {
+    const b=a/2,z=h/2;
+    if (id==='pyramid') {
+      const base=[[-b,-b,-z],[b,-b,-z],[b,b,-z],[-b,b,-z]];
+      const turn=Math.PI-Math.atan2(h,b);
+      return [{points:base,turn:0}, ...base.map((v,i)=>({
+        points:[v,base[(i+1)%4],[0,0,z]],turn
+      }))];
+    }
+    if (id!=='prism') throw new RangeError('Unknown hinged solid');
+    const y=-a/Math.sqrt(12);
+    const [l,r,t]=[[-b,y,-z],[b,y,-z],[0,-2*y,-z]];
+    const [L,R,T]=[l,r,t].map(([x,y])=>[x,y,z]);
+    return [
+      {points:[l,r,R,L],turn:0},
+      {points:[l,L,T,t],turn:tau/3},
+      {points:[r,R,T,t],turn:-tau/3},
+      {points:[l,r,t],turn:-Math.PI/2},
+      {points:[L,R,T],turn:Math.PI/2}
+    ];
+  }
+
+  const geometry={models,project,slice,hingedFaces};
   if(typeof module==='object' && module.exports) module.exports=geometry;
   else global.AG_GEOMETRY=geometry;
 })(globalThis);
