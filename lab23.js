@@ -96,6 +96,7 @@
   const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;animate()});
   observer.observe(canvas);
   window.addEventListener('pagehide',()=>{playing=false;animate()},{signal:events.signal});
+  function roundSolid(){return model.id==='cone'||model.id==='cylinder'}
   function scene(){
     const shapes=[],parts=new Set();
     let section='';
@@ -109,9 +110,18 @@
     if(['sphere','section'].includes(model.id)){
       parts.add(t('Шардын бети','Поверхность шара'));
       parts.add(model.id==='sphere'?t('Радиус','Радиус'):t('Кесилиш','Сечение'));
-    }else if(['cube','box','cone','pyramid','prism','cylinder'].includes(model.id)){
+    }else if(roundSolid()){
+      const cone=model.id==='cone';
+      parts.add(cone?t('Каптал бети — Жайганда радиусу l = √(r² + h²), жаасынын узундугу 2πr болгон сектор чыгат.','Боковая поверхность — При развёртке получается сектор радиуса l = √(r² + h²) с дугой 2πr.'):
+        t('Каптал бети — Жайганда жактары 2πr жана h болгон тик бурчтук чыгат.','Боковая поверхность — Развёртка представляет собой прямоугольник со сторонами 2πr и h.'));
+      parts.add(cone?t('Бийиктик — Чокудан негиздин тегиздигине түшүрүлгөн перпендикуляр.','Высота — Перпендикуляр от вершины к плоскости основания.'):
+        t('Бийиктик — Эки негиздин тегиздиктеринин ортосундагы аралык.','Высота — Расстояние между плоскостями оснований.'));
+      parts.add(t('Радиус — Негиздин борборун айланадагы чекит менен туташтырат.','Радиус — Соединяет центр основания с точкой на окружности.'));
+      parts.add(t('Негиз — Радиусу r болгон тегеректин аянты πr².','Основание — Площадь круга радиуса r равна πr².'));
+      if(!cone)parts.add(t('Үстүңкү негиз — Астыңкы негизге барабар жана ага параллель.','Верхнее основание — Равно нижнему и параллельно ему.'));
+    }else if(['cube','box','pyramid','prism'].includes(model.id)){
       parts.add(t('Беттери','Грани и поверхность'));parts.add(t('Бийиктик','Высота'));
-      if(!['prism','pyramid'].includes(model.id))parts.add(['cone','cylinder'].includes(model.id)?t('Радиус','Радиус'):t('Кыры','Ребро'));
+      if(!['prism','pyramid'].includes(model.id))parts.add(t('Кыры','Ребро'));
       if(['cube','box'].includes(model.id))for(const name of [t('Оң бет','Правая грань'),t('Сол бет','Левая грань'),t('Үстү','Верхняя грань'),t('Асты','Нижняя грань'),t('Алды','Передняя грань'),t('Арты','Задняя грань')])parts.add(name);
     }else if(model.subject==='chemistry'){
       parts.add(t('Бөлүкчөлөр','Частицы'));
@@ -178,6 +188,7 @@
   function update(){
     const result=model.value(...values);
     const expressions=rule(model).split(' · ');
+    if(roundSolid()&&!focus)$('explain').textContent=currentHint;
     if(stepGroup>=0){stepGroup=-1;$('explain').textContent=currentHint}
     if(focus&&model.id==='cubeSum'){
       const selected=$('parts').children[partNames.indexOf(focus)];
@@ -209,7 +220,7 @@
   function separate(names){
     cancelAnimationFrame(tween);
     const before=new Map(spread),start=performance.now();
-    const align=Boolean((model.atlasParts||model.id==='cubeSum')&&names.length===partNames.length);
+    const align=Boolean((model.atlasParts||model.id==='cubeSum'||roundSolid())&&names.length===partNames.length);
     const fromYaw=yaw,fromTilt=tilt;
     if(align)cancelAnimationFrame(motion);
     function step(now){
@@ -247,7 +258,7 @@
     for(const [name,y,x] of [[t('Алдынан','Спереди'),0,0],[t('Үстүнөн','Сверху'),0,Math.PI/2],[t('Капталдан','Сбоку'),Math.PI/2,0]]){
       button(modes,name,()=>{targetYaw=y;targetTilt=x;cancelAnimationFrame(motion);smooth()});
     }
-    if(!['biology','chemistry'].includes(model.subject)&&!['earthLayers','cube','box','cubeSum'].includes(model.id)||partNames.length<2)return;
+    if(!roundSolid()&&!['biology','chemistry'].includes(model.subject)&&!['earthLayers','cube','box','cubeSum'].includes(model.id)||partNames.length<2)return;
     function reset(){
       stepGroup=-1;hiddenParts.clear();cut=alpha=1;
       for(const range of study.querySelectorAll('input'))range.value=1;
@@ -260,7 +271,7 @@
     button(modes,t('Өзүң чогулт','Собрать самому'),()=>start(true));
     button(modes,t('Бөлүктү тап','Найти часть'),()=>start(false));
     button(modes,t('Көрүү','Обзор'),()=>{reset();split=false;separate([])});
-    if(model.atlasParts||model.id==='cubeSum'){
+    if(model.atlasParts||model.id==='cubeSum'||roundSolid()){
       function slider(name,min,max,set){
         const label=document.createElement('label'),range=document.createElement('input');
         Object.assign(range,{type:'range',min,max,value:1,step:.05});
@@ -269,7 +280,7 @@
       }
       slider(t('Кесилиш','Сечение'),-.95,1,n=>cut=n);
       slider(t('Тунук эместик','Непрозрачность'),.1,1,n=>alpha=n);
-      slider(t('Ылдамдык','Скорость'),.1,2,n=>speed=n);
+      if(!roundSolid())slider(t('Ылдамдык','Скорость'),.1,2,n=>speed=n);
       button(study,t('Тандалганын жашыруу','Скрыть выбранное'),()=>{
         if(!focus||attempt.length)return;
         hiddenParts.add(focus);focus='';$('explain').textContent=hint;
@@ -284,6 +295,13 @@
           const [a,b]=values;
           $('explain').textContent=(next+1)+'/4 · '+['a³','3a²b','3ab²','b³'][next]+' = '+
             [a**3,3*a*a*b,3*a*b*b,b**3][next]+' · '+['a³','a³ + 3a²b','a³ + 3a²b + 3ab²','a³ + 3a²b + 3ab² + b³ = '+(a+b)**3][next];
+        });
+      }else if(roundSolid()){
+        button(study,t('Жайылма','Развёртка'),()=>{
+          reset();split=true;separate(partNames);
+          const [r,h]=values,cone=model.id==='cone',l=Math.hypot(r,h);
+          $('explain').textContent=(cone?'l = '+fmt(l)+' · α = '+fmt(360*r/l)+'° · S = πrl':'2πr = '+fmt(2*Math.PI*r)+' · S = 2πrh')+
+            ' ≈ '+fmt(Math.PI*r*(cone?l:2*h));
         });
       }else{
         const ref=document.createElement('a');

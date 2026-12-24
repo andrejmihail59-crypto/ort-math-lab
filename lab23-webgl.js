@@ -169,7 +169,78 @@ export function create(canvas,onPick,redraw) {
     const f=mesh(geo,color,[0,0,0],opacity);f.material.side=T.DoubleSide;
     return f;
   }
+  // Develop the lateral sheet without stretching it. For a cone the
+  // generator has constant length L and the arc length is always 2πr.
+  // A cylinder is a strip with curvature (1-u)/r. Only update vertices
+  // while the net is moving, keeping indices and materials on the GPU.
+  function roundNet(id,[r,h],parts){
+    const cone=id==='cone',L=Math.hypot(r,h),n=coarse?64:128;
+    const sheet=new T.PlaneGeometry(1,1,n,1);
+    const p=sheet.attributes.position;
+    section=parts[0];
+    const surface=mesh(sheet,0x27b8ba,[0,0,0],.64,.16);
+    surface.material.side=T.DoubleSide;
+    const outline=color=>put(new T.Line(use(new T.BufferGeometry().setAttribute('position',
+      new T.Float32BufferAttribute(new Float32Array((n+1)*3),3))),use(new T.LineBasicMaterial({color}))),[0,0,0]);
+    const lower=outline(ice),upper=cone?null:outline(ice);
+    const ribs=Array.from({length:9},(_,i)=>line([[0,0,0],[0,0,1]],i%8?0x7ddbd9:gold,span*(i%8?.003:.011)));
+    const baseX=(cone?L*Math.sin(Math.min(Math.PI/2,Math.PI*r/L)):Math.PI*r)+r*.16;
+    const offset=r*1.14;
+    const angle=Math.atan2(r,h);
+    let last=-1;
+    animators.push((_,__,spread)=>{
+      const u=spread.get(parts[0])||0;
+      if(u===last)return;
+      last=u;
+      const t=1-u,a=angle*t+Math.PI/2*u,arc=cone?r/(L*Math.sin(a)):t;
+      const turn=Math.PI*u/2,sy=Math.sin(turn),cy=Math.cos(turn);
+      const apex=h/2*t+L*(1+Math.min(0,Math.cos(Math.PI*r/L)))*.5*u;
+      for(let i=0;i<=n;i++){
+        const theta=(2*i/n-1)*Math.PI,phi=theta*arc;
+        const x=arc<1e-6?r*theta:r*Math.sin(phi)/arc;
+        const z=cone?L*Math.sin(a)*Math.cos(phi):r*(t+(arc<1e-6?0:(Math.cos(phi)-1)/arc));
+        const top=cone?new T.Vector3(0,apex,0):new T.Vector3(x,h/2,z);
+        const bottom=cone?new T.Vector3(x,apex-L*Math.cos(a)*cy-z*sy,z*cy-L*Math.cos(a)*sy):new T.Vector3(x,-h/2,z);
+        top.x-=offset*u;bottom.x-=offset*u;
+        p.setXYZ(i,top.x,top.y,top.z);
+        p.setXYZ(i+n+1,bottom.x,bottom.y,bottom.z);
+        lower.geometry.attributes.position.setXYZ(i,bottom.x,bottom.y,bottom.z);
+        upper?.geometry.attributes.position.setXYZ(i,top.x,top.y,top.z);
+        if(i%(n/8)===0){
+          const rib=ribs[i*8/n],axis=top.clone().sub(bottom);
+          rib.position.lerpVectors(top,bottom,.5);
+          rib.scale.y=axis.length();
+          rib.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());
+        }
+      }
+      for(const obj of [surface,lower,upper].filter(Boolean)){
+        obj.geometry.attributes.position.needsUpdate=true;
+        obj.geometry.computeBoundingSphere();
+      }
+      sheet.computeVertexNormals();
+    });
+    for(const sign of cone?[-1]:[-1,1]){
+      section=parts[sign<0?3:4];
+      const disk=mesh(new T.CircleGeometry(r,n),sign<0?0x237ddc:0x468ffc,[0,0,sign*h/2],.77);
+      disk.material.side=T.DoubleSide;
+      const ring=mesh(new T.TorusGeometry(r,.012*span,8,n),ice);
+      animators.push((_,__,spread)=>{
+        const u=spread.get(disk.userData.section)||0;
+        disk.rotation.x=-(1-u)*Math.PI/2;
+        disk.position.set(baseX*u,sign*(h/2*(1-u)+(cone?0:r*1.12*u)),0);
+        ring.position.copy(disk.position);ring.rotation.copy(disk.rotation);
+      });
+    }
+    section=parts[1];
+    line([[0,0,-h/2],[0,0,h/2]],gold,.017*span);
+    for(const sign of [-1,1])oval([0,0,sign*h/2],Array(3).fill(span*.034),gold);
+    text([-.12*span,0,0],'h');
+    section=parts[2];
+    line([[0,0,-h/2],[r,0,-h/2]],gold,.017*span);
+    text([r*.54,0,-h/2+.12*span],'r');
+  }
   function geometry(id,values,parts,exam){
+    if(!exam && (id==='cylinder'||id==='cone'))return roundNet(id,values,parts);
     const [a,b,h]=values;
     section=parts[0];
     let geo;
@@ -589,6 +660,13 @@ export function create(canvas,onPick,redraw) {
       body.add(group);
       for(const o of meshes)if(o.userData.section===name)group.add(o);
       const dir=new T.Vector3(Math.cos(angle),Math.sin(angle),0);
+      if(id==='cylinder'||id==='cone'){
+        const [r,h]=values;
+        const extent=id==='cone'?Math.hypot(r,h)*Math.sin(Math.min(Math.PI/2,Math.PI*r/Math.hypot(r,h))):Math.PI*r;
+        dir.set(0,0,0);
+        if(i===1)dir.set(-(extent+r*1.52)/span,0,0);
+        if(i===2)dir.set((extent+.16*r)/span,(h/2-(id==='cone'?0:r*1.12))/span,.025);
+      }
       if(parts.length===9){
         dir.set(0,0,0);
         if(i>=3)dir.setComponent(Math.floor((i-3)/2),i%2?1:-1);
@@ -805,7 +883,7 @@ export function create(canvas,onPick,redraw) {
       }
       lastFocus=visual;
     }
-    for(const fn of animators)fn(time,shapes);
+    for(const fn of animators)fn(time,shapes,spread);
     const exploded=Math.max(0,...spread.values());
     for(const o of meshes)if(o.userData.envelope)o.visible=!focus&&exploded<.04;
     for(const [name,{group,dir,ratio}] of groups){
@@ -815,9 +893,24 @@ export function create(canvas,onPick,redraw) {
     }
     pivot.rotation.set(tilt,yaw,0,'XYZ');
     const scale=solids.includes(id)&&!exam?Math.pow(values[0]/model.vars[0].value,.27):1;
-    pivot.scale.setScalar(zoom/optical/(1+exploded*(id==="cubeSum"?1.02:.85))*Math.min(1,camera.aspect)*Math.min(1.16,scale));
+    let factor=Math.min(1,camera.aspect)*Math.min(1.16,scale)/(1+exploded*(id==='cubeSum'?1.02:.85));
+    if(!exam && (id==='cone'||id==='cylinder')){
+      const [r,h]=values,L=Math.hypot(r,h);
+      const extent=id==='cone'?L*Math.sin(Math.min(Math.PI/2,Math.PI*r/L)):Math.PI*r;
+      const height=id==='cone'?Math.max(L*(1-Math.min(0,Math.cos(Math.PI*r/L)))*.5,r,h/2):Math.max(2.12*r,h/2);
+      const fit=span/Math.max(height,(extent+1.8*r)/camera.aspect);
+      const initial=.765*Math.min(1,camera.aspect);
+      factor=1/((1-exploded)/initial+exploded/fit);
+    }
+    pivot.scale.setScalar(zoom/optical*factor);
+    if(!exam && (id==='cone'||id==='cylinder')){
+      for(const o of meshes)if(o.isSprite){
+        const size=.19*span/Math.max(.1,factor);
+        o.scale.set(4*size,size,1);
+      }
+    }
     const px=2*camera.position.z*Math.tan(camera.fov*Math.PI/360)/h/optical;
-    pivot.position.set(pan.x*px,-pan.y*px,0);
+    pivot.position.set(pan.x*px,-pan.y*px+(!exam&&(id==='cone'||id==='cylinder')?.105:0),0);
     const start=performance.now();
     renderer.render(world,camera);
     if(motionFrame){
