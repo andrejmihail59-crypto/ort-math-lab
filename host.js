@@ -45,9 +45,9 @@ async function capacity25(){
   const stamp=++serial25, out=$('#capacity25'),count=$('#count');
   const reset=(max)=>{
     const before=Number(count.value);
-    const sizes=[...new Set([1,2,3,5,10,15,20,25,30,Math.min(30,max)])].filter(x=>x>0&&x<=max).sort((a,b)=>a-b);
+    const sizes=Array.from({length:Math.min(30,max)},(_,i)=>i+1);
     count.replaceChildren(...sizes.map(v=>new Option(v,v)));
-    count.value=String(sizes.includes(before)?before:(before?sizes.at(-1):Math.min(max,5)));
+    count.value=String(Math.min(before||5,sizes.length));
   };
   if(variant!=='topic'){reset(30);$('#create').disabled=false;return}
   const ids=[...$('#topic').selectedOptions].map(o=>o.value);
@@ -60,7 +60,8 @@ async function capacity25(){
     const data=await res.json();
     if(!res.ok||!Number.isInteger(data.count))throw Error();
     if(serial25!==stamp)return;
-    out.textContent=t('Жеткиликтүү','Доступно')+' · '+data.count+'   /   '+t('Тапшырма түрлөрү','Типов заданий')+' · '+data.families;
+    out.textContent=t('Кайталанбаган түрлөр','Уникальных типов')+' · '+data.families+
+      (data.count>data.families?'  /  '+t('Сандык варианттар менен','С числовыми вариантами')+' · '+data.count:'');
     reset(data.count);$('#create').disabled=!data.count;
   }catch{if(serial25===stamp)out.textContent=t('Кайра тандаңыз','Выберите тему повторно')}
 }

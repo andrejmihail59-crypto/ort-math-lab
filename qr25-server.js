@@ -2,10 +2,10 @@
 // QR-only practice. Each recipe is one skill family, irrespective of language,
 // distractor permutation, parameter values or the number of matching topics.
 const selection=require('./question-selection19');
-const levels=['Жеңил','Орто','Кыйын'];
+const levels=['Жеңил','Орто','Кыйын','Өтө кыйын'];
 function tier(row){
   const k=row.level;
-  return ({easy:1,medium:2,hard:3,advanced:3,'Орточо':2,'Татаал':3,'Өтө кыйын':3})[k]||levels.indexOf(k)+1;
+  return ({easy:1,medium:2,hard:3,advanced:4,'Орточо':2,'Татаал':3})[k]||levels.indexOf(k)+1;
 }
 const cache=new Map();
 function recipes(lang){

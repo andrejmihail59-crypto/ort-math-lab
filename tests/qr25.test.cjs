@@ -54,3 +54,15 @@ test('QR capacity matches draws, counts related topics once, rotates variants an
     assert(list.every(q=>q.level===l));
   }
 });
+
+test('advanced items are counted only in their own QR tier and translations are not extra capacity',()=>{
+  const item={sec:'B',canonicalId:'bridge',question:'p + q',level:'Өтө кыйын'};
+  const fixture={...bank,forTopic:()=>[item,{...item,question:'q + p',level:'advanced'},
+    {sec:'B',canonicalId:'other',question:'q / p',level:'Кыйын'}]};
+  const expected={'Кыйын':['other'],'Өтө кыйын':['bridge'],all:['bridge','other']};
+  for(const [level,ids] of Object.entries(expected)){
+    const pool=prepare(fixture,'ky',['example'],level,false);
+    assert.equal(pool.count,ids.length);
+    assert.deepEqual(pool.pick(pool.count).map(row=>row.canonicalId).sort(),ids);
+  }
+});
