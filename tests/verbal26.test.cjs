@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {inspect}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const keys={complete:'2103123012',grammar:'213021031213022031200312012301',leaf:'1302130213',halo:'2031230120'};
+const keys={complete:'2103123012',grammar:'213021031213022031200312012301',leaf:'1302130213',halo:'2031230120',bell:'1302120312'};
 test('26 · sentence, grammar and reading editions preserve keys, topics, block order and formatting',()=>{
   const pairs=new Map();
   for(const language of ['ky','ru']){
@@ -35,7 +35,12 @@ test('26 · sentence, grammar and reading editions preserve keys, topics, block 
         }
         if(row.sec==='D'){
           assert.equal(row.passage,rows[0].passage);
-          assert.equal(row.readingRole,'standalone');
+          assert.equal(row.readingRole,slug==='bell'?'paired':'standalone');
+          if(slug==='bell'){
+            const texts=row.passage.split(/\n\nII (?:үзүндү|отрывок)\./u);
+            assert.equal(texts.length,2);
+            assert(texts.every(text=>text.split(/\s+/).filter(w=>/\p{L}/u.test(w)).length>=400));
+          }
           const words=row.passage.split(/\s+/).filter(w=>/\p{L}/u.test(w)).length;
           assert(words>=400 && words<=850,id);
         }

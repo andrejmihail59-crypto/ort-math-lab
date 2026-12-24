@@ -107,8 +107,10 @@ test('full Kyrgyz exams use two standalone passages and one linked pair, with ex
     if(run===1)assert.equal(rotations.size,4);
     for(const row of selected) counts[quality.canonical(row)] = (counts[quality.canonical(row)] || 0) + 1;
   }
-  assert.equal(rotations.size,4);
-  assert.equal(pairs.size,2);
+  assert.equal(rotations.size,6);
+  assert.equal(pairs.size,3);
+  assert(pairs.has('ort26-bell'));
+  assert(rotations.has('ort26-leaf') && rotations.has('ort26-halo'));
   const completions = newRows.filter(row=>row.kind==='completion');
   assert.deepEqual(completions.map(row=>row.question.match(/_{2,}/gu).length),[1,2,3,4]);
   assert.deepEqual(completions.map(row=>row.options.every(option=>option.split(' / ').length===row.question.match(/_{2,}/gu).length)),[true,true,true,true]);
