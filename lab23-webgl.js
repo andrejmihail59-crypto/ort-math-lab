@@ -102,6 +102,7 @@ export function create(canvas,onPick,redraw) {
   const meshes=[],resources=new Set();
   const use=resource=>{resources.add(resource);return resource};
   function reset(){
+    sectionKey='';capMesh?.geometry.dispose();capMesh?.material.dispose();capMesh=null;
     for(const r of resources)r.dispose();
     groups.clear();delete canvas.dataset.anatomy;resources.clear();body.clear();meshes.length=0;animators=[];lastFocus=undefined;
     body.position.set(0,0,0);body.scale.setScalar(1);section='';
@@ -586,7 +587,51 @@ export function create(canvas,onPick,redraw) {
   }
   // Indexed, untransformed, single-buffer lessons produced by tools/atlas26.py.
   let atlasId,asset,request;
-  const plane=new T.Plane(new T.Vector3(0,0,-1),1);
+  // Replay the same animated graph on opposite sides of a local clipping
+  // plane. No second copy of the anatomical buffers or skeleton is needed.
+  let sectionKey='',sectionResult,capMesh;
+  let views=[];
+  function drawSection(id,values,cut,{angle,gap,side,bisect},exploded){
+    const localAngle=angle*Math.PI/180,normal=new T.Vector3(Math.cos(localAngle),Math.sin(localAngle),0);
+    const key=[id,...values,cut,angle,bisect,Boolean(exploded)].join();
+    if(sectionKey!==key){
+      sectionKey=key;
+      sectionResult=exploded?null:globalThis.AG_GEOMETRY.sectionData(id,values,angle,cut,bisect);
+      if(capMesh){body.remove(capMesh);capMesh.geometry.dispose();capMesh.material.dispose();capMesh=null}
+      if(sectionResult?.cap.length>=3){
+        const points=sectionResult.cap.map(p=>new T.Vector3(...p));
+        const vertices=[];
+        for(let i=2;i<points.length;i++)vertices.push(points[0],points[i-1],points[i]);
+        const g=new T.BufferGeometry().setFromPoints(vertices);g.computeVertexNormals();
+        capMesh=new T.Mesh(g,new T.MeshStandardMaterial({color:0xffb74a,emissive:0x542600,roughness:.6,side:T.DoubleSide}));
+        body.add(capMesh);
+      }
+    }
+    const modelCenter=body.position.clone().multiplyScalar(-1/body.scale.x);
+    const origin=sectionResult?new T.Vector3():modelCenter;
+    if(id==='cubeSum'||id==='frustum')origin.copy(modelCenter);
+    const constant=sectionResult?.d??cut*span;
+    const point=origin.clone().addScaledVector(normal,constant);
+    const saved=pivot.position.clone(),direction=normal.clone().applyQuaternion(pivot.quaternion);
+    const factor=pivot.scale.x;
+    pivot.scale.multiplyScalar(.84/(1+(side==='both'?.45*gap:0)));
+    renderer.autoClear=false;
+    renderer.clear();
+    for(const sign of side==='both'?[-1,1]:[side==='high'?1:-1]){
+      pivot.position.copy(saved).addScaledVector(direction,side==='both'?sign*.43*gap*pivot.scale.x:0);
+      pivot.updateMatrixWorld(true);
+      const plane=new T.Plane().setFromNormalAndCoplanarPoint(direction.clone().multiplyScalar(sign),point.clone().applyMatrix4(body.matrixWorld));
+      if(capMesh)capMesh.position.copy(origin).addScaledVector(normal,sign*span*.00012);
+      renderer.clippingPlanes=[plane];
+      renderer.render(world,camera);
+      views.push({plane,position:pivot.position.clone(),scale:pivot.scale.clone()});
+    }
+    renderer.autoClear=true;
+    pivot.position.copy(saved);pivot.scale.setScalar(factor);
+    pivot.updateMatrixWorld(true);
+    return sectionResult;
+  }
+
   function atlas(id,parts,values){
     if(atlasId!==id){
       request?.abort();
@@ -841,7 +886,7 @@ export function create(canvas,onPick,redraw) {
   // Let the GPU finish the last animation frame before queueing another.
   // User input and the final resting frame always get through.
   let fence=null;
-  function render({motionFrame,model,values,shapes,parts,time,focus,yaw,tilt,zoom,pan,exam,spread,cut=1,alpha=1,hiddenParts,stepGroup=-1}){
+  function render({slice,motionFrame,model,values,shapes,parts,time,focus,yaw,tilt,zoom,pan,exam,spread,cut=1,alpha=1,hiddenParts,stepGroup=-1}){
     if(fence){
       if(motionFrame&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return;
       gl.deleteSync(fence);fence=null;
@@ -851,8 +896,7 @@ export function create(canvas,onPick,redraw) {
     if(!model.atlasParts&&atlasId){request?.abort();atlasId=null;asset=null}
     const optical=model.atlasParts||id==='cubeSum'?zoom:1;
     if(camera.zoom!==optical){camera.zoom=optical;camera.updateProjectionMatrix()}
-    plane.constant=cut*1.45;
-    renderer.clippingPlanes=cut<1?[plane]:[];
+    renderer.clippingPlanes=[];views=[];
     const moving=motionFrame&&model.atlasParts;
     const cap=moving&&software?.48:moving&&coarse?.8:coarse?1:w<600?1.35:1.75;
     const size=[w,h,Math.min(devicePixelRatio||1,cap)].join();
@@ -972,7 +1016,14 @@ export function create(canvas,onPick,redraw) {
     const px=2*camera.position.z*Math.tan(camera.fov*Math.PI/360)/h/optical;
     pivot.position.set(pan.x*px,-pan.y*px+(!exam&&(id==='cone'||id==='cylinder')?.105:0),0);
     const start=performance.now();
-    renderer.render(world,camera);
+    let measured;
+    if(cut<1&&!exam){
+      if(capMesh)capMesh.visible=true;
+      measured=drawSection(id,values,cut,slice,exploded);
+    }else{
+      if(capMesh)capMesh.visible=false;
+      renderer.render(world,camera);
+    }
     if(motionFrame){
       fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
     }
@@ -980,6 +1031,7 @@ export function create(canvas,onPick,redraw) {
       slow=performance.now()-start>42?slow+1:Math.max(0,slow-1);
       if(slow>=5){coarse=true;renderer.shadowMap.enabled=false;world.environment=null}
     }
+    return measured;
   }
   function pointer(event){
     const rect=canvas.getBoundingClientRect(),ray=new T.Raycaster();
@@ -995,7 +1047,12 @@ export function create(canvas,onPick,redraw) {
   }
   function pick(event){
     const ray=pointer(event);
-    const hits=ray.intersectObjects(meshes,false).filter(hit=>renderer.clippingPlanes.every(p=>p.distanceToPoint(hit.point)>=0)&&hit.object.visible&&hit.object.userData.section&&!hit.object.userData.envelope);
+    const oldPosition=pivot.position.clone(),oldScale=pivot.scale.clone();
+    const hits=(views.length?views:[{position:oldPosition,scale:oldScale}]).flatMap(view=>{
+      pivot.position.copy(view.position);pivot.scale.copy(view.scale);pivot.updateMatrixWorld(true);
+      return ray.intersectObjects(meshes,false).filter(hit=>(!view.plane||view.plane.distanceToPoint(hit.point)>=0)&&hit.object.visible&&hit.object.userData.section&&!hit.object.userData.envelope);
+    }).sort((a,b)=>a.distance-b.distance);
+    pivot.position.copy(oldPosition);pivot.scale.copy(oldScale);pivot.updateMatrixWorld(true);
     const hit=hits.find(h=>h.object.material.opacity>=.5)||hits[0];
     if(hit)onPick(hit.object.userData.section);
   }

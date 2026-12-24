@@ -1,0 +1,36 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {sectionData:slice}=require('../geometry23');
+const close=(x,y)=>assert(Math.abs(x-y)<1e-5*Math.max(1,y),x+' vs '+y);
+test('section planes split actual lesson bodies and conserve volume',()=>{
+  for(const m of require('../lab23-models')){
+    const args=m.vars.map(v=>v.value);
+    if(!slice(m.id,args,0,0))continue;
+    for(const angle of [0,39,90,139]){
+      const mid=slice(m.id,args,angle,.3,true);
+      close(mid.left,mid.right);
+      close(mid.total,m.id==='section'?4*Math.PI*args[0]**3/3:m.value(...args)[0]);
+      const rad=angle*Math.PI/180;
+      assert(mid.area>0&&mid.cap.length>=3,m.id);
+      for(const [x,y] of mid.cap)close(x*Math.cos(rad)+y*Math.sin(rad),mid.d);
+      let prev=0;
+      for(const k of [-.94,-.5,0,.5,.94]){
+        const part=slice(m.id,args,angle,k);
+        assert(part.left>prev,m.id);
+        close(part.left+part.right,mid.total);
+        prev=part.left;
+      }
+    }
+  }
+});
+test('analytic sections, oblique cube, cone and sphere cap',()=>{
+  close(slice('cube',[3],45,0).area,9*Math.SQRT2);
+  close(slice('box',[2,3,4],90,0).area,6);
+  close(slice('sphere',[2],90,.5).right,5*Math.PI/3);
+  close(slice('pyramid',[4,6],90,0).right,4);
+  close(slice('cone',[3,6],90,0).area,2.25*Math.PI);
+  close(slice('cylinder',[2,4],0,0).area,16);
+  close(slice('prism',[4,5],90,0).area,4*Math.sqrt(3));
+  close(slice('cone',[3,6],90,0,true).d,3-6*Math.cbrt(.5));
+  assert.equal(slice('field',[3,6],90,0,true),null);
+});
