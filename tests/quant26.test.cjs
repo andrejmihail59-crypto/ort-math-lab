@@ -1,0 +1,80 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {teacherRows}=require('../managed-question-bank17-server');
+const {templateKey,inspect}=require('../question-audit-server');
+const selection=require('../question-selection19');
+const cmp=(x,y)=>Math.abs(x-y)<1e-8?2:x>y?0:1;
+function varies(x,y,z,w){
+  assert.notEqual(cmp(x,y),cmp(z,w));
+  return 3;
+}
+const rt=Math.sqrt;
+const first=[
+  cmp(18/3+2*4,2*(9-3)),cmp(5-3*2,0),cmp(-1/4,1/4),cmp(40*6-4*30-40/2,100),cmp(2+3/8,2.38),
+  cmp(400+5,.0405*10000),cmp(-15/3+5,5),cmp((-8+2)/2,-2),cmp(.8-.08,18/25),cmp(Math.ceil(2*17/3+1)-1,11),
+  cmp(Math.hypot(1,.5),1),cmp((3+2)/2,(-1-6)/2),cmp((1+1/5)*(3+3/4),4+2/5),cmp(1-11/48,27/35),cmp((-2-1)**2,(-2+1)**2),
+  cmp(rt(14**2-7**2),12),cmp(101-99,0),cmp(3*rt(14),5*rt(5)),cmp(2.5*1.4,3.6),cmp(3*3-2*5,-1),
+  cmp(60-6*6/2,40),cmp(2/3,2),cmp(4*5/rt(2),14),varies(7-4,3,14-8,3),cmp(rt(25-9),4),
+  cmp(7**(Math.log(3)/Math.log(7)),3),varies(-3,-8,-9,-8),cmp(2*Math.PI/3,2),cmp([2,4,7,40-29,16].sort((a,b)=>a-b)[2],8),cmp(Math.hypot(4,2),4.5),
+  .046*1000-.6,'−18a²b',Math.floor(143/7),3+8/2,5*5,25+30-15-20,'7/15','x³','b²−a',2+4,
+  360/(4*15),'2n−1','K',(2*(5+6)-4)/6,26+2*rt(169-25),1000+999,'24/t−2','62°',
+  Array.from({length:90},(_,i)=>i+10).filter(n=>n%2&&n%10+Math.floor(n/10)===6).length,-1,
+  18/(1-.5-.2),(-1-7)/2,(32/8)**2*3/2,35/5-5,'3/8','64°',['Шейшемби','Вторник']
+];
+const second=[
+  cmp(-1*(2+1),0),cmp(-2/3*3/5*5/8,-1/5),varies(-1,-1,-1,1),cmp(1,2-1),cmp(2*Math.log2(8)-1,6),
+  cmp(0,1),cmp(3/2,1),cmp(-1/3-1/6,-1/4),cmp(1/17-1/19,0),cmp(1+2,1-1),
+  cmp(2-4,2-4),cmp(.24/.06,.24*16),cmp(0-6,-6),cmp(-1*2,-1*-2),cmp(-1/3-1/6,1/6+1/3),
+  cmp(3-1/3,3),cmp(1/.5,1),cmp((180-116)/2,32),cmp((2+2)/2,1),cmp(-2,Math.cbrt(-5)),
+  cmp(Math.atan(2),Math.PI/4),cmp(Math.cbrt(8-1),2),
+  varies(-1+4,2,-5+4,2),cmp(43/71,.6+.006),cmp(2*38,75),cmp(2**8*3**4,6**4*4**2),cmp(.12/.15,.8),
+  cmp((51/50)**-3,(50/51)**2),cmp(1.35*60,85),cmp(1-(-1),0),
+  12+5-8,12*4+5,80*(1-.65),rt(29+4+3),640/.8,'(1;0)',66/11,
+  20,15-10,6/.4,8-4,Number((37n**22n+46n*13n)%10n),(180-72)/3,
+  Math.max(...Array.from({length:16},(_,i)=>i).filter(i=>(460-30*i)%50===0)),
+  'mn',9+10-11,'x−2',Math.log10(.021*2/4.2),5*(13-5)/2,12*(9-4),Math.log(162/2)/Math.log(3),
+  9+4+13+rt(169-25),4000*.015+10,2*3+2+2-5,(rt(9)**3+1)/2,(1+2)**3,'5/8',14-9+1,'c>12',(5+9)/2
+];
+test('Two bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
+  assert.equal(first.length,57);
+  assert.equal(second.length,60);
+  const twins=[];
+  for(const [edition,lang] of ['ky','ru'].entries()){
+    const all=teacherRows(null,lang);
+    const rows=all.filter(x=>String(x.id).startsWith('ort26-quant-')).sort((a,b)=>a.id.localeCompare(b.id));
+    assert.equal(rows.length,117);
+    assert.deepEqual(inspect(rows,lang).findings,[]);
+    const counts=new Map();
+    for(const row of all)for(const key of [templateKey(row),selection.signature(row)])if(key)counts.set(key,1+(counts.get(key)||0));
+    const keys=first.concat(second);
+    rows.forEach((row,i)=>{
+      const id='ort26-quant-'+String(i+1).padStart(3,'0');
+      assert.equal(row.canonicalId,id);
+      assert.equal(row.id,id+'-'+lang);
+      for(const key of [templateKey(row),selection.signature(row)])if(key)assert.equal(counts.get(key),1,id);
+      assert(row.topicId&&!row.topicId.startsWith('section-')&&row.explanation.length>=55&&!row.practiceOnly,id);
+      const expected=Array.isArray(keys[i])?keys[i][edition]:keys[i];
+      if(i<30||i>=57&&i<87){
+        assert.equal(row.sec,'A');
+        assert.equal(row.columns.length,2);
+        assert.equal(row.options.length,4);
+        assert(row.preserveOptionOrder);
+        assert.equal(row.answer,expected,id);
+      }else{
+        assert.equal(row.sec,'B');
+        assert.equal(row.options.length,5);
+        const matches=Array.from(row.options).filter(x=>typeof expected==='number'?Math.abs(Number(x.replace(',','.').replace('−','-'))-expected)<1e-8:x===expected);
+        assert.deepEqual(matches,[row.options[row.answer]],id);
+      }
+      if(!edition)twins.push(row);
+      else {
+        assert(selection.testConflicts(row,[twins[i]]),id);
+        for(const k of ['answer','level','topicId'])assert.equal(row[k],twins[i][k]);
+        assert.notEqual(row.explanation,twins[i].explanation);
+      }
+    });
+    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,33);
+    assert(selection.testConflicts(rows[34],[rows[35]]));
+    for(const index of [95,96,97])assert(selection.testConflicts(rows[index],[rows[94]]));
+  }
+});

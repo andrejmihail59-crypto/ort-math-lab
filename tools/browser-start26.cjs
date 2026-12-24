@@ -94,7 +94,9 @@ async function run(engine,opts){
           for(const level of ['Жеңил','Орто','Кыйын','Өтө кыйын']){
             await (await setup(page,base,{lang,mode:'practice',section:'B',count:2,level})).click();
             if(lang==='ru'&&level==='Жеңил'){
-              // Only one easy B item is available in this edition.
+              // Capacity can grow with each reviewed release.
+              await page.locator('#ptBankShortage button, .pt-option').first().waitFor();
+              if(!await page.locator('#ptBankShortage button').isVisible()){await check(page,2,lang);continue;}
               await page.locator('#ptBankShortage button').click();
               await check(page,1,lang);
             }else await check(page,2,lang);

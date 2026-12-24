@@ -16,7 +16,7 @@ async function practice(page,base,language){
   const stems=await page.evaluate(language=>{
     const source=(language==='ky'?window.ORT_BANK_V7:window.ORT_RU72)
       .filter(row=>String(row.id).startsWith('ort26-'));
-    if(new Set(source.map(r=>r.canonicalId)).size!==310)throw Error('Missing language edition');
+    if(new Set(source.map(r=>r.canonicalId)).size!==427)throw Error('Missing language edition');
     const items=['pair-021','math-021','math-050','math-071'].map(slug=>
       source.find(r=>r.id==='ort26-'+slug+'-'+language));
     const started=Date.now();
