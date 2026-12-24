@@ -66,14 +66,25 @@
     return Object.keys(previous).length?previous:undefined;
   }
   async function request(body) {
-    const result=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(6000),...(body && {
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,profileId:profile.id})
-    })});
-    if (!result.ok) {
-      const data = await result.json().catch(()=>({}));
-      throw Object.assign(Error('Question exposure request failed.'),{code:data.code});
-    }
-    return result.json();
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),body?.action==='build'?45000:10000);
+    try {
+      const result=await fetch(endpoint,{cache:'no-store',signal:controller.signal,...(body && {
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,profileId:profile.id})
+      })});
+      const data=await result.json().catch(()=>null);
+      if (!result.ok || !data?.counts || !Number.isInteger(data.revision) ||
+          (body?.action==='build' && !Array.isArray(data.items))) {
+        throw Object.assign(Error('Question exposure request failed.'),{
+          status:result.ok?502:result.status,code:data?.code
+        });
+      }
+      return data;
+    } catch (error) {
+      if (controller.signal.aborted) throw Object.assign(Error('Timeout'),{code:'TIMEOUT'});
+      if (error instanceof TypeError) throw Object.assign(Error('Network failure'),{code:'NETWORK'});
+      throw error;
+    } finally { clearTimeout(timer); }
   }
 
   function ready(refresh=false) {
@@ -107,15 +118,45 @@
     ready();
   }
 
-  async function build(settings) {
-    if (!profile.id || !navigator.onLine) return null;
+  // Keep the same receipt if the server committed but the response was
+  // lost. Scope to this tab, account and settings, including manual retries.
+  const pending=new Map();
+  const inFlight=new Map();
+  function build(settings) {
+    if (!profile.id) return Promise.resolve(null);
+    const key=profile.key('ag26_pending_'+JSON.stringify(settings));
+    if (!inFlight.has(key)) inFlight.set(key,assemble(key,settings).finally(()=>inFlight.delete(key)));
+    return inFlight.get(key);
+  }
+  async function assemble(key,settings) {
+    if (!navigator.onLine) throw Object.assign(Error('Offline'),{code:'NETWORK'});
     await ready();
     const legacy=latestLegacy(), events=queue().slice(0,20);
-    const body={action:'build',id:crypto.randomUUID(),events,legacy,...settings};
+    let receipt=pending.get(key);
+    try { receipt ||= JSON.parse(sessionStorage.getItem(key)); } catch {}
+    if (!receipt?.id || !(receipt.until>Date.now())) {
+      receipt={id:crypto.randomUUID(),until:Date.now()+600000};
+      pending.set(key,receipt);
+      try { sessionStorage.setItem(key,JSON.stringify(receipt)); } catch {}
+    }
+    const clear=()=>{
+      pending.delete(key);
+      try { sessionStorage.removeItem(key); } catch {}
+    };
+    const body={...settings,action:'build',id:receipt.id,events,legacy};
     let data;
-    try { data=await request(body); }
-    catch (error) { if (error.code) throw error; data=await request(body); }
+    try {
+      try { data=await request(body); }
+      catch (error) {
+        if (!navigator.onLine || !(error.code==='NETWORK' || [502,503,504].includes(error.status))) throw error;
+        data=await request(body);
+      }
+    } catch (error) {
+      if (error.status>=400 && error.status<500 && error.status!==408) clear();
+      throw error;
+    }
     received(data,events,legacy);
+    clear();
     return data;
   }
 

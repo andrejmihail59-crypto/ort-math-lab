@@ -56,6 +56,12 @@ async function run(){
       page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
       page.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,150))});
       await page.addInitScript(language=>localStorage.setItem('agartuu_language_v16',language),mobile?'ky':'ru');
+      // Exercise the actual start button before restoring any sample draft.
+      const start=require('./start26-check.cjs');
+      page.setDefaultTimeout(60000);
+      const lang=mobile?'ky':'ru';
+      await (await start.setup(page,base,{lang})).click();
+      await start.check(page,100,lang,process.env.AG23_SHOTS && 'guest-start-'+lang);
       await page.goto(base+'/lab23.html#cubeSum');
       page.setDefaultTimeout(60000);
       for(const id of (process.env.ATLAS26_IDS||'cubeSum brain heart lungs skeleton').split(' ')){

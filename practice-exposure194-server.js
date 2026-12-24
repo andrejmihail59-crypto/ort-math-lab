@@ -77,7 +77,9 @@ function install(app,{auth,route,write,bad}) {
       const prior=state.receipts.find(row=>row.id===id);
       let items;
       if (prior) {
-        if (prior.language!==language || !prior.keys || (prior.section || '')!==section || (prior.topic || '')!==topic)
+        if (prior.language!==language || !prior.keys || (prior.section || '')!==section || (prior.topic || '')!==topic ||
+            prior.keys.length!==(section || topic ? count : count*5) ||
+            (prior.kind && (prior.kind!==kind || prior.level!==level || prior.full!==full)))
           return bad(reply,'Маалымат жараксыз.',409);
         const indexed=new Map(pool.map(row=>[String(row.id),row]));
         items=prior.keys.map(key=>indexed.get(key));
@@ -99,7 +101,7 @@ function install(app,{auth,route,write,bad}) {
         const selected=result.selected;
         const available=result.available || [selected.length];
         if (selected.length!==(scoped?count:count*5)) {
-          const max=full ? Math.min(25,...available.filter((_value,index)=>index!==3)) : count-1;
+          const max=full ? Math.min(25,...available.filter((_value,index)=>index!==3)) : Math.min(count-1,...available);
           let shorter=0;
           for (let size=max; size>=1; size--) {
             if (scoped ? quality.scoped(pool,size,preferences).length===size : quality.mock(pool,size,preferences).selected.length===size*5) {
@@ -116,7 +118,7 @@ function install(app,{auth,route,write,bad}) {
           if (!account) return tariff.denied(reply,key);
         }
         items=selected;
-        state=tally(state,items.map(quality.canonical),{id,language,section,topic,keys:items.map(row=>String(row.id))});
+        state=tally(state,items.map(quality.canonical),{id,language,section,topic,kind,level,full,keys:items.map(row=>String(row.id))});
       }
       if (state.revision!==original.revision || legacy) await persist();
       const snapshot=buildBank({ORT_BANK_V7:items.map(row=>({...row,topic:row.topicId})),ORT_TOPICS:bank.topics}).all;

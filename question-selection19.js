@@ -133,30 +133,45 @@
     return categories.find(([, pattern])=>pattern.test(reason))?.[0] || '';
   }
 
-  function select(rows, count, { used = [], seen = [], exposures, topicMode = false, random = Math.random,
+  // Per draw only. Reading ranks many candidate passages against the same
+  // history and earlier sections. Never share learner state between requests.
+  function selectionCache(seen, rotationHistory, exposures) {
+    const recent=new Set(seen.map(String)), history=[];
+    const counted=new Set();
+    for (const row of rotationHistory || []) {
+      const id=canonical(row), views=appearances(exposures,id), match=recent.has(id);
+      if (!match && !views) continue;
+      if (!match && counted.has(id)) continue;
+      counted.add(id);
+      history.push({id,rotation:rotationFamily(row),views,
+        signature:match?signature(row):null,passage:match && row.passage?normalize(row.passage):''});
+    }
+    return {recent,history,descriptions:new Map()};
+  }
+
+  function select(rows, count, { cache, used = [], seen = [], exposures, topicMode = false, random = Math.random,
     language = 'ky', section = sectionOf(rows[0] || {}), geometryLimit, hardGeometry = false, distribution, rotationHistory, targetLevel, languageMix, visualTarget } = {}) {
-    const recent = new Set(seen.map(String));
+    const {recent,history,descriptions}=cache || selectionCache(seen,rotationHistory,exposures);
     const ids = new Set(), signatures = new Set(), families = new Set(), skills = new Set(), shapes = new Set();
     const topics = new Map(), methods = new Map(), rotations = new Map(), levels = new Map(), domains = new Map(), pastTopics = new Map();
     const chosen = [];
     const recentFamilies=new Set(), recentPassages=new Set(), recentSignatures=new Set();
-    if (rotationHistory) for (const row of [...rows,...rotationHistory]) {
-      if (!recent.has(canonical(row))) continue;
-      recentFamilies.add(rotationFamily(row));
-      recentSignatures.add(signature(row));
-      if (row.passage) recentPassages.add(normalize(row.passage));
-    }
     let geometryCount = 0, figures=0;
     const weights = distribution?.weights || (!topicMode && evidence?.byLanguage[language]?.[section]);
     const targets = weights ? quotas(weights,count) : null;
     const languageTargets = languageMix && language==='ky' && ['C','E'].includes(section)
       ? quotas({1:10,2:25,3:35,4:30},count) : null;
     const limit = geometryLimit ?? (weights?.geometry ? Math.round(count * weights.geometry / Object.values(weights).reduce((a,b)=>a+b,0)) : Infinity);
-    const describe = row => ({
+    const describe = row => {
+      if (descriptions.has(row)) return descriptions.get(row);
+      const info={
       row, id:canonical(row), signature:signature(row), family:family(row), shape:derivedFamily(row), rotation:rotationFamily(row),
       topic:topicOf(row), method:row.solutionPatternId || verbalRelationship(row),
       passage:row.passage ? normalize(row.passage) : '', geometry:isGeometry(row), domain:distribution ? distribution.classify(row) : domainOf(row)
-    });
+      };
+      descriptions.set(row,info);
+      return info;
+    };
     const increment = (map, key, amount=1) => map.set(key, (map.get(key) || 0) + amount);
     function track(candidate) {
       ids.add(candidate.id);
@@ -179,11 +194,19 @@
       if (candidate.shape) increment(shapeViews,candidate.shape,candidate.views);
     }
     const recorded=new Set();
-    if(rotationHistory) for (const row of [...rows,...rotationHistory]) {
-      const id=canonical(row);
-      if (recorded.has(id)) continue;
-      recorded.add(id);
-      increment(rotationViews,rotationFamily(row),appearances(exposures,id));
+    if (rotationHistory) {
+      function record({id,rotation,signature,passage,views}) {
+        if (recent.has(id)) {
+          recentFamilies.add(rotation);
+          recentSignatures.add(signature);
+          if (passage) recentPassages.add(passage);
+        }
+        if (!views || recorded.has(id)) return;
+        recorded.add(id);
+        increment(rotationViews,rotation,views);
+      }
+      pool.forEach(record);
+      history.forEach(record);
     }
     while (chosen.length < count) {
       let best;
@@ -236,29 +259,36 @@
 
   function reading(rows, count, { full = false, seen = [], exposures, random = Math.random, used = [],
     officialReading = false, rotationHistory } = {}) {
-    const groups = new Map();
+    const groups = new Map(), texts=new Map();
     const recent = new Set(seen.map(String));
     for (const row of rows) {
       if (!row.passageId || !row.passage || (full && row.practiceOnly)) continue;
-      const passage = normalize(row.passage);
-      const group = groups.get(passage) || [];
-      if (!conflicts(row, group)) group.push(row);
-      groups.set(passage, group);
+      if (!texts.has(row.passage)) texts.set(row.passage,normalize(row.passage));
+      const passage=texts.get(row.passage);
+      if (!groups.has(passage)) groups.set(passage,{items:[],ids:new Set(),signatures:new Set(),families:new Set()});
+      // Every row in this group has the same normalized text. Compare only
+      // question-specific fields instead of rescanning whole passages in pairs.
+      const group=groups.get(passage), id=canonical(row), key=signature({...row,passage:''}), template=family(row);
+      if (group.ids.has(id) || group.signatures.has(key) || (template && group.families.has(template))) continue;
+      group.items.push(row);
+      group.ids.add(id);
+      group.signatures.add(key);
+      group.families.add(template);
     }
     if (exposures || officialReading) {
-      const recentTexts = new Set((rotationHistory || []).filter(row=>row.passage && recent.has(canonical(row)))
-        .map(row=>normalize(row.passage)));
-      const passages = [...groups.values()].filter(group=>!full || group.length>=10);
+      const cache=selectionCache(seen,rotationHistory,exposures);
+      const recentTexts=new Set(cache.history.map(row=>row.passage).filter(Boolean));
+      const passages = [...groups.values()].map(group=>group.items).filter(group=>!full || group.length>=10);
       const chosen = [];
       let blocks = 0;
       while (passages.length && chosen.length<count) {
         const role = officialReading ? (blocks < 2 ? 'standalone' : 'paired') : null;
         const ranked = passages.flatMap((group,index)=>{
           if (role && !group.every(row=>row.readingRole===role && !row.practiceOnly)) return [];
-          const items=select(group,Math.min(count-chosen.length,full?10:group.length),{exposures,seen,random,rotationHistory,used:[...used,...chosen]});
+          const items=select(group,Math.min(count-chosen.length,full?10:group.length),{cache,exposures,seen,random,rotationHistory,used:[...used,...chosen]});
           if (!items.length || (role && items.length!==10)) return [];
           const counts=items.map(row=>appearances(exposures,canonical(row)) || Number(recent.has(canonical(row))));
-          return [{index,items,rank:[counts.filter(Boolean).length/items.length,Number(recentTexts.has(normalize(group[0].passage))),
+          return [{index,items,rank:[counts.filter(Boolean).length/items.length,Number(recentTexts.has(texts.get(group[0].passage))),
             counts.reduce((sum,value)=>sum+value,0)/Math.max(1,items.length),
             items.filter(row=>recent.has(canonical(row))).length/Math.max(1,items.length),-items.length,random()]}];
         }).sort((a,b)=>compareRank(a.rank,b.rank));
@@ -273,7 +303,7 @@
       }
       return chosen;
     }
-    const ordered = [...groups.values()].filter(group => !full || group.length >= 10)
+    const ordered = [...groups.values()].map(group=>group.items).filter(group => !full || group.length >= 10)
       .map(group => ({ group, unseen: group.filter(row => !recent.has(canonical(row))).length, tie: random() }))
       .sort((a,b) => b.unseen - a.unseen || b.group.length - a.group.length || a.tie - b.tie);
     const chosen=[];
@@ -328,7 +358,7 @@
   function mock(rows,count,{level='all', full=false, ...preferences}={}) {
     const selected=[], available=[];
     for (const section of 'ABCDE') {
-      const pool=rows.filter(row=>(!full || !row.practiceOnly) && sectionOf(row)===section && (level==='all' || levelOf(row)===level));
+      const pool=rows.filter(row=>(!full || !row.practiceOnly) && sectionOf(row)===section && (level==='all' || tier(row)===tier({level}) && tier(row)>0));
       const assemble=section==='D'?reading:section==='C'?verbal:select;
       const plan=full&&count===30&&blueprint[section];
       const part=assemble(pool,count,{...preferences,full,section,
@@ -342,7 +372,7 @@
 
   function scoped(rows,count,{section,topic,level='all',...preferences}={}) {
     const pool=rows.filter(row=>(!section || sectionOf(row)===section) && (!topic || topicOf(row)===topic) &&
-      (level==='all' || levelOf(row)===level));
+      (level==='all' || tier(row)===tier({level}) && tier(row)>0));
     const assemble=section==='D'?reading:section==='C'&&!topic?verbal:select;
     return assemble(pool,count,{...preferences,section,topicMode:Boolean(topic),languageMix:level==='all'});
   }

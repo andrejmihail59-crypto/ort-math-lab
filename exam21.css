@@ -185,3 +185,11 @@ body #ptMain .ag-compare+.pt-options button,body .ag-compare+.ag-exam-choices bu
 body #ptMain .pt-options.ag-pairs26{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 body #ptMain .ag-pairs26 .pt-option{width:100%;margin:0;min-height:44px;padding:10px 14px;line-height:1.4;text-align:start}
 body #ptMain .pt-question:focus-visible{outline-offset:4px;border-radius:4px}
+
+#ptStartStatus:not(:empty){margin:.65rem 0;font-weight:600;line-height:1.4}
+.ag-exam-center [aria-busy=true]{cursor:progress}
+.ag-exam-center [aria-busy=true]::before{content:"";display:inline-block;vertical-align:middle;margin-inline-end:.5em;width:.9em;height:.9em;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ .ag-exam-center [aria-busy=true]::before{animation:ptPreparing 1s linear infinite}
+ @keyframes ptPreparing{to{transform:rotate(360deg)}}
+}

@@ -185,6 +185,7 @@ function setup(){
       <h2 id="summary25"></h2>
       <small id="training25" hidden>${translate('Машыгуу варианты. Тексттердин көлөмү өзгөрүшү мүмкүн. Бул ЦООМОнун расмий жыйынтыгы эмес.','Тренировочный вариант. Объём текстов может отличаться. Результат не является официальным баллом ЦООМО.')}</small>
       <p id="ptMinutes"  role="status"></p><div id="ptBankShortage" aria-live="polite" hidden></div>
+      <div id="ptStartStatus" role="status" aria-live="polite"></div>
       <button type="button" class="primary-btn" data-action="start">${translate('Тестти баштоо', 'Начать тест')}</button>
       ${active?`<div class="toolbar"><button class="secondary-btn" data-action="resume">${translate('Улантуу','Продолжить')}</button><button class="secondary-btn" data-action="discard">${translate('Сакталган тестти өчүрүү','Удалить черновик')}</button></div>`:''}
       <p class="small muted" id="ag17ExamAvailability" hidden></p><a class="ag16-btn ag16-primary" href="assessment17.html" hidden id="ag17PrivateExam">${translate('Сервердик сынак', 'Серверный экзамен')}</a>
@@ -209,7 +210,20 @@ function setup(){
    }
  }).catch(()=>{});
 }
+function startError({code,status}){
+ if(code==='TARIFF_LIMIT')return window.AGARTUU16.tariffMessage(code);
+ if(status===401)return translate('Сеанстын мөөнөтү бүттү. Аккаунтуңузга кайра кириңиз.','Сеанс истёк. Войдите снова.');
+ if(status===403)return translate('Бул тестке кирүүгө уруксат жок.','Нет доступа к этому тесту.');
+ if(status===409)return translate('Аккаунт же тапшырмалар өзгөрдү. Баракты жаңыртыңыз.','Аккаунт или задания изменились. Обновите страницу.');
+ if(status===429)return translate('Сурам өтө көп. Бир аздан кийин кайталаңыз.','Слишком много запросов. Попробуйте чуть позже.');
+ if(status===408 || status===504 || code==='TIMEOUT')return translate('Сервер убагында жооп берген жок. Кайра аракет кылыңыз.','Сервер не успел ответить. Повторите попытку.');
+ if(code==='NETWORK')return translate('Сервер менен байланыш жок. Интернет байланышын текшериңиз.','Нет связи с сервером. Проверьте подключение к интернету.');
+ if(status>=400 && status<500)return translate('Тесттин жөндөөлөрүн текшериңиз.','Проверьте параметры теста.');
+ return translate('Сервер тестти даярдай алган жок. Кийинчерээк кайталаңыз.','Сервер не смог подготовить тест. Попробуйте позже.');
+}
 function updateExamSetup(){
+ $('#ptStartStatus').textContent='';
+ $('#ptBankShortage').hidden=true;
  const selected=$('input[name=ptMode]:checked');
  if (!selected) return;
  examState.mode=selected.value;
@@ -558,8 +572,7 @@ $('#ptMain').addEventListener('click',async e=>{
  case'start':{
  if(b.disabled)return;
  const selection=$('#ptLanguage');
- await window.AGARTUU_PRACTICE.ready(selection?.value==='ru'?'ru':'ky');
- if(!selection?.isConnected || b.disabled)return;
+ if(!selection?.isConnected)return;
  const language = selection.value === 'ru' ? 'ru' : 'ky';
  const full = examState.mode === 'full';
  const practice = examState.mode === 'practice';
@@ -570,11 +583,25 @@ $('#ptMain').addEventListener('click',async e=>{
  const scoped=Boolean(section || topic);
  const target=scoped?count:count*5;
  if(data.draft && !confirm(translate('Сакталган тесттин ордуна жаңы тестпи?','Начать новый тест вместо сохранённого?')))return;
- b.disabled=true;
+ const status=$('#ptStartStatus'), label=b.textContent;
+ const controls=[...$('.ag-exam-center').querySelectorAll('select:enabled,input:enabled,button:enabled')];
+ controls.forEach(el=>el.disabled=true);
+ $('#ptBankShortage').hidden=true;
+ b.setAttribute('aria-busy','true');
+ status.textContent='';
+ b.textContent=translate('Тест даярдалууда…','Готовим тест…');
  let remote;
- try { remote=await exposure.build({language,count,level,full,section,topic,kind:full?'full':practice?'practice':'short'}); }
- catch (error) { toast(window.AGARTUU16.tariffMessage(error.code));return; }
- finally { b.disabled=false; }
+ try {
+   remote=await exposure.build({language,count,level,full,section,topic,kind:full?'full':practice?'practice':'short'});
+   if(!remote)await window.AGARTUU_PRACTICE.ready(language);
+ } catch (error) {
+   status.textContent=startError(error);
+   return;
+ } finally {
+   controls.forEach(el=>el.disabled=false);
+   b.removeAttribute('aria-busy');
+   b.textContent=label;
+ }
  if(!selection.isConnected)return;
  const pool=remote ? null : eligible();
  const counts=exposure.counts();
@@ -588,7 +615,7 @@ $('#ptMain').addEventListener('click',async e=>{
  if (!shortage.hidden) {
    shortage.replaceChildren(document.createTextNode(translate('Жеткиликтүү суроолор · ', 'Доступные задания · ') +
      (scoped?String(available[0]):available.map((value,index) => sections[index].id + ' ' + value).join(' · '))));
-   const maxShort = full ? Math.min(25, ...available.filter((_value,index)=>sections[index].id!=='D')) : count - 1;
+   const maxShort = full ? Math.min(25, ...available.filter((_value,index)=>sections[index].id!=='D')) : Math.min(count-1,...available);
    const shorter = remote ? remote.shorter : Array.from({ length: Math.max(0,maxShort) }, (_,index) => maxShort-index).find(size =>
      scoped?quality.scoped(pool,size,preferences).length===size:quality.mock(pool,size,{...preferences,level:full?'all':level}).selected.length === size*5);
    if (shorter) {

@@ -87,10 +87,16 @@ test('sandbox orders, one-time offers, promotions and teaching quotas through re
   assert.equal((await startTopic(legacy,'test',5,receipt)).status,200);
   assert.equal((await startTopic(legacy,'test',5)).status,200);
   assert.equal((await startTopic(legacy,'test',5)).value.code,'TARIFF_LIMIT');
-  const build = (kind,count) => req('question-exposure',legacy,
-    {id:randomUUID(),action:'build',language:'ky',level:'all',full:false,section:'B',kind,count});
+  const build = (kind,count,id=randomUUID()) => req('question-exposure',legacy,
+    {id,action:'build',language:'ky',level:'all',full:false,section:'B',kind,count});
   for (const kind of ['short','practice']) {
-    for (let i=0;i<2;i++) assert.equal((await build(kind,kind==='short'?5:7)).value.items.length,kind==='short'?5:7);
+    const id=randomUUID(), size=kind==='short'?5:7;
+    const attempts=await Promise.all([build(kind,size,id),build(kind,size,id)]);
+    assert.equal(attempts[0].value.items.length,size);
+    assert.deepEqual(attempts[0].value.items,attempts[1].value.items);
+    assert.equal((await build(kind,size-1,id)).status,409);
+    assert.equal((await build(kind==='short'?'practice':'short',size,id)).status,409);
+    assert.equal((await build(kind,size)).value.items.length,size);
     assert.equal((await build(kind,5)).value.code,'TARIFF_LIMIT');
   }
 
