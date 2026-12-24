@@ -97,7 +97,7 @@
     return language==='ru'?'А — больше в колонке А · Б — больше в колонке Б · В — равны · Г — недостаточно данных':
       'А — А колонкасындагы чоңдук чоң · Б — Б колонкасындагы чоңдук чоң · В — барабар · Г — маалымат жетишсиз';
   }
-  function readingLines(value, width = 58, measure = text => text.length) {
+  function readingLines(value, width = 38, measure = text => text.length) {
     let number = 0;
     return String(value ?? '').trim().split(/\n\s*\n/u).map(paragraph => {
       const lines = [];
@@ -114,7 +114,23 @@
     });
   }
 
-  function mountReading(details, value, language, state) {
+  // References are part of the public prompt. Never derive them from solution evidence.
+  function readingReferences(prompt, length) {
+    const text = String(prompt ?? '');
+    const suffix = text.match(/\(([^()]+)\)$/u);
+    if (!suffix) return [];
+    const refs = [];
+    for (const label of suffix[1].split(/,\s*/u)) {
+      const match = /^(?:[Сс]трок(?:а|и) )?(\d{1,4})(?:[–-](\d{1,4}))?(?:-сап(?:тар)?)?$/u.exec(label);
+      if (!match || !/(?:строк|сап)/iu.test(label)) return [];
+      const first = Number(match[1]), last = Number(match[2] || first);
+      if (!first || last < first || last > length) return [];
+      refs.push({first,last,label});
+    }
+    return refs;
+  }
+
+  function mountReading(details, value, language, state, prompt) {
     if (!details || !value) return;
     const button = global.document.createElement('button');
     button.type = 'button';
@@ -131,6 +147,9 @@
     content.addEventListener('scroll', () => {
       if(content.isConnected&&details.open&&state.passage===value)state.scroll=content.scrollTop;
     });
+    const stable = global.AGARTUU_EXPLANATION?.lines(value);
+    const refs = readingReferences(prompt, stable?.length || readingLines(value).flat().length);
+    let selected;
     function render() {
       button.setAttribute('aria-pressed', String(state.numbered));
       content.replaceChildren();
@@ -142,7 +161,7 @@
         }
         return;
       }
-      const stable=global.AGARTUU_EXPLANATION?.lines(value);
+      let index = 0;
       const paragraphs=stable ? stable.reduce((groups,line)=>{
         (groups[line.paragraph] ||= []).push({...line,label:line.number % 5 === 0 ? line.number : null});
         return groups;
@@ -154,9 +173,10 @@
         for (const line of lines) {
           const row = global.document.createElement('div');
           row.className = 'ag-reading-line';
-          if (line.number) row.dataset.line=line.number;
+          row.dataset.line = ++index;
+          if (selected && index >= selected.first && index <= selected.last) row.classList.add('ag-cited-line');
           const number = global.document.createElement('span');
-          number.textContent = line.label ?? '';
+          number.textContent = row.classList.contains('ag-cited-line') ? index : line.label ?? '';
           const text = global.document.createElement('span');
           global.AGARTUU_MATH.text(text, line.text);
           row.append(number, text);
@@ -196,6 +216,32 @@
         sync();
       };
       layout.prepend(toggle);sync();details.addEventListener('toggle',sync);
+      if (refs.length) {
+        const links = global.document.createElement('div');
+        links.className = 'ag-reading-refs';
+        const body = prompt.slice(0, prompt.lastIndexOf('(')).trim();
+        renderText(lead, notation(body));
+        for (const ref of refs) {
+          const link = global.document.createElement('button');
+          link.type = 'button';
+          link.textContent = ref.label;
+          link.setAttribute('aria-label', (language === 'ru' ? 'К тексту, ' : 'Текстке, ') + ref.label);
+          link.onclick = () => {
+            selected = ref;
+            state.numbered = state.open = details.open = true;
+            sync();
+            render();
+            const row = content.querySelector('[data-line="' + ref.first + '"]');
+            const top = row.getBoundingClientRect().top - content.getBoundingClientRect().top;
+            state.scroll = content.scrollTop = Math.max(0, top + content.scrollTop - 5);
+            row.tabIndex = -1;
+            row.focus({preventScroll:true});
+            content.scrollIntoView({block:'nearest'});
+          };
+          links.append(link);
+        }
+        lead.after(links);
+      }
     }
     details.append(button, content);
     render();
@@ -203,7 +249,7 @@
 
   }
 
-  const api = { prompt, comparisonKey, notation, renderText, readingLines, mountReading };
+  const api = { prompt, comparisonKey, notation, renderText, readingLines, readingReferences, mountReading };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else global.AGARTUU_QUESTION_FORMAT = api;
 })(typeof window === 'object' ? window : globalThis);

@@ -49,7 +49,9 @@
     const text = element('div',null,'ag-reading-text ag-review-reading');
     text.tabIndex=0;
     const targetLines = new Map();
-    for(const line of core.lines(row.passage)) {
+    const lines = core.lines(row.passage);
+    const refs = format.readingReferences(row.question ?? row.prompt, lines.length);
+    for(const line of lines) {
       const rowElement = element('div',null,'ag-reading-line');
       rowElement.dataset.line = line.number;
       rowElement.tabIndex = -1;
@@ -68,11 +70,11 @@
       if (line.heading) body.className='ag-review-reading-heading';
       if (line.number===1 || Number(text.lastElementChild?.dataset.paragraph)!==line.paragraph) rowElement.classList.add('ag-review-paragraph-start');
       rowElement.dataset.paragraph=line.paragraph;
-      rowElement.append(element('span',line.number % 5 === 0 || marks.some(range=>range.first===line.number) ? String(line.number) : ''),body);
+      rowElement.append(element('span',line.number % 5 === 0 || refs.some(ref=>line.number===ref.first || line.number===ref.last) || marks.some(range=>range.first===line.number) ? String(line.number) : ''),body);
       text.append(rowElement);
     }
-    for(const range of marks) {
-      const button = element('button',labels.line+' '+range.first+(range.last>range.first ? '–'+range.last : ''),'secondary-btn');
+    for(const range of [...refs,...marks]) {
+      const button = element('button',range.label || labels.line+' '+range.first+(range.last>range.first ? '–'+range.last : ''),'secondary-btn');
       button.type='button';
       button.addEventListener('click',()=>{
         reader.open=true;
@@ -82,7 +84,7 @@
       });
       locations.append(button);
     }
-    if (marks.length) reader.append(locations);
+    if (locations.childElementCount) reader.append(locations);
     reader.append(text);
     return reader;
   }

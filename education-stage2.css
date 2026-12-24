@@ -240,3 +240,20 @@ body.ag17-premium .ag-subject-catalog .ag-subject-choice { text-align: start; al
 .ag-review-empty:empty { display: none; }
 .ag-review-filters .secondary-btn, .ag-review-evidence .secondary-btn,
 .ag-review-body .secondary-btn { color: inherit; }
+
+/* One logical row may wrap to several visual lines on a narrow screen. */
+.ag-reading-line { grid-template-columns: 3ch minmax(0,1fr); gap:.5em; }
+.ag-reading-line > :first-child { text-align:end; white-space:nowrap; }
+.ag-reading-refs { display:flex; flex-wrap:wrap; gap:.5rem; margin:.25rem 0 1rem; }
+.ag-reading-refs button {
+  font:inherit; font-size:.93rem; font-weight:600; font-variant-numeric:tabular-nums;
+  background:transparent; color:inherit; border:1px solid var(--ag17-border,currentColor);
+  border-radius:9px; min-height:40px; padding:.4rem .75rem; cursor:pointer;
+  text-decoration:underline; text-underline-offset:3px;
+}
+.ag-reading-refs button:is(:focus-visible,:hover),.ag-cited-line {
+  background:rgba(36,157,187,.13);
+}
+.ag-cited-line { box-shadow:inset 2px 0 #218ca6; }
+.ag-cited-line:focus { outline:none; }
+.ag-cited-line:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }

@@ -38,9 +38,9 @@ test('reviewed explanations match exact bilingual questions and every distractor
 test('stable reading landmarks identify exact quotes across whitespace and reject ambiguous excerpts',()=>{
   const passage='Биринчи сүйлөмдө көрүнүштүн шарттары сүрөттөлгөн.\n\nЭкинчи сүйлөмдө себеп жана жыйынтык берилет.\n\nДалил табылды. Далил табылды.';
   const [range]=explanation.evidenceRanges(passage,['сүйлөмдө    себеп жана жыйынтык','Далил табылды.']);
-  assert.deepEqual(explanation.lines(passage).map(line=>line.number),[1,2,3]);
-  assert.equal(range.first,2);
-  assert.equal(range.last,2);
+  assert.deepEqual(explanation.lines(passage).map(line=>line.number),[1,2,3,4,5]);
+  assert.equal(range.first,3);
+  assert.equal(range.last,3);
   assert.deepEqual(explanation.evidenceRanges(passage,['Далил табылды.','Жок үзүндү']),[null,null]);
 });
 

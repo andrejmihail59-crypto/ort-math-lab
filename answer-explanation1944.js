@@ -26,7 +26,7 @@
         current = '';
       };
       for (const word of normalized(paragraph).match(/\\\([^\n]*?\\\)|[^\s]+/gu) || []) {
-        if (current && current.length+1+word.length>58) take();
+        if (current && current.length+1+word.length>38) take();
         current += (current ? ' ' : '') + word;
       }
       take();

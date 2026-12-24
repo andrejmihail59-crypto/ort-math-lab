@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {inspect}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const keys={complete:'21031230122130213012032',grammar:'213021031213022031200312012301120321301230213012032102310213',leaf:'1302130213',halo:'2031230120',bell:'1302120312'};
+const keys={complete:'21031230122130213012032',grammar:'213021031213022031200312012301120321301230213012032102310213',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
 test('26 · sentence, grammar and reading editions preserve keys, topics, block order and formatting',()=>{
   const pairs=new Map();
   for(const language of ['ky','ru']){
@@ -47,4 +47,45 @@ test('26 · sentence, grammar and reading editions preserve keys, topics, block 
       }
     }
   }
+});
+
+test('26 · cited lines stay bound to the reviewed text of each language edition',()=>{
+  const core=require('../answer-explanation1944'),format=require('../question-format1942');
+  const digests={
+    ky:{leaf:'56170a40e676d9447ca8',halo:'e9dc993f65fe459c6807',bell:'5f3010ed27ee70933c8c',map:'6a75e04efe236bd0fe0a'},
+    ru:{leaf:'596745912c54aafd7185',halo:'098fe773114c465b0fde',bell:'8e1f74be289a20e0561b',map:'133f8d6fc98c1cbec743'}
+  };
+  for (const lang of ['ky','ru']) {
+    const passages=teacherRows(null,lang).filter(r=>r.sec==='D' && String(r.id).startsWith('ort26-'));
+    assert.equal(passages.length,40);
+    let cited=0;
+    for(const r of passages){
+      const lines=core.lines(r.passage),ref=format.readingReferences(r.question,lines.length);
+      const id=r.passageId.slice(6);
+      if(r.canonicalId.endsWith('001')){
+        const words=lines.map(l=>l.text);
+        assert.deepEqual(format.readingLines(r.passage).flat().map(l=>l.text),words);
+        assert.equal(require('node:crypto').createHash('sha256').update(words.join('\n')).digest('hex').slice(0,20),digests[lang][id]);
+      }
+      if(!ref.length){
+        assert(['ort26-map-007','ort26-leaf-004'].includes(r.canonicalId));
+        continue;
+      }
+      cited++;
+      const fragments=ref.map(({first,last})=>lines.slice(first-1,last).map(l=>l.text).join(' '));
+      if(r.canonicalId==='ort26-map-009')assert.match(fragments[0],/тили байланып|лишилась дара речи/u);
+      if(r.canonicalId==='ort26-map-010'){
+        assert.match(fragments[0],/талдын түбүндө|под той ивой/u);
+        assert.match(fragments[1],/колумду картадан алдым|убрал руку с карты/u);
+      }
+      if(r.canonicalId==='ort26-bell-009'){
+        assert.equal(ref.length,2);
+        const second=lines.find(l=>l.text.startsWith('II ')).number;
+        assert(ref[0].last<second&&ref[1].first>second);
+      }
+    }
+    assert.equal(cited,38);
+  }
+  for(const prompt of ['(0-сап)','(строки 3–2)','(строка 42)','(2026)','(2-сап, 11-сап)'])
+    assert.deepEqual(format.readingReferences(prompt,10),[]);
 });
