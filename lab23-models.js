@@ -193,11 +193,18 @@
     });
   });
   add('circulation','Кан айлануу|Два круга кровообращения',[param('V (L)',5,3,7),param('Q (L/min)',5,3,10)],'t = 60 V/Q (s)',(v,q)=>[60*v/q],s=>{
-    for(let i of [-1,1])part(s,i>0?'Кичине айлампа канды өпкөгө жеткирет.':'Чоң айлампа ткандарды кан менен камсыз кылат.',i>0?'Малый круг проходит через лёгкие.':'Большой круг снабжает ткани кровью.',()=>{
-      const pt=t=>[sin(2*pi*t),i*.4*sin(2*pi*t),i*(1-cos(2*pi*t))*(i>0?.8:1.35)];
-      for(let j=0;j<2;j++)s.line(path(30,t=>pt((t+j)/2)),(i>0)===!!j?red:blue,6);
-      if((s.time<.5)===(i>0))bead(s,pt(s.time*2%1));
-    });
+    // Non-WebGL contingency. Display direction and gas exchange in two
+    // labelled paths, with no implication of anatomical geometry.
+    for(const sign of [-1,1]){
+      const lung=sign>0;
+      part(s,lung?'Кичине айлампа':'Чоң айлампа',lung?'Малый круг':'Большой круг',()=>{
+        const xy=t=>[sign*1.4*sin(pi*t),0,sign*(2*t-1)];
+        s.line(path(24,t=>xy(t/2)),lung?blue:red,5);
+        s.line(path(24,t=>xy(.5+t/2)),lung?red:blue,5);
+        bead(s,xy(s.time*2%1));
+        s.label(xy(.5),lung?'O₂ ↑':'O₂ ↓');
+      });
+    }
   });
   subject='geography';
   const latitude=param('φ°',42,-90,90),longitude=param('λ°',75,-180,180);

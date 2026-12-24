@@ -32,7 +32,7 @@
       'Реакциянын теңдемеси жана чектөөчү реагент':'reaction','Углеводороддор жана гомологдук катарлар':'methane'
     },
     biology:{
-      'Клетка':'cell','Клетка мембранасы жана осмос':'cell','Анатомия':'heart lungs circulation brain skeleton','Генетика':'dna',
+      'Клетка':'cell','Клетка мембранасы жана осмос':'cell','Анатомия':'heart lungs circulation brain skeleton digestion visualPath','Генетика':'dna',
       'Ботаника':'plant','Кан айлануунун чоң жана кичине айлампасы':'circulation heart',
       'Өпкөдө жана ткандарда газ алмашуу':'lungs circulation','Өсүмдүктөгү зат ташуу':'plant'
     },

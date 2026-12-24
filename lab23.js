@@ -85,7 +85,7 @@
       if(now-last>=32){
         const elapsed=last?Math.min(500,now-last):0;
         last=now;
-        if(dynamic.has(model.id))time=(time+elapsed*speed*(['heart','lungs'].includes(model.id)?values[0]/60000:1/4000))%1;
+        if(dynamic.has(model.id))time=(time+elapsed*speed*(['heart','lungs'].includes(model.id)?values[0]/60000:model.id==='circulation'?values[1]/(60000*values[0]):1/4000))%1;
         else yaw+=elapsed*speed/2600;
         paint(true);
       }
@@ -378,7 +378,7 @@
       }else if(model.atlasParts){
         const ref=document.createElement('a');
         ref.href='https://creativecommons.org/licenses/by/4.0/';ref.target='_blank';ref.rel='noopener';
-        ref.textContent=(model.id==='lungs'?'K. Browne, H. Schlehlein · HRA / HuBMAP':'BodyParts3D © The Database Center for Life Science')+' · CC BY 4.0 · AGARTUU';
+        ref.textContent=(model.id==='circulation'?'BodyParts3D © DBCLS + K. Browne, H. Schlehlein · HRA / HuBMAP':model.id==='lungs'?'K. Browne, H. Schlehlein · HRA / HuBMAP':'BodyParts3D © The Database Center for Life Science')+' · CC BY 4.0 · AGARTUU';
         study.append(ref);
       }
     }

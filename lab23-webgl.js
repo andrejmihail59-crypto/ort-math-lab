@@ -632,6 +632,50 @@ export function create(canvas,onPick,redraw) {
     return sectionResult;
   }
 
+  // Direction markers, not a haemodynamic solver. Landmarks in atlas mm.
+  function circulation(parts,frame){
+    const point=p=>new T.Vector3(...p.map((x,i)=>(x/1000-frame.center[i])*frame.scale));
+    const red=0xf33847,blue=0x2876f3;
+    function flow(k,points,color,count,exchange=false){
+      section=parts[k];
+      const route=new T.CatmullRomCurve3(points.map(point));
+      if(exchange){
+        const tube=mesh(new T.TubeGeometry(route,32,.005,6,false),0xffffff);
+        const colors=[];
+        for(let j=0;j<=32;j++){
+          const tint=new T.Color(color).lerp(new T.Color(color===red?blue:red),j/32);
+          for(let i=0;i<7;i++)colors.push(tint.r,tint.g,tint.b);
+        }
+        tube.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+        tube.material.vertexColors=true;
+      }
+      if(!count)return;
+      const marker=put(new T.InstancedMesh(use(new T.SphereGeometry(exchange?.009:.017,10,7)),
+        use(new T.MeshBasicMaterial({color:color===red?0xff9582:0x81ecff,depthTest:false,depthWrite:false,transparent:true})),count),[0,0,0]);
+      use(marker);marker.frustumCulled=false;marker.renderOrder=12;marker.userData.flow=true;
+      const matrix=new T.Matrix4();
+      animators.push((time,_,spread)=>{
+        if(spread.get(parts[k])){marker.count=0;return}
+        marker.count=count;
+        for(let j=0;j<count;j++)marker.setMatrixAt(j,matrix.makeTranslation(route.getPointAt((time*10+j/count)%1)));
+        marker.instanceMatrix.needsUpdate=true;
+      });
+    }
+    // Two representative pulmonary branches. The capillary beds are enlarged.
+    for(const sign of [-1,1]){
+      const a=[sign*82,1330,-16],b=[sign*66,1300,-12];
+      flow(10,[[14,1282,48],[25,1340,39],[20,1360,23],[sign*40,1344,-17],a],blue,3);
+      flow(11,[b,[sign*36,1315,-7],[12,1317,-4]],red,2);
+      for(let j=-3;j<=3;j++)flow(20,[a,[sign*(98+j*3),1334,4+j*5],[sign*(107+j*4),1310,7+j*5],[sign*(94+j*4),1297,10+j*5],b],blue,j===0?1:0,true);
+    }
+    flow(5,[[-18,1313,25],[-7,1295,30],[14,1282,48]],blue,1);
+    flow(6,[[12,1317,-4],[29,1301,4],[43,1285,26]],red,1);
+    flow(9,[[43,1285,26],[13,1321,18],[8,1372,19],[17,1380,-29],[19,1344,-36],[15,1210,1],[9,1035,22]],red,6);
+    flow(14,[[-12,1035,16],[-14,1170,18],[-15,1266,16],[-18,1313,25]],blue,4);
+    for(let j=-3;j<=3;j++)flow(14,[[9,1035,22],[10+j*4,1024,26+j*4],[j*3,1010,26+j*4],[-13+j*4,1024,21+j*4],[-12,1035,16]],red,j===0?1:0,true);
+    flow(15,[[10,1382,7],[16,1400,4],[16,1448,6]],red,1);
+    flow(16,[[22,1456,14],[22,1418,13],[1,1401,28],[-15,1380,12],[-18,1313,25]],blue,2);
+  }
   function atlas(id,parts,values){
     if(atlasId!==id){
       request?.abort();
@@ -656,6 +700,7 @@ export function create(canvas,onPick,redraw) {
               normal:read(p.attributes.NORMAL,Float32Array,3),index:read(p.indices,Uint16Array,1),
               color:json.materials[p.material].pbrMetallicRoughness.baseColorFactor};
           });
+          asset.frame=json.extras;
           previous='';redraw();
         }).catch(()=>{if(!controller.signal.aborted&&!disposed){atlasId=null;canvas.dataset.anatomy='error'}});
     }
@@ -671,24 +716,29 @@ export function create(canvas,onPick,redraw) {
       }
       g.setAttribute('uv',new T.BufferAttribute(uv,2));
       g.setIndex(new T.BufferAttribute(p.index,1));
-      const obj=skin(mesh(g,0xffffff),id==='lungs'?'lung':id);
+      const blood=id==='circulation',lobe=blood&&(p.part===18||p.part===19);
+      const opacity=lobe?.27:id==='visualPath'&&p.part===6?.18:1;
+      const obj=skin(mesh(g,0xffffff,[0,0,0],opacity),id==='lungs'||lobe?'lung':blood?'heart':id);
       obj.material.color.fromArray(p.color);
-      obj.material.roughness={brain:.54,heart:.42,lungs:.61,skeleton:.78}[id];
-      if(id==='heart'){
+      obj.material.roughness={brain:.54,heart:.42,lungs:.61,skeleton:.78}[id]??(lobe?.64:.46);
+      if(id==='heart'||blood&&p.part<14){
+
         const region=p.part;
         g.computeBoundingBox();
         const origin=g.boundingBox.getCenter(new T.Vector3());
         animators.push(t=>{
+          if(blood)t=(t*Math.round(72*values[0]/values[1]))%1;
           // Systole follows atrial contraction. Move vessels with the wall.
           const pulse=(start,duration)=>Math.sin(Math.PI*T.MathUtils.clamp((t-start)/duration,0,1))**2;
-          const contraction=pulse(.17,.49)*values[1]/70;
+          const contraction=pulse(.17,.49)*(blood?1:values[1]/70);
           const atrium=region===0||region===2;
           const beat=atrium?pulse(0,.2):contraction;
           const valve=region>=5&&region<=8;
           const factor=valve?.19*(region<7?1-pulse(.18,.47):pulse(.18,.47)):0;
           const r=1-beat*(region>=9&&region<13?.014:.067)-factor;
           obj.scale.set(r,1-.041*beat,r);
-          obj.position.set(valve?origin.x*factor:0,.03*beat,valve?origin.z*factor:0);
+          const anchor=valve?origin:blood?new T.Vector3(.055,.26,.12):new T.Vector3();
+          obj.position.set(anchor.x*(1-r),anchor.y*(1-obj.scale.y)+(blood?.007:.03)*beat,anchor.z*(1-r));
         });
       }else if(id==='lungs'&&p.part!==0){
         animators.push(t=>{
@@ -698,11 +748,15 @@ export function create(canvas,onPick,redraw) {
         });
       }
     }
+    if(id==='circulation')circulation(parts,asset.frame);
     canvas.dataset.anatomy='glb';
   }
   // Separate around local centroids. Keep the narrow valves individually
   // accessible and the bones at their relative anatomical scale.
   const layouts={
+    circulation:Array.from({length:21},(_,i)=>[(i%5-2)*.97,1.72-.86*Math.floor(i/5)]),
+    digestion:Array.from({length:11},(_,i)=>[(i%4-1.5)*1.23,1.2-1.2*Math.floor(i/4)]),
+    visualPath:Array.from({length:7},(_,i)=>[(i%3-1)*1.5,1.35-1.35*Math.floor(i/3)]),
     heart:[[-1.25,.2],[ -1.3,-.67],[1.23,.2],[1.3,-.67],[0,.23],[-.94,-1.45],[-.32,-1.45],[.32,-1.45],[.94,-1.45],[-.52,1.2],[.48,1.2],[1.44,1.18],[-1.43,1.18],[0,-.76]],
     brain:[[-1.17,.94],[-1.17,-1.03],[0,-1.1],[0,1.12],[1.17,.91],[1.17,-.98],[0,0],[1.34,0]],
     lungs:[[0,1.07],[0,.07],[-1.18,1.0],[-1.18,.02],[-1.15,-1.05],[1.18,.86],[1.18,-.8]],
@@ -755,7 +809,7 @@ export function create(canvas,onPick,redraw) {
         const box=new T.Box3().setFromObject(group),center=box.getCenter(new T.Vector3());
         const width=Math.max(.01,...box.getSize(new T.Vector3()).toArray());
         const [x,y]=layouts[id][i];
-        ratio=id==='skeleton'?1.12:Math.min(2.4,(id==='heart'?(i>=5&&i<=8?.48:.83):id==='lungs'&&i>4?1.31:1.01)/width);
+        ratio=['circulation','digestion','visualPath'].includes(id)?Math.min(5,(id==='circulation'?.71:.98)/width):id==='skeleton'?1.12:Math.min(2.4,(id==='heart'?(i>=5&&i<=8?.48:.83):id==='lungs'&&i>4?1.31:1.01)/width);
         dir.set(x,y,0).addScaledVector(center,-ratio);
       }
       if(id==='cubeSum'){
@@ -905,7 +959,7 @@ export function create(canvas,onPick,redraw) {
       renderer.setPixelRatio(Number(size.split(',')[2]));renderer.setSize(w,h,false);
       camera.aspect=w/h;camera.updateProjectionMatrix();currentSize=size;
     }
-    const key=[id,coarse,...values,id==='newton'&&size,id==='reaction'&&time>.5,id==='circulation'&&time>=.5].join();
+    const key=[id,coarse,...values,id==='newton'&&size,id==='reaction'&&time>.5].join();
     if(key!==previous){
       delete canvas.dataset.map;
       reset();previous=key;
@@ -958,9 +1012,9 @@ export function create(canvas,onPick,redraw) {
         if(!o.userData.envelope)o.visible=!hiddenParts?.has(o.userData.section);
         const k=parts.indexOf(o.userData.section);
         const faded=stepGroup>=0?[0,1,1,2,1,2,2,3][k]!==stepGroup:focus&&!active;
-        if(model.atlasParts||id==='cubeSum')o.castShadow=!faded&&alpha===1;
+        if(model.atlasParts||id==='cubeSum')o.castShadow=!o.userData.flow&&!faded&&alpha===1&&(active||o.userData.opacity===1);
         o.material.opacity=faded?.055:active?1:o.userData.opacity*alpha;
-        o.material.transparent=o.material.opacity<1||o.isSprite===true;
+        o.material.transparent=o.material.opacity<1||o.isSprite===true||!!o.userData.flow;
         o.material.depthWrite=!o.material.transparent;
         o.material.emissive?.setHex(active?0x254d54:0);
         o.material.needsUpdate=true;

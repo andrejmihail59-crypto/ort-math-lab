@@ -32,3 +32,9 @@ Upstream adaptations: translated native meter/Y-up coordinates onto the stage, c
 - [HRA via human-atlas](https://github.com/ashemag/human-atlas/tree/d72b4f6db42e41a8db84b1c19ff6d86ee7b65284/public/models) provides atlas-female.json and female-7.bin for the lungs.
 - Run `python tools/atlas26.py path/to/models` with both sets of inputs and numpy. Only selected structures are retained. Coordinates are centred and uniformly normalised per lesson. Normals are decoded. Structures are grouped by teaching region with the source IDs recorded in node extras. The four resulting GLBs are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Colours, synthetic tissue textures, movement and exploded views are educational approximations. Cavity casts visualise blood spaces. The cardiac cycle does not simulate flow or individual valve cusps. A cut clips the view without synthesising histological surfaces. The models are not for clinical use.
+
+## Circulation, digestive tract and visual pathway
+
+The same BodyParts3D release supplies the digestive tract and the structures along the visual pathway, and the heart, valves, blood spaces, trachea and vessels of the circulation lesson. Lung lobes in the last lesson are translated from the HRA female release above. Registration between the two people is approximate. The three additional GLBs are adapted and redistributed under CC BY 4.0 with the credits above. See tools/atlas26.py for selection and placement.
+
+The red and blue coding represents oxygenation. Moving tracers follow schematic paths, including enlarged capillary beds and one representative systemic return. The animation illustrates order of passage, not measured velocity, vessel calibre or a patient-specific flow simulation. The visual pathway is a selection of structures, not a tractography reconstruction.

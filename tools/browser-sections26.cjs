@@ -29,7 +29,7 @@ async function run(){
       await scene.waitFor();
       if(model.atlasParts)await page.locator('#scene[data-anatomy=glb]').waitFor();
       const name=path.join(folder,model.subject+'-'+model.id);
-      if(model.id==='circulation'){
+      if(['circulation','visualPath','digestion'].includes(model.id)){
       await scene.evaluate(el=>{el.blur();el.scrollIntoView({block:'center',behavior:'instant'})});
         await scene.screenshot({path:name+'-whole.png'});
         await page.locator('#controls button').first().click();

@@ -5,7 +5,7 @@ const {readFileSync}=require('node:fs');
 
 test('Each anatomical region has a mesh, provenance, bilingual text and bounded arrays',()=>{
   const anatomy=models.filter(m=>m.atlasParts);
-  assert.equal(anatomy.length,4);
+  assert.equal(anatomy.length,7);
   for(const {id,atlasParts} of anatomy){
     const bytes=readFileSync(require.resolve('../artwork/'+id+'26.glb'));
     assert.equal(bytes.readUInt32LE(8),bytes.length);

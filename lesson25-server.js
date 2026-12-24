@@ -13,13 +13,21 @@ function scene(data){
   if(!number(yaw,-1e4,1e4)||!number(tilt,-1e4,1e4)||!number(zoom,.45,6)||!pair(pan,-1,1)||
      !number(time,0,1)||!Number.isInteger(part)||!number(part,-1,model.atlasParts?model.atlasParts.length-1:12))return null;
   const extra={};
-  for(const [key,min,max] of [['cut',-.95,1],['alpha',.1,1],['speed',.1,2],['stepGroup',-1,id==='cubeSum'?3:-1]]){
+  for(const [key,min,max] of [['angle',0,180],['gap',0,1],['cut',-.95,1],['alpha',.1,1],['speed',.1,2],['stepGroup',-1,id==='cubeSum'?3:-1]]){
     if(data[key]===undefined)continue;
     if(!number(data[key],min,max)||key==='stepGroup'&&!Number.isInteger(data[key]))return null;
     extra[key]=data[key];
   }
+  if(data.side!==undefined){
+    if(!['low','high','both'].includes(data.side))return null;
+    extra.side=data.side;
+  }
+  if(data.bisect!==undefined){
+    if(typeof data.bisect!=='boolean')return null;
+    extra.bisect=data.bisect;
+  }
   if(data.hidden!==undefined){
-    const n=model.atlasParts?.length||(id==='cubeSum'?8:0);
+    const n=model.atlasParts?.length||(id==='cubeSum'?8:13);
     if(!Array.isArray(data.hidden)||data.hidden.length>n||!data.hidden.every(i=>Number.isInteger(i)&&i>=0&&i<n))return null;
     extra.hidden=[...new Set(data.hidden)];
   }
