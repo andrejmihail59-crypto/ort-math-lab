@@ -62,7 +62,14 @@ const fourth=[
   varies(Math.atan(55/60),Math.atan(55/127),Math.atan(55/127),Math.atan(55/60)),
   varies(3-2,4,15-10,4),cmp(9*8-8,64)
 ];
-test('Four bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
+const fifth=[
+  cmp(-9,-27),cmp(1/4-1/6,1/12),cmp(4.25,6.25),cmp(8.4/2.75,3),varies(-1,1,3,-3),
+  cmp(rt(.09*.16),.13),cmp(Array.from({length:21},(_,i)=>i-10).filter(n=>-7<=3*n-1&&3*n-1<8).reduce((x,y)=>x+y,0),0),
+  cmp(rt(11)+rt(3),5),varies(2,1,.5,1),cmp((5+1)/2,3),cmp(Math.atan(1+rt(2))*180/Math.PI,65),
+  cmp(3.7+2/7,3.99),cmp(72-2*4*3,45),cmp((rt(72)-rt(8))/rt(2),Math.cbrt(64)),cmp(.08*100,9),
+  cmp(3*(90-48),180-48),varies(rt(4/4)/2,1,rt(4/.25)/2,1)
+];
+test('Five bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
   assert.equal(first.length,57);
   assert.equal(second.length,60);
   assert.equal(third.length,60);
@@ -74,11 +81,11 @@ test('Four bilingual maths sets have verified keys, one choice per answer and no
   for(const [edition,lang] of ['ky','ru'].entries()){
     const all=teacherRows(null,lang);
     const rows=all.filter(x=>String(x.id).startsWith('ort26-quant-')).sort((a,b)=>a.id.localeCompare(b.id));
-    assert.equal(rows.length,207);
+    assert.equal(rows.length,224);
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const counts=new Map();
     for(const row of all)for(const key of [templateKey(row),selection.signature(row)])if(key)counts.set(key,1+(counts.get(key)||0));
-    const keys=first.concat(second,third,fourth);
+    const keys=first.concat(second,third,fourth,fifth);
     rows.forEach((row,i)=>{
       const id='ort26-quant-'+String(i+1).padStart(3,'0');
       assert.equal(row.canonicalId,id);
@@ -114,7 +121,7 @@ test('Four bilingual maths sets have verified keys, one choice per answer and no
         assert.notEqual(row.explanation,twins[i].explanation);
       }
     });
-    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,53);
+    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,56);
     assert(selection.testConflicts(rows[156],[rows[157]]));
     assert(selection.testConflicts(rows[34],[rows[35]]));
     for(const index of [95,96,97])assert(selection.testConflicts(rows[index],[rows[94]]));

@@ -6,9 +6,9 @@ async function checkReading(page,base,language,folder) {
   await page.locator('#ptMain .ag-exam-mode').first().waitFor();
   await page.evaluate(language=>{
     const pool=language==='ky'?window.ORT_BANK_V7:window.ORT_RU72;
-    const items=['map-010','map-009','bell-009'].map(key=>pool.find(r=>r.id==='ort26-'+key+'-'+language));
+    const items=['map-010','map-009','bell-009','sound-002'].map(key=>pool.find(r=>r.id==='ort26-'+key+'-'+language));
     const started=Date.now();
-    const draft={items,answers:[null,null,null],flags:[],index:0,seconds:3600,
+    const draft={items,answers:items.map(()=>null),flags:[],index:0,seconds:3600,
       deadline:started+3600000,mode:'quick',language,started};
     localStorage.setItem(window.ORT_PROFILE12.key('ort_platform_6_state'),JSON.stringify({bankVersion:7,draft}));
     location.hash='resume';
@@ -33,7 +33,7 @@ async function checkReading(page,base,language,folder) {
   assert.deepEqual((await panel.locator('.ag-reading-line > span:first-child').allTextContents()).filter(Boolean).slice(0,3),['5','10','15']);
   await capture('text');
   assert.equal(await panel.evaluate(el=>el.scrollTop),0);
-  for(const [i,refs] of (ky?[[42,49,105,107],[20],[138]]:[[42,50,103,105],[19],[126]]).entries()){
+  for(const [i,refs] of (ky?[[42,49,105,107],[20],[138],[]]:[[42,50,103,105],[19],[126],[]]).entries()){
     if(i)await page.locator('[data-jump="'+i+'"]').evaluate(b=>b.click());
     await gotoQuestion();
     const prompt=await question.innerText();
@@ -41,7 +41,13 @@ async function checkReading(page,base,language,folder) {
     assert.equal(await page.locator('.ag-reading-refs,.ag-cited-line,.ag-review-range,.ag-reading-text mark,.ag-review-evidence').count(),0);
     assert.equal(await question.locator('button,a').count(),0);
     assert.equal(await panel.evaluate(el=>el.scrollTop),0);
-    await capture(['question','word','paired'][i]);
+    if(i===3){
+      assert(!/\d/u.test(prompt));
+      assert.equal(await panel.locator('[data-line]').count(),ky?124:122);
+      const options=await page.locator('.readingQuestions25').innerText();
+      assert.equal((options.match(/\d+–\d+/gu)||[]).length,4,options);
+    }
+    await capture(['question','word','paired','ranges'][i]);
   }
   if(!await panel.isVisible())await toggle.click();
   await page.locator('.ag-reading-toggle').click();
