@@ -137,8 +137,15 @@ async function run() {
         await page.locator('label').filter({has:page.locator('input[name=ptMode][value="short"]')}).click();
         await page.locator('#ptCount').selectOption('1');
         await page.locator('[data-action=start]').press('Enter');
-        await page.locator('[data-answer]').first().waitFor();
+        // A saved test resumes offline (checked above). A new signed-in
+        // attempt must reserve its quota on the server before it can start.
+        await page.waitForFunction(()=>document.querySelector('#ptStartStatus')?.textContent.includes('Интернет'));
+        assert.equal(await page.locator('[data-answer]').count(),0);
         await page.context().setOffline(false);
+        await page.waitForFunction(()=>navigator.onLine);
+        assert.equal(await getCounts(),reserved);
+        await page.locator('[data-action=start]').press('Enter');
+        await page.locator('[data-answer]').first().waitFor();
         await page.waitForFunction(()=>!Object.keys(localStorage).some(key=>key.startsWith(window.ORT_PROFILE12.key('agartuu194_exposure_event_'))));
         assert.equal(await getCounts(),reserved+5);
         await page.locator('[data-action=submit]').click();
