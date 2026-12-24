@@ -16,11 +16,11 @@ async function checkReading(page,base,language,folder) {
   await page.reload();
   const width=page.viewportSize().width;
   const panel=page.locator('.ag-reading-text');
-  const links=page.locator('.ag-reading-refs button');
+  const question=page.locator('.readingQuestions25 .ag-clean-prompt');
   const toggle=page.locator('.readSwitch25');
   const gotoQuestion=async()=>{
-    if(!await links.first().isVisible() && await toggle.isVisible())await toggle.click();
-    await links.first().waitFor();
+    if(!await question.isVisible() && await toggle.isVisible())await toggle.click();
+    await question.waitFor();
   };
   async function capture(name){
     await page.evaluate(async()=>{await document.fonts.ready;scrollTo(0,0)});
@@ -31,32 +31,23 @@ async function checkReading(page,base,language,folder) {
   const ky=language==='ky';
   assert.equal(await panel.locator('[data-line]').count(),ky?107:105);
   assert.deepEqual((await panel.locator('.ag-reading-line > span:first-child').allTextContents()).filter(Boolean).slice(0,3),['5','10','15']);
+  await capture('text');
+  assert.equal(await panel.evaluate(el=>el.scrollTop),0);
+  for(const [i,refs] of (ky?[[42,49,105,107],[20],[138]]:[[42,50,103,105],[19],[126]]).entries()){
+    if(i)await page.locator('[data-jump="'+i+'"]').evaluate(b=>b.click());
+    await gotoQuestion();
+    const prompt=await question.innerText();
+    for(const n of refs)assert(prompt.includes(String(n)),prompt);
+    assert.equal(await page.locator('.ag-reading-refs,.ag-cited-line,.ag-review-range,.ag-reading-text mark,.ag-review-evidence').count(),0);
+    assert.equal(await question.locator('button,a').count(),0);
+    assert.equal(await panel.evaluate(el=>el.scrollTop),0);
+    await capture(['question','word','paired'][i]);
+  }
+  if(!await panel.isVisible())await toggle.click();
   await page.locator('.ag-reading-toggle').click();
   assert.equal(await panel.locator('[data-line]').count(),0);
-  await gotoQuestion();
-  assert.equal(await links.count(),2);
-  await capture('question');
-  for(const [i,[first,last]] of (ky?[[42,49],[105,107]]:[[42,50],[103,105]]).entries()){
-    await gotoQuestion();
-    await links.nth(i).click();
-    await panel.waitFor();
-    assert.deepEqual(await panel.locator('.ag-cited-line').evaluateAll(rows=>rows.map(x=>+x.dataset.line)),
-      Array.from({length:last-first+1},(_,k)=>k+first));
-    assert(await panel.evaluate(el=>{
-      const a=el.querySelector('.ag-cited-line').getBoundingClientRect(),b=el.getBoundingClientRect();
-      return a.top>=b.top-2&&a.top<b.bottom;
-    }));
-    await capture('range'+i);
-  }
-  for(const [i,count,line] of [[1,1,ky?20:19],[2,2,ky?138:126]]){
-    await page.locator('[data-jump="'+i+'"]').evaluate(b=>b.click());
-    await gotoQuestion();
-    assert.equal(await links.count(),count);
-    await links.last().click();
-    assert.equal(await panel.locator('.ag-cited-line').first().getAttribute('data-line'),String(line));
-    if(i===1)assert.match(await panel.locator('.ag-cited-line').innerText(),/тили байланып|лишилась дара речи/u);
-    await capture(i===1?'word':'paired');
-  }
-  console.log('PASS reading references',language,width);
+  await page.locator('.ag-reading-toggle').click();
+  assert(await panel.locator('[data-line]').count()>100);
+  console.log('PASS reading without hints',language,width);
 }
 module.exports={checkReading};

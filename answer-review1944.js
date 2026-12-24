@@ -41,7 +41,7 @@
   }
   function optionsFor(row,labels) { return row.columns ? labels.values : row.options || []; }
 
-  function passageReader(row,solution,labels) {
+  function passageReader(row,solution,labels,review=true) {
     const reader = element('details',null,'ag-review-reader');
     reader.append(element('summary',row.passageTitle || labels.excerpt));
     const marks = solution?.evidence ? core.evidenceRanges(row.passage,solution.evidence).filter(Boolean) : [];
@@ -50,7 +50,12 @@
     text.tabIndex=0;
     const targetLines = new Map();
     const lines = core.lines(row.passage);
-    const refs = format.readingReferences(row.question ?? row.prompt, lines.length);
+    const refs = review ? format.readingReferences(row.question ?? row.prompt, lines.length) : [];
+    // For a question asking for the evidence itself, the reference is the
+    // chosen key in the review, never part of the prompt or retry screen.
+    if(review && row.options?.every(x=>format.readingReferences('('+x+')',lines.length).length)){
+      refs.push(...format.readingReferences('('+row.options[row.answer]+')',lines.length));
+    }
     for(const line of lines) {
       const rowElement = element('div',null,'ag-reading-line');
       rowElement.dataset.line = line.number;
@@ -78,6 +83,7 @@
       button.type='button';
       button.addEventListener('click',()=>{
         reader.open=true;
+        for(const [n,node] of targetLines)node.classList.toggle('ag-review-range', n>=range.first && n<=range.last);
         const target = targetLines.get(range.first);
         text.scrollTop += target.getBoundingClientRect().top-text.getBoundingClientRect().top;
         target.focus({preventScroll:true});
@@ -219,7 +225,7 @@
       const row = rows[index];
       const choices = optionsFor(row, labels);
       root.append(rich('p', row.question ?? row.prompt));
-      if (row.passage) root.append(passageReader(row, null, labels));
+      if (row.passage) root.append(passageReader(row, null, labels, false));
       appendFigure(root, row, config, uiLanguage(config.language), core.lookup(row, global.AGARTUU_AUTHORED_EXPLANATIONS));
       if (row.columns) {
         const columns = element('div', null, 'ag-compare');

@@ -316,7 +316,7 @@
 
   function verbal(rows,count,options={}) {
     const completion = row=>row.kind==='completion' || /^(complete|contrast|cause)/u.test(topicOf(row));
-    const weights = evidence?.verbal[options.language || 'ky']?.C?.reduce((total,form)=>({
+    const weights = options.full && count===30 ? {analogy:20,completion:10} : evidence?.verbal[options.language || 'ky']?.C?.reduce((total,form)=>({
       analogy:total.analogy+form.analogy, completion:total.completion+form.completion
     }),{analogy:0,completion:0});
     if (!weights) return select(rows,count,options);

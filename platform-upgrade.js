@@ -309,7 +309,7 @@ function renderTest(){
    <button class="danger-btn" style="width:100%;margin-top:14px" data-action="submit">${translate('Тестти бүтүрүү','Завершить тест')}</button>
    <button class="secondary-btn" data-go="setup">${translate('Сактап чыгуу','Сохранить и выйти')}</button></aside></div>`;
  questionFormat.renderText($('.pt-question'), questionFormat.notation(prompt));
- questionFormat.mountReading($('.ag-exam-passage'), q.passage, language, readingView, prompt);
+ questionFormat.mountReading($('.ag-exam-passage'), q.passage, language, readingView);
  if (q.columns?.length === 2) {
    const columns = document.createElement('div');
    columns.className = 'ag-compare';

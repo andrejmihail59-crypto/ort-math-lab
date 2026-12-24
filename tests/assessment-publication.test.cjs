@@ -126,3 +126,20 @@ test('approved private variants publish atomically and archiving does not rewrit
   assert.equal((await api(status)).json.variants,1);
   assert.equal((await api(exam,learner)).json.attempt.id,attempt.id);
 });
+
+test('fixed exam with interleaved source IDs preserves 61–80 and 81–90 and three contiguous readings',()=>{
+  const draft=candidate();
+  for(const form of draft.forms){
+    const ids=form.questionIds;
+    [ids[60],ids[89]]=[ids[89],ids[60]];
+    [ids[92],ids[114]]=[ids[114],ids[92]];
+  }
+  const bank={...draft,questions:draft.questions.map(q=>({...q,assessment:true,status:'approved'}))};
+  for(const language of ['ky','ru']){
+    const items=createAttempt(bank,'full',language,1).parts.flatMap(p=>p.questions);
+    assert.equal(items.length,150);
+    for(let i=60;i<90;i++)assert.equal(items[i].kind,i<80?'analogy':'completion');
+    assert.equal(new Set(items.slice(90,120).map(r=>r.passage)).size,3);
+    for(const i of [90,100,110])assert.equal(new Set(items.slice(i,i+10).map(r=>r.passage)).size,1);
+  }
+});

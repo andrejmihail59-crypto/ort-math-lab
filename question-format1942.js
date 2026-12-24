@@ -130,7 +130,7 @@
     return refs;
   }
 
-  function mountReading(details, value, language, state, prompt) {
+  function mountReading(details, value, language, state) {
     if (!details || !value) return;
     const button = global.document.createElement('button');
     button.type = 'button';
@@ -148,8 +148,6 @@
       if(content.isConnected&&details.open&&state.passage===value)state.scroll=content.scrollTop;
     });
     const stable = global.AGARTUU_EXPLANATION?.lines(value);
-    const refs = readingReferences(prompt, stable?.length || readingLines(value).flat().length);
-    let selected;
     function render() {
       button.setAttribute('aria-pressed', String(state.numbered));
       content.replaceChildren();
@@ -174,9 +172,8 @@
           const row = global.document.createElement('div');
           row.className = 'ag-reading-line';
           row.dataset.line = ++index;
-          if (selected && index >= selected.first && index <= selected.last) row.classList.add('ag-cited-line');
           const number = global.document.createElement('span');
-          number.textContent = row.classList.contains('ag-cited-line') ? index : line.label ?? '';
+          number.textContent = line.label ?? '';
           const text = global.document.createElement('span');
           global.AGARTUU_MATH.text(text, line.text);
           row.append(number, text);
@@ -216,32 +213,6 @@
         sync();
       };
       layout.prepend(toggle);sync();details.addEventListener('toggle',sync);
-      if (refs.length) {
-        const links = global.document.createElement('div');
-        links.className = 'ag-reading-refs';
-        const body = prompt.slice(0, prompt.lastIndexOf('(')).trim();
-        renderText(lead, notation(body));
-        for (const ref of refs) {
-          const link = global.document.createElement('button');
-          link.type = 'button';
-          link.textContent = ref.label;
-          link.setAttribute('aria-label', (language === 'ru' ? 'К тексту, ' : 'Текстке, ') + ref.label);
-          link.onclick = () => {
-            selected = ref;
-            state.numbered = state.open = details.open = true;
-            sync();
-            render();
-            const row = content.querySelector('[data-line="' + ref.first + '"]');
-            const top = row.getBoundingClientRect().top - content.getBoundingClientRect().top;
-            state.scroll = content.scrollTop = Math.max(0, top + content.scrollTop - 5);
-            row.tabIndex = -1;
-            row.focus({preventScroll:true});
-            content.scrollIntoView({block:'nearest'});
-          };
-          links.append(link);
-        }
-        lead.after(links);
-      }
     }
     details.append(button, content);
     render();

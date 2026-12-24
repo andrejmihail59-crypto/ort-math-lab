@@ -122,6 +122,11 @@ function createAttempt(bank, mode, language, now, seen = [], exposures) {
     };
     const viewTotal=group=>group.reduce((sum,row)=>sum+(exposures?.[quality.canonical(row)] || 0),0);
     const fixedRows = fixed?.filter(row => row.section === section).map(localize);
+    // Stable partition preserves the bank's relative order within each type.
+    if (fixedRows && section === 'C') {
+      fixedRows.sort((a,b)=>Number(a.kind==='completion')-Number(b.kind==='completion'));
+      if(fixedRows.some((q,i)=>q.kind!==(i<20?'analogy':'completion')))return null;
+    }
     if (fixedRows && section === 'D') {
       const passages = [...new Set(fixedRows.map(row=>row.passage))];
       fixedRows.sort((a,b)=>passages.indexOf(a.passage)-passages.indexOf(b.passage));
