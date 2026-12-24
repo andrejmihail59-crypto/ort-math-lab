@@ -35,18 +35,35 @@ const second=[
   'mn',9+10-11,'x−2',Math.log10(.021*2/4.2),5*(13-5)/2,12*(9-4),Math.log(162/2)/Math.log(3),
   9+4+13+rt(169-25),4000*.015+10,2*3+2+2-5,(rt(9)**3+1)/2,(1+2)**3,'5/8',14-9+1,'c>12',(5+9)/2
 ];
-test('Two bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
+const third=[
+  cmp((3*4+1)-(4+1),8),cmp(-5/8,-.62),varies(1,2,3,2),cmp(4+3,5),cmp(-1,0),
+  varies(-2,-1,-.5,-1),cmp((3+2)**2-(3-2)**2,4*3),cmp((180-2*42)/2,48),cmp((5+2)/(5-2),7/3),
+  '3/4',(750+250)*.04,(360-90-144)/3.6,
+  cmp((.48-.5)/(1-.96),-.5),cmp(2/3,3/4),cmp(3/8,2/5),cmp(5/6-1/4+1/3,1-1/12),
+  cmp(10/rt(5),rt(21)),cmp(.5*.5,1-.5*.5),cmp((-2)**5,-(4**2)),cmp(18/3+1,6),
+  cmp(2+1,0),cmp(rt(1+4),1+2),cmp((6*3+11*2)/5,8),cmp(12/19,4/7+1/14),
+  cmp(0,-1),varies(60,60,80,60),cmp(6+Math.hypot(6,6),15),cmp(2*35,35+35),
+  cmp(11*12,12*13-25),cmp(Math.log(54/2)/Math.log(3),3),cmp(Math.sin(Math.PI/2),1),
+  cmp(7/10,7/4),varies(.5+.75,1,.125+.75,1),
+  54*8/3/3,(180-118)+'°','5/6',3*(2+4),'3/2',10/2+(24-10)/2,6,10-6,8*(7-2),
+  (360-90-(180-110))+'°',3**2+2,500/(5*240/(3*4)),36/2-11,'1/3',3**2%8,
+  8,14/2*3,(3-5)*(4-1),[7,6,5,4,3,2,1].find(y=>(59-7*y)%4===0),
+  30*rt(9/25)+'π',4**2,'n³−n',12*2**(5-2),'(2;3;1)',5*(rt(100)/5)**2,'n+8',
+  13**2-5**2+13**2+5**2
+];
+test('Three bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
   assert.equal(first.length,57);
   assert.equal(second.length,60);
+  assert.equal(third.length,60);
   const twins=[];
   for(const [edition,lang] of ['ky','ru'].entries()){
     const all=teacherRows(null,lang);
     const rows=all.filter(x=>String(x.id).startsWith('ort26-quant-')).sort((a,b)=>a.id.localeCompare(b.id));
-    assert.equal(rows.length,117);
+    assert.equal(rows.length,177);
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const counts=new Map();
     for(const row of all)for(const key of [templateKey(row),selection.signature(row)])if(key)counts.set(key,1+(counts.get(key)||0));
-    const keys=first.concat(second);
+    const keys=first.concat(second,third);
     rows.forEach((row,i)=>{
       const id='ort26-quant-'+String(i+1).padStart(3,'0');
       assert.equal(row.canonicalId,id);
@@ -54,7 +71,7 @@ test('Two bilingual maths sets have verified keys, one choice per answer and no 
       for(const key of [templateKey(row),selection.signature(row)])if(key)assert.equal(counts.get(key),1,id);
       assert(row.topicId&&!row.topicId.startsWith('section-')&&row.explanation.length>=55&&!row.practiceOnly,id);
       const expected=Array.isArray(keys[i])?keys[i][edition]:keys[i];
-      if(i<30||i>=57&&i<87){
+      if(i<30||i>=57&&i<87||i>=117&&i<126||i>=129&&i<150){
         assert.equal(row.sec,'A');
         assert.equal(row.columns.length,2);
         assert.equal(row.options.length,4);
@@ -73,7 +90,8 @@ test('Two bilingual maths sets have verified keys, one choice per answer and no 
         assert.notEqual(row.explanation,twins[i].explanation);
       }
     });
-    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,33);
+    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,48);
+    assert(selection.testConflicts(rows[156],[rows[157]]));
     assert(selection.testConflicts(rows[34],[rows[35]]));
     for(const index of [95,96,97])assert(selection.testConflicts(rows[index],[rows[94]]));
   }
