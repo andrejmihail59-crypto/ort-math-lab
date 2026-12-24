@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {inspect}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const keys={complete:'2103123012',grammar:'213021031213022031200312012301',leaf:'1302130213',halo:'2031230120',bell:'1302120312'};
+const keys={complete:'21031230122130213012032',grammar:'213021031213022031200312012301120321301230213012032102310213',leaf:'1302130213',halo:'2031230120',bell:'1302120312'};
 test('26 · sentence, grammar and reading editions preserve keys, topics, block order and formatting',()=>{
   const pairs=new Map();
   for(const language of ['ky','ru']){

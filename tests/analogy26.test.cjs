@@ -22,12 +22,14 @@ test('The authored analogies have short prompts and retain the intended target a
     'сверка','имя','деление','сжатие','неоднозначность','шероховатый','барабан','зрелость','связи','учётная запись',
     ..."влажность|балка|бабочка|цена деления|зола|пропускать воздух|глубокий|местный вариант|итоговая версия|звёзды|пальцы|семя|деформация|согласие|опровержение|занос|обессилеть|вероятность|радиоволна|шифр|книга|зачисление|нота|обмеление озера|определённость|толочь|великодушный|решение|хор|окисление|произведение|корабль|засоление|пояснение|магнитные свойства|сустав|годовой слой|эхо|невиновность|зима".split('|')
   ];
+  targetKy.push(...["кебек", "басым", "ысык", "аялдама", "ийри", "бошотуу", "бекемдөө", "эр жүрөк", "ырчы", "аткаруучу", "курч", "насыя берүүчү", "хирург", "кармоо", "тереңирээк", "чаң", "кайгы", "текшерүү", "бырыштар", "дарак", "үтүктөө"]);
+  targetRu.push(...["отруби", "давление", "горячий", "привал", "кривой", "освободить", "упрочнять", "смелый", "певец", "исполнитель", "острый", "кредитор", "хирург", "удерживать", "глубже", "пыль", "печаль", "проверка", "морщины", "дерево", "утюжить"]);
   const ids=new Map();
   const {canonical}=require('../question-selection19');
   for(const lang of ['ky','ru']){
     const all=bank.teacherRows(null,lang);
     const rows=all.filter(r=>String(r.id).startsWith('ort26-pair-'));
-    assert.equal(rows.length,140);
+    assert.equal(rows.length,161);
     const targets=lang==='ky'?targetKy:targetRu;
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const prompts=all.filter(r=>r.sec==='C').map(r=>format.prompt(r,lang).toLowerCase().replace(/\s/g,''));
@@ -48,6 +50,6 @@ test('The authored analogies have short prompts and retain the intended target a
     const prior=all.find(r=>r.id==='ort213-'+lang+'-instrument-sample');
     assert.equal(format.prompt(prior,lang),lang==='ky'?'амперметр : ток күчү':'амперметр : сила тока');
   }
-  assert.equal(ids.size,140);
+  assert.equal(ids.size,161);
   assert.equal(format.notation('√144'),String.raw`\(\sqrt{144}\)`);
 });
