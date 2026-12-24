@@ -226,7 +226,7 @@ test('reading reviews cite verifiable lines in the required excerpts',()=>{
   }
   const reviewed = new Set();
   for (const language of ['ky','ru']) {
-    const rows = bank.teacherRows(null,language).filter(row=>!/^ort(?:21[34567][bcdef]?|23|25)-/.test(String(row.id))).filter(row=>row.sec==='D');
+    const rows = bank.teacherRows(null,language).filter(row=>!/^ort(?:21[34567][bcdef]?|23|25|26)-/.test(String(row.id))).filter(row=>row.sec==='D');
     for (const row of rows) {
       if (old[row.id]) continue;
       const solution = core.lookup(row,reading);
@@ -243,7 +243,7 @@ test('practical grammar reviews cover the bilingual bank and keep the existing s
   const grammar = require('../ort1945-grammar');
   const reviewed = new Set();
   for (const language of ['ky','ru']) {
-    const rows = bank.teacherRows(null,language).filter(row=>!/^ort(?:21[34567][bcdef]?|23|25)-/.test(String(row.id))).filter(row=>row.sec==='E');
+    const rows = bank.teacherRows(null,language).filter(row=>!/^ort(?:21[34567][bcdef]?|23|25|26)-/.test(String(row.id))).filter(row=>row.sec==='E');
     for (const row of rows) {
       if (old[row.id]) continue;
       const solution = core.lookup(row,grammar);
