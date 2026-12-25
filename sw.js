@@ -4,6 +4,9 @@ const RELEASE = '__AGARTUU_RELEASE__';
 const CACHE = 'ort-math-lab-agartuu-' + RELEASE;
 const INSTALL_ICONS = new Set(['/icons/agartuu-app22-16.png', '/icons/agartuu-app22-32.png', '/icons/agartuu-app22-48.png', '/icons/agartuu-app22-72.png', '/icons/agartuu-app22-96.png', '/icons/agartuu-app22-128.png', '/icons/agartuu-app22-144.png', '/icons/agartuu-app22-152.png', '/icons/agartuu-app22-167.png', '/icons/agartuu-app22-180.png', '/icons/agartuu-app22-192.png', '/icons/agartuu-app22-256.png', '/icons/agartuu-app22-384.png', '/icons/agartuu-app22-512.png', '/icons/agartuu-app22-maskable-192.png', '/icons/agartuu-app22-maskable-512.png', '/icons/agartuu-app22-apple.png', '/icons/agartuu-app22.ico']);
 const PUBLIC = new Set([
+  '/atlas27-entry.js','/atlas27.js','/atlas27-catalog.js','/atlas27-notes.js',
+  '/artwork/atlas27-bones.glb','/artwork/atlas27-muscle.glb','/artwork/atlas27-heart.glb','/artwork/atlas27-lung.glb','/artwork/atlas27-gut.glb',
+  '/artwork/atlas27-nerve.glb','/artwork/atlas27-renal.glb','/artwork/atlas27-hormone.glb','/artwork/atlas27-lymph.glb','/artwork/atlas27-sense.glb',
   ...INSTALL_ICONS,
   '/challenge23.html','/challenge23.js','/challenge23.css','/journey23.html','/journey23.js','/journey23.css','/artwork/journey23.webp',
   '/board25.css','/board25.js','/interactive25.js','/artwork/heart26.glb','/artwork/circulation26.glb','/artwork/digestion26.glb','/artwork/visualPath26.glb','/artwork/lungs26.glb','/artwork/skeleton26.glb','/artwork/brain26.glb','/artwork/brain25.glb','/artwork/earth24.webp','/lab23-webgl.js','/assets/three-r180/three.module.min.js','/assets/three-r180/three.core.min.js',
@@ -128,6 +131,6 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (DOCUMENTS.has(path)) return;
-  const matchesRelease = url.search === '?v=' + RELEASE && (INSTALL_ICONS.has(path) || /\.(css|js)$/.test(path));
+  const matchesRelease = url.search === '?v=' + RELEASE && (path.startsWith('/artwork/atlas27-') || INSTALL_ICONS.has(path) || /\.(css|js)$/.test(path));
   if (!url.search || matchesRelease || path==='/manifest.webmanifest' && url.search===('?v='+RELEASE)) event.respondWith(asset(request, path, matchesRelease));
 });

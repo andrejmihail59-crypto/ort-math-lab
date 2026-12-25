@@ -1,0 +1,77 @@
+id,scene,before,limitation,change,section,WebGL,before_file,after_file
+cube,Куб,Прозрачные грани и высота,Контуры дальней стороны слабы на светлом фоне,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/math-cube.png,after/math-cube.png
+box,Прямоугольный параллелепипед,Тело с вертикалью,На первом кадре не подписаны длины основания,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/math-box.png,after/math-box.png
+pyramid,Правильная четырёхугольная пирамида,Вершина и две высоты,Близкие обозначения при остром ракурсе,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/math-pyramid.png,after/math-pyramid.png
+prism,Прямая призма с равносторонним основанием,Треугольные основания,Нижняя вершина близка к краю,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/math-prism.png,after/math-prism.png
+cylinder,Цилиндр,Радиус и образующая,Дальняя кромка теряется при наложении,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/math-cylinder.png,after/math-cylinder.png
+cone,Конус,Осевое сечение и радиус,Мелкие обозначения у основания,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/math-cone.png,after/math-cone.png
+sphere,Шар,Полупрозрачная сфера,Контур большого круга сливается с поверхностью,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/math-sphere.png,after/math-sphere.png
+section,Сечение шара,Золотая плоскость в шаре,Нет явного маркера прямого угла,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/math-section.png,after/math-section.png
+point,Координаты точки,Пространственные оси,Слабая читаемость проекций,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-point.png,after/math-point.png
+vector,Сложение векторов,Правило параллелограмма,Подписи у общей вершины близко,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-vector.png,after/math-vector.png
+net,Развёртка куба,Плоские панели,Нужна маркировка пар рёбер,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-net.png,after/math-net.png
+newton,Второй закон Ньютона,Тележка на рельсах,Отметки не подписаны в метрах,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/physics-newton.png,after/physics-newton.png
+gravity,Сила тяжести,Шар заслонял начало вектора,Малая сила терялась внутри шара,Вектор вынесен на боковую линию с наконечником,отключён,Chromium 1200 px + 410 px,before/physics-gravity.png,after/physics-gravity.png
+fall,Свободное падение,Шар и вертикаль,Не видны равные интервалы времени,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/physics-fall.png,after/physics-fall.png
+slope,Наклонная плоскость без трения,Траектория над скатом,Вертикальная поправка неверна при смене угла,Смещение центра по нормали на радиус,отключён,Chromium 1200 px + 410 px,before/physics-slope.png,after/physics-slope.png
+throw,Бросок под углом в вакууме,Параболическая дуга,Нет указателя вершины траектории,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/physics-throw.png,after/physics-throw.png
+series,Последовательная цепь,Одна цепь на плате,"Маркер двигался к положительной клемме снаружи, подписи перекрывались",Исправлен обход по длине и смещены подписи,отключён,Chromium 1200 px + 410 px,before/physics-series.png,after/physics-series.png
+parallel,Параллельная цепь,Две ветви на плате,Внутренняя ветвь без маркера,"Показаны оба пути и два узла, скорость условна",отключён,Chromium 1200 px + 410 px,before/physics-parallel.png,after/physics-parallel.png
+field,Поле длинного прямого провода,Концентрические линии,Мала разница между радиусами,Увеличен запас обзора,отключён,Chromium 1200 px + 410 px,before/physics-field.png,after/physics-field.png
+pendulum,Малые колебания маятника,Груз на подвесе,Не выделено положение равновесия,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/physics-pendulum.png,after/physics-pendulum.png
+spring,Груз на пружине,Витки и груз,Не отмечено статическое удлинение,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/physics-spring.png,after/physics-spring.png
+mirror,Отражение от зеркала,Три тонких линии,Нет направления и дуг углов,"Подложка зеркала, штриховка, стрелки и две дуги",отключён,Chromium 1200 px + 410 px,before/physics-mirror.png,after/physics-mirror.png
+refraction,Преломление из воздуха,Плоская граница,Нижняя среда не показана,"Объём среды, направления и дуги углов к нормали",отключён,Chromium 1200 px + 410 px,before/physics-refraction.png,after/physics-refraction.png
+pressure,Давление толщи воды,Цилиндр без шкалы,При большой глубине датчик ниже дна,"Фиксированная шкала от поверхности, цилиндр 7 м, датчик внутри",отключён,Chromium 1200 px + 410 px,before/physics-pressure.png,after/physics-pressure.png
+buoyancy,Плавание в воде,Блок на плоскости,Не выделен вытесненный объём воды,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/physics-buoyancy.png,after/physics-buoyancy.png
+atom,Нейтральный атом · оболочки,Оболочки Бора,"Условные орбиты, не плотность вероятности",Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/chemistry-atom.png,after/chemistry-atom.png
+isotope,Изотопы углерода,Нуклоны на сфере,Протоны и нейтроны разделены по полушариям,"Компактная укладка с постоянными местами протонов, символ изотопа",отключён,Chromium 1200 px + 410 px,before/chemistry-isotope.png,after/chemistry-isotope.png
+water,Вода · угловая молекула,Угловая модель,Нет дуги валентного угла,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/chemistry-water.png,after/chemistry-water.png
+co2,Диоксид углерода,Линейная молекула,Вторая палочка связи смещена с оси,Двойные связи симметричны относительно оси,отключён,Chromium 1200 px + 410 px,before/chemistry-co2.png,after/chemistry-co2.png
+methane,Метан · тетраэдр,Тетраэдр,Крайние атомы обрезались,Исправлены масштаб и начальный ракурс,отключён,Chromium 1200 px + 410 px,before/chemistry-methane.png,after/chemistry-methane.png
+ammonia,Аммиак · пирамида,Пирамида,"Задний водород закрывался азотом, угол приблизительный","Рассчитана высота для угла 107°, выбран новый ракурс",отключён,Chromium 1200 px + 410 px,before/chemistry-ammonia.png,after/chemistry-ammonia.png
+salt,NaCl · ионная решётка,Две чередующиеся решётки,Обрезанные края и общая группа частиц,"Два раздельных набора ионов, плавные поверхности и обзор",отключён,Chromium 1200 px + 410 px,before/chemistry-salt.png,after/chemistry-salt.png
+reaction,Образование воды,Исходные молекулы,Перестройка связей условна,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/chemistry-reaction.png,after/chemistry-reaction.png
+cell,Животная клетка,Мембрана и органеллы,Слишком гладкая внешняя оболочка,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/biology-cell.png,after/biology-cell.png
+plant,Транспорт воды в растении,"Корни, стебель и листья",Транспорт показан схематично,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/biology-plant.png,after/biology-plant.png
+heart,Камеры сердца,Анатомическая сетка,Стык сегментов аорты требует проверки,В атласе есть отдельный выбор структур сердца,доступен,Chromium 1200 px + 410 px,before/biology-heart.png,after/biology-heart.png
+lungs,Вентиляция лёгких,Пять долей и бронхи,Нет модели альвеол,В атласе добавлен контекст скелета,доступен,Chromium 1200 px + 410 px,before/biology-lungs.png,after/biology-lungs.png
+circulation,Два круга кровообращения,"Камеры, сосуды и два круга","Верхний путь обмена не замыкался, маркеры были одноцветными",Добавлено верхнее капиллярное русло и переход цвета в обоих направлениях обмена,доступен,Chromium 1200 px + 410 px,before/biology-circulation.png,after/biology-circulation.png
+globe,Широта и долгота,Карта на сфере,Координаты перекрывают выбранную точку,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/geography-globe.png,after/geography-globe.png
+relief,Горный рельеф и равнина,Цветовая карта высоты,Нет подписей горизонталей,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/geography-relief.png,after/geography-relief.png
+parallelLength,Дуга параллели,Выделенная дуга,Дуга может уходить за край глобуса,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/geography-parallelLength.png,after/geography-parallelLength.png
+day,Вращение Земли,Земля и ось вращения,Нет терминатора освещённости,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/geography-day.png,after/geography-day.png
+numberLine,Шаги по числовой прямой,Шкала с отметками,Слабый контраст промежуточных делений,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-numberLine.png,after/math-numberLine.png
+fraction,"Доли, десятичные дроби и проценты",Поделённая полоса,Одинаковые грани частично сливаются,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-fraction.png,after/math-fraction.png
+array25,Умножение и деление,Прямоугольная решётка,Не подписаны оси счёта,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-array25.png,after/math-array25.png
+ratio25,Отношение и масштаб,Две составные полосы,Нет проекции общего единичного отрезка,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-ratio25.png,after/math-ratio25.png
+balance,Уравнение и весы,Весы с грузами,Не указано плечо рычага,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-balance.png,after/math-balance.png
+cubeSum,Куб суммы,Восемь блоков,В сборке не видны задние элементы,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/math-cubeSum.png,after/math-cubeSum.png
+squareSum,Квадрат суммы,Площади с подписями,Мелкий шрифт у коротких сторон,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-squareSum.png,after/math-squareSum.png
+parabola,Парабола и корни,Корни и вершина,Нет координат вершины на первом плане,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-parabola.png,after/math-parabola.png
+system25,Пересечение прямых,Пересечение прямых,Метка пересечения близка к оси,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-system25.png,after/math-system25.png
+unitCircle,Единичная окружность,Радиус и проекции,Нет дуги выбранного угла,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-unitCircle.png,after/math-unitCircle.png
+triangle25,Высота треугольника,Треугольник с дугой,Тонкие линии у основания,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-triangle25.png,after/math-triangle25.png
+pythagoras,Теорема Пифагора,Квадраты сторон,Нет явного знака прямого угла,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-pythagoras.png,after/math-pythagoras.png
+polygon,Правильный многоугольник,Сектора многоугольника,Нет отметки центрального угла,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-polygon.png,after/math-polygon.png
+frustum,Усечённый конус,Два основания,Отсутствует размер образующей на первом плане,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/math-frustum.png,after/math-frustum.png
+arithSeq,Арифметическая прогрессия,Ступени,Нет обозначения разности между ступенями,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-arithSeq.png,after/math-arithSeq.png
+geomSeq,Геометрическая прогрессия,Столбцы роста,Малые значения трудно сравнивать,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-geomSeq.png,after/math-geomSeq.png
+log25,Степени и логарифмы,Блоки с числами,Начальные подписи мелкие,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-log25.png,after/math-log25.png
+mean25,Среднее арифметическое,Три столбца и черта,Черта среднего воспринимается как наклонная,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-mean25.png,after/math-mean25.png
+prob25,Выбор без возвращения,Наборы шаров,Различие основано на цвете,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-prob25.png,after/math-prob25.png
+tangent,Производная и касательная,Касательная и кривая,Подпись близка к точке касания,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-tangent.png,after/math-tangent.png
+integral,Интеграл и прямоугольники,Площадь прямоугольников,Тонкая кривая на заливке,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-integral.png,after/math-integral.png
+meeting,Встречное движение,Машины на дороге,Подписи близки к машинам,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-meeting.png,after/math-meeting.png
+chase,Движение вдогонку,Две машины и дистанция,Нет шкалы времени на сцене,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-chase.png,after/math-chase.png
+trip,Путь и время,Дорога с делениями,Мелкие числовые метки,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-trip.png,after/math-trip.png
+tank,Резервуар и совместная работа,Бассейн и струи,Плохо видны стенки резервуара,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-tank.png,after/math-tank.png
+sale,Цена со скидкой,Полосы цены и скидки,Доля скидки выделена только цветом,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/math-sale.png,after/math-sale.png
+lever,Равновесие рычага,Балка и грузы,Нет шкалы плеч,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/physics-lever.png,after/physics-lever.png
+friction,Трение и торможение,Дорожка и шар,Не показан вектор торможения,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/physics-friction.png,after/physics-friction.png
+brain,Отделы головного мозга,Сетка полушарий,Внутренние области упрощены,Добавлен обзор нервной системы в атласе,доступен,Chromium 1200 px + 410 px,before/biology-brain.png,after/biology-brain.png
+dna,Двойная спираль ДНК,Спираль с перемычками,Основания не различены по химическому составу,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/biology-dna.png,after/biology-dna.png
+skeleton,Скелет человека,Скелет из групп,Не был доступен выбор одной кости,"Через атлас доступно 206 позиций, включая 6 схем",доступен,Chromium 1200 px + 410 px,before/biology-skeleton.png,after/biology-skeleton.png
+digestion,Пищеварительный тракт,Органы пищеварения,Неполная внутренняя сегментация,Связанный просмотр в атласе,доступен,Chromium 1200 px + 410 px,before/biology-digestion.png,after/biology-digestion.png
+visualPath,Зрительный путь,Глаза и зрительный путь,Нужна проверка траектории волокон,Добавлен выбор структур глаза в атласе,доступен,Chromium 1200 px + 410 px,before/biology-visualPath.png,after/biology-visualPath.png
+earthLayers,Слои Земли,Слои в поперечном виде,Тонкая кора требует увеличения,Без переработки геометрии,доступен,Chromium 1200 px + 410 px,before/geography-earthLayers.png,after/geography-earthLayers.png
