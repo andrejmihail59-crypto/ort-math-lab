@@ -327,7 +327,7 @@ function renderTest(){
      const heading = document.createElement('b');
      heading.textContent = translate('Колонка','Колонка') + ' ' + 'АБ'[index];
      const expression = document.createElement('span');
-     window.AGARTUU_MATH.text(expression, questionFormat.notation(value));
+     questionFormat.renderText(expression, questionFormat.notation(value));
      column.append(heading, expression);
      columns.append(column);
    }

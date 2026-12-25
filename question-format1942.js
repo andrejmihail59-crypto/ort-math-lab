@@ -76,9 +76,10 @@
     const raw = String(value ?? '').trim();
     const expression = raw.replace(/\.$/u, '');
     if (raw.includes('://') || raw.includes('\\(') || !/[\d/=√∛<>∈²³⁴⁵⁶⁷⁸⁹]/u.test(expression) ||
-        !/^[a-zA-Z0-9ℝπ∛₀₁₂₃₄₅₆₇₈₉\s+*/^−–%.,:;|()<>=≤≥≠∈√°⁰¹²³⁴⁵⁶⁷⁸⁹?−]+$/u.test(expression)) return raw;
+        !/^[a-zA-Z0-9ℝπ∛⁻₀₁₂₃₄₅₆₇₈₉\s+*/^−–%.,:;|()<>=≤≥≠∈√°⁰¹²³⁴⁵⁶⁷⁸⁹?−]+$/u.test(expression)) return raw;
     if (/^[a-z]+\/[a-z]+$/iu.test(expression) && !/^[a-z]\/[a-z]$/iu.test(expression)) return raw;
     const tex = quotient(expression)
+      .replace(/⁻([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/gu,(_,digits)=>'^{-'+[...digits].map(d=>superscripts.indexOf(d)).join('')+'}')
       .replace(/[−–]/gu, '-')
       .replace(/√\(([^()]+)\)/gu, '\\sqrt{$1}')
       .replace(/√(\d+(?:[.,]\d+)?|[a-zA-Z])/gu, '\\sqrt{$1}')
@@ -93,17 +94,41 @@
     return '\\(' + tex + '\\)' + (raw.endsWith('.') ? '.' : '');
   }
 
+  // Match only standalone mathematical tokens inside prose. In particular,
+  // avoid interpreting dates, URLs, answer separators and existing TeX.
+  const number=String.raw`\d+(?:[.,]\d+)?`;
+  const power=String.raw`(?:[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\^\d+)?`;
+  const base=String.raw`(?:${number}|[a-zA-Zπ])`;
+  const radical=String.raw`[√∛](?:\([a-zA-Z0-9π. ,+*/^−⁰¹²³⁴⁵⁶⁷⁸⁹-]{1,75}\)|${base})`;
+  const operand=String.raw`(?:${radical}|${base})${power}`;
+  // Allow Kyrgyz suffixes directly after a number, such as 2/5ин.
+  const inlineMath = new RegExp([
+    String.raw`\\\([\s\S]*?\\\)`,String.raw`(?:https?:\/\/|www\.)[^\s]+`,
+    String.raw`(?<![\p{L}\d_./^])(?:${operand}/${operand}|${base}?${radical}|${base}\^\d+)(?![a-zA-Z\d_/(^⁰¹²³⁴⁵⁶⁷⁸⁹]|[.,]\d)`
+  ].join('|'),'gu');
+  function inlineNotation(value) {
+    const text=String(value??'');
+    if (!/[√∛/^]/u.test(text)) return text;
+    return text.replace(inlineMath,token=>{
+      if(token.startsWith('\\(')||token.includes('://')||token.startsWith('www.'))return token;
+      // Single-letter abbreviations (e.g. km/h) and alternatives in a
+      // sentence should be left alone unless a number is involved.
+      if(!/[√∛\d]/u.test(token))return token;
+      return notation(token);
+    });
+  }
+
   function renderText(target, value) {
     const pieces = String(value ?? '').split(/(<u>[^<>]+<\/u>)/giu);
     if (pieces.length === 1) {
-      global.AGARTUU_MATH.text(target, value);
+      global.AGARTUU_MATH.text(target, inlineNotation(value));
       return;
     }
     const fragment = global.document.createDocumentFragment();
     for (const piece of pieces.filter(Boolean)) {
       const underline = /^<u>/iu.test(piece);
       const span = global.document.createElement(underline ? 'u' : 'span');
-      global.AGARTUU_MATH.text(span, underline ? piece.slice(3,-4) : piece);
+      global.AGARTUU_MATH.text(span, inlineNotation(underline ? piece.slice(3,-4) : piece));
       fragment.append(span);
     }
     target.replaceChildren(fragment);
@@ -236,7 +261,7 @@
 
   }
 
-  const api = { prompt, comparisonKey, notation, renderText, readingLines, readingReferences, mountReading };
+  const api = { prompt, comparisonKey, notation, inlineNotation, renderText, readingLines, readingReferences, mountReading };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else global.AGARTUU_QUESTION_FORMAT = api;
 })(typeof window === 'object' ? window : globalThis);
