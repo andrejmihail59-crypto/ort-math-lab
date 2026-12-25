@@ -74,7 +74,7 @@ test('bilingual originals are unique and the independent solutions match all mat
       }
     }
     assert.equal(teacherRows(null,language).filter(row=>row.canonicalId?.startsWith('ort193-')).length,50);
-    assert.equal(coverage(null,language).total,language==='ky'?2699:1311);
+    assert.equal(coverage(null,language).total,language==='ky'?2729:1341);
     const passages=reading(rows,20,{full:true});
     assert.equal(passages.length,20);
     assert.equal(new Set(passages.slice(0,10).map(row=>row.passageId)).size,1);
