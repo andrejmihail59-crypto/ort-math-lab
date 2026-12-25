@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "node server.js",
     "test": "node --test tests/*.test.cjs",
-    "test:browser": "node tools/browser16.cjs && node tools/browser-education17.cjs && node tools/browser-dashboard18.cjs && node tools/browser-mobile181.cjs && node tools/browser-learning20.cjs && node tools/browser-winter21.cjs && node tools/browser-exam21.cjs && node tools/browser-subscriptions.cjs && node tools/browser-checkout22.cjs && node tools/browser-brand22.cjs && node tools/browser-journey23.cjs && node tools/browser-professional24.cjs && node tools/browser-interactive25.cjs && node tools/browser-start26.cjs"
+    "test:browser": "node tools/browser-suite27.cjs"
   },
   "dependencies": {
     "express": "^4.21.2",

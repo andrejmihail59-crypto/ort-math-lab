@@ -25,7 +25,7 @@ async function practice(page,base,language){
     const source=(language==='ky'?window.ORT_BANK_V7:window.ORT_RU72)
       .filter(row=>String(row.id).startsWith('ort26-'));
     const ids=source.map(r=>r.canonicalId).sort();
-    const items=['pair-021','math-021','math-050','math-071','quant-238','grammar-110','quant-291','quant-315'].map(slug=>
+    const items=['pair-021','math-021','math-050','math-071','quant-238','grammar-110','quant-291','quant-315','quant-329','quant-353'].map(slug=>
       source.find(r=>r.id==='ort26-'+slug+'-'+language));
     const started=Date.now();
     const draft={items,answers:items.map(()=>null),flags:[],index:0,seconds:3600,
@@ -34,7 +34,7 @@ async function practice(page,base,language){
     location.hash='resume';
     return {stems:items.map(q=>q.question),ids};
   },language);
-  assert.deepEqual(ids,expected,'Public 26.0 edition differs from checkout: '+language);
+  assert.deepEqual(ids,expected,'Public 27.0 edition differs from checkout: '+language);
   await page.reload();
   await page.locator('[data-answer]').first().waitFor();
   for(let i=0;i<stems.length;i++){
@@ -42,7 +42,7 @@ async function practice(page,base,language){
     await page.evaluate(async()=>{await document.fonts.ready;scrollTo(0,0)});
     const prompt=page.locator('.pt-question');
     if(!i)assert.equal((await prompt.innerText()).trim(),stems[i]);
-    if(i===1||i===4||i===6||i===7)await page.locator('.pt-workspace svg[role="img"]').first().waitFor();
+    if(i===1||i===4||i===6||i===7||i===8||i===9)await page.locator('.pt-workspace svg[role="img"]').first().waitFor();
     if(i===2||i===3)await prompt.locator('.katex').first().waitFor();
     assert(await prompt.evaluate(el=>el.scrollWidth<=el.clientWidth+3&&document.documentElement.scrollWidth<=innerWidth+1),'Overflow '+i);
     await page.screenshot({path:path.join(folder,language+'-practice-'+i+'.png'),animations:'disabled'});
