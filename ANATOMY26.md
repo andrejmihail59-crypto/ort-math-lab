@@ -38,3 +38,9 @@ Upstream adaptations: translated native meter/Y-up coordinates onto the stage, c
 The same BodyParts3D release supplies the digestive tract and the structures along the visual pathway, and the heart, valves, blood spaces, trachea and vessels of the circulation lesson. Lung lobes in the last lesson are translated from the HRA female release above. Registration between the two people is approximate. The three additional GLBs are adapted and redistributed under CC BY 4.0 with the credits above. See tools/atlas26.py for selection and placement.
 
 The red and blue coding represents oxygenation. Moving tracers follow schematic paths, including enlarged capillary beds and one representative systemic return. The animation illustrates order of passage, not measured velocity, vessel calibre or a patient-specific flow simulation. The visual pathway is a selection of structures, not a tractography reconstruction.
+
+## Interactive atlas 27
+
+The ten artwork/atlas27-*.glb files use the two CC BY 4.0 datasets credited above. Download public/models at the two pinned human-atlas revisions above into separate directories. Run `python3 tools/anatomy27.py BODY_MODELS HRA_MODELS` with NumPy to reproduce the catalog, regrouping, transforms, subset selection, colors and GLB repacking. This redistributes selected surfaces, not whole datasets. Bones are individually indexed using the conventional adult count. The six ossicles, thyroid and skin layers are explanatory constructions, clearly marked in the UI. Adjacent surfaces are visual context. They are not a validated joint graph. The HRA placements are approximate. Not every organ has internal segmentation. The educational labels and notes have not undergone independent clinical review.
+
+Further reading for review: [OpenStax Anatomy and Physiology 2e](https://openstax.org/details/books/anatomy-and-physiology-2e), chapters 5–25.
