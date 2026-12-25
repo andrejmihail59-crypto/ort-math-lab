@@ -192,7 +192,7 @@ test('Eleven bilingual maths sets have verified keys, one choice per answer and 
           assert.deepEqual(row.question.match(/[0-9]+/g),twins[i].question.match(/[0-9]+/g),id);
           const shape=svg=>svg?.replace(/aria-label="[^"]*"/u,'').replace(/Морт жүк|Хрупкий груз/u,'fragile');
           assert.equal(shape(row.figure),shape(twins[i].figure),id);
-          if(i===358)assert.equal(row.question,'\\(f(t)=|t^2-6|,\\quad f(f(-2)-1)-4=?\\)');
+          if(i===358)assert.equal(row.question,'\\(f(t)=|t^2-6|,\\) \\(f(f(-2)-1)-4=?\\)');
         }
         if(i>=177&&i<237||i>=264&&i<294||i>=324&&i<354){
           const paths=x=>x.figure?.replace(/aria-label="[^"]*"/u,'');
