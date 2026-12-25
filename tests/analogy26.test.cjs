@@ -28,12 +28,14 @@ test('The authored analogies have short prompts and retain the intended target a
   targetRu.push(...["человек другой эпохи", "чай", "развязать", "купаться", "нетерпеливый", "жидкость", "пустынный", "астроном", "разобрать", "репа", "припоминать", "дерево", "страх", "халат", "сжатие", "жилец", "действие", "велосипед", "виноград", "пост", "скрипка", "нить", "склон", "бумага", "опустошать", "утомление", "морская карта", "пыльная буря", "стоматолог", "свет", "четверг", "поэма", "злобный", "лошадь", "честный", "восемь", "выигрыш", "клавиша", "печь", "опера"]);
   targetKy.push(...["тыйын чычкан", "кыл калем", "алып баруучу", "элүү жыл", "чиймечи", "чээн", "кошуун", "мизин кайтаруу", "метр", "элегия", "түйүү", "жылтыл", "күн чыгышы", "нотага түшүрүү", "сутканын бөлүгү", "жибек", "күү", "өрүк", "аба"]);
   targetRu.push(...["белка", "кисть", "ведущий", "пятьдесят лет", "чертёжник", "берлога", "отряд", "отразить атаку", "метр", "элегия", "сжать", "блеск", "восход солнца", "записать нотами", "часть суток", "шёлк", "пьеса", "абрикос", "воздух"]);
+  targetKy.push(...["көздү ирмөө", "коркок", "көмүр", "күз", "зал", "таптоо", "аракетчил", "дөңгөлөк", "жарык", "жаңжал", "көпүрө", "жылкы", "көрсөтмө", "кын", "талаа", "кебек", "жай", "сот жараяны", "үбөлүк", "өрүк"]);
+  targetRu.push(...["моргание", "трусливый", "уголь", "осень", "зал", "натаскивать", "старательный", "колесо", "свет", "конфликт", "мост", "лошадь", "указание", "ножны", "поле", "отруби", "медленный", "разбирательство", "скалка", "абрикос"]);
   const ids=new Map();
   const {canonical}=require('../question-selection19');
   for(const lang of ['ky','ru']){
     const all=bank.teacherRows(null,lang);
     const rows=all.filter(r=>String(r.id).startsWith('ort26-pair-'));
-    assert.equal(rows.length,220);
+    assert.equal(rows.length,240);
     const targets=lang==='ky'?targetKy:targetRu;
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const prompts=all.filter(r=>r.sec==='C').map(r=>format.prompt(r,lang).toLowerCase().replace(/\s/g,''));
@@ -54,6 +56,6 @@ test('The authored analogies have short prompts and retain the intended target a
     const prior=all.find(r=>r.id==='ort213-'+lang+'-instrument-sample');
     assert.equal(format.prompt(prior,lang),lang==='ky'?'амперметр : ток күчү':'амперметр : сила тока');
   }
-  assert.equal(ids.size,220);
+  assert.equal(ids.size,240);
   assert.equal(format.notation('√144'),String.raw`\(\sqrt{144}\)`);
 });
