@@ -84,7 +84,20 @@ const seventh=[
   (128/2)+'°',24-180/10,2*(Math.log2(8)*2-1),9-(-8)-(-8-2+1+5+9)/5,Math.hypot(6,8)**2/4,
   '16/25',(3+7*11)%5,(2*(-1)-3)**2+1,evenNumbers.length,2*(2*3),'−3/5',60+45-(100-15)
 ];
-test('Seven bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
+// Worksheet 01-2, pp. 1–4. Reproduce the comparisons independently.
+const seq=[3,1];
+while(seq.length<5)seq.push(2*seq.at(-1)-seq.at(-2));
+const eighth=[
+  cmp(2-5/12,1.58),cmp((1+5)/2,.5+5),cmp(.036*250,3.6/.4),cmp(90*98/2,90*98/2),
+  cmp(3**4-2**4,(3**2-2**2)**2),varies(-5+2,0,-2+5,0),cmp(5*14-3*15,28),
+  cmp(-1+8,Math.abs(-1*8)),cmp(3-3/2,1),cmp(Math.log2(8**3)-1,8),
+  cmp(4/9-1/6,(1/3)**2+1/6),cmp(9**11,27**7),cmp(6**2-6*2,3**2-3*(-1)),
+  cmp(4-5*(-1),2*(-1)**2+8),cmp(rt(11/6),4/3),cmp(9*8,6*5*4),cmp(-4*(3-1),-3),
+  cmp(90-31,58),cmp(-1.5*.4,-.55),cmp(seq.at(-1),-5),cmp((-2/3)**3,-((2/3)**4)),
+  cmp(Math.hypot(184,32)/20,12),cmp(2/4,2/5),cmp(Math.abs((2-2)*(3-1)-(7-1)*(7-2))/2,14),
+  varies(2,-1,-1,2),varies(8+5,7,8-5,7),cmp(160/2,80),cmp(-1,0),cmp(rt(2),rt(3)),cmp(rt(12+4),4)
+];
+test('Eight bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
   assert.deepEqual(digitAnswers,['4']);
   for(let a=-7;a<=7;a+=2)for(let b=-8;b<=8;b+=2){
     assert.deepEqual([a*a+a,a*b+2,b*b-a,a*(b+2),b-a-1].map(x=>Math.abs(x%2)),[0,0,1,0,0]);
@@ -103,11 +116,11 @@ test('Seven bilingual maths sets have verified keys, one choice per answer and n
   for(const [edition,lang] of ['ky','ru'].entries()){
     const all=teacherRows(null,lang);
     const rows=all.filter(x=>String(x.id).startsWith('ort26-quant-')).sort((a,b)=>a.id.localeCompare(b.id));
-    assert.equal(rows.length,264);
+    assert.equal(rows.length,294);
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const counts=new Map();
     for(const row of all)for(const key of [templateKey(row),selection.signature(row)])if(key)counts.set(key,1+(counts.get(key)||0));
-    const keys=first.concat(second,third,fourth,fifth,sixth,seventh);
+    const keys=first.concat(second,third,fourth,fifth,sixth,seventh,eighth);
     rows.forEach((row,i)=>{
       const id='ort26-quant-'+String(i+1).padStart(3,'0');
       assert.equal(row.canonicalId,id);
@@ -115,7 +128,7 @@ test('Seven bilingual maths sets have verified keys, one choice per answer and n
       for(const key of [templateKey(row),selection.signature(row)])if(key)assert.equal(counts.get(key),1,id);
       assert(row.topicId&&!row.topicId.startsWith('section-')&&row.explanation.length>=55&&!row.practiceOnly,id);
       const expected=Array.isArray(keys[i])?keys[i][edition]:keys[i];
-      if(i<30||i>=57&&i<87||i>=117&&i<126||i>=129&&i<150||i>=177&&i<237){
+      if(i<30||i>=57&&i<87||i>=117&&i<126||i>=129&&i<150||i>=177&&i<237||i>=264){
         assert.equal(row.sec,'A');
         assert.equal(row.columns.length,2);
         assert.equal(row.options.length,4);
@@ -130,7 +143,7 @@ test('Seven bilingual maths sets have verified keys, one choice per answer and n
       if(!edition)twins.push(row);
       else {
         assert(selection.testConflicts(row,[twins[i]]),id);
-        if(i>=177&&i<237){
+        if(i>=177&&i<237||i>=264){
           const paths=x=>x.figure?.replace(/aria-label="[^"]*"/u,'');
           assert.equal(paths(row),paths(twins[i]));
           // KY gives the base first, Russian names the percentage first.
@@ -143,7 +156,7 @@ test('Seven bilingual maths sets have verified keys, one choice per answer and n
         assert.notEqual(row.explanation,twins[i].explanation);
       }
     });
-    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,69);
+    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,77);
     assert(selection.testConflicts(rows[237],[rows[238]]));
     assert(selection.testConflicts(rows[156],[rows[157]]));
     assert(selection.testConflicts(rows[34],[rows[35]]));

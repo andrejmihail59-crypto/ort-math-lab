@@ -8,24 +8,33 @@ process.env.ORT_DATA_DIR=dir;
 const staging=process.argv.includes('--staging');
 const {server,io}=staging?{}:require('../server');
 const folder=process.env.AG23_SHOTS||dir;
+// Compare the deployed editions to this checkout, even when a new batch changes
+// the catalogue size. The staging job has only Playwright and Node installed.
+const editions={ORT_BANK_V7:[],ORT_RU72:[]};
+require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'../ort26.js'),'utf8'),{window:editions});
+const expected=Array.from(editions.ORT_BANK_V7,r=>r.canonicalId).sort();
+assert(expected.length>=820 && new Set(expected).size===expected.length);
+assert.deepEqual(Array.from(editions.ORT_RU72,r=>r.canonicalId).sort(),expected);
+
 async function practice(page,base,language){
   await page.goto(base+'/ort-platform.html#setup');
   await page.locator('#ptMain .ag-exam-mode').first().waitFor();
   // Restore an anonymous local draft in a disposable browser context. Never
   // submit results or upload content to staging.
-  const stems=await page.evaluate(language=>{
+  const {stems,ids}=await page.evaluate(language=>{
     const source=(language==='ky'?window.ORT_BANK_V7:window.ORT_RU72)
       .filter(row=>String(row.id).startsWith('ort26-'));
-    if(new Set(source.map(r=>r.canonicalId)).size!==760)throw Error('Missing language edition');
-    const items=['pair-021','math-021','math-050','math-071','quant-238'].map(slug=>
+    const ids=source.map(r=>r.canonicalId).sort();
+    const items=['pair-021','math-021','math-050','math-071','quant-238','grammar-110','quant-291'].map(slug=>
       source.find(r=>r.id==='ort26-'+slug+'-'+language));
     const started=Date.now();
     const draft={items,answers:items.map(()=>null),flags:[],index:0,seconds:3600,
       deadline:started+3600000,mode:'quick',language,started};
     localStorage.setItem(window.ORT_PROFILE12.key('ort_platform_6_state'),JSON.stringify({bankVersion:7,draft}));
     location.hash='resume';
-    return items.map(q=>q.question);
+    return {stems:items.map(q=>q.question),ids};
   },language);
+  assert.deepEqual(ids,expected,'Public 26.0 edition differs from checkout: '+language);
   await page.reload();
   await page.locator('[data-answer]').first().waitFor();
   for(let i=0;i<stems.length;i++){
@@ -33,7 +42,7 @@ async function practice(page,base,language){
     await page.evaluate(async()=>{await document.fonts.ready;scrollTo(0,0)});
     const prompt=page.locator('.pt-question');
     if(!i)assert.equal((await prompt.innerText()).trim(),stems[i]);
-    if(i===1||i===4)await page.locator('.pt-workspace svg[role="img"]').first().waitFor();
+    if(i===1||i===4||i===6)await page.locator('.pt-workspace svg[role="img"]').first().waitFor();
     if(i===2||i===3)await prompt.locator('.katex').first().waitFor();
     assert(await prompt.evaluate(el=>el.scrollWidth<=el.clientWidth+3&&document.documentElement.scrollWidth<=innerWidth+1),'Overflow '+i);
     await page.screenshot({path:path.join(folder,language+'-practice-'+i+'.png'),animations:'disabled'});
