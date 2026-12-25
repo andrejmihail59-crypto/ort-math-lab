@@ -85,7 +85,32 @@ export function create(canvas,onPick,redraw) {
   }
   function apparatus(id,values,parts){
     section=parts.at(-1);
-    if(id==='spring'||id==='pendulum'){
+    if(id==='pressure'){
+      mesh(new T.CylinderGeometry(1,1,7,48,1,true),0x189bdd,[0,0,-3.5],.26);
+      for(let i=1;i<=7;i++){
+        const rim=mesh(new T.TorusGeometry(1,.012,6,48),0x70cbeb,[0,0,-i],.65);
+        rim.rotation.x=Math.PI/2;
+      }
+      mesh(new T.CylinderGeometry(1.08,1.15,.13,48),0x597c92,[0,0,-7.08],1,.7);
+    }else if(id==='mirror'||id==='refraction'){
+      const a=values[0]*Math.PI/180;
+      const b=id==='mirror'?a:Math.asin(Math.sin(a)/values[1]);
+      if(id==='mirror'){
+        mesh(new T.BoxGeometry(6,.09,2),0xb4c8da,[0,0,-.055],1,.76);
+        for(let i=-14;i<=14;i++)line([[i/5,-1,-.04],[i/5+.09,-1,-.16]],0xb4c8da,.014);
+      }else{
+        mesh(new T.CylinderGeometry(1.5,1.5,3,64),0x168fbd,[0,0,-1.5],.15);
+      }
+      for(const side of [-1,1]){
+        const angle=side<0?a:b,sign=side>0&&id==='refraction'?-1:1;
+        const pt=(r,t)=>[side*r*Math.sin(t),0,sign*r*Math.cos(t)];
+        const tint=side<0?gold:mint;
+        line(Array.from({length:31},(_,i)=>pt(.78,i*angle/30)),tint,.018,true);
+        line([[0,0,0],pt(3,angle)],tint,.016);
+        const arrow=mesh(new T.ConeGeometry(.085,.24,20),tint,pt(2,angle));
+        arrow.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vec(pt(side,angle)));
+      }
+    }else if(id==='spring'||id==='pendulum'){
       const length=id==='spring'?2+values[0]*9.81/values[1]:values[0];
       const w=Math.max(.48,length*.35);
       mesh(new T.BoxGeometry(w,.09,.3),0x96a5b3,[0,0,.08],1,.72);
@@ -95,7 +120,7 @@ export function create(canvas,onPick,redraw) {
       }
     }else if(id==='series'||id==='parallel'){
       mesh(new T.BoxGeometry(4.65,.12,2.8),0x183b3e,[0,.24,0]).rotation.x=Math.PI/2;
-      for(const x of [-2,2])for(const z of [-1,1])oval([x,0,z],[.09,.09,.09],0xc6a26b);
+      for(const x of [-2,2])for(const z of (id==='parallel'?[-1,0,1]:[-1,1]))oval([x,0,z],[.09,.09,.09],0xc6a26b);
     }
   }
   let section='',previous='',currentSize='',span=1,animators=[],lastFocus;
@@ -737,13 +762,18 @@ export function create(canvas,onPick,redraw) {
       }
       if(!count)return;
       const marker=put(new T.InstancedMesh(use(new T.SphereGeometry(exchange?.009:.017,10,7)),
-        use(new T.MeshBasicMaterial({color:color===red?0xff9582:0x81ecff,depthTest:false,depthWrite:false,transparent:true})),count),[0,0,0]);
+        use(new T.MeshBasicMaterial({color:exchange?0xffffff:color===red?0xff9582:0x81ecff,depthTest:false,depthWrite:false,transparent:true})),count),[0,0,0]);
       use(marker);marker.frustumCulled=false;marker.renderOrder=12;marker.userData.flow=true;
       const matrix=new T.Matrix4();
       animators.push((time,_,spread)=>{
         if(spread.get(parts[k])){marker.count=0;return}
         marker.count=count;
-        for(let j=0;j<count;j++)marker.setMatrixAt(j,matrix.makeTranslation(route.getPointAt((time*10+j/count)%1)));
+        for(let j=0;j<count;j++){
+          const t=(time*10+j/count)%1;
+          marker.setMatrixAt(j,matrix.makeTranslation(route.getPointAt(t)));
+          if(exchange)marker.setColorAt(j,new T.Color(color).lerp(new T.Color(color===red?blue:red),t));
+        }
+        if(exchange)marker.instanceColor.needsUpdate=true;
         marker.instanceMatrix.needsUpdate=true;
       });
     }
@@ -760,6 +790,9 @@ export function create(canvas,onPick,redraw) {
     flow(14,[[-12,1035,16],[-14,1170,18],[-15,1266,16],[-18,1313,25]],blue,4);
     for(let j=-3;j<=3;j++)flow(14,[[9,1035,22],[10+j*4,1024,26+j*4],[j*3,1010,26+j*4],[-13+j*4,1024,21+j*4],[-12,1035,16]],red,j===0?1:0,true);
     flow(15,[[10,1382,7],[16,1400,4],[16,1448,6]],red,1);
+    // Connect superior outflow and return with a representative exchange bed.
+    for(let j=-2;j<=2;j++)flow(15,[[16,1448,6],[11+j*4,1464,9+j*3],
+      [18+j*4,1470,10+j*3],[24+j*4,1466,12+j*3],[22,1456,14]],red,j===0?1:0,true);
     flow(16,[[22,1456,14],[22,1418,13],[1,1401,28],[-15,1380,12],[-18,1313,25]],blue,2);
   }
   function atlas(id,parts,values){
@@ -938,6 +971,15 @@ export function create(canvas,onPick,redraw) {
   }
   function convert(shapes,model,parts,exam){
     const id=model.id;
+    if(id==='salt'){
+      // The two ionic species share geometry within their own sublattice.
+      for(const [j,r] of [.27,.48].entries()){
+        const ions=shapes.filter(o=>o.kind==='ball'&&o.size===r);
+        section=parts[j]||parts[0];
+        cluster(ions.map(o=>o.points[0]),[r,r,r],ions[0].color,coarse?12:24);
+      }
+      return;
+    }
     for(const [i,o] of shapes.entries()){
       const {points:p,color:c,size:r}=o;
       section=o.section;
@@ -955,6 +997,11 @@ export function create(canvas,onPick,redraw) {
         }
         if(id==='net')line([...p,p[0]],ice);
       }else if(o.kind==='line'){
+        if((id==='mirror'||id==='refraction')&&p.length===3)continue;
+        if(id==='gravity'&&r===4){
+          const h=Math.min(.14,(p[0][2]-p[1][2])*.55);
+          mesh(new T.ConeGeometry(.42*h,h,18),gold,[p[1][0],0,p[1][2]+h/2]).rotation.z=Math.PI;
+        }
         const graticule=model.subject==='geography'&&r===1;
         if(graticule){
           const wire=put(new T.Line(use(new T.BufferGeometry().setFromPoints(p.map(vec))),
@@ -982,8 +1029,7 @@ export function create(canvas,onPick,redraw) {
           continue;
         }
         if(['meeting','trip','chase'].includes(id)){vehicle(o,i,id==='meeting'&&c==='#ffb450');continue}
-        const compact=id==='salt';
-        const ball=oval(p[0],Array(3).fill(r),c,1,compact?10:36);
+        const ball=oval(p[0],Array(3).fill(r),c,1,36);
         if(model.drag&&c==='#fa7777')ball.userData.handle=true;
         if(model.subject==='chemistry'){
           ball.material.roughness=.23;ball.material.metalness=.07;
@@ -992,7 +1038,7 @@ export function create(canvas,onPick,redraw) {
               oval([0,0,0],Array(3).fill(radius),0x579ddd,.075);
           }
         }
-        if(!compact)animators.push((_,next)=>ball.position.copy(vec(next[i].points[0])));
+        animators.push((_,next)=>ball.position.copy(vec(next[i].points[0])));
       }
     }
   }
@@ -1062,7 +1108,32 @@ export function create(canvas,onPick,redraw) {
       }
       if(id==='heart')bounds.set(new T.Vector3(-1.6,-1.75,-1),new T.Vector3(1.6,2.35,1));
       if(id==='lungs')bounds.set(new T.Vector3(-1.9,-1.8,-1),new T.Vector3(1.9,2.3,1));
-      if(id==='spring'||id==='pendulum'){
+      if(id==='pressure'){
+      mesh(new T.CylinderGeometry(1,1,7,48,1,true),0x189bdd,[0,0,-3.5],.26);
+      for(let i=1;i<=7;i++){
+        const rim=mesh(new T.TorusGeometry(1,.012,6,48),0x70cbeb,[0,0,-i],.65);
+        rim.rotation.x=Math.PI/2;
+      }
+      mesh(new T.CylinderGeometry(1.08,1.15,.13,48),0x597c92,[0,0,-7.08],1,.7);
+    }else if(id==='mirror'||id==='refraction'){
+      const a=values[0]*Math.PI/180;
+      const b=id==='mirror'?a:Math.asin(Math.sin(a)/values[1]);
+      if(id==='mirror'){
+        mesh(new T.BoxGeometry(6,.09,2),0xb4c8da,[0,0,-.055],1,.76);
+        for(let i=-14;i<=14;i++)line([[i/5,-1,-.04],[i/5+.09,-1,-.16]],0xb4c8da,.014);
+      }else{
+        mesh(new T.CylinderGeometry(1.5,1.5,3,64),0x168fbd,[0,0,-1.5],.15);
+      }
+      for(const side of [-1,1]){
+        const angle=side<0?a:b,sign=side>0&&id==='refraction'?-1:1;
+        const pt=(r,t)=>[side*r*Math.sin(t),0,sign*r*Math.cos(t)];
+        const tint=side<0?gold:mint;
+        line(Array.from({length:31},(_,i)=>pt(.78,i*angle/30)),tint,.018,true);
+        line([[0,0,0],pt(3,angle)],tint,.016);
+        const arrow=mesh(new T.ConeGeometry(.085,.24,20),tint,pt(2,angle));
+        arrow.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vec(pt(side,angle)));
+      }
+    }else if(id==='spring'||id==='pendulum'){
         const depth=id==='spring'?2+values[0]*9.81/values[1]:values[0];
         bounds.expandByPoint(new T.Vector3(0,-depth-.7,0));bounds.expandByPoint(new T.Vector3(0,.15,0));
       }
@@ -1088,7 +1159,7 @@ export function create(canvas,onPick,redraw) {
         convert(shapes,model,parts,exam);
       }
       if(!exam)partition(parts,id,values);
-      const fit=(id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='cube'||id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
+      const fit=(['salt','methane'].includes(id)?.69:['isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='cube'||id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
       const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.13:1;
       body.scale.setScalar(factor*fit);body.position.copy(center).multiplyScalar(-factor*fit);
     }

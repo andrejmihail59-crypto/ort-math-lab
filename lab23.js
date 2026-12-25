@@ -53,6 +53,8 @@
     tilt=model.id==='globe'?.58:front?.12:.36;
     if(model.flat||model.id==='earthLayers')yaw=tilt=0;
     if(model.id==='prism'){yaw=-.95;tilt=.48}
+    if(model.id==='ammonia'){yaw=.48;tilt=.95}
+    if(model.id==='methane'){yaw=.18;tilt=.20}
     if(model.id==='plant'){yaw=.45;tilt=.42}
     if(model.id==='brain'){yaw=-.98;tilt=.27}
     if(model.id==='skeleton'||model.id==='lungs'){yaw=0;tilt=0}
@@ -134,6 +136,9 @@
       parts.add(t('Беттери','Грани и поверхность'));parts.add(t('Бийиктик','Высота'));
       parts.add(t('Кыры','Ребро'));
       for(const name of [t('Оң бет','Правая грань'),t('Сол бет','Левая грань'),t('Үстү','Верхняя грань'),t('Асты','Нижняя грань'),t('Алды','Передняя грань'),t('Арты','Задняя грань')])parts.add(name);
+    }else if(model.id==='salt'){
+      parts.add(t('Натрий иондору · Na⁺','Ионы натрия · Na⁺'));
+      parts.add(t('Хлорид иондору · Cl⁻','Хлорид-ионы · Cl⁻'));
     }else if(model.subject==='chemistry'){
       parts.add(t('Бөлүкчөлөр','Частицы'));
       if(shapes.some(o=>o.kind==='line'))parts.add(model.id==='atom'?t('Катмарлар','Оболочки'):t('Байланыштар','Связи'));

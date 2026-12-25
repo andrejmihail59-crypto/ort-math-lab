@@ -53,13 +53,18 @@
     const x=-2+f*s.time**2/(2*m);s.line([[-2,0,0],[6,0,0]],blue);s.ball([x,0,0],.23*Math.cbrt(m),mint);s.line([[x,0,0],[x+f/5,0,0]],gold);s.label([x+f/5,0,0],'F');
   });
   add('gravity','Оордук күчү|Сила тяжести',[mass,param('g (m/s²)',9.8,1,25,.1)],'F = mg (N)',(m,g)=>[m*g],(s,m,g)=>{
-    s.ball([0,0,1],.28*Math.cbrt(m),blue);const end=[0,0,1-m*g/28];s.line([[0,0,1],end],gold);s.label(end,'mg ↓');
+    const r=.28*Math.cbrt(m),length=m*g/28;
+    s.ball([0,0,1],r,blue);
+    // Offset the vector so that even the smallest force remains outside the mass.
+    const x=r+.28,end=[x,0,1-length];
+    s.line([[0,0,1],[x,0,1]],white,1);
+    s.line([[x,0,1],end],gold,4);s.label([x,0,end[2]-.17-r*.2],'mg ↓');
   });
   add('fall','Эркин түшүү|Свободное падение',[h],'t = √(2h/g) (s) · v = √(2gh) (m/s) · g = 9.81 m/s²',h=>[sqrt(2*h/g),sqrt(2*g*h)],(s,h)=>{s.face(circle(1,0),blue);track(s,t=>[0,0,h*(1-t*t)])});
   add('slope','Сүрүлүүсүз жантык тегиздик|Наклонная плоскость без трения',[angle],'a = g sin α (m/s²) · g = 9.81 m/s²',a=>[g*sin(rad*a)],(s,a)=>{
     const x=2*cos(rad*a),z=2*sin(rad*a);
     s.face([[-x,-1,z],[x,-1,-z],[x,1,-z],[-x,1,z]],blue);
-    track(s,t=>[x*(2*t*t-1),0,z*(1-2*t*t)+.23]);
+    track(s,t=>[x*(2*t*t-1)+.18*sin(rad*a),0,z*(1-2*t*t)+.18*cos(rad*a)]);
   });
   add('throw','Бурч менен ыргытуу, абасыз|Бросок под углом в вакууме',[speed,angle],'L = v² sin(2α)/g (m) · g = 9.81 m/s²',(v,a)=>[v*v*sin(2*rad*a)/g],(s,v,a)=>{
     const t=2*v*sin(rad*a)/g;track(s,u=>[v*cos(a*rad)*u*t,0,g*t*t*u*(1-u)/2]);
@@ -67,10 +72,20 @@
   const volts=param('U (V)',12,1,24),ohm=param('R₁ (Ω)',4,1,12),other=param('R₂ (Ω)',6,1,12);
   function circuit(s,u,a,b,parallel){
     const loop=[[-2,0,-1],[-2,0,1],[2,0,1],[2,0,-1],[-2,0,-1]];
-    s.line(loop,mint);s.label([0,0,-1],u+' V');s.ball([0,0,-1],.24,gold);
+    s.line(loop,mint);s.label([0,0,-1.31],u+' V');s.ball([0,0,-1],.24,gold);
     if(parallel)s.line([[-2,0,0],[2,0,0]],mint);
-    [[parallel?0:-1,0,1],[parallel?0:1,0,parallel?0:1]].forEach((p,i)=>{s.ball(p,.25,red);s.label(p,(i?b:a)+' Ω')});
-    const k=s.time*4,i=Math.floor(k)%4;bead(s,loop[i].map((n,j)=>n+(loop[i+1][j]-n)*(k%1)));
+    [[parallel?0:-1,0,1],[parallel?0:1,0,parallel?0:1]].forEach((p,i)=>{s.ball(p,.25,red);s.label([p[0],0,p[2]+.32],(i?b:a)+' Ω')});
+    // Conventional current flows out of the right (+) terminal. Markers trace paths,
+    // not charge speed. Distances are in model units along the rectangular loop.
+    function trace(z,t){
+      const height=z+1,d=(t%1)*(8+2*height);
+      if(d<height)return [2,0,d-1];
+      if(d<height+4)return [2-d+height,0,z];
+      if(d<2*height+4)return [-2,0,z-(d-height-4)];
+      return [-2+d-2*height-4,0,-1];
+    }
+    bead(s,trace(1,s.time));
+    if(parallel)bead(s,trace(0,s.time+.5));
   }
   add('series','Удаалаш туташуу|Последовательная цепь',[volts,ohm,other],'I = U/(R₁+R₂) (A)',(u,a,b)=>[u/(a+b)],(s,...p)=>circuit(s,...p,false));
   add('parallel','Жарыш туташуу|Параллельная цепь',[volts,ohm,other],'I = U/R₁ + U/R₂ (A)',(u,a,b)=>[u/a+u/b],(s,...p)=>circuit(s,...p,true));
@@ -96,7 +111,12 @@
     s.line([[-3*sin(a*rad),0,3*cos(a*rad)],origin,[3*sin(b),0,-3*cos(b)]],gold);
   });
   add('pressure','Суудагы басым|Давление толщи воды',[h],'p = ρgh (Pa) · ρ = 1000 kg/m³ · g = 9.81 m/s²',h=>[1000*g*h],(s,h)=>{
-    solid(s,'cylinder',1,1,3);bead(s,[0,0,3-h]);s.line([[0,0,3],[0,0,3-h]],gold);
+    // Fixed seven metre column. The zero of depth is the free surface.
+    const top=circle(1,0),base=circle(1,-7);
+    s.face(top,blue);s.face(base,blue);
+    for(let i=0;i<48;i+=4)s.line([top[i],base[i]],mint,1);
+    for(let i=0;i<=7;i++)s.line([[1,0,-i],[1.19,0,-i]],white,2);
+    s.label([1.42,0,-h],h+' m');bead(s,[0,0,-h]);s.line([[0,0,0],[0,0,-h]],gold);
   });
   add('buoyancy','Сууда калкуу|Плавание в воде',[param('ρ (kg/m³)',700,100,1000,50)],'V↓ / V = ρ / 1000',d=>[d/1000],(s,d)=>{
     s.face(circle(2.5,0),blue);
@@ -113,11 +133,11 @@
     });
   });
   add('isotope','Көмүртектин изотоптору|Изотопы углерода',[param('A',12,12,14)],'N = A − Z · Z = 6',a=>[a-6],(s,a)=>{
-    for(let i=0;i<a;i++){
-      const z=1-2*(i+.5)/a,r=sqrt(1-z*z);
-      s.ball([r*cos(i*2.4),r*sin(i*2.4),z],.39,i<6?red:blue);
-    }
-    s.label([0,0,1.5],a+' C');
+    // Schematic packing. Keep the six protons fixed when A changes.
+    const points=[[0,0,0],[1,1,0],[-1,0,1],[0,-1,-1],[-1,1,0],[1,0,1],
+      [0,1,1],[1,-1,0],[0,1,-1],[-1,0,-1],[0,-1,1],[1,0,-1],[-1,-1,0],[2,0,0]];
+    points.slice(0,a).forEach((p,i)=>s.ball(p.map(x=>.60*x),.42,i<6?red:blue));
+    s.label([0,0,1.43],['¹²C','¹³C','¹⁴C'][a-12]);
   });
   const colors={O:red,C:'#6f8aa7',H:white,N:blue,Cl:mint};
   function molecule(s,center,ends,outer,offset=0,multiple=1){
@@ -125,7 +145,7 @@
     s.ball(c,.43,colors[center]);s.label(c,center);
     for(const [x,y,z] of ends){
       const p=[x+offset,y,z];
-      for(let j=0;j<multiple;j++)s.line([[offset,j*.12,0],[p[0],p[1]+j*.12,p[2]]],white,4);
+      for(let j=0;j<multiple;j++)s.line([[offset,(j-(multiple-1)/2)*.15,0],[p[0],p[1]+(j-(multiple-1)/2)*.15,p[2]]],white,4);
       s.ball(p,outer==='H'?.26:.4,colors[outer]);s.label(p,outer);
     }
   }
@@ -135,10 +155,10 @@
   add('water','Суу · бурчтуу молекула|Вода · угловая молекула',[count],'H = 2N · H₂O · ∠HOH ≈ 104.5°',n=>[2*n],(s,n)=>groups(s,n,x=>molecule(s,'O',bent(104.5),'H',x)));
   add('co2','Көмүр кычкыл газы|Диоксид углерода',[count],'O = 2N · O=C=O · 180°',n=>[2*n],(s,n)=>groups(s,n,x=>molecule(s,'C',[[-1.2,0,0],[1.2,0,0]],'O',x,2)));
   add('methane','Метан · тетраэдр|Метан · тетраэдр',[count],'H = 4N · CH₄ · ∠HCH ≈ 109.5°',n=>[4*n],(s,n)=>groups(s,n,x=>molecule(s,'C',[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],'H',x)));
-  add('ammonia','Аммиак · пирамида|Аммиак · пирамида',[count],'H = 3N · NH₃ · ∠HNH ≈ 107°',n=>[3*n],(s,n)=>groups(s,n,x=>molecule(s,'N',[0,1,2].map(i=>[1.2*cos(i*2*pi/3),1.2*sin(i*2*pi/3),-.48]),'H',x)));
+  add('ammonia','Аммиак · пирамида|Аммиак · пирамида',[count],'H = 3N · NH₃ · ∠HNH ≈ 107°',n=>[3*n],(s,n)=>groups(s,n,x=>molecule(s,'N',[0,1,2].map(i=>[1.2*cos(i*2*pi/3),1.2*sin(i*2*pi/3),-1.2*sqrt((.5+cos(107*rad))/(1-cos(107*rad)))]),'H',x)));
   add('salt','NaCl · иондук тор|NaCl · ионная решётка',[param('n',2,1,3)],'N(NaCl) = (2n)³ / 2 · Na⁺ + Cl⁻',n=>[4*n**3],(s,n)=>{
     for(let x=0;x<2*n;x++)for(let y=0;y<2*n;y++)for(let z=0;z<2*n;z++){
-      const cl=(x+y+z)%2;s.ball([x-n+.5,y-n+.5,z-n+.5],cl?.43:.28,cl?mint:gold);
+      const cl=(x+y+z)%2;s.ball([x-n+.5,y-n+.5,z-n+.5],cl?.48:.27,cl?mint:gold);
     }
   });
   add('reaction','Суунун пайда болушу|Образование воды',[param('H₂',4,1,6),param('O₂',2,1,4)],'N(H₂O) = 2 min(⌊H₂/2⌋, O₂) · 2H₂ + O₂ → 2H₂O',(a,b)=>[2*Math.min(Math.floor(a/2),b)],(s,a,b)=>{
