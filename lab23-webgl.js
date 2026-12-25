@@ -406,6 +406,92 @@ export function create(canvas,onPick,redraw) {
     }
     return tube;
   }
+  // A herbaceous dicot. Geometry in the same model coordinates as the
+  // prediction exercise. Translucent cortex exposes the conducting bundles.
+  function waterTransport([height],parts){
+    const h=height/10,tau=2*Math.PI;
+    const roots={},blades={};
+    // Batch the branching roots, veins and blades in one indexed mesh per
+    // selectable organ. Colour varies along the midrib and across each blade.
+    function patch(list,uSteps,vSteps,sample){
+      const start=list.points.length/3;
+      for(let i=0;i<=uSteps;i++)for(let j=0;j<=vSteps;j++){
+        const [p,c]=sample(i/uSteps,j/vSteps);
+        list.points.push(...vec(p).toArray());
+        list.colors.push(c.r,c.g,c.b);
+        if(i&&j){
+          const n=start+i*(vSteps+1)+j;
+          list.faces.push(n-vSteps-2,n-1,n,n-vSteps-2,n,n-vSteps-1);
+        }
+      }
+    }
+    function tissue(list){
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(list.points,3));
+      g.setAttribute('color',new T.Float32BufferAttribute(list.colors,3));
+      g.setIndex(list.faces);g.computeVertexNormals();
+      const obj=mesh(g,0xffffff,[0,0,0],1,0);
+      obj.material.vertexColors=true;obj.material.roughness=.78;
+    }
+    function branch(list,path,r,colour,steps=9){
+      const path3=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p)));
+      const frame=path3.computeFrenetFrames(steps,false);
+      patch(list,steps,coarse?5:8,(u,v)=>{
+        const i=Math.round(u*steps),radius=r*(1-.93*u);
+        const p=path3.getPointAt(u).addScaledVector(frame.normals[i],radius*Math.cos(tau*v))
+          .addScaledVector(frame.binormals[i],radius*Math.sin(tau*v));
+        return [p.toArray(),colour];
+      });
+    }
+    for(const batch of [roots,blades])Object.assign(batch,{points:[],colors:[],faces:[]});
+    section=parts[0];
+    const bark=new T.Color(0xb9874f),tip=new T.Color(0xe5cd95);
+    branch(roots,[[0,0,.04],[.02,.02,-.28],[-.04,.01,-.73],[.08,.06,-1.25]],.109,bark,17);
+    for(let i=0;i<15;i++){
+      const a=i*2.4,depth=.06+i*.048,len=1-i*.039;
+      const at=t=>[t*len*Math.cos(a)+.045*Math.sin(8*t),t*len*Math.sin(a),-depth-.54*t*t-.08*Math.sin(t*6)];
+      branch(roots,[[0,0,-depth],at(.3),at(.65),at(1)],.033*len,bark);
+      for(let k=1;k<6;k++){
+        const [x,y,z]=at(k/7),side=k%2?1:-1;
+        branch(roots,[[x,y,z],[x+.1*Math.cos(a+side),y+.1*Math.sin(a+side),z-.065],
+          [x+.18*Math.cos(a+side),y+.18*Math.sin(a+side),z-.22-.05*Math.cos(k)]],.012*len,tip,5);
+      }
+    }
+    tissue(roots);
+    section=parts[1];
+    const stem=mesh(new T.CylinderGeometry(.06,.115,h,32),0x83ab43,[0,0,h/2],.22,0);
+    stem.material.side=T.DoubleSide;
+    for(let i=0;i<7;i++){
+      const x=Math.cos(tau*i/7),y=Math.sin(tau*i/7);
+      line([[.072*x,.072*y,0],[.04*x,.04*y,h]],0x86ae54,.009);
+    }
+    const tracers=Array.from({length:6},()=>oval([0,0,0],[.046,.046,.078],0x159dff,1,12));
+    for(const tracer of tracers)tracer.material.emissive.setHex(0x0054ac);
+    animators.push(t=>tracers.forEach((o,i)=>{o.position.y=h*((t+i/6)%1)}));
+    section=parts[2];
+    for(let i=0;i<7;i++){
+      const a=.27+2.39996*i,base=h*(1-i*.115),len=[.78,1.07,1.32,1.5,1.46,1.27,1.1][i];
+      const radial=(x,y,z)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),base+z];
+      const point=(u,v)=>{
+        const shape=Math.sin(Math.PI*u),w=.31*shape**.8*(1.13-.32*u);
+        return radial(.25+len*u,len*w*v,.12+.31*len*shape+.32*u-i*.082*u+
+          .09*w*Math.abs(v)+.045*Math.sin(7*u+i)*v*shape+.009*Math.sin(17*u+5*v)*shape);
+      };
+      const green=new T.Color(i<2?0x8dc344:0x459544),dark=new T.Color(0x1d6633),vein=new T.Color(0xabcc65);
+      branch(blades,[[0,0,base],radial(.12,0,.075),point(0,0),point(.2,0)],.039,green);
+      patch(blades,coarse?22:44,coarse?10:18,(u,v)=>{
+        const k=2*v-1,shadow=.26+.36*Math.abs(k)+.09*Math.sin(39*u-7*Math.abs(k));
+        return [point(u,k),green.clone().lerp(dark,shadow)];
+      });
+      branch(blades,Array.from({length:13},(_,j)=>point(j/12,0)),.016,vein,20);
+      for(let m=1;m<=7;m++)for(const side of [-1,1]){
+        const u=m/9;
+        branch(blades,[point(u,0),point(u+.038,.36*side),point(u+.12,.9*side)],.006,vein,6);
+      }
+    }
+    tissue(blades);
+    canvas.dataset.botany='dicot';
+  }
   function anatomy(id,[rate,volume],parts){
     if(id==='heart'){
       const red=0xa8433f,blue=0x79566d;
@@ -961,7 +1047,7 @@ export function create(canvas,onPick,redraw) {
     }
     const key=[id,coarse,...values,id==='newton'&&size,id==='reaction'&&time>.5].join();
     if(key!==previous){
-      delete canvas.dataset.map;
+      delete canvas.dataset.map;delete canvas.dataset.botany;
       reset();previous=key;
       const bounds=new T.Box3();
       for(const o of shapes)for(const point of o.points){
@@ -984,6 +1070,7 @@ export function create(canvas,onPick,redraw) {
         const [a,h]=values;
         bounds.set(new T.Vector3(-a/2,-h/2,-a/Math.sqrt(3)),new T.Vector3(a/2,h/2,a/Math.sqrt(12)));
       }
+      if(id==='plant')bounds.set(new T.Vector3(-1.78,-1.28,-1.78),new T.Vector3(1.78,values[0]/10+.77,1.78));
       if(model.atlasParts)bounds.set(new T.Vector3(-1,-1,-1),new T.Vector3(1,1,1));
       const center=bounds.getCenter(new T.Vector3());
       span=Math.max(.01,...bounds.getSize(new T.Vector3()).toArray())*.5;
@@ -991,6 +1078,7 @@ export function create(canvas,onPick,redraw) {
       else if(id==='cubeSum')sumBlocks(shapes);
       else if(solids.includes(id))geometry(id,values,parts,exam);
       else if(['heart','lungs','cell'].includes(id))anatomy(id,values,parts);
+      else if(id==='plant')waterTransport(values,parts);
       else if(id==='newton')carriage(values,parts);
       else if(id==='earthLayers')layers(shapes);
       else if(id==='relief')terrain(values,parts);

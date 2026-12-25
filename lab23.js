@@ -53,6 +53,7 @@
     tilt=model.id==='globe'?.58:front?.12:.36;
     if(model.flat||model.id==='earthLayers')yaw=tilt=0;
     if(model.id==='prism'){yaw=-.95;tilt=.48}
+    if(model.id==='plant'){yaw=.45;tilt=.42}
     if(model.id==='brain'){yaw=-.98;tilt=.27}
     if(model.id==='skeleton'||model.id==='lungs'){yaw=0;tilt=0}
     zoom=1;pan.x=pan.y=0;
@@ -85,7 +86,7 @@
       if(now-last>=32){
         const elapsed=last?Math.min(500,now-last):0;
         last=now;
-        if(dynamic.has(model.id))time=(time+elapsed*speed*(['heart','lungs'].includes(model.id)?values[0]/60000:model.id==='circulation'?values[1]/(60000*values[0]):1/4000))%1;
+        if(dynamic.has(model.id))time=(time+elapsed*speed*(['heart','lungs'].includes(model.id)?values[0]/60000:model.id==='circulation'?values[1]/(60000*values[0]):model.id==='plant'?values[1]/(1000*values[0]):1/4000))%1;
         else yaw+=elapsed*speed/2600;
         paint(true);
       }
