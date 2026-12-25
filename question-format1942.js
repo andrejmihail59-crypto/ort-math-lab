@@ -62,16 +62,32 @@
   }
 
   const superscripts = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  // Only group self-contained operands. Explicit TeX takes precedence.
+  function quotient(source) {
+    if(!source.includes('/') || /\d+\/\d+\/\d+/u.test(source))return source;
+    const stacked=source.match(/^\(([^()]+)\)\s*\/\s*\(([^()]+)\)$/u);
+    if(stacked)return '\\frac{'+quotient(stacked[1])+'}{'+quotient(stacked[2])+'}';
+    const atom=String.raw`(?:[√∛]?(?:\([^()/]+\)|[a-zA-Zπ]|\d+(?:[.,]\d+)?)(?:[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\^\d+)?)`;
+    const expr=new RegExp(String.raw`(?<![\w.,/√∛^)])(${atom})\s*\/\s*(${atom})(?![\w.,/(⁰¹²³⁴⁵⁶⁷⁸⁹^])`,'gu');
+    const trim=x=>x.startsWith('(')&&x.endsWith(')')?x.slice(1,-1):x;
+    return source.replace(expr,(_,a,b)=>'\\frac{'+trim(a)+'}{'+trim(b)+'}');
+  }
   function notation(value) {
     const raw = String(value ?? '').trim();
     const expression = raw.replace(/\.$/u, '');
-    if (raw.includes('\\(') || !/[\d=√<>∈²³⁴⁵⁶⁷⁸⁹]/u.test(expression) ||
-        !/^[a-zA-Z0-9ℝ\s+*/^−–%.,:;|()<>=≤≥≠∈√°⁰¹²³⁴⁵⁶⁷⁸⁹?−]+$/u.test(expression)) return raw;
-    const tex = expression
+    if (raw.includes('://') || raw.includes('\\(') || !/[\d/=√∛<>∈²³⁴⁵⁶⁷⁸⁹]/u.test(expression) ||
+        !/^[a-zA-Z0-9ℝπ∛₀₁₂₃₄₅₆₇₈₉\s+*/^−–%.,:;|()<>=≤≥≠∈√°⁰¹²³⁴⁵⁶⁷⁸⁹?−]+$/u.test(expression)) return raw;
+    if (/^[a-z]+\/[a-z]+$/iu.test(expression) && !/^[a-z]\/[a-z]$/iu.test(expression)) return raw;
+    const tex = quotient(expression)
       .replace(/[−–]/gu, '-')
       .replace(/√\(([^()]+)\)/gu, '\\sqrt{$1}')
       .replace(/√(\d+(?:[.,]\d+)?|[a-zA-Z])/gu, '\\sqrt{$1}')
-      .replace(/(\d+)\/(\d+)/gu, '\\frac{$1}{$2}')
+      .replace(/∛\(([^()]+)\)/gu, '\\sqrt[3]{$1}')
+      .replace(/∛(\d+(?:[.,]\d+)?|[a-zA-Z])/gu, '\\sqrt[3]{$1}')
+      .replace(/π/gu,'\\pi ')
+      .replace(/\b(sin|cos|tan|cot|log|ln)(?=\(|\s)/gu,'\\$1 ')
+      .replace(/\^(\d+)/gu,'^{$1}')
+      .replace(/[₀₁₂₃₄₅₆₇₈₉]+/gu,digits=>'_{'+[...digits].map(d=>'₀₁₂₃₄₅₆₇₈₉'.indexOf(d)).join('')+'}')
       .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/gu, digits => '^{' + [...digits].map(digit => superscripts.indexOf(digit)).join('') + '}')
       .replace(/[ℝ≤≥≠∈°%]/gu, symbol => ({ℝ:'\\mathbb{R}', '≤':'\\le ', '≥':'\\ge ', '≠':'\\ne ', '∈':'\\in ', '°':'^{\\circ}', '%':'\\%'})[symbol]);
     return '\\(' + tex + '\\)' + (raw.endsWith('.') ? '.' : '');

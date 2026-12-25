@@ -144,6 +144,8 @@ async function check(engine,opts){
       await page.waitForFunction(id=>document.querySelector('#models23').value===id,m.id);
       await page.locator('#variables input').first().press('ArrowRight');
       assert((await page.locator("#lesson").innerText()).length>35,m.id);
+      assert.equal(await page.locator('#formula math').count(),m.value(...m.vars.map(v=>v.value)).length,m.id);
+      assert(await page.locator('#rule math').count()>0,m.id);
       assert(!/NaN|Infinity|undefined/.test(await page.locator('#formula').innerText()),m.id);
     }
     await page.locator('#controls button').first().click();
@@ -231,7 +233,7 @@ async function check(engine,opts){
     assert.equal(await peer.locator('#progress b').first().innerText(),'—');
     await shot('journey-ru',peer);
     if(errors.length)throw Error(errors.join('\n'));
-    console.log('PASS Journey, goal ownership, responsive layouts and 74 Lab scenes',engine.name());
+    console.log('PASS Journey, goal ownership, responsive layouts and all Lab scenes',engine.name());
   }catch(e){console.error(errors,await page.locator('body').innerText().then(s=>s.slice(0,270)));throw e}
   finally{await browser.close()}
 }

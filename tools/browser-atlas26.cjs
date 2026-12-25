@@ -64,7 +64,7 @@ async function run(){
       await start.check(page,100,lang,process.env.AG23_SHOTS && 'guest-start-'+lang);
       await page.goto(base+'/lab23.html#cubeSum');
       page.setDefaultTimeout(60000);
-      for(const id of (process.env.ATLAS26_IDS||'cubeSum brain heart lungs skeleton cone cylinder pyramid prism').split(' ')){
+      for(const id of (process.env.ATLAS26_IDS||'cubeSum brain heart lungs skeleton cone cylinder pyramid prism circulation digestion visualPath').split(' ')){
         await page.evaluate(id=>{location.hash=id},id);
         await page.waitForFunction(id=>document.querySelector('#models23').value===id,id);
         await page.locator('#scene[data-renderer=webgl]').waitFor();
@@ -82,6 +82,10 @@ async function run(){
           await stage.screenshot({path:file+suffix+'.png'});
         }
         await capture();
+        if(['prism','circulation','cone'].includes(id)){
+          assert(await page.locator('#formula math mfrac').count(),id);
+          await page.locator('#formula').screenshot({path:file+'-formula.png'});
+        }
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id);
         const btn=page.locator('.modes25 button');
         await btn.nth(3).click();

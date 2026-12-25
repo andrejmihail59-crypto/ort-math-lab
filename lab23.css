@@ -60,3 +60,10 @@ main.lab23{max-width:1250px;margin:auto;padding:clamp(12px,3vw,34px)}
 .lab23 .slice26 button{min-height:36px;font-size:.85rem;padding:6px 10px}
 .lab23 .slice26 button[aria-pressed=true]{background:#066e73;color:white}
 .lab23 .slice26 output{font-variant-numeric:tabular-nums;font-weight:600}
+
+.experiment .lab-expression26 {
+  display:block;max-width:100%;overflow-x:auto;padding:.27em .1em;
+  font-size:1.08em;line-height:1.5;scrollbar-width:thin;
+}
+.lab-expression26 math { math-style:normal; }
+.experiment :is(#formula,#rule,#answer){min-width:0;max-width:100%;white-space:normal}

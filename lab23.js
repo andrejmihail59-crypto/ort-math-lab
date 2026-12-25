@@ -199,6 +199,19 @@
     }
     ctx.globalAlpha=1;
   }
+  function typeset(node,m,numbers,fallback,prefix=''){
+    const lines=window.AG26_FORMULAS?.(m.id,numbers);
+    if(!lines||!window.katex||!window.AGARTUU_MATH){
+      node.textContent=prefix+fallback;
+      return;
+    }
+    node.replaceChildren(prefix,...lines.map(tex=>{
+      const span=document.createElement('span');
+      span.className='lab-expression26';
+      window.AGARTUU_MATH.formula(span,tex);
+      return span;
+    }));
+  }
   function update(){
     const result=model.value(...values);
     const expressions=rule(model).split(' · ');
@@ -208,7 +221,7 @@
       const selected=$('parts').children[partNames.indexOf(focus)];
       focus='';selected.click();
     }
-    $('formula').textContent=result.map((v,i)=>expressions[i]+' → '+fmt(v)).join('\n');
+    typeset($('formula'),model,result.map(fmt),result.map((v,i)=>expressions[i]+' → '+fmt(v)).join('\n'));
     const variable=model.vars[0],newValues=values.slice();
     newValues[0]=values[0]===variable.max?variable.min:Math.min(variable.max,values[0]+variable.step);
     prediction=model.value(...newValues)[0];
@@ -220,7 +233,8 @@
     event.preventDefault();
     const value=event.target.querySelector('input').value.trim().replace(',','.');
     const ok=/^-?\d+(\.\d+)?$/.test(value)&&Math.abs(Number(value)-prediction)<=.0050001;
-    $('answer').textContent=(ok?t('Туура! ','Верно! '):t('Формуланы текшер. ','Проверьте подстановку. '))+rule(model).split(' · ')[0]+' → '+fmt(prediction);
+    const feedback=(ok?t('Туура! ','Верно! '):t('Формуланы текшер. ','Проверьте подстановку. '));
+    typeset($('answer'),model,[fmt(prediction)],rule(model).split(' · ')[0]+' → '+fmt(prediction),feedback);
   };
   const spread=new Map();
   let cut=1,alpha=1,speed=1,stepGroup=-1;
@@ -417,7 +431,8 @@
     }
     select.setAttribute('aria-label',t('Модель','Модель'));
     select.replaceChildren(...(embedded?choices.map(id=>models.find(x=>x.id===id)):models.filter(x=>x.subject===m.subject)).map(x=>new Option(label(x),x.id)));select.value=m.id;
-    $('rule').textContent=rule(m);
+    typeset($('rule'),m,undefined,rule(m));
+    if(m.id==='mirror')$('rule').append(t('α — нормаль менен нурдун ортосундагы бурч.','α отсчитывается от нормали.'));
     $('lesson').replaceChildren(window.AG23_LESSON(m));
     $('variables').replaceChildren();
     m.vars.forEach(({symbol,min,max,step,value},i)=>{

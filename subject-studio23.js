@@ -54,7 +54,8 @@
     });
   }
   async function load(){
-    await Promise.all([asset('interactive25.js'),asset('lab23.css'),asset('geometry23.js'),asset('lab23-lessons.js')]);
+    await Promise.all([window.katex||asset('assets/katex.js'),window.AGARTUU_MATH||asset('math-render.js'),
+      asset('lab-formulas26.js'),asset('interactive25.js'),asset('lab23.css'),asset('geometry23.js'),asset('lab23-lessons.js')]);
     await asset('lab23-models.js');await asset('lab23.js');
   }
   function close(){
