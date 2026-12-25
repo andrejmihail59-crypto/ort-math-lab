@@ -1008,7 +1008,8 @@ export function create(canvas,onPick,redraw) {
             use(new T.LineBasicMaterial({color:ice,transparent:true,opacity:.26}))),[0,0,0]);
           wire.userData.section=parts[0];continue;
         }
-        const wire=line(p,id==='spring'?0xb6c5d0:c,model.subject==='chemistry'&&id!=='atom'?.051:span*r*.003, p.length>2 && ['spring','field','circulation','throw','globe','parallelLength','day','atom','dna'].includes(id));
+        const thickness=id==='dna'?({1:.014,4:.056,6:.079})[r]:model.subject==='chemistry'&&id!=='atom'?.051:span*r*.003;
+        const wire=line(p,id==='spring'?0xb6c5d0:c,thickness, p.length>2 && ['spring','field','circulation','throw','globe','parallelLength','day','atom','dna'].includes(id));
         if(!wire)continue;
         if(id==='spring'){
           const initial=p.at(-1)[2];animators.push((_,next)=>{wire.scale.y=next[i].points.at(-1)[2]/initial});

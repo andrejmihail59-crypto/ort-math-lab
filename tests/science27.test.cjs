@@ -52,3 +52,21 @@ test('27 · six stable protons, non-overlapping nucleons, balanced sublattices a
   const [,a,b]=sample('ammonia',[1]).balls;
   near(a.p.reduce((s,v,i)=>s+v*b.p[i],0)/Math.hypot(...a.p)/Math.hypot(...b.p),Math.cos(107*Math.PI/180));
 });
+test('27 · educational helix has a stable pitch and the visible contacts agree with the lesson',()=>{
+  const dna=models.find(m=>m.id==='dna');
+  for(let n=5;n<=30;n++)for(let p=0;p<=100;p+=10){
+    let bonds=0,pairs=0;
+    dna.build({part(){},ball(){},line(points,c,width){
+      if(width===1)bonds++;
+      if(width===6)pairs+=.5;
+      if(width===4){
+        assert.equal(points.length,n);
+        near(points.at(-1)[2]-points[0][2],(n-1)*.34);
+        near(Math.atan2(points[0][0]*points[1][1]-points[0][1]*points[1][0],
+          points[0][0]*points[1][0]+points[0][1]*points[1][1]),2*Math.PI/10.5);
+      }
+    }},n,p);
+    assert.equal(pairs,n);
+    assert.equal(bonds,dna.value(n,p)[1]);
+  }
+});

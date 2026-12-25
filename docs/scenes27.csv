@@ -70,7 +70,7 @@ sale,Цена со скидкой,Полосы цены и скидки,Доля
 lever,Равновесие рычага,Балка и грузы,Нет шкалы плеч,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/physics-lever.png,after/physics-lever.png
 friction,Трение и торможение,Дорожка и шар,Не показан вектор торможения,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/physics-friction.png,after/physics-friction.png
 brain,Отделы головного мозга,Сетка полушарий,Внутренние области упрощены,Добавлен обзор нервной системы в атласе,доступен,Chromium 1200 px + 410 px,before/biology-brain.png,after/biology-brain.png
-dna,Двойная спираль ДНК,Спираль с перемычками,Основания не различены по химическому составу,Без переработки геометрии,отключён,Chromium 1200 px + 410 px,before/biology-dna.png,after/biology-dna.png
+dna,Двойная спираль ДНК,Спираль с перемычками,Основания не различены по химическому составу,"Разделены пары A–T и G–C, видны 2 и 3 связи, размеры стабильны при смене N",отключён,Chromium 1200 px + 410 px,before/biology-dna.png,after/biology-dna.png
 skeleton,Скелет человека,Скелет из групп,Не был доступен выбор одной кости,"Через атлас доступно 206 позиций, включая 6 схем",доступен,Chromium 1200 px + 410 px,before/biology-skeleton.png,after/biology-skeleton.png
 digestion,Пищеварительный тракт,Органы пищеварения,Неполная внутренняя сегментация,Связанный просмотр в атласе,доступен,Chromium 1200 px + 410 px,before/biology-digestion.png,after/biology-digestion.png
 visualPath,Зрительный путь,Глаза и зрительный путь,Нужна проверка траектории волокон,Добавлен выбор структур глаза в атласе,доступен,Chromium 1200 px + 410 px,before/biology-visualPath.png,after/biology-visualPath.png

@@ -184,16 +184,40 @@ function extend(items){
     part(s,'Мээ сабагы — жүлүн менен байланыш түзөт, дем алууну жөнгө салуучу борборлорду камтыйт.|Ствол мозга — соединяет мозг со спинным мозгом и содержит центры регуляции дыхания.',()=>line(s,O,P(0,-1.33),ice,28));
   },'Шарттуу модель. Арткы көрүнүштөн мээчени тапкыла. Формула бир аксондогу импульстун жолун эсептейт, синапстагы кечигүүнү камтыбайт.|Условная модель. Найдите мозжечок сзади. Расчёт пути импульса по одному аксону при постоянной скорости не учитывает задержки в синапсах.');
   add('dna','ДНКнын кош спиралы|Двойная спираль ДНК',[v('N',16,5,30),v('A–T (%)',50,0,100,10)],'L = 0,34(N−1) (nm) · H = 3N−round(Np/100)',(n,p)=>[.34*(n-1),3*n-Math.round(n*p/100)],(s,n,p)=>{
-    const pt=(i,j)=>[cos(i*2*PI/10.5+j*PI),sin(i*2*PI/10.5+j*PI),i*.34];
+    // Idealised B-DNA axis. The fine rods are individual hydrogen bonds, not atom positions.
+    const theta=i=>i*2*PI/10.5;
+    const pt=(i,r=1,side=0)=>[r*cos(theta(i))-side*sin(theta(i)),r*sin(theta(i))+side*cos(theta(i)),i*.34];
     part(s,'Каркас — кант менен фосфаттардан турат. Эки чынжыр карама-каршы багытталган.|Остов — сахарофосфатные цепи направлены противоположно.',()=>{
-      for(let j=0;j<2;j++)s.line(seq(n,i=>pt(i,j)),j?teal:blue,4);
-    });
-    part(s,'Негиздер — A менен T эки, G менен C үч суутек байланышын түзөт.|Основания — в паре A–T две водородные связи, в паре G–C три.',()=>{
-      for(let i=0;i<n;i++){
-        const at=i<Math.round(n*p/100);
-        for(let j=0;j<2;j++){const end=pt(i,j);s.ball(end,.08,j?teal:blue);line(s,end,[0,0,end[2]],at?[gold,coral][j]:[ice,blue][j],5)}
+      for(const j of [1,-1]){
+        const color=j===1?teal:blue;
+        s.line(seq(n,i=>pt(i,j)),color,4);
+        for(let i=0;i<n;i++){
+          s.ball(pt(i,j),.108,color);
+          if(i+1<n)s.ball(pt(i+.5,j,.0).map((v,k)=>k===2?v:v*cos(PI/10.5)),.073,ice);
+        }
       }
     });
+    const na=Math.round(n*p/100);
+    for(const at of [true,false]){
+      if((at&&na===0)||(!at&&na===n))continue;
+      const title=at?'A–T · Аденин жана тимин — эки суутек байланышы.|A–T · Аденин и тимин — две водородные связи.':
+        'G–C · Гуанин жана цитозин — үч суутек байланышы.|G–C · Гуанин и цитозин — три водородные связи.';
+      part(s,title,()=>{
+        for(let i=0;i<n;i++){
+          // Spread both types evenly, preserving the actual integer count at every setting.
+          if((Math.floor((i+1)*na/n)>Math.floor(i*na/n))!==at)continue;
+          const dir=i%2?1:-1;
+          for(const sign of [-1,1]){
+            const tint=(at?[gold,coral]:[ice,blue])[sign===dir?1:0];
+            const end=sign===dir?.105:.295;
+            line(s,pt(i,.94*sign),pt(i,end*sign),tint,6);
+          }
+          for(const offset of (at?[-.054,.054]:[-.095,0,.095])){
+            line(s,pt(i,-.30*dir,offset),pt(i,.11*dir,offset),ice,1);
+          }
+        }
+      });
+    }
   },'B-ДНКнын схемасы. Биринчи жана акыркы жуптун ортосунда N−1 аралык бар. A–T жуптарынын санын жакынкы бүтүн санга тегеректейбиз.|Схема B-ДНК. Между центрами первой и последней пар N−1 промежутков. Число пар A–T округляется до целого. Цвета и бороздки условны.');
   add('skeleton','Адамдын скелети|Скелет человека',[v('H (cm)',170,100,210),v('k',10,2,30)],
     'h = H/k (cm)',(h,k)=>[h/k],(s,h,k)=>{
