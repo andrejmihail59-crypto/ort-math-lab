@@ -361,8 +361,11 @@
       const pool=rows.filter(row=>(!full || !row.practiceOnly) && sectionOf(row)===section && (level==='all' || tier(row)===tier({level}) && tier(row)>0));
       const assemble=section==='D'?reading:section==='C'?verbal:select;
       const plan=full&&count===30&&blueprint[section];
+      // Budget diagrams across both maths sections. Aim for the lower end
+      // of the 15–20 training range so later attempts retain unseen figures.
+      const visualTarget=plan && (section==='A'?7:Math.max(1,15-selected.filter(x=>x.figure||x.image).length));
       const part=assemble(pool,count,{...preferences,full,section,
-        ...(plan?{distribution:{weights:plan,classify:domainOf},visualTarget:section==='A'?7:10}:{}),used:selected,languageMix:!full && level==='all',
+        ...(plan?{distribution:{weights:plan,classify:domainOf},visualTarget}:{}),used:selected,languageMix:!full && level==='all',
         officialReading:section==='D' && full && count===30});
       selected.push(...part);
       available.push(part.length);
