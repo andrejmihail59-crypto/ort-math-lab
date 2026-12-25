@@ -249,6 +249,9 @@
   let angle=0,gap=0,side='low',bisect=false,updateSlice=()=>{},readout;
   function sliceControls(){
     sliceBox.replaceChildren();sliceBox.open=false;
+    updateSlice=()=>{};readout=null;
+    sliceBox.hidden=!model.sectionable||!engine;
+    if(sliceBox.hidden)return;
     const summary=document.createElement('summary');
     const measurable=Boolean(window.AG_GEOMETRY.sectionData(model.id,values,0,0));
     summary.textContent=measurable?t('Кесилиш жана көлөм','Сечение и объёмы'):t('Мейкиндиктеги кесилиш','Пространственное сечение');
@@ -360,7 +363,7 @@
         range.oninput=()=>{set(range.valueAsNumber);paint()};
         label.append(name,range);study.append(label);
       }
-      slider(t('Кесилиш','Сечение'),-.95,1,n=>{cut=n;bisect=false;if(n===1)resetSlice();else updateSlice()});
+      if(model.sectionable&&engine)slider(t('Кесилиш','Сечение'),-.95,1,n=>{cut=n;bisect=false;if(n===1)resetSlice();else updateSlice()});
       slider(t('Тунук эместик','Непрозрачность'),.1,1,n=>alpha=n);
       if(!hasNet())slider(t('Ылдамдык','Скорость'),.1,2,n=>speed=n);
       button(study,t('Тандалганын жашыруу','Скрыть выбранное'),()=>{
@@ -557,8 +560,10 @@
     }
     cancelAnimationFrame(tween);
     ({yaw,tilt,zoom,time,playing,split,cut=1,angle=0,gap=0,side='low',bisect=false,alpha=1,speed=1,stepGroup=-1}=state);
+    if(sliceBox.hidden)resetSlice();
     updateSlice();
-    for(const [i,input] of [...study.querySelectorAll('input')].entries())input.value=[cut,alpha,speed][i];
+    const controls=sliceBox.hidden?[alpha,speed]:[cut,alpha,speed];
+    for(const [i,input] of [...study.querySelectorAll('input')].entries())input.value=controls[i];
     hiddenParts.clear();
     for(const index of state.hidden||[])if(partNames[index])hiddenParts.add(partNames[index]);
     pan.x=state.pan[0]*canvas.clientWidth;pan.y=state.pan[1]*canvas.clientHeight;

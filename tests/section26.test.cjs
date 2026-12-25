@@ -34,3 +34,9 @@ test('analytic sections, oblique cube, cone and sphere cap',()=>{
   close(slice('cone',[3,6],90,0,true).d,3-6*Math.cbrt(.5));
   assert.equal(slice('field',[3,6],90,0,true),null);
 });
+test('Section controls require a solid or a named internal structure lesson',()=>{
+  const models=require('../lab23-models');
+  const internal='cell plant heart lungs circulation brain skeleton digestion visualPath earthLayers relief'.split(' ');
+  assert.equal(models.filter(m=>m.sectionable).length,21);
+  for(const m of models)assert.equal(m.sectionable,internal.includes(m.id)||!!slice(m.id,m.vars.map(v=>v.value),0,0),m.id);
+});

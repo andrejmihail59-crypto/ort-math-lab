@@ -231,6 +231,9 @@
     bead(s,[2*cos(a),2*sin(a),0]);s.line([[0,0,-2.5],[0,0,2.5]],white);
   });
   (typeof module==='object'?require('./interactive25'):w.AG_EXTEND25)(items);
+  // Whole-volume lessons only. Charts, vectors, orbitals and rays are not solids.
+  const sections=new Set(['cell','plant','heart','lungs','circulation','brain','skeleton','digestion','visualPath','earthLayers','relief']);
+  for(const m of items)m.sectionable=sections.has(m.id)||!!studio.sectionData(m.id,m.vars.map(v=>v.value),0,0);
   if(typeof module==='object')module.exports=items;
   else w.AG23_MODELS=items;
 })(globalThis);

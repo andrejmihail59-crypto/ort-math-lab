@@ -38,6 +38,12 @@ async function run(){
         await page.locator('#controls button').first().click();
       }
       const panel=page.locator('.slice26');
+      if(!model.sectionable){
+        assert.equal(await panel.isVisible(),false,model.id);
+        assert.equal(await page.locator('.study26 input[min="-0.95"]').count(),0,model.id);
+        console.log('PASS no slice',model.id);
+        continue;
+      }
       await panel.locator('summary').click();
       await panel.locator('button').nth(2).click();
       await panel.locator('button').nth(3).click();
