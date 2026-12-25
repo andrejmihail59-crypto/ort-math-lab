@@ -69,7 +69,13 @@ const fifth=[
   cmp(3.7+2/7,3.99),cmp(72-2*4*3,45),cmp((rt(72)-rt(8))/rt(2),Math.cbrt(64)),cmp(.08*100,9),
   cmp(3*(90-48),180-48),varies(rt(4/4)/2,1,rt(4/.25)/2,1)
 ];
-test('Five bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
+const sixth=[
+  cmp(rt(12**2-6**2),6*rt(3)),cmp((9-4)/6,4/5),cmp(-2,1),varies(2,0,-2,0),
+  cmp((2+3)**2,(2-3)**2),cmp(80*.35/2,200*.07),cmp((-2+4)/2,-1+(4+2)),
+  cmp(5-6,-1),cmp(9**(Math.log(7)/Math.log(3)-1),5.5),cmp(Math.abs(-2+1),2+1),
+  cmp(Math.PI*12/6,6.3),cmp([2,9,13,16,50-40].sort((a,b)=>a-b)[2],10),cmp(Math.hypot(8,8/rt(2)),10)
+];
+test('Six bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
   assert.equal(first.length,57);
   assert.equal(second.length,60);
   assert.equal(third.length,60);
@@ -81,11 +87,11 @@ test('Five bilingual maths sets have verified keys, one choice per answer and no
   for(const [edition,lang] of ['ky','ru'].entries()){
     const all=teacherRows(null,lang);
     const rows=all.filter(x=>String(x.id).startsWith('ort26-quant-')).sort((a,b)=>a.id.localeCompare(b.id));
-    assert.equal(rows.length,224);
+    assert.equal(rows.length,237);
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const counts=new Map();
     for(const row of all)for(const key of [templateKey(row),selection.signature(row)])if(key)counts.set(key,1+(counts.get(key)||0));
-    const keys=first.concat(second,third,fourth,fifth);
+    const keys=first.concat(second,third,fourth,fifth,sixth);
     rows.forEach((row,i)=>{
       const id='ort26-quant-'+String(i+1).padStart(3,'0');
       assert.equal(row.canonicalId,id);
@@ -113,7 +119,7 @@ test('Five bilingual maths sets have verified keys, one choice per answer and no
           assert.equal(paths(row),paths(twins[i]));
           // KY gives the base first, Russian names the percentage first.
           const numbers=x=>[x.question,...x.columns].map(field=>
-            field.replace(/^(\d+)% от (\d+)$/u,'$2 $1%').match(/[0-9]+/g));
+            field.replace(/^(?:Половина от )?(\d+)% (?:от|числа) (\d+)$/u,'$2 $1%').match(/[0-9]+/g));
           if(id==='ort26-quant-198')assert.deepEqual(numbers(row),[null,['75','12'],['12','75']]);
           assert.deepEqual(numbers(row),numbers(twins[i]),id);
         }
@@ -121,7 +127,7 @@ test('Five bilingual maths sets have verified keys, one choice per answer and no
         assert.notEqual(row.explanation,twins[i].explanation);
       }
     });
-    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,56);
+    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,62);
     assert(selection.testConflicts(rows[156],[rows[157]]));
     assert(selection.testConflicts(rows[34],[rows[35]]));
     for(const index of [95,96,97])assert(selection.testConflicts(rows[index],[rows[94]]));

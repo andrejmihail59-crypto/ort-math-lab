@@ -99,3 +99,21 @@
 - Биология, химия, география — cell plant dna atom isotope water co2 methane ammonia salt reaction globe relief parallelLength day earthLayers.
 - Физика — newton gravity fall slope throw series parallel field pendulum spring mirror refraction pressure buoyancy lever friction.
 - Математика — cube box pyramid prism cylinder cone sphere section point vector net numberLine fraction array25 ratio25 balance cubeSum squareSum parabola system25 unitCircle triangle25 pythagoras polygon frustum arithSeq geomSeq log25 mean25 prob25 tangent integral meeting chase trip tank sale.
+
+## Контрольная точка 8 · после bc9a9d5
+
+04-5 «матем 17.pdf», с. 5 №18–25 и с. 11 №26–30 → quant-225…237. Все 30 сравнений этого документа сопоставлены. Исправлены пропуски нумерации при распознавании. В новой партии 13 заданий, 6 SVG. У 215-23 совпадающие задания отмечены как копии. Ключи пересчитаны в tests/quant26.test.cjs. В Chromium проверены 78 экранов заданий KY и RU на 390, 820 и 1440 px. Результаты семи тестов формул и ротации положительные, включая восемь одиночных текстов и три парных блока.
+
+| Раздел | 26.0 KY | 26.0 RU | Всего разных ID с прежними партиями |
+|---|---:|---:|---:|
+| Колонки |180|180|501|
+| Математические задачи |157|157|528|
+| Аналогии |220|220|488|
+| Дополнение предложений |36|36|207|
+| Чтение |50|50|517|
+| Грамматика |80|80|426|
+| Всего |723|723|2667|
+
+2542 KY и 1154 RU с учётом предыдущих версий. Цель 3000+ относится к новым ID. Осталось минимум 2277. 562 новых ID с конкретным источником, 161 дополнительный. Завершены 103 страницы, 439 доступных в работе, 10 закрыты. Проверка подготовки QR нашла все 723 ID в обеих версиях.
+
+Дальше 04-5, с. 3–4, 6–10. Повернуть перевёрнутые страницы. Сравнить с. 6 и 8 на повторы. Сопоставить номера начиная с 31. Затем 01-1 с. 7, третий блок чтения. Не считать повторное изображение задания новым ID.
