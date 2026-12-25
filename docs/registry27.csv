@@ -59,3 +59,13 @@ pdf,page,number,id,section,topic,source_match,review,publication
 01-2,19,28,ort26-grammar-138,E,verb,section-only,bilingual-reviewed,practice
 01-2,19,29,ort26-grammar-139,E,compound,section-only,bilingual-reviewed,practice
 01-2,19,30,ort26-grammar-140,E,intro14,section-only,bilingual-reviewed,practice
+02-1,16,1,ort26-shade-001,D,read_infer,skill,bilingual-reviewed,practice
+02-1,16,2,ort26-shade-002,D,read_cause,skill,bilingual-reviewed,practice
+02-1,17,3,ort26-shade-003,D,read_argument,skill,bilingual-reviewed,practice
+02-1,17,4,ort26-shade-004,D,read_infer,skill,bilingual-reviewed,practice
+02-1,17,5,ort26-shade-005,D,read_fact14,skill,bilingual-reviewed,practice
+02-1,17,6,ort26-shade-006,D,read_context,skill,bilingual-reviewed,practice
+02-1,17,7,ort26-shade-007,D,read_infer,skill,bilingual-reviewed,practice
+02-1,17,8,ort26-shade-008,D,read_argument,skill,bilingual-reviewed,practice
+02-1,17,9,ort26-shade-009,D,read_argument,skill,bilingual-reviewed,practice
+02-1,18,10,ort26-shade-010,D,read_infer,skill,bilingual-reviewed,practice

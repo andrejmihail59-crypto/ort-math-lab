@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {inspect}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const keys={ditch:'1302120312',complete:'2103123012213021301203220310213021322130213021',sound:'2130203121',grammar:'21302103121302203120031201230112032130123021301203210231021313202123013013020312130212031203120310213021032102130210320213120213021320130123',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
+const keys={shade:'2013120312',ditch:'1302120312',complete:'2103123012213021301203220310213021322130213021',sound:'2130203121',grammar:'21302103121302203120031201230112032130123021301203210231021313202123013013020312130212031203120310213021032102130210320213120213021320130123',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
 test('26 · sentence, grammar and reading editions preserve keys, topics, block order and formatting',()=>{
   const pairs=new Map();
   for(const language of ['ky','ru']){
@@ -52,12 +52,12 @@ test('26 · sentence, grammar and reading editions preserve keys, topics, block 
 test('26 · cited lines stay bound to the reviewed text of each language edition',()=>{
   const core=require('../answer-explanation1944'),format=require('../question-format1942');
   const digests={
-    ky:{ditch:'66df1b5d8b90b0f792c2',sound:'16c0ddc00db922431cbd',leaf:'56170a40e676d9447ca8',halo:'e9dc993f65fe459c6807',bell:'5f3010ed27ee70933c8c',map:'6a75e04efe236bd0fe0a'},
-    ru:{ditch:'149e9c5ce423e49d0b81',sound:'7752300930e3ef51f524',leaf:'596745912c54aafd7185',halo:'098fe773114c465b0fde',bell:'8e1f74be289a20e0561b',map:'133f8d6fc98c1cbec743'}
+    ky:{shade:'4410d98620ae80369c0b',ditch:'66df1b5d8b90b0f792c2',sound:'16c0ddc00db922431cbd',leaf:'56170a40e676d9447ca8',halo:'e9dc993f65fe459c6807',bell:'5f3010ed27ee70933c8c',map:'6a75e04efe236bd0fe0a'},
+    ru:{shade:'c347c2c0f4d03c629394',ditch:'149e9c5ce423e49d0b81',sound:'7752300930e3ef51f524',leaf:'596745912c54aafd7185',halo:'098fe773114c465b0fde',bell:'8e1f74be289a20e0561b',map:'133f8d6fc98c1cbec743'}
   };
   for (const lang of ['ky','ru']) {
     const passages=teacherRows(null,lang).filter(r=>r.sec==='D' && String(r.id).startsWith('ort26-'));
-    assert.equal(passages.length,60);
+    assert.equal(passages.length,70);
     let cited=0;
     for(const r of passages){
       const lines=core.lines(r.passage),ref=format.readingReferences(r.question,lines.length);
@@ -68,16 +68,16 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         assert.equal(require('node:crypto').createHash('sha256').update(words.join('\n')).digest('hex').slice(0,20),digests[lang][id]);
       }
       if(!ref.length){
-        if(['ort26-ditch-004','ort26-ditch-009','ort26-sound-002','ort26-sound-006','ort26-sound-009'].includes(r.canonicalId)){
+        if(['ort26-shade-009','ort26-ditch-004','ort26-ditch-009','ort26-sound-002','ort26-sound-006','ort26-sound-009'].includes(r.canonicalId)){
           const fragments=r.options.map(option=>{
             const refs=format.readingReferences('('+option+')',lines.length);
             assert.equal(refs.length,1,option);
             return lines.slice(refs[0].first-1,refs[0].last).map(l=>l.text).join(' ');
           });
-          assert.match(fragments[r.answer],id==='ditch'?(r.canonicalId.endsWith('004')?/дөңгөлөк|колёса/iu:/эки башка тарабын|разные её стороны/iu):{'002':/Үстөл|стол/iu,'006':/бир эле жерге|одно и то же место/iu,'009':/элестет|представ/iu}[r.canonicalId.slice(-3)]);
+          assert.match(fragments[r.answer],id==='shade'?/мурда төмөн|прежде показывал меньше/iu:id==='ditch'?(r.canonicalId.endsWith('004')?/дөңгөлөк|колёса/iu:/эки башка тарабын|разные её стороны/iu):{'002':/Үстөл|стол/iu,'006':/бир эле жерге|одно и то же место/iu,'009':/элестет|представ/iu}[r.canonicalId.slice(-3)]);
           continue;
         }
-        assert(['ort26-ditch-008','ort26-ditch-010','ort26-sound-007','ort26-sound-010','ort26-map-007','ort26-leaf-004'].includes(r.canonicalId));
+        assert(['ort26-shade-004','ort26-shade-008','ort26-ditch-008','ort26-ditch-010','ort26-sound-007','ort26-sound-010','ort26-map-007','ort26-leaf-004'].includes(r.canonicalId));
         continue;
       }
       cited++;
@@ -93,7 +93,7 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         assert(ref[0].last<second&&ref[1].first>second);
       }
     }
-    assert.equal(cited,49);
+    assert.equal(cited,56);
   }
   for(const prompt of ['(0-сап)','(строки 3–2)','(строка 42)','(2026)','(2-сап, 11-сап)'])
     assert.deepEqual(format.readingReferences(prompt,10),[]);
