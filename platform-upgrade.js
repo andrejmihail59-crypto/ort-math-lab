@@ -269,6 +269,14 @@ function beginClock(){
 
 const isExam=d=>d&&['exam','short-exam'].includes(d.mode);const partStarts=new Proxy([], {get(_,k){let d=data.draft;return (d?.mode==='short-exam'?Array.from({length:6},(_,i)=>i*d.items.length/5):[0,30,60,90,120,150])[k]}});const partMinutes=new Proxy([], {get(_,k){let d=data.draft;let n=d?.items.length/5;return (d?.mode==='short-exam'?[n,2*n,2*n,2*n,2*n]:[30,60,30,60,35])[k]}});
 function advancePart(timeout=false){let d=data.draft;if(!d)return;if(d.part>=4){finish(timeout);return}d.part++;d.index=partStarts[d.part];d.deadline=(timeout?d.deadline:Date.now())+partMinutes[d.part]*60000;save();renderTest()}
+// Earlier practice drafts may carry the original figure but no computed
+// diagram. Only restore markup from the locally shipped public bank.
+function originalFigure(row){
+ if (!row.figure||!row.id) return '';
+ const bank=row.language==='ru'?window.ORT_RU72:window.ORT_BANK_V7;
+ return bank?.find(item=>item.id===row.id && item.figure===row.figure)?.figure||'';
+}
+
 function renderTest(){
  let d=data.draft;if(!d)return;document.body.classList.add('ag17-testing');let i=d.index,q=d.items[i],sec=sections.find(s=>s.id===sectionOf(q));
  const answered = d.answers.filter(answer=>answer!==null).length;
@@ -291,7 +299,7 @@ function renderTest(){
    <p class="exam21-progress-label">${translate('Жооп берилген','Есть ответ')} · ${answered} / ${total}</p><progress class="ag181-exam-progress" max="${total}" value="${answered}" aria-label="${translate('Жооп берилген суроолор','Вопросы с ответом')}"></progress>
    ${headingA ? `<p class="ag-comparison-instruction"><span>${exerciseText('А жана Б колонкаларындагы чоңдуктарды салыштырыңыз.','Сравните величины в колонках А и Б.')}</span><small>${questionFormat.comparisonKey(language)}</small></p>` : ''}
    ${q.passage?`<details class="ag-exam-passage"><summary>${esc(q.passageTitle||exerciseText('Текстти окуу','Открыть текст'))}</summary></details>`:''}
-   <div class="pt-question ag-clean-prompt" lang="${language}" tabindex="-1" ${prompt ? '' : 'hidden'}></div>${(q.columns ? q.figure : q.diagram)||''}
+   <div class="pt-question ag-clean-prompt" lang="${language}" tabindex="-1" ${prompt ? '' : 'hidden'}></div>${(q.columns ? q.figure : q.diagram || originalFigure(q))||''}
    <div lang="${language}" class="pt-options${sectionOf(q)==='C'&&(q.kind==='analogy'||String(q.topicId||q.topic).startsWith('analogy'))?' ag-pairs26':''}">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" aria-pressed="${d.answers[i]===j}" data-answer="${j}">${q.columns?'АБВГ'[j]:'АБВГД'[j]+'. '+esc(o)}</button>`).join('')}</div>
    <div class="toolbar ag181-exam-actions" style="margin-top:18px">
      <button class="secondary-btn" data-action="prev" ${i===first?'disabled':''}>${translate('← Мурунку','← Назад')}</button>
