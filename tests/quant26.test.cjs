@@ -97,7 +97,25 @@ const eighth=[
   cmp(Math.hypot(184,32)/20,12),cmp(2/4,2/5),cmp(Math.abs((2-2)*(3-1)-(7-1)*(7-2))/2,14),
   varies(2,-1,-1,2),varies(8+5,7,8-5,7),cmp(160/2,80),cmp(-1,0),cmp(rt(2),rt(3)),cmp(rt(12+4),4)
 ];
-test('Eight bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
+// 01-2, items 31–60. Recompute choices without parsing the explanations.
+const choices=Array.from({length:12},(_,i)=>i+1);
+const best=choices.sort((a,b)=>b*(13-b)-a*(13-a))[0];
+const ninth=[
+  (2**7+2**6)/2**4,(13-7)/(4-1),4*3,(180-112)+'°',15+7+4,'4/3','70n+120',2*6,
+  (18/2-18/3)/2*6,18*2*120/360,(24-9)/.006,9*2*(1+2),'1/4',Math.abs(2*best-13),
+  'mn(m+n)',(3*2-1)/(3+2),Object.entries({a:3/rt(5),b:4/3,c:rt(2)}).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).join('<'),
+  Math.hypot(6,8),.063/.21+.07,Array.from({length:20},(_,i)=>(80-4*i)*(-1)**i).reduce((a,b)=>a+b),
+  (2*60/360*6**2)+'π',Array.from({length:45},(_,i)=>10+2*i).filter(x=>Math.floor(x/10)*(x%10)===12).length,
+  (5-7)*(5+7)/4,(5*3)**2,(3+4+4+6+8+11)/6-(4+6)/2,'2·10⁵','2n',23+2*5,'3/4',
+  Array.from(String(333333+6666),Number).reduce((a,b)=>a+b)
+];
+test('Nine bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
+  assert.equal((-2/5*5/4)**2,1/4);
+  assert.equal(4/3,2*2/3);
+  assert.equal(1.2e5*(8-3)/3,2e5);
+  assert.equal(36*5/90,2);
+  assert.equal((1/2)**2*3,3/4);
+  for(let m=-3;m<=3;m++)for(let n=-3;n<=3;n++)if((m+n)%2)assert.equal(Math.abs(m*n*(m+n)%2),0);
   assert.deepEqual(digitAnswers,['4']);
   for(let a=-7;a<=7;a+=2)for(let b=-8;b<=8;b+=2){
     assert.deepEqual([a*a+a,a*b+2,b*b-a,a*(b+2),b-a-1].map(x=>Math.abs(x%2)),[0,0,1,0,0]);
@@ -116,11 +134,11 @@ test('Eight bilingual maths sets have verified keys, one choice per answer and n
   for(const [edition,lang] of ['ky','ru'].entries()){
     const all=teacherRows(null,lang);
     const rows=all.filter(x=>String(x.id).startsWith('ort26-quant-')).sort((a,b)=>a.id.localeCompare(b.id));
-    assert.equal(rows.length,294);
+    assert.equal(rows.length,324);
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const counts=new Map();
     for(const row of all)for(const key of [templateKey(row),selection.signature(row)])if(key)counts.set(key,1+(counts.get(key)||0));
-    const keys=first.concat(second,third,fourth,fifth,sixth,seventh,eighth);
+    const keys=first.concat(second,third,fourth,fifth,sixth,seventh,eighth,ninth);
     rows.forEach((row,i)=>{
       const id='ort26-quant-'+String(i+1).padStart(3,'0');
       assert.equal(row.canonicalId,id);
@@ -128,7 +146,7 @@ test('Eight bilingual maths sets have verified keys, one choice per answer and n
       for(const key of [templateKey(row),selection.signature(row)])if(key)assert.equal(counts.get(key),1,id);
       assert(row.topicId&&!row.topicId.startsWith('section-')&&row.explanation.length>=55&&!row.practiceOnly,id);
       const expected=Array.isArray(keys[i])?keys[i][edition]:keys[i];
-      if(i<30||i>=57&&i<87||i>=117&&i<126||i>=129&&i<150||i>=177&&i<237||i>=264){
+      if(i<30||i>=57&&i<87||i>=117&&i<126||i>=129&&i<150||i>=177&&i<237||i>=264&&i<294){
         assert.equal(row.sec,'A');
         assert.equal(row.columns.length,2);
         assert.equal(row.options.length,4);
@@ -143,7 +161,7 @@ test('Eight bilingual maths sets have verified keys, one choice per answer and n
       if(!edition)twins.push(row);
       else {
         assert(selection.testConflicts(row,[twins[i]]),id);
-        if(i>=177&&i<237||i>=264){
+        if(i>=177&&i<237||i>=264&&i<294){
           const paths=x=>x.figure?.replace(/aria-label="[^"]*"/u,'');
           assert.equal(paths(row),paths(twins[i]));
           // KY gives the base first, Russian names the percentage first.
@@ -156,7 +174,7 @@ test('Eight bilingual maths sets have verified keys, one choice per answer and n
         assert.notEqual(row.explanation,twins[i].explanation);
       }
     });
-    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,77);
+    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,86);
     assert(selection.testConflicts(rows[237],[rows[238]]));
     assert(selection.testConflicts(rows[156],[rows[157]]));
     assert(selection.testConflicts(rows[34],[rows[35]]));
