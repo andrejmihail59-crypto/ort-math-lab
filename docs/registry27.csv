@@ -69,3 +69,13 @@ pdf,page,number,id,section,topic,source_match,review,publication
 02-1,17,8,ort26-shade-008,D,read_argument,skill,bilingual-reviewed,practice
 02-1,17,9,ort26-shade-009,D,read_argument,skill,bilingual-reviewed,practice
 02-1,18,10,ort26-shade-010,D,read_infer,skill,bilingual-reviewed,practice
+02-1,22,21,ort26-queue-001,D,read_argument,skill,bilingual-reviewed,practice
+02-1,22,22,ort26-queue-002,D,read_cause,skill,bilingual-reviewed,practice
+02-1,22,23,ort26-queue-003,D,read_argument,skill,bilingual-reviewed,practice
+02-1,23,24,ort26-queue-004,D,read_infer,skill,bilingual-reviewed,practice
+02-1,23,25,ort26-queue-005,D,read_context,skill,bilingual-reviewed,practice
+02-1,23,26,ort26-queue-006,D,read_fact14,skill,bilingual-reviewed,practice
+02-1,23,27,ort26-queue-007,D,read_context,skill,bilingual-reviewed,practice
+02-1,23,28,ort26-queue-008,D,read_infer,skill,bilingual-reviewed,practice
+02-1,24,29,ort26-queue-009,D,read_style,skill,bilingual-reviewed,practice
+02-1,24,30,ort26-queue-010,D,read_argument,skill,bilingual-reviewed,practice
