@@ -29,3 +29,28 @@ test('Every licensed entry resolves to indexed geometry in the correct system',(
     }
   }
 });
+
+test('Study links are reciprocal and lateralized, with no artificial hyoid joint',()=>{
+  require('../atlas27-links');
+  const graph=globalThis.AG_ATLAS27_LINKS;
+  const side=key=>rows.find(r=>r.key===key).label.match(/справа$|слева$/)?.[0];
+  assert.equal(graph.size,206);
+  let count=0;
+  for(const [key,neighbors] of graph){
+    assert.equal(neighbors.size===0,key==='b1842',key);
+    for(const other of neighbors){
+      count++;
+      assert.notEqual(key,other);
+      assert(graph.get(other).has(key));
+      if(side(key)&&side(other)&&side(key)!==side(other)){
+        assert(['hip','maxilla','nose','palate','skull'].includes(rows.find(r=>r.key===key).note),key);
+      }
+    }
+  }
+  assert.equal(count/2,319);
+  assert.deepEqual([...graph.get('b2004')].sort(),['b1793','b2020','b2026']);
+  assert.deepEqual([...graph.get('b1899')].sort(),['b1915','b1922','b1928']);
+  assert.equal([...graph.get('b1819')].filter(k=>rows.find(r=>r.key===k).note==='rib').length,14);
+  assert(graph.get('b1817').has('b1949'));
+  assert(graph.get('b2032').has('coccyx'));
+});

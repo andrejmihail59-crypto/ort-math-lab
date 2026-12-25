@@ -6,6 +6,7 @@
     try{
       await import('/atlas27-catalog.js'+stamp);
       await import('/atlas27-notes.js'+stamp);
+      await import('/atlas27-links.js'+stamp);
       const {showAtlas}=await import('/atlas27.js'+stamp);
       showAtlas(stamp);
     }catch(e){

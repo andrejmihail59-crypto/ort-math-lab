@@ -28,6 +28,18 @@ async function verify(engine){
     await l('#aSearch').fill('бедренная');
     await l('#aList button').first().click();await shot('femur');
     assert.match(await l('#aInfo').textContent(),/головка/i);
+    await l('#aNeighbors summary').click();
+    assert.equal(await l('#aPairs button').count(),3);
+    const knee=l('#aPairs button').filter({hasText:'Надколенник'}).first();
+    await knee.click();
+    assert.equal(await knee.getAttribute('aria-pressed'),'true');
+    assert.equal(await l('#aActions input').count(),0);
+    await shot('knee');
+    await l('#aPairs button').last().click();
+    assert.match(await l('#aName').innerText(),/Надколенник/);
+    await l('#aPairs button').first().click();
+    await l('#aPairs button').last().click();
+    assert.match(await l('#aName').innerText(),/Бедренная/);
     await l('#aActions button').last().click();assert.match(await l('#aList button').first().innerText(),/○/);
     await l('#aTools button').last().click();
     for(const n of [1,2,3,4,5,6,7,8,9,-1]){

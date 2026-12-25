@@ -3,6 +3,7 @@ const slugs='bones muscle heart lung gut nerve renal hormone lymph sense'.split(
 const systems=['Скелет|Скелет','Булчуңдар|Мышцы','Жүрөк жана кан тамырлар|Сердце и сосуды','Дем алуу|Дыхание','Тамак сиңирүү|Пищеварение','Нерв системасы|Нервная система','Заара бөлүп чыгаруу|Мочевыделение','Ички секреция|Эндокринная система','Лимфа системасы|Лимфатическая система','Сезүү органдары|Органы чувств'];
 const items=globalThis.AG_ATLAS27;
 const notes=globalThis.AG_ATLAS27_NOTES;
+const links=globalThis.AG_ATLAS27_LINKS;
 const find=key=>items.find(r=>r.key===key);
 
 // The atlas exporter emits one primitive per node, contiguous float vectors and uint16 indices.
@@ -75,6 +76,7 @@ export function showAtlas(stamp){
    <select id="aQuiz" aria-label="${t('Режим|Режим')}"></select>
    <p id="aAsk" aria-live="polite"></p><div id="aChoices" class="bar"></div>
    <h2 id="aName"></h2><p id="aInfo"></p><div class="bar" id="aActions"></div>
+   <details id="aNeighbors" hidden><summary></summary><div class="bar" id="aPairs"></div></details>
    <div id="aList"></div><small>${t('Чоң адамдын скелети · адатта 206 сөөк. Жеке айырмалар бар.|Скелет взрослого · обычно 206 костей. Возможны индивидуальные различия.')}
    <br>BodyParts3D © DBCLS · HRA / HuBMAP © K. Browne, H. Schlehlein · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · AGARTUU
    <br>${t('Эки атластын дал келиши болжолдуу. Окуу модели.|Совмещение двух атласов приблизительное. Учебная модель.')}</small></aside></div>`;
@@ -88,7 +90,7 @@ export function showAtlas(stamp){
   keyLight.position.set(3,5,4);rim.position.set(-2,2,-4);
   scene.add(new T.HemisphereLight(0xfff6ea,0x99b6d8,1.55),keyLight,rim);
   const controller=new AbortController(),groups=new Map(),loading=new Map(),hidden=new Set();
-  let system=0,current=null,isolated=false,layer=-1,token=0,task=null,frame,disposed=false;
+  let companion=null,system=0,current=null,isolated=false,layer=-1,token=0,task=null,frame,disposed=false;
   const draw=()=>{
     if(frame||!renderer||disposed)return;
     frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,camera)});
@@ -150,7 +152,8 @@ export function showAtlas(stamp){
   function sync(auto=false){
     for(const [key,g] of groups){
       const r=find(key),selected=current===r;
-      g.visible=(isolated?selected:(system===-1||system===r.system))&&!hidden.has(key);
+      const paired=companion===r;
+      g.visible=(isolated?(selected||paired):(system===-1||system===r.system))&&!hidden.has(key);
       for(const [i,m] of g.children.entries()){
         m.material.clippingPlanes=null;
         m.visible=layer===-1||!selected||layer===i;
@@ -158,7 +161,7 @@ export function showAtlas(stamp){
         m.material.transparent=faded;
         m.material.opacity=faded?.14:1;
         m.material.depthWrite=!faded;
-        m.material.emissive.set(selected&&!isolated?0x995116:0);
+        m.material.emissive.set(selected&&(!isolated||companion)?0x995116:paired?0x125b83:0);
       }
     }
     if(auto)fit();else draw();
@@ -177,15 +180,41 @@ export function showAtlas(stamp){
     q('Actions').replaceChildren();cut.value=100;
     q('Name').textContent=current&&!task?name(current):'';
     q('Info').textContent=current&&!task?note(current)+' · '+(current.source==='study'?t('Окуу схемасы|Учебная реконструкция'):current.source):'';
+    const neighbors=q('Neighbors');
+    neighbors.hidden=!!task||!current||current.system!==0;
+    q('Pairs').replaceChildren();
+    if(neighbors.hidden)neighbors.open=false;
     if(!current||task)return;
+    if(current.system===0){
+      const linked=links.get(current.key);
+      neighbors.querySelector('summary').textContent=t('Негизги биригүүлөр|Основные соединения')+' · '+linked.size;
+      if(!linked.size)q('Pairs').textContent=t('Тил алдындагы сөөк башка сөөк менен түздөн-түз бирикпейт.|Подъязычная кость не сочленяется напрямую с другими костями.');
+      for(const key of linked){
+        const other=find(key);
+        const b=button('Pairs',name(other),()=>{
+          if(!renderer){choose(other);return}
+          companion=companion===other?null:other;
+          hidden.delete(key);isolated=true;layer=-1;info();list();sync(true);
+        });
+        if(renderer)b.setAttribute('aria-pressed',String(companion===other));
+      }
+      if(companion){
+        button('Pairs',t('Өтүү · |Перейти · ')+name(companion),()=>choose(companion));
+      }
+      if((linked.has('b1819')&&current.note==='rib')||current.key==='b1819'){
+        const note=document.createElement('small');
+        note.textContent=t('I–VII кабыргалар төш сөөгүнө кемирчек аркылуу биригет.|I–VII рёбра соединены с грудиной через хрящи.');
+        q('Pairs').append(note);
+      }
+    }
     if(renderer){
-      button('Actions',isolated?t('Ордуна|В организме'):t('Өзүнчө|Отдельно'),()=>{isolated=!isolated;layer=-1;info();sync(true)});
-      button('Actions',t('Жашыруу|Скрыть'),()=>{hidden.add(current.key);current=null;layer=-1;isolated=false;info();list();sync(true)});
+      button('Actions',isolated?t('Ордуна|В организме'):t('Өзүнчө|Отдельно'),()=>{companion=null;isolated=!isolated;layer=-1;info();sync(true)});
+      button('Actions',t('Жашыруу|Скрыть'),()=>{companion=null;hidden.add(current.key);current=null;layer=-1;isolated=false;info();list();sync(true)});
       const children=groups.get(current.key)?.children||[];
-      if(isolated&&current.note!=='ear'){
+      if(isolated&&!companion&&current.source!=='study'){
         const label=document.createElement('label');label.textContent=t('Кесилиш |Сечение ');label.append(cut);q('Actions').append(label);
       }
-      if(isolated&&children.length>1){
+      if(isolated&&!companion&&children.length>1){
         const select=document.createElement('select');
         select.add(new Option(t('Бардык бөлүктөр|Все части'),'-1'));
         children.forEach((c,i)=>select.add(new Option(c.userData.label.includes('|')?t(c.userData.label):t('Бөлүк |Часть ')+(i+1)+' · '+c.userData.label,i)));
@@ -195,7 +224,7 @@ export function showAtlas(stamp){
   };
   async function load(n,r=null){
     const mine=++token;system=n;q('System').value=n;
-    current=r;isolated=!!r;layer=-1;
+    companion=null;current=r;isolated=!!r;layer=-1;
     q('Status').textContent=renderer?t('Жүктөлүүдө…|Загрузка…'):t('2D · Маалымдама|2D · Справочник');
     q('List').replaceChildren();info();
     try{
@@ -215,7 +244,7 @@ export function showAtlas(stamp){
     if(task)return answer(r);
     hidden.delete(r.key);
     if(r.system!==system&&system!==-1)return load(r.system,r);
-    current=r;layer=-1;
+    companion=null;current=r;layer=-1;
     if(q('Search').value)isolated=true;
     info();list();sync(isolated);
   }
