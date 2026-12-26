@@ -1,0 +1,620 @@
+(async()=>{
+  'use strict';
+  const stamp=new URL(document.currentScript.src).search;
+  function mount(root,choices,exam=false){
+  const events=new AbortController();
+  let destroyed=false,engine=null,ctx=null,partNames=[];
+  const embedded=Boolean(choices);
+  if(embedded){
+    const panel=exam?'':`<section class="ag16-panel"><select id="models23"></select><p id="rule"></p>
+      <div id="variables"></div><output id="formula"></output>
+      <form id="predict"><h3></h3><label><span id="ask"></span><input inputmode="decimal" required maxlength="18"></label>
+      <button type="submit" class="ag16-btn"></button><p id="answer" role="status"></p></form></section>`;
+    root.innerHTML=`<div class="experiment"><section><div class="stage"><canvas id="scene" tabindex="0"></canvas><div id="controls"></div></div>
+      ${exam?'':'<div id="parts"></div><p id="explain" aria-live="polite"></p><div id="lesson"></div>'}</section>${panel}</div>`;
+  }
+  const {t}=window.AGARTUU_I18N;
+  const $=id=>root.querySelector('#'+id), canvas=$('scene');
+  if(embedded && !exam){
+    $('predict').querySelector('h3').textContent=t('Тирүү тапшырма','Живое задание');
+    $('predict').querySelector('button').textContent=t('Текшерүү','Проверить');
+  }
+  const fields={math:'Математика',physics:'Физика',chemistry:'Химия',biology:'Биология',geography:'География'};
+  const models=window.AG23_MODELS, select=$('models23');
+  const label=m=>t(...m.title);
+  const button=(parent,name,fn)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;parent.append(b);return b;
+  };
+  const fmt=value=>Number(value.toFixed(2)).toLocaleString(window.AGARTUU_I18N.language,{useGrouping:false});
+  const rule=m=>t(m.rule[0],m.rule[1]||m.rule[0]);
+  let model,values,yaw,tilt,zoom,time,playing=false,visible=true,last=0,frame=0,focus='',prediction;
+  const dynamic=new Set(['newton','fall','slope','throw','series','parallel','field','pendulum','spring','reaction','plant','heart','lungs','circulation']);
+  for(const m of models)if(m.moving)dynamic.add(m.id);
+  const play=button($('controls'),'',()=>{playing=!playing;animate();if(!playing)paint()});
+  const scale=delta=>{zoom=Math.max(.45,Math.min(exam?2.5:6,zoom+delta));paint()};
+  for(const [sign,d] of [['−',-.15],['+',.15]])button($('controls'),sign,()=>scale(d));
+  button($('controls'),t('Калыбына келтирүү','Сбросить'),()=>load(model));
+  const stage=canvas.parentElement;
+  const status=document.createElement('div');
+  status.className='atlasStatus26';status.hidden=true;status.setAttribute('role','status');stage.append(status);
+  const loading=new MutationObserver(()=>{
+    const state=canvas.dataset.anatomy;
+    status.hidden=state!=='loading'&&state!=='error';
+    status.replaceChildren();
+    if(state==='loading')status.textContent=t('Модель жүктөлүүдө…','Загрузка модели…');
+    if(state==='error')button(status,t('Кайра жүктөө','Повторить загрузку'),()=>engine?.retry());
+  });
+  loading.observe(canvas,{attributes:true,attributeFilter:['data-anatomy']});
+  const pan={x:0,y:0};
+  function resetCamera(){
+    cancelAnimationFrame(motion);
+    const front=['physics','biology'].includes(model.subject);
+    yaw=model.id==='globe'?-2.8:front?-.19:-.57;
+    tilt=model.id==='globe'?.58:front?.12:.36;
+    if(model.flat||model.id==='earthLayers')yaw=tilt=0;
+    if(model.id==='prism'){yaw=-.95;tilt=.48}
+    if(model.id==='ammonia'){yaw=.48;tilt=.95}
+    if(model.id==='methane'){yaw=.18;tilt=.20}
+    if(model.id==='plant'){yaw=.45;tilt=.42}
+    if(model.id==='brain'){yaw=-.98;tilt=.27}
+    if(model.id==='skeleton'||model.id==='lungs'){yaw=0;tilt=0}
+    zoom=1;pan.x=pan.y=0;
+  }
+  const center=button($('controls'),t('Камера','Камера'),()=>{resetCamera();paint()});
+  center.title=t('Камераны калыбына келтирүү','Вернуть камеру');
+  const full=button($('controls'),'⛶',async()=>{
+    if(stage.classList.contains('expanded24')){
+      if(document.fullscreenElement===stage)await document.exitFullscreen().catch(()=>{});
+      setFull(false);
+    }else{
+      setFull(true);
+      try{await stage.requestFullscreen?.()}catch{/* CSS fills the viewport on iPhone. */}
+    }
+  });
+  function setFull(active){
+    stage.classList.toggle('expanded24',active);
+    full.setAttribute('aria-pressed',String(active));
+    full.setAttribute('aria-label',active?t('Чыгуу','Выйти из полноэкранного режима'):t('Толук экран','На весь экран'));
+  }
+  setFull(false);
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setFull(false)},{signal:events.signal});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setFull(false)},{signal:events.signal});
+  function cycleSeconds(){
+    if(model.duration)return model.duration(...values);
+    if(model.id==='heart'||model.id==='lungs')return 60/values[0];
+    if(model.id==='circulation')return 60*values[0]/values[1];
+    if(model.id==='plant')return values[0]/values[1];
+    return 4;
+  }
+  function animate(){
+    cancelAnimationFrame(frame);
+    play.textContent=playing?t('Токтотуу','Пауза'):t('Иштетүү','Запустить');
+    last=0;
+    if(destroyed||!playing||!visible||document.hidden)return;
+    function tick(now){
+      if(now-last>=32){
+        const elapsed=last?Math.min(500,now-last):0;
+        last=now;
+        if(dynamic.has(model.id))time=(time+elapsed*speed/(1000*cycleSeconds()))%1;
+        else yaw+=elapsed*speed/2600;
+        paint(true);
+      }
+      frame=requestAnimationFrame(tick);
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  document.addEventListener('visibilitychange',animate,{signal:events.signal});
+  const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;animate()});
+  observer.observe(canvas);
+  window.addEventListener('pagehide',()=>{playing=false;animate()},{signal:events.signal});
+  function hinged(){return model.id==='pyramid'||model.id==='prism'}
+  function hasNet(){return hinged()||model.id==='cone'||model.id==='cylinder'}
+  function scene(){
+    const shapes=[],parts=new Set();
+    let section='';
+    const push=(kind,points,color,size=1,text='')=>shapes.push({kind,points,color,size,text,section});
+    model.build({time,part(ky,ru){section=ky?t(ky,ru):'';if(section)parts.add(section)},
+      face:(ps,c)=>push('face',ps,c),line:(ps,c,n=2)=>push('line',ps,c,n),
+      ball:(p,r,c)=>push('ball',[p],c,r),label:(p,text)=>push('label',[p],'#fff',1,text)
+    },...values);
+    if(exam)return {shapes:shapes.filter(o=>o.kind!=='label'),parts};
+    if(parts.size)return {shapes,parts};
+    if(['sphere','section'].includes(model.id)){
+      parts.add(t('Шардын бети','Поверхность шара'));
+      parts.add(model.id==='sphere'?t('Радиус','Радиус'):t('Кесилиш','Сечение'));
+    }else if(hinged()){
+      if(model.id==='pyramid'){
+        parts.add(t('Негиз — Квадраттын аянты a². Анын борборуна пирамиданын бийиктиги түшөт.','Основание — Квадрат площади a². Высота пирамиды проходит через его центр.'));
+        for(let i=1;i<=4;i++)parts.add(t('Каптал бет '+i+' — Тең капталдуу үч бурчтук. Анын бийиктиги l = √(h² + a²/4), аянты al/2.','Боковая грань '+i+' — Равнобедренный треугольник высоты l = √(h² + a²/4) и площади al/2.'));
+      }else{
+        for(let i=1;i<=3;i++)parts.add(t('Каптал бет '+i+' — Жактары a жана h болгон тик бурчтук. Үчөө биригип, аянты 3ah болгон тилкени түзөт.','Боковая грань '+i+' — Прямоугольник со сторонами a и h. В развёртке три грани образуют полосу площади 3ah.'));
+        for(const name of [t('Астыңкы негиз','Нижнее основание'),t('Үстүңкү негиз','Верхнее основание')])parts.add(name+t(' — Аянты √3 a²/4 болгон тең жактуу үч бурчтук. Эки негиз өз ара параллель.',' — Равносторонний треугольник площади √3 a²/4. Плоскости оснований параллельны.'));
+      }
+    }else if(hasNet()){
+      const cone=model.id==='cone';
+      parts.add(cone?t('Каптал бети — Жайганда радиусу l = √(r² + h²), жаасынын узундугу 2πr болгон сектор чыгат.','Боковая поверхность — При развёртке получается сектор радиуса l = √(r² + h²) с дугой 2πr.'):
+        t('Каптал бети — Жайганда жактары 2πr жана h болгон тик бурчтук чыгат.','Боковая поверхность — Развёртка представляет собой прямоугольник со сторонами 2πr и h.'));
+      parts.add(cone?t('Бийиктик — Чокудан негиздин тегиздигине түшүрүлгөн перпендикуляр.','Высота — Перпендикуляр от вершины к плоскости основания.'):
+        t('Бийиктик — Эки негиздин тегиздиктеринин ортосундагы аралык.','Высота — Расстояние между плоскостями оснований.'));
+      parts.add(t('Радиус — Негиздин борборун айланадагы чекит менен туташтырат.','Радиус — Соединяет центр основания с точкой на окружности.'));
+      parts.add(t('Негиз — Радиусу r болгон тегеректин аянты πr².','Основание — Площадь круга радиуса r равна πr².'));
+      if(!cone)parts.add(t('Үстүңкү негиз — Астыңкы негизге барабар жана ага параллель.','Верхнее основание — Равно нижнему и параллельно ему.'));
+    }else if(['cube','box'].includes(model.id)){
+      parts.add(t('Беттери','Грани и поверхность'));parts.add(t('Бийиктик','Высота'));
+      parts.add(t('Кыры','Ребро'));
+      for(const name of [t('Оң бет','Правая грань'),t('Сол бет','Левая грань'),t('Үстү','Верхняя грань'),t('Асты','Нижняя грань'),t('Алды','Передняя грань'),t('Арты','Задняя грань')])parts.add(name);
+    }else if(model.id==='salt'){
+      parts.add(t('Натрий иондору · Na⁺','Ионы натрия · Na⁺'));
+      parts.add(t('Хлорид иондору · Cl⁻','Хлорид-ионы · Cl⁻'));
+    }else if(model.subject==='chemistry'){
+      parts.add(t('Бөлүкчөлөр','Частицы'));
+      if(shapes.some(o=>o.kind==='line'))parts.add(model.id==='atom'?t('Катмарлар','Оболочки'):t('Байланыштар','Связи'));
+    }else if(model.subject==='geography'){
+      parts.add(model.id==='relief'?t('Рельеф','Рельеф'):t('Жер','Земля'));
+      parts.add(t('Өлчөө','Измерение'));
+    }else if(model.subject==='math'){
+      parts.add(t('Түзүлүш','Построение'));parts.add(t('Белгилер','Обозначения'));
+    }else if(model.id==='newton'){
+      parts.add(t('Араба','Тележка'));parts.add(t('Жол','Рельсы'));parts.add(t('Күч','Сила'));
+    }else if(model.subject==='physics'){
+      if(shapes.some(o=>o.kind==='ball'))parts.add(t('Объект','Объект'));
+      parts.add(t('Схема','Схема'));
+    }
+    return {shapes,parts};
+  }
+  let showBeat;
+  function paint(motionFrame=false){
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h||destroyed||!model)return;
+    if(engine){
+      showBeat?.();
+      const result=engine.render({slice:{angle,gap,side,bisect},motionFrame:motionFrame===true,model,values,shapes:model.atlasParts?[]:scene().shapes,cut,alpha,hiddenParts,stepGroup,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
+      if(result&&readout){
+        const label=angle+'° · S ≈ '+fmt(result.area)+' · V₁ ≈ '+fmt(result.left)+' · V₂ ≈ '+fmt(result.right);
+        if(label!==readout.textContent)readout.textContent=label;
+      }
+      return;
+    }
+    if(!ctx)return;
+    const ratio=Math.min(devicePixelRatio||1,w<500?1.35:1.75);
+    if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
+      canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+    }
+    ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
+    const {shapes}=scene(),pts=shapes.flatMap(o=>o.points);
+    const center=[0,1,2].map(i=>{const ns=pts.map(p=>p[i]);return (Math.max(...ns)+Math.min(...ns))/2});
+    const span=Math.max(1,...shapes.flatMap(o=>o.points.map(p=>Math.hypot(...p.map((x,i)=>x-center[i]))+(o.kind==='ball'?o.size:0))));
+    // Keep changes in size visible even when fitting similar solids to the viewport.
+    const factor=model.subject==='math'&&!model.interactive&&!['point','vector'].includes(model.id)
+      ?Math.sqrt(values[0]/model.vars[0].max):1;
+    const unit=Math.min(w,h)*.39*zoom*factor;
+    const project=p=>window.AG_GEOMETRY.project(p.map((x,i)=>(x-center[i])/span),yaw,tilt,[w/2+pan.x,h/2+pan.y],unit);
+    for(const o of shapes){
+      o.ps=o.points.map(project);
+      o.depth=o.kind==='label'?-100:o.ps.reduce((sum,p)=>sum+p[2],0)/o.ps.length;
+    }
+    ctx.lineJoin=ctx.lineCap='round';
+    for(const {kind,ps,section,color,size,text} of shapes.sort((a,b)=>b.depth-a.depth)){
+      const [x,y,z]=ps[0];
+      ctx.globalAlpha=focus&&model.subject==="biology"&&section!==focus?.15:1;
+      ctx.strokeStyle=ctx.fillStyle=color;
+      ctx.beginPath();
+      if(kind==='ball'){
+        const r=unit*size/span*8/(8+z);
+        const grad=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.03,x,y,r);
+        grad.addColorStop(0,'#fff');grad.addColorStop(.36,color);grad.addColorStop(1,'#05203a');
+        ctx.fillStyle=grad;ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+      }else if(kind==='label'){
+        ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#05213a';ctx.strokeText(text,x,y-7);ctx.fillText(text,x,y-7);
+      }else{
+        ctx.moveTo(x,y);for(const [u,v] of ps.slice(1))ctx.lineTo(u,v);
+        if(kind==='face'){ctx.closePath();ctx.fillStyle=color+'4a';ctx.fill()}
+        ctx.lineWidth=size;ctx.stroke();
+      }
+    }
+    ctx.globalAlpha=1;
+  }
+  function typeset(node,m,numbers,fallback,prefix=''){
+    const lines=window.AG26_FORMULAS?.(m.id,numbers);
+    if(!lines||!window.katex||!window.AGARTUU_MATH){
+      node.textContent=prefix+fallback;
+      return;
+    }
+    node.replaceChildren(prefix,...lines.map(tex=>{
+      const span=document.createElement('span');
+      span.className='lab-expression26';
+      window.AGARTUU_MATH.formula(span,tex);
+      return span;
+    }));
+  }
+  function update(){
+    const result=model.value(...values);
+    const expressions=rule(model).split(' · ');
+    if(hasNet()&&!focus)$('explain').textContent=currentHint;
+    if(stepGroup>=0){stepGroup=-1;$('explain').textContent=currentHint}
+    if(focus&&model.id==='cubeSum'){
+      const selected=$('parts').children[partNames.indexOf(focus)];
+      focus='';selected.click();
+    }
+    typeset($('formula'),model,result.map(fmt),result.map((v,i)=>expressions[i]+' → '+fmt(v)).join('\n'));
+    const variable=model.vars[0],newValues=values.slice();
+    newValues[0]=values[0]===variable.max?variable.min:Math.min(variable.max,values[0]+variable.step);
+    prediction=model.value(...newValues)[0];
+    const key=expressions[0].split(/=|≈/)[0].trim();
+    $('ask').textContent=variable.symbol+' = '+fmt(newValues[0])+' → '+key+' = ? '+t('Жүздүк үлүшкө чейин тегеректе.','Округлите до сотых.');
+    $('predict').reset();$('answer').textContent='';paint();
+  }
+  if(!exam)$('predict').onsubmit=event=>{
+    event.preventDefault();
+    const value=event.target.querySelector('input').value.trim().replace(',','.');
+    const ok=/^-?\d+(\.\d+)?$/.test(value)&&Math.abs(Number(value)-prediction)<=.0050001;
+    const feedback=(ok?t('Туура! ','Верно! '):t('Формуланы текшер. ','Проверьте подстановку. '));
+    typeset($('answer'),model,[fmt(prediction)],rule(model).split(' · ')[0]+' → '+fmt(prediction),feedback);
+  };
+  const spread=new Map();
+  let cut=1,alpha=1,speed=1,stepGroup=-1;
+  const hiddenParts=new Set();
+  const study=document.createElement('div');
+  study.className='study26';
+  // Keep slice controls outside the component exercise. They are never mounted
+  // in an exam and operate on the current object, independent of the camera.
+  const sliceBox=document.createElement('details');
+  sliceBox.className='slice26';
+  let angle=0,gap=0,side='low',bisect=false,updateSlice=()=>{},readout;
+  function sliceControls(){
+    sliceBox.replaceChildren();sliceBox.open=false;
+    updateSlice=()=>{};readout=null;
+    sliceBox.hidden=!model.sectionable||!engine;
+    if(sliceBox.hidden)return;
+    const summary=document.createElement('summary');
+    const measurable=Boolean(window.AG_GEOMETRY.sectionData(model.id,values,0,0));
+    summary.textContent=measurable?t('Кесилиш жана көлөм','Сечение и объёмы'):t('Мейкиндиктеги кесилиш','Пространственное сечение');
+    sliceBox.append(summary);
+    const row=document.createElement('div');sliceBox.append(row);
+    const change=fn=>{
+      if(split||attempt.length||[...spread.values()].some(x=>x)){
+        cancelAnimationFrame(tween);spread.clear();split=false;attempt=[];$('parts').hidden=false;stepGroup=-1;
+      }
+      if(cut===1)cut=0;
+      fn();updateSlice();paint();
+    };
+    for(const [n,title] of [[0,t('Тик','Вертикально')],[90,t('Туурасынан','Горизонтально')],[45,t('Жантайыңкы','Наклонно')]])
+      button(row,title,()=>change(()=>{angle=n}));
+    const field=(name,min,max,step,set)=>{
+      const l=document.createElement('label'),i=document.createElement('input');
+      Object.assign(i,{type:'range',min,max,step});
+      i.oninput=()=>change(()=>set(i.valueAsNumber));l.append(name,i);sliceBox.append(l);return i;
+    };
+    const degrees=field(t('Бурч','Угол'),0,180,1,v=>angle=v);
+    const distance=field(t('Аралык','Зазор'),0,1,.02,v=>{gap=v;side='both'});
+    const actions=document.createElement('div');sliceBox.append(actions);
+    const both=button(actions,t('Эки бөлүк','Обе части'),()=>change(()=>{side='both';gap=.55}));
+    const low=button(actions,'Ⅰ',()=>change(()=>side='low'));
+    const high=button(actions,'Ⅱ',()=>change(()=>side='high'));
+    low.title=t('Биринчи бөлүк','Первая часть');high.title=t('Экинчи бөлүк','Вторая часть');
+    const half=measurable&&button(actions,t('Тең көлөм','Равные объёмы'),()=>change(()=>{bisect=!bisect;side='both';gap=.55}));
+    button(actions,t('Бириктирүү','Соединить'),()=>{resetSlice();paint()});
+    readout=document.createElement('output');sliceBox.append(readout);
+    updateSlice=()=>{
+      degrees.value=angle;distance.value=side==='both'?gap:0;
+      if(half)half.setAttribute('aria-pressed',String(bisect));
+      for(const [b,s] of [[low,'low'],[both,'both'],[high,'high']])b.setAttribute('aria-pressed',String(cut<1&&side===s));
+      const position=study.querySelector('input');if(position)position.value=cut;
+      readout.textContent=cut===1?'':angle+'°';
+    };
+    updateSlice();
+  }
+  function resetSlice(){
+    cut=1;angle=gap=0;side='low';bisect=false;updateSlice();
+  }
+  let tween,attempt=[],split=false,grip=false;
+  const modes=document.createElement('div');
+  modes.className='modes25';
+  if(!exam)$('parts').before(modes,study,sliceBox);
+  function separate(names){
+    cancelAnimationFrame(tween);
+    const before=new Map(spread),start=performance.now();
+    const folding=hinged()&&names.length===0&&[...before.values()].includes(1);
+    const align=Boolean(folding||(model.atlasParts||model.id==='cubeSum'||hasNet())&&names.length===partNames.length);
+    const fromYaw=yaw,fromTilt=tilt;
+    if(align)cancelAnimationFrame(motion);
+    function step(now){
+      const u=reduced.matches?1:1-Math.pow(1-Math.min(1,(now-start)/480),3);
+      if(align){
+        const dy=fromYaw+(folding&&model.id==='prism'?.95:folding||model.id==='cubeSum'?.57:0);
+        const dx=fromTilt-(folding&&model.id==='prism'?.48:folding||model.id==='cubeSum'?.36:model.id==='pyramid'?Math.PI/2:0);
+        yaw=fromYaw-Math.atan2(Math.sin(dy),Math.cos(dy))*u;
+        tilt=fromTilt-Math.atan2(Math.sin(dx),Math.cos(dx))*u;
+      }
+      for(const name of partNames){
+        const x=before.get(name)||0;
+        spread.set(name,x+((names.includes(name)?1:0)-x)*u);
+      }
+      paint(u<1);if(u<1)tween=requestAnimationFrame(step);
+    }
+    tween=requestAnimationFrame(step);
+  }
+  const prompt=()=>t('Моделден табыңыз','Найдите на модели')+' · '+$('parts').children[partNames.indexOf(attempt[0])].textContent;
+  let assembling=false;
+  function task(name){
+    if(!attempt.length)return false;
+    if(name!==attempt[0]){
+      $('explain').textContent=t('Кайра аракет кылыңыз. ','Попробуйте ещё раз. ')+prompt();
+      return true;
+    }
+    attempt.shift();
+    if(assembling)separate(attempt);
+    if(!attempt.length){split=false;$('parts').hidden=false}
+    $('explain').textContent=t('Туура! ','Верно! ')+(attempt.length?prompt():name);
+    return true;
+  }
+  function tools(hint){
+    showBeat=null;
+    modes.replaceChildren();study.replaceChildren();
+    if(!engine)return;
+    for(const [name,y,x] of [[t('Алдынан','Спереди'),0,0],[t('Үстүнөн','Сверху'),0,Math.PI/2],[t('Капталдан','Сбоку'),Math.PI/2,0]]){
+      button(modes,name,()=>{targetYaw=y;targetTilt=x;cancelAnimationFrame(motion);smooth()});
+    }
+    const componentMode=!(!hasNet()&&!['biology','chemistry'].includes(model.subject)&&!['earthLayers','cube','box','cubeSum'].includes(model.id)||partNames.length<2);
+    function reset(){
+      stepGroup=-1;hiddenParts.clear();cut=alpha=1;
+      for(const range of study.querySelectorAll('input'))range.value=1;
+      resetSlice();
+      speed=1;
+      focus='';attempt=[];$('parts').hidden=false;$('explain').textContent=hint;
+      for(const b of $('parts').children)b.setAttribute('aria-pressed','false');
+    }
+    if(componentMode){
+    button(modes,t('Бөлүү','Разобрать'),()=>{reset();split=true;separate(partNames)});
+    button(modes,t('Чогултуу','Собрать'),()=>{reset();split=false;separate([])});
+    button(modes,t('Өзүң чогулт','Собрать самому'),()=>start(true));
+    button(modes,t('Бөлүктү тап','Найти часть'),()=>start(false));
+    button(modes,t('Көрүү','Обзор'),()=>{reset();split=false;separate([])});
+    }
+    {
+      function slider(name,min,max,set){
+        const label=document.createElement('label'),range=document.createElement('input');
+        Object.assign(range,{type:'range',min,max,value:1,step:.05});
+        range.oninput=()=>{set(range.valueAsNumber);paint()};
+        label.append(name,range);study.append(label);
+      }
+      if(model.sectionable&&engine)slider(t('Кесилиш','Сечение'),-.95,1,n=>{cut=n;bisect=false;if(n===1)resetSlice();else updateSlice()});
+      slider(t('Тунук эместик','Непрозрачность'),.1,1,n=>alpha=n);
+      if(!hasNet())slider(t('Ылдамдык','Скорость'),.1,2,n=>speed=n);
+      button(study,t('Тандалганын жашыруу','Скрыть выбранное'),()=>{
+        if(!focus||attempt.length)return;
+        hiddenParts.add(focus);focus='';$('explain').textContent=hint;
+        for(const b of $('parts').children)b.setAttribute('aria-pressed','false');
+        paint();
+      });
+      button(study,t('Баарын көрсөтүү','Показать всё'),()=>{reset();paint()});
+      if(!exam&&model.id==='heart'&&model.cycle){
+        const steps=[.095,.185,.37,.565,.765];
+        const lines=[
+          t('Дүлөйчөлөр жыйрылып, карынчаларга кан өтөт.','Предсердия сокращаются, кровь поступает в желудочки.'),
+          t('Карынчаларда басым жогорулайт. Төрт клапан тең жабык.','Давление в желудочках растёт. Все четыре клапана закрыты.'),
+          t('Кан аортага жана өпкө артериясына айдалат.','Кровь поступает в аорту и лёгочный ствол.'),
+          t('Карынчалар бошоңдойт. Төрт клапан тең жабык.','Желудочки расслабляются. Все четыре клапана закрыты.'),
+          t('Кан дүлөйчөлөрдөн карынчаларга эркин өтөт.','Кровь свободно поступает из предсердий в желудочки.')
+        ];
+        button(study,t('Кийинки фаза','Следующая фаза'),()=>{
+          playing=false;animate();
+          time=steps[(model.cycle(time).phase+1)%steps.length];paint();
+        });
+        const note=document.createElement('span');
+        note.className='cycle27';note.style.flexBasis='100%';
+        study.append(note);
+        let prev=-1;
+        showBeat=()=>{
+          const phase=model.cycle(time).phase;
+          note.hidden=!!attempt.length;
+          if(phase!==prev){prev=phase;note.textContent=(phase+1)+'/5 · '+lines[phase]}
+        };
+      }
+      if(model.id==='cubeSum'){
+        button(study,t('Кийинки кадам','Следующий шаг'),()=>{
+          const next=(stepGroup+1)%4;
+          reset();stepGroup=next;split=true;separate(partNames);
+          const [a,b]=values;
+          $('explain').textContent=(next+1)+'/4 · '+['a³','3a²b','3ab²','b³'][next]+' = '+
+            [a**3,3*a*a*b,3*a*b*b,b**3][next]+' · '+['a³','a³ + 3a²b','a³ + 3a²b + 3ab²','a³ + 3a²b + 3ab² + b³ = '+(a+b)**3][next];
+        });
+      }else if(hasNet()){
+        button(study,t('Жайылма','Развёртка'),()=>{
+          reset();split=true;separate(partNames);
+          if(hinged()){
+            const [a,h]=values;
+            $('explain').textContent=(model.id==='pyramid'?'l ≈ '+fmt(Math.hypot(a/2,h))+' · S = a² + 2al':'S = 3ah + √3 a²/2')+' ≈ '+fmt(model.value(a,h)[1]);
+            return;
+          }
+          const [r,h]=values,cone=model.id==='cone',l=Math.hypot(r,h);
+          $('explain').textContent=(cone?'l = '+fmt(l)+' · α = '+fmt(360*r/l)+'° · S = πrl':'2πr = '+fmt(2*Math.PI*r)+' · S = 2πrh')+
+            ' ≈ '+fmt(Math.PI*r*(cone?l:2*h));
+        });
+      }else if(model.atlasParts){
+        const ref=document.createElement('a');
+        ref.href='https://creativecommons.org/licenses/by/4.0/';ref.target='_blank';ref.rel='noopener';
+        ref.textContent=(model.id==='circulation'?'BodyParts3D © DBCLS + K. Browne, H. Schlehlein · HRA / HuBMAP':model.id==='lungs'?'K. Browne, H. Schlehlein · HRA / HuBMAP':'BodyParts3D © The Database Center for Life Science')+' · CC BY 4.0 · AGARTUU';
+        study.append(ref);
+      }
+    }
+    sliceControls();
+    function start(build){
+      reset();assembling=build;split=build;
+      attempt=partNames.slice(['box','cube'].includes(model.id)?3:0);
+      for(let i=attempt.length-1;i;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [attempt[i],attempt[j]]=[attempt[j],attempt[i]];
+      }
+      if(!build)attempt.length=1;
+      separate(build?partNames:[]);
+      $('parts').hidden=true;$('explain').textContent=prompt();
+    }
+  }
+  let currentHint;
+  function load(m){
+    hiddenParts.clear();stepGroup=-1;cut=alpha=speed=1;resetSlice();
+    cancelAnimationFrame(tween);attempt=[];split=false;spread.clear();
+    cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
+    resetCamera();time=0;playing=false;animate();
+    canvas.setAttribute('aria-label',label(m)+t(' · Жебелер менен бургула',' · Вращайте стрелками'));
+    if(exam){
+      values=exam;
+      play.hidden=true;
+      paint();return;
+    }
+    if(!embedded){
+    $('course23').textContent=fields[m.subject]+' →';$('course23').href='subject15.html?subject='+m.subject;
+    $('fields23').replaceChildren();
+    for(const [field,name] of Object.entries(fields)){
+      const b=button($('fields23'),name,()=>{location.hash=models.find(x=>x.subject===field).id});
+      b.setAttribute('aria-pressed',field===m.subject);
+    }
+    }
+    select.setAttribute('aria-label',t('Модель','Модель'));
+    select.replaceChildren(...(embedded?choices.map(id=>models.find(x=>x.id===id)):models.filter(x=>x.subject===m.subject)).map(x=>new Option(label(x),x.id)));select.value=m.id;
+    typeset($('rule'),m,undefined,rule(m));
+    if(m.id==='mirror')$('rule').append(t('α — нормаль менен нурдун ортосундагы бурч.','α отсчитывается от нормали.'));
+    $('lesson').replaceChildren(window.AG23_LESSON(m));
+    $('variables').replaceChildren();
+    m.vars.forEach(({symbol,min,max,step,value},i)=>{
+      const field=document.createElement('label'),input=document.createElement('input'),title=document.createElement('span');
+      Object.assign(input,{type:'range',min,max,step,value});
+      input.oninput=()=>{values[i]=input.valueAsNumber;title.textContent=symbol+' = '+fmt(values[i]); update()};
+      title.textContent=symbol+' = '+fmt(value);field.append(title,input);$('variables').append(field);
+    });
+    const hint=t('Буруу үчүн сүйрөңүз. Жылдыруу үчүн Shift же эки манжаны колдонуңуз. ','Вращайте мышью или пальцем. Сдвиг — Shift или два пальца. ')+
+      (m.subject==='biology'?t('Окуу схемасы. Бөлүгүн тандаңыз.','Учебная схема. Выберите часть.'):
+      m.subject==='chemistry'?t('Түстөр шарттуу, масштаб сакталган эмес.','Условные цвета и размеры, без соблюдения масштаба.'):
+      dynamic.has(m.id)?t('Кыймыл жай көрсөтүлөт, убакыт шарттуу.','Движение показано в условном времени.'):'');
+    $('parts').replaceChildren();$('explain').textContent=hint;
+    partNames=m.atlasParts&&!ctx?m.atlasParts.map(pair=>t(...pair.split('|'))):[...scene().parts];currentHint=hint;tools(hint);
+    $('parts').hidden=Boolean(ctx)&&m.subject!=='biology';
+    for(const text of partNames){
+      const count=/^(Оң |Сол |Чоң |Кичине |Прав|Лев|Большой |Малый )/.test(text)?2:1;
+      const names={lungs:[t('Кекиртек','Трахея'),t('Бронхтор','Бронхи'),t('Альвеолалар','Альвеолы'),t('Оң өпкө','Правое лёгкое'),t('Сол өпкө','Левое лёгкое')],
+        plant:[t('Тамыр','Корни'),t('Ксилема','Ксилема'),t('Жалбырак','Лист')],cell:[t('Мембрана','Мембрана'),t('Ядро','Ядро'),t('Митохондрия','Митохондрии'),t('Эндоплазмалык тор','Эндоплазматическая сеть'),t('Гольджи аппараты','Аппарат Гольджи'),t('Рибосомалар','Рибосомы')]};
+      const short=(!m.atlasParts||ctx)&&names[m.id]?.[partNames.indexOf(text)]||(text.includes(' — ')?text.split(' — ')[0]:text.endsWith('.')?text.split(' ').slice(0,count).join(' '):text);
+      const b=button($('parts'),short,()=>{
+        if(task(text))return;
+        hiddenParts.delete(text);stepGroup=-1;focus=focus===text?'':text;
+        for(const node of $('parts').children)node.setAttribute('aria-pressed',node===b&&Boolean(focus));
+        $('explain').textContent=focus||hint;
+        if(model.id==='cubeSum'&&focus){
+          const dims=focus.split(' — ')[0].split(' × ').map(letter=>values[letter==='a'?0:1]);
+          $('explain').textContent+=' = '+dims.join(' × ')+' = '+dims.reduce((a,b)=>a*b);
+        }
+        paint();
+      });
+    }
+    update();
+  }
+  const pointers=new Map();
+  let start,dist=0;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let targetYaw,targetTilt,motion;
+  const distance=()=>{const [a,b]=pointers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+  function smooth(){
+    const rate=reduced.matches?1:.4;
+    yaw+=(targetYaw-yaw)*rate;tilt+=(targetTilt-tilt)*rate;paint();
+    if(Math.abs(yaw-targetYaw)+Math.abs(tilt-targetTilt)>.001)motion=requestAnimationFrame(smooth);
+  }
+  let drag;
+  canvas.onpointerdown=e=>{
+    canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);
+    cancelAnimationFrame(motion);targetYaw=yaw;targetTilt=tilt;
+    grip=!exam&&model.drag&&pointers.size===1&&engine?.vertex(e,true);
+    drag=e;start=pointers.size===1?e:null;if(!start)dist=distance();
+  };
+  canvas.onpointermove=e=>{
+    if(!pointers.has(e.pointerId))return;
+    const previous=pointers.get(e.pointerId);
+    pointers.set(e.pointerId,e);
+    if(pointers.size>1||e.shiftKey||e.buttons===2){
+      const delta=(key,limit,initial)=>Math.max(-limit,Math.min(limit,initial+(e[key]-previous[key])/pointers.size));
+      pan.x=delta('clientX',canvas.clientWidth*.45,pan.x);
+      pan.y=delta('clientY',canvas.clientHeight*.45,pan.y);
+      if(pointers.size===1){drag=e;paint();return}
+      const next=distance();if(dist>0)scale(zoom*(next/dist-1));dist=next;return;
+    }
+    if(!drag)return;
+    if(grip){
+      const point=engine.vertex(e);
+      if(point)for(const [i,k] of [[1,'x'],[2,'y']]){
+        const input=$('variables').querySelectorAll('input')[i];
+        input.value=Math.round(point[k]);input.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      return;
+    }
+    targetYaw+=(e.clientX-drag.clientX)/110;targetTilt+=(e.clientY-drag.clientY)/110;drag=e;
+    cancelAnimationFrame(motion);smooth();
+  };
+  canvas.onpointerup=e=>{
+    if(!exam&&!grip&&start&&Math.hypot(e.clientX-start.clientX,e.clientY-start.clientY)<5)engine?.pick(e);
+  };
+  canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId);drag=null;start=null};
+  canvas.oncontextmenu=e=>e.preventDefault();
+  canvas.onwheel=e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();scale(-e.deltaY*.003)}};
+  canvas.onkeydown=e=>{
+    if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();yaw+=e.key==='ArrowRight'?.14:e.key==='ArrowLeft'?-.14:0;tilt+=e.key==='ArrowUp'?.14:e.key==='ArrowDown'?-.14:0;paint();
+  };
+  if(select)select.onchange=()=>{if(embedded)load(models.find(m=>m.id===select.value));else location.hash=select.value};
+  function open(){load(models.find(m=>m.id===(embedded?choices[0]:location.hash.slice(1)))||models[0])}
+  open();
+  if(!embedded)window.addEventListener('hashchange',open,{signal:events.signal});
+  const resize=new ResizeObserver(paint);resize.observe(canvas);
+  const fallback=()=>{
+    if(destroyed)return;
+    if(!exam)$('parts').hidden=model.subject!=='biology';
+    ctx=canvas.getContext('2d');
+    if(!exam&&model.atlasParts)load(model);
+    canvas.dataset.renderer='2d';
+    canvas.title=t('Эки өлчөмдүү схема','Двумерная схема');paint();
+  };
+  const begin=async()=>{
+    try{
+      const module=await import('/lab23-webgl.js'+stamp);
+      if(destroyed)return;
+      engine=module.create(canvas,text=>$('parts')?.children[partNames.indexOf(text)]?.click(),paint);
+      if(!engine)return fallback();
+      canvas.dataset.renderer='webgl';if(!exam)tools(currentHint);paint();
+    }catch(error){
+      if(engine)throw error;
+      fallback();
+    }
+  };
+  begin();
+  const dispose=()=>{
+    destroyed=true;cancelAnimationFrame(tween);events.abort();cancelAnimationFrame(frame);cancelAnimationFrame(motion);
+    observer.disconnect();loading.disconnect();resize.disconnect();engine?.dispose();root.replaceChildren();
+  };
+  dispose.snapshot=()=>({id:model.id,values:values.slice(),yaw,tilt,zoom,time,playing,cut,angle,gap,side,bisect,alpha,speed,stepGroup,hidden:[...hiddenParts].map(name=>partNames.indexOf(name)),part:partNames.indexOf(focus),split,pan:[pan.x/canvas.clientWidth||0,pan.y/canvas.clientHeight||0]});
+  dispose.restore=state=>{
+    if(!state||state.id!==model.id)return;
+    cancelAnimationFrame(motion);
+    for(const [i,input] of [...$('variables').querySelectorAll('input')].entries()){
+      input.value=state.values[i];if(values[i]!==input.valueAsNumber)input.oninput();
+    }
+    cancelAnimationFrame(tween);
+    ({yaw,tilt,zoom,time,playing,split,cut=1,angle=0,gap=0,side='low',bisect=false,alpha=1,speed=1,stepGroup=-1}=state);
+    if(sliceBox.hidden)resetSlice();
+    updateSlice();
+    const controls=sliceBox.hidden?[alpha,speed]:[cut,alpha,speed];
+    for(const [i,input] of [...study.querySelectorAll('input')].entries())input.value=controls[i];
+    hiddenParts.clear();
+    for(const index of state.hidden||[])if(partNames[index])hiddenParts.add(partNames[index]);
+    pan.x=state.pan[0]*canvas.clientWidth;pan.y=state.pan[1]*canvas.clientHeight;
+    focus=partNames[state.part]||'';$('explain').textContent=focus||currentHint;
+    for(const [i,b] of [...$('parts').children].entries())b.setAttribute('aria-pressed',i===state.part);
+    for(const name of partNames)spread.set(name,split?1:0);
+    animate();paint();
+  };
+  return dispose;
+  }
+  window.AG_STUDIO={mount};
+  if(document.body.dataset.agPage==='lab'){
+    await window.AGARTUU16.account.catch(()=>null);
+    mount(document.querySelector('main.lab23'));
+  }
+})();

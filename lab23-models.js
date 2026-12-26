@@ -1,0 +1,325 @@
+/* Parametric scenes in world coordinates. The camera and rasterizer are shared by all disciplines. */
+((w)=>{
+  'use strict';
+  const studio=typeof module==='object'?require('./geometry23'):w.AG_GEOMETRY;
+  const {PI:pi,sin,cos,sqrt,hypot}=Math, rad=pi/180, g=9.81;
+  const items=[], mint='#28dcc4',gold='#ffbf59',blue='#57adff',red='#fa737d',white='#e6f6ff';
+  const origin=[0,0,0], param=(symbol,value,min=1,max=6,step=1)=>({symbol,value,min,max,step});
+  let subject='math';
+  function add(id,title,vars,rule,value,build){
+    items.push({id,subject,title:title.split('|'),vars,rule:rule.split('|'),value,build});
+  }
+  const path=(count,fn)=>Array.from({length:count},(_,i)=>fn(i/(count-1)));
+  const circle=(r,z)=>path(49,u=>[r*cos(2*pi*u),r*sin(2*pi*u),z]);
+  const [a,b,h,r]=['a','b','h','r'].map((s,i)=>param(s,[3,2,4,2][i]));
+  function solid(s,shape,x,y,z){
+    const faces=studio.models[shape]();
+    for(let [i,face] of faces.entries())s.face(face.map(([u,v,w])=>[x*u,y*v,z*w]),i<2?gold:mint);
+  }
+  add('cube','Куб|Куб',[a],'V = a³ · S = 6a²',a=>[a**3,6*a*a],(s,a)=>solid(s,'cube',a/2,a/2,a/2));
+  add('box','Тик бурчтуу параллелепипед|Прямоугольный параллелепипед',[a,b,h],'V = abh · S = 2(ab + ah + bh)',(a,b,h)=>[a*b*h,2*(a*b+a*h+b*h)],(s,a,b,h)=>solid(s,'cube',a/2,b/2,h/2));
+  add('pyramid','Туура төрт бурчтуу пирамида|Правильная четырёхугольная пирамида',[a,h],'V = a²h/3 · S = a² + 2a√(h² + a²/4)',(a,h)=>[a*a*h/3,a*a+2*a*hypot(h,a/2)],(s,a,h)=>solid(s,'pyramid',a/2,a/2,h/2));
+  add('prism','Тең жактуу үч бурчтуу түз призма|Прямая призма с равносторонним основанием',[a,h],'V = √3 a²h/4 · S = √3 a²/2 + 3ah',(a,h)=>[sqrt(3)*a*a*h/4,sqrt(3)*a*a/2+3*a*h],(s,a,h)=>solid(s,'prism',a/sqrt(3),a/sqrt(3),h/2));
+  add('cylinder','Цилиндр|Цилиндр',[r,h],'V = πr²h · S = 2πr(r+h)',(r,h)=>[pi*r*r*h,2*pi*r*(r+h)],(s,r,h)=>solid(s,'cylinder',r,r,h/2));
+  add('cone','Конус|Конус',[r,h],'V = πr²h/3 · S = πr(r+√(h²+r²))',(r,h)=>[pi*r*r*h/3,pi*r*(r+hypot(r,h))],(s,r,h)=>solid(s,'cone',r,r,h/2));
+  add('sphere','Шар|Шар',[r],'V = 4πr³/3 · S = 4πr²',r=>[4*pi*r**3/3,4*pi*r*r],(s,r)=>{s.ball(origin,r,blue);s.line(circle(r,0),gold);s.line([origin,[r,0,0]],white)});
+  add('section','Шардын кесилиши|Сечение шара',[r,param('d/r (%)',50,0,100,5)],'S = π(r² − d²)',(r,p)=>[pi*r*r*(1-(p/100)**2)],(s,r,p)=>{
+    for(let i=0;i<6;i++)s.line(circle(r,0).map(([x,y])=>[x*cos(i*pi/6),x*sin(i*pi/6),y]),blue,1);
+    s.face(circle(r*sqrt(1-(p/100)**2),r*p/100),gold);
+  });
+  const xyz=['x','y','z'].map((k,i)=>param(k,i+1,-4,4));
+  function axes(s){for(let i=0;i<3;i++){const end=origin.map((_,j)=>i===j?4:0);s.line([end.map(n=>-n),end],[red,mint,blue][i]);s.label(end,'xyz'[i]);}}
+  add('point','Мейкиндиктеги чекит|Координаты точки',xyz,'d(O,P) = √(x²+y²+z²)',(...p)=>[hypot(...p)],(s,x,y,z)=>{
+    axes(s);s.line([origin,[x,0,0],[x,y,0],[x,y,z]],gold);s.ball([x,y,z],.18,gold);
+  });
+  add('vector','Векторлорду кошуу|Сложение векторов',xyz,'‖v + (1,2,0)‖ = √((x+1)²+(y+2)²+z²)',(x,y,z)=>[hypot(x+1,y+2,z)],(s,x,y,z)=>{
+    const end=[x+1,y+2,z];s.line([origin,[x,y,z],end],mint);s.line([origin,end],gold);s.label(end,'v + u');s.label([x,y,z],'v');s.ball(end,.13,gold);
+  });
+  add('net','Кубдун жайылмасы|Развёртка куба',[a,param('φ°',30,0,90,5)],'S = 6a² · φ ∈ [0°, 90°]',a=>[6*a*a],(s,a,p)=>{
+    const base=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>[x*a/2,y*a/2,0]);s.face(base,gold);
+    const t=rad*p;
+    for(let i=0;i<4;i++){
+      const edge=[base[i],base[(i+1)%4]];
+      const shift=([x,y,z],angle)=>[x+a*sin(i*pi/2)*cos(angle),y-a*cos(i*pi/2)*cos(angle),z+a*sin(angle)];
+      const outer=edge.map(v=>shift(v,t));s.face([...edge,...outer.slice().reverse()],mint);
+      if(!i)s.face([...outer,...outer.map(v=>shift(v,2*t)).reverse()],blue);
+    }
+  });
+  subject='physics';
+  const mass=param('m (kg)',2,1,8),force=param('F (N)',6,1,16),speed=param('v (m/s)',8,2,16),angle=param('α°',35,5,85,5);
+  const bead=(s,p)=>s.ball(p,.18,gold);
+  function track(s,fn){s.line(path(51,fn),mint);bead(s,fn(s.time));}
+  add('newton','Ньютондун II мыйзамы|Второй закон Ньютона',[force,mass],'a = F/m (m/s²)',(f,m)=>[f/m],(s,f,m)=>{
+    const x=-2+f*s.time**2/(2*m);s.line([[-2,0,0],[6,0,0]],blue);s.ball([x,0,0],.23*Math.cbrt(m),mint);s.line([[x,0,0],[x+f/5,0,0]],gold);s.label([x+f/5,0,0],'F');
+  });
+  add('gravity','Оордук күчү|Сила тяжести',[mass,param('g (m/s²)',9.8,1,25,.1)],'F = mg (N)',(m,g)=>[m*g],(s,m,g)=>{
+    const r=.28*Math.cbrt(m),length=m*g/28;
+    s.ball([0,0,1],r,blue);
+    // Offset the vector so that even the smallest force remains outside the mass.
+    const x=r+.28,end=[x,0,1-length];
+    s.line([[0,0,1],[x,0,1]],white,1);
+    s.line([[x,0,1],end],gold,4);s.label([x,0,end[2]-.17-r*.2],'mg ↓');
+  });
+  add('fall','Эркин түшүү|Свободное падение',[h],'t = √(2h/g) (s) · v = √(2gh) (m/s) · g = 9.81 m/s²',h=>[sqrt(2*h/g),sqrt(2*g*h)],(s,h)=>{s.face(circle(1,-.18),blue);
+    track(s,t=>[0,0,h*(1-t*t)]);
+    // Equal time steps on a separate scale so the bob never covers a tick.
+    for(let i=0;i<=4;i++){
+      const z=h*(1-(i/4)**2);
+      s.line([[.38,0,z],[.68,0,z]],i%2?mint:white,3);
+    }
+    s.line([[.53,0,h],[.53,0,0]],blue,1);
+    s.label([.7+.18*h,0,h*.59],'Δt = T/4');
+  });
+  add('slope','Сүрүлүүсүз жантык тегиздик|Наклонная плоскость без трения',[angle],'a = g sin α (m/s²) · g = 9.81 m/s²',a=>[g*sin(rad*a)],(s,a)=>{
+    const x=2*cos(rad*a),z=2*sin(rad*a);
+    s.face([[-x,-1,z],[x,-1,-z],[x,1,-z],[-x,1,z]],blue);
+    track(s,t=>[x*(2*t*t-1)+.18*sin(rad*a),0,z*(1-2*t*t)+.18*cos(rad*a)]);
+  });
+  add('throw','Бурч менен ыргытуу, абасыз|Бросок под углом в вакууме',[speed,angle],'L = v² sin(2α)/g (m) · g = 9.81 m/s²',(v,a)=>[v*v*sin(2*rad*a)/g],(s,v,a)=>{
+    const t=2*v*sin(rad*a)/g,range=v*cos(a*rad)*t,peak=g*t*t/8;
+    const point=u=>[range*u,0,4*peak*u*(1-u)];
+    const scale=Math.max(range,peak);
+    s.line(path(51,point),mint);
+    s.ball(point(s.time),scale*.023,gold);
+    s.line([[0,0,0],[range,0,0]],blue,1);
+    s.line([[range/2,0,0],point(.5)],white,1);
+    s.label([range/2,0,peak+scale*.11],'H');
+    s.label([range/2,0,-scale*.11],'L');
+  });
+  const volts=param('U (V)',12,1,24),ohm=param('R₁ (Ω)',4,1,12),other=param('R₂ (Ω)',6,1,12);
+  function circuit(s,u,a,b,parallel){
+    const loop=[[-2,0,-1],[-2,0,1],[2,0,1],[2,0,-1],[-2,0,-1]];
+    s.line(loop,mint);s.label([0,0,-1.31],u+' V');s.ball([0,0,-1],.24,gold);
+    if(parallel)s.line([[-2,0,0],[2,0,0]],mint);
+    [[parallel?0:-1,0,1],[parallel?0:1,0,parallel?0:1]].forEach((p,i)=>{s.ball(p,.25,red);s.label([p[0],0,p[2]+.32],(i?b:a)+' Ω')});
+    // Conventional current flows out of the right (+) terminal. Markers trace paths,
+    // not charge speed. Distances are in model units along the rectangular loop.
+    function trace(z,t){
+      const height=z+1,d=(t%1)*(8+2*height);
+      if(d<height)return [2,0,d-1];
+      if(d<height+4)return [2-d+height,0,z];
+      if(d<2*height+4)return [-2,0,z-(d-height-4)];
+      return [-2+d-2*height-4,0,-1];
+    }
+    bead(s,trace(1,s.time));
+    if(parallel)bead(s,trace(0,s.time+.5));
+  }
+  add('series','Удаалаш туташуу|Последовательная цепь',[volts,ohm,other],'I = U/(R₁+R₂) (A)',(u,a,b)=>[u/(a+b)],(s,...p)=>circuit(s,...p,false));
+  add('parallel','Жарыш туташуу|Параллельная цепь',[volts,ohm,other],'I = U/R₁ + U/R₂ (A)',(u,a,b)=>[u/a+u/b],(s,...p)=>circuit(s,...p,true));
+  add('field','Түз зымдын магнит талаасы|Поле длинного прямого провода',[param('I (A)',4),param('r (cm)',2)],'B = 20I/r (µT) · r (cm)',(i,r)=>[20*i/r],(s,i,r)=>{
+    s.line([[0,0,-3],[0,0,3]],gold,5);s.label([0,0,3],'I ↑');
+    for(let j=1;j<=6;j++)s.line(circle(j,0),j===r?gold:blue,1+i/j);
+    bead(s,[r*cos(2*pi*s.time),r*sin(2*pi*s.time),0]);
+  });
+  add('pendulum','Кичине термелүүлөр|Малые колебания маятника',[param('L (m)',2)],'T ≈ 2π√(L/g) (s) · g = 9.81 m/s²',l=>[2*pi*sqrt(l/g)],(s,l)=>{
+    const a=.15*cos(2*pi*s.time),p=[l*sin(a),0,-l*cos(a)];s.line([origin,p],mint);bead(s,p);s.ball(origin,.09,white);
+  });
+  add('spring','Пружинадагы жүк|Груз на пружине',[mass,param('k (N/m)',20,5,50,5)],'T = 2π√(m/k) (s)',(m,k)=>[2*pi*sqrt(m/k)],(s,m,k)=>{
+    const length=2+m*g/k+.5*cos(2*pi*s.time);
+    s.line(path(141,t=>[.25*cos(18*pi*t),.25*sin(18*pi*t),-length*t]),mint);
+    s.ball([0,0,-length],.3*Math.cbrt(m),gold);
+  });
+  add('mirror','Күзгүдөн чагылуу|Отражение от зеркала',[angle],'∠ = 2α (°) · α ⟂|∠ = 2α (°) · α от нормали',a=>[2*a],(s,a)=>{
+    s.face([[-3,-1,0],[3,-1,0],[3,1,0],[-3,1,0]],blue);
+    s.line([origin,[0,0,3]],white,1);s.line([[-3*sin(a*rad),0,3*cos(a*rad)],origin,[3*sin(a*rad),0,3*cos(a*rad)]],gold);
+  });
+  add('refraction','Абадан чөйрөгө өтүү|Преломление из воздуха',[angle,param('n',1.5,1,2,.05)],'β = arcsin(sin α/n) (°)',(a,n)=>[Math.asin(sin(a*rad)/n)/rad],(s,a,n)=>{
+    const b=Math.asin(sin(a*rad)/n);s.face(path(65,u=>[2.55*cos(pi*u),0,-2.55*sin(pi*u)]),blue);s.line([[0,0,-3],[0,0,3]],white,1);
+    s.line([[-3*sin(a*rad),0,3*cos(a*rad)],origin,[3*sin(b),0,-3*cos(b)]],gold);
+  });
+  add('pressure','Суудагы басым|Давление толщи воды',[h],'p = ρgh (Pa) · ρ = 1000 kg/m³ · g = 9.81 m/s²',h=>[1000*g*h],(s,h)=>{
+    // Fixed seven metre column. The zero of depth is the free surface.
+    const top=circle(1,0),base=circle(1,-7);
+    s.face(top,blue);s.face(base,blue);
+    for(let i=0;i<48;i+=4)s.line([top[i],base[i]],mint,1);
+    for(let i=0;i<=7;i++)s.line([[1,0,-i],[1.19,0,-i]],white,2);
+    s.label([1.42,0,-h],h+' m');bead(s,[0,0,-h]);s.line([[0,0,0],[0,0,-h]],gold);
+  });
+  add('buoyancy','Сууда калкуу|Плавание в воде',[param('ρ (kg/m³)',700,100,1000,50)],'V↓ / V = ρ / 1000',d=>[d/1000],(s,d)=>{
+    s.face(circle(2.5,0),blue);
+    for(const f of studio.models.cube())s.face(f.map(([x,y,z])=>[x,y,z+1-2*d/1000]),mint);
+  });
+  subject='chemistry';
+  const symbols=['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar'];
+  add('atom','Нейтралдуу атом · катмарлар|Нейтральный атом · оболочки',[param('Z',8,1,18)],'e⁻ = Z · K ≤ 2, L ≤ 8, M ≤ 8 (Z ≤ 18)',z=>[z],(s,z)=>{
+    s.ball(origin,.48,red);s.label(origin,symbols[z]);
+    [Math.min(z,2),Math.min(Math.max(z-2,0),8),Math.max(0,z-10)].forEach((n,j)=>{
+      if(!n)return;
+      s.line(circle(j+1,0),blue,1);
+      for(let k=0;k<n;k++)s.ball([(j+1)*cos(2*pi*k/n),(j+1)*sin(2*pi*k/n),0],.12,mint);
+    });
+  });
+  add('isotope','Көмүртектин изотоптору|Изотопы углерода',[param('A',12,12,14)],'N = A − Z · Z = 6',a=>[a-6],(s,a)=>{
+    // Schematic packing. Keep the six protons fixed when A changes.
+    const points=[[0,0,0],[1,1,0],[-1,0,1],[0,-1,-1],[-1,1,0],[1,0,1],
+      [0,1,1],[1,-1,0],[0,1,-1],[-1,0,-1],[0,-1,1],[1,0,-1],[-1,-1,0],[2,0,0]];
+    points.slice(0,a).forEach((p,i)=>s.ball(p.map(x=>.60*x),.42,i<6?red:blue));
+    s.label([0,0,1.43],['¹²C','¹³C','¹⁴C'][a-12]);
+  });
+  const colors={O:red,C:'#6f8aa7',H:white,N:blue,Cl:mint};
+  function molecule(s,center,ends,outer,offset=0,multiple=1){
+    const c=[offset,0,0];
+    s.ball(c,.43,colors[center]);s.label(c,center);
+    for(const [x,y,z] of ends){
+      const p=[x+offset,y,z];
+      for(let j=0;j<multiple;j++)s.line([[offset,(j-(multiple-1)/2)*.15,0],[p[0],p[1]+(j-(multiple-1)/2)*.15,p[2]]],white,4);
+      s.ball(p,outer==='H'?.26:.4,colors[outer]);s.label(p,outer);
+    }
+  }
+  function groups(s,count,draw){for(let i=0;i<count;i++)draw((i-(count-1)/2)*4)}
+  const count=param('N',1,1,3);
+  const bent=angle=>[-1,1].map(i=>[i*1.25*sin(rad*angle/2),0,1.25*cos(rad*angle/2)]);
+  add('water','Суу · бурчтуу молекула|Вода · угловая молекула',[count],'H = 2N · H₂O · ∠HOH ≈ 104.5°',n=>[2*n],(s,n)=>groups(s,n,x=>molecule(s,'O',bent(104.5),'H',x)));
+  add('co2','Көмүр кычкыл газы|Диоксид углерода',[count],'O = 2N · O=C=O · 180°',n=>[2*n],(s,n)=>groups(s,n,x=>molecule(s,'C',[[-1.2,0,0],[1.2,0,0]],'O',x,2)));
+  add('methane','Метан · тетраэдр|Метан · тетраэдр',[count],'H = 4N · CH₄ · ∠HCH ≈ 109.5°',n=>[4*n],(s,n)=>groups(s,n,x=>molecule(s,'C',[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],'H',x)));
+  add('ammonia','Аммиак · пирамида|Аммиак · пирамида',[count],'H = 3N · NH₃ · ∠HNH ≈ 107°',n=>[3*n],(s,n)=>groups(s,n,x=>molecule(s,'N',[0,1,2].map(i=>[1.2*cos(i*2*pi/3),1.2*sin(i*2*pi/3),-1.2*sqrt((.5+cos(107*rad))/(1-cos(107*rad)))]),'H',x)));
+  add('salt','NaCl · иондук тор|NaCl · ионная решётка',[param('n',2,1,3)],'N(NaCl) = (2n)³ / 2 · Na⁺ + Cl⁻',n=>[4*n**3],(s,n)=>{
+    for(let x=0;x<2*n;x++)for(let y=0;y<2*n;y++)for(let z=0;z<2*n;z++){
+      const cl=(x+y+z)%2;s.ball([x-n+.5,y-n+.5,z-n+.5],cl?.48:.27,cl?mint:gold);
+    }
+  });
+  add('reaction','Суунун пайда болушу|Образование воды',[param('H₂',4,1,6),param('O₂',2,1,4)],'N(H₂O) = 2 min(⌊H₂/2⌋, O₂) · 2H₂ + O₂ → 2H₂O',(a,b)=>[2*Math.min(Math.floor(a/2),b)],(s,a,b)=>{
+    const made=s.time>.5?Math.min(Math.floor(a/2),b):0;
+    for(let j=0;j<2*made;j++)molecule(s,'O',bent(104.5),'H',3*(j-made+.5));
+    for(let i=0;i<a-2*made;i++){const x=1.8*(i-(a-2*made-1)/2);s.ball([x,0,2],.3,white);s.ball([x+.6,0,2],.3,white)}
+    for(let i=0;i<b-made;i++){const x=2*(i-(b-made-1)/2);s.ball([x,0,-2],.44,red);s.ball([x+.88,0,-2],.44,red)}
+  });
+  subject='biology';
+  function part(s,ky,ru,draw){s.part(ky,ru);draw();s.part();}
+  add('cell','Жаныбар клеткасы|Животная клетка',[param('r (µm)',5,4,10)],'V ≈ 4πr³/3 (µm³)',r=>[4*pi*r**3/3],(s,r)=>{
+    part(s,'Мембрана заттардын өтүшүн жөнгө салат.','Мембрана регулирует перенос веществ.',()=>{for(let z=-3;z<4;z++)s.line(circle(sqrt(1-z*z/16)*r,z*r/4),mint,1)});
+    part(s,'Ядродо тукум куучулук маалымат сакталат.','Ядро хранит генетическую информацию.',()=>s.ball(origin,r*.36,blue));
+    part(s,'Митохондрия АТФ синтезине катышат.','Митохондрии участвуют в синтезе АТФ.',()=>{
+      for(let i=0;i<5;i++)for(const j of [-.12,0,.12])s.ball([r*.65*cos(i*1.25),r*.65*sin(i*1.25),r*j],r*.12,gold);
+    });
+    part(s,'Эндоплазмалык тор белок жана липид синтезине катышат.','Эндоплазматическая сеть участвует в синтезе белков и липидов.',()=>{
+      for(let i=0;i<4;i++)s.line(Array.from({length:36},(_,j)=>[r*(.36+.07*i)*cos(j*pi/35),r*(.36+.07*i)*sin(j*pi/35),r*(-.25+i*.04)]),blue,3);
+    });
+    part(s,'Гольджи аппараты заттарды өзгөртүп, иргеп жана таңгактайт.','Аппарат Гольджи модифицирует, сортирует и упаковывает вещества.',()=>{
+      for(let i=0;i<5;i++)s.line(Array.from({length:25},(_,j)=>[r*(-.54+.22*cos(j*pi/24)),r*(-.40+.17*sin(j*pi/24)),r*(.16+i*.04)]),red,4);
+    });
+    part(s,'Рибосомалар белок синтездейт.','Рибосомы синтезируют белки.',()=>{
+      for(let i=0;i<16;i++)s.ball([r*.78*cos(i*2.4),r*.78*sin(i*2.4),r*.25*sin(i)],r*.018,white);
+    });
+  });
+  add('plant','Өсүмдүктөгү суу|Транспорт воды в растении',[param('h (cm)',30,10,50,5),param('v (cm/h)',5)],'t = h/v (h)',(h,v)=>[h/v],(s,h,v)=>{
+    const top=h/10;
+    part(s,'Тамыр суу менен туздарды сиңирет.','Корни поглощают воду и соли.',()=>{for(let i=0;i<8;i++)s.line([origin,[cos(i),sin(i),-1]],gold,4)});
+    part(s,'Ксилема суу өткөрөт.','Ксилема проводит воду.',()=>{s.line([origin,[0,0,top]],mint,9);s.ball([0,0,top*s.time],.16,blue)});
+    part(s,'Жалбырактан суу бууланат.','Через устьица листа испаряется вода.',()=>{for(let i=0;i<5;i++){
+      const a=i*2,z=top*(1-i*.13);s.face([[0,0,z],[cos(a)-.36*sin(a),sin(a)+.36*cos(a),z+.1],[1.7*cos(a),1.7*sin(a),z+.5],[cos(a)+.36*sin(a),sin(a)-.36*cos(a),z+.1]],mint);
+    }});
+  });
+  add('heart','Жүрөктүн камералары|Камеры сердца',[param('f (min⁻¹)',72,50,150),param('V (ml)',70,40,100,5)],'Q = fV/1000 (L/min)',(f,v)=>[f*v/1000],(s,f,v)=>{
+    for(let i of [-1,1]){
+      const color=i<0?blue:red;
+      part(s,i<0?'Оң дүлөйчө денеден кан алат.':'Сол дүлөйчө өпкөдөн кан алат.',i<0?'Правое предсердие принимает кровь из тела.':'Левое предсердие принимает кровь из лёгких.',()=>s.ball([i*.71,0,.78],.54,color));
+      part(s,i<0?'Оң карынча канды өпкөгө айдайт.':'Сол карынча канды денеге айдайт.',i<0?'Правый желудочек направляет кровь в лёгкие.':'Левый желудочек направляет кровь в большой круг.',()=>s.ball([i*.71,0,-.58],.63+.07*cos(2*pi*s.time),color));
+      s.line([[i*.71,0,.78],[i*.71,0,-.58],[i*1.7,.2,.1],[i*1.7,.2,1.7]],color,6);
+    }
+  });
+  add('lungs','Өпкөнүн желдетилиши|Вентиляция лёгких',[param('f (min⁻¹)',14,8,30),param('V (ml)',500,300,900,50)],'Vₘ = fV/1000 (L/min)',(f,v)=>[f*v/1000],(s,f,v)=>{
+    part(s,'Кекиртек абаны бронхторго өткөрөт.','Трахея проводит воздух к бронхам.',()=>s.line([[0,0,2],origin],white,9));
+    part(s,'Бронхтор абаны эки өпкөгө бөлүштүрөт.','Бронхи распределяют воздух по лёгким.',()=>{for(const i of [-1,1])s.line([origin,[i,0,-.5]],gold,6)});
+    part(s,'Альвеолаларда газ алмашуу жүрөт.','В альвеолах происходит газообмен.',()=>{for(let i of [-1,1])for(let j=-1;j<=1;j++)s.ball([i*(1-j*.18),.15,-.7+j*.7],.72+v/6000*sin(2*pi*s.time),red)});
+    part(s,'Оң өпкө үч бөлүктөн турат.','Правое лёгкое состоит из трёх долей.',()=>{
+      for(let j=-1;j<=1;j++)s.ball([-1.02,0,j*.65],.66,red);
+    });
+    part(s,'Сол өпкө эки бөлүктөн турат жана жүрөккө орун калтырат.','Левое лёгкое состоит из двух долей и оставляет место для сердца.',()=>{
+      for(let j of [-.55,.55])s.ball([1.08,0,j],.69,red);
+    });
+  });
+  add('circulation','Кан айлануу|Два круга кровообращения',[param('V (L)',5,3,7),param('Q (L/min)',5,3,10)],'t = 60 V/Q (s)',(v,q)=>[60*v/q],s=>{
+    // Non-WebGL contingency. Display direction and gas exchange in two
+    // labelled paths, with no implication of anatomical geometry.
+    for(const sign of [-1,1]){
+      const lung=sign>0;
+      part(s,lung?'Кичине айлампа':'Чоң айлампа',lung?'Малый круг':'Большой круг',()=>{
+        const xy=t=>[sign*1.4*sin(pi*t),0,sign*(2*t-1)];
+        s.line(path(24,t=>xy(t/2)),lung?blue:red,5);
+        s.line(path(24,t=>xy(.5+t/2)),lung?red:blue,5);
+        bead(s,xy(s.time));
+        s.label(xy(.5),lung?'O₂ ↑':'O₂ ↓');
+      });
+    }
+  });
+  // Atlas-space paths in millimetres. Noncentral capillary strands only
+  // provide context. Blue/red indicate the oxygenation at the inlet.
+  items.find(m=>m.id==='circulation').routes=flow=>{
+    const blue=false,red=true;
+    // Two representative pulmonary branches. The capillary beds are enlarged.
+    for(const sign of [-1,1]){
+      const a=[sign*82,1330,-16],b=[sign*66,1300,-12];
+      flow(10,[[14,1282,48],[25,1340,39],[20,1360,23],[sign*40,1344,-17],a],blue,1);
+      flow(11,[b,[sign*36,1315,-7],[12,1317,-4]],red,1);
+      for(let j=-3;j<=3;j++)flow(20,[a,[sign*(98+j*3),1334,4+j*5],[sign*(107+j*4),1310,7+j*5],[sign*(94+j*4),1297,10+j*5],b],blue,j===0?1:0,true);
+    }
+    flow(5,[[-18,1313,25],[-7,1295,30],[14,1282,48]],blue,2);
+    flow(6,[[12,1317,-4],[29,1301,4],[43,1285,26]],red,2);
+    flow(9,[[43,1285,26],[13,1321,18],[8,1372,19],[17,1380,-29],[19,1344,-36],[15,1210,1],[9,1035,22]],red,1);
+    flow(14,[[-12,1035,16],[-14,1170,18],[-15,1266,16],[-18,1313,25]],blue,1);
+    for(let j=-3;j<=3;j++)flow(14,[[9,1035,22],[10+j*4,1024,26+j*4],[j*3,1010,26+j*4],[-13+j*4,1024,21+j*4],[-12,1035,16]],red,j===0?1:0,true);
+    flow(15,[[43,1285,26],[13,1321,18],[8,1372,19],[16,1400,4],[16,1448,6]],red,1);
+    // Connect superior outflow and return with a representative exchange bed.
+    for(let j=-2;j<=2;j++)flow(15,[[16,1448,6],[11+j*4,1464,9+j*3],
+      [18+j*4,1470,10+j*3],[24+j*4,1466,12+j*3],[22,1456,14]],red,j===0?1:0,true);
+    flow(16,[[22,1456,14],[22,1418,13],[1,1401,28],[-15,1380,12],[-18,1313,25]],blue,1);
+  };
+  subject='geography';
+  const latitude=param('φ°',42,-90,90),longitude=param('λ°',75,-180,180);
+  function grid(s){
+    for(let j=-60;j<=60;j+=30)s.line(circle(2*cos(j*rad),2*sin(j*rad)),j?blue:gold,1);
+    for(let j=0;j<180;j+=15)s.line(circle(2,0).map(([x,y])=>[x*cos(j*rad),x*sin(j*rad),y]),mint,1);
+  }
+  add('globe','Кеңдик жана узундук|Широта и долгота',[latitude,longitude],'R∥ = 6371 cos φ (km)',a=>[6371*cos(a*rad)],(s,a,b)=>{
+    grid(s);const p=[2*cos(a*rad)*cos(b*rad),2*cos(a*rad)*sin(b*rad),2*sin(a*rad)];
+    s.line([origin,p],white);bead(s,p);s.label(p,a+'°, '+b+'°');
+  });
+  add('relief','Тоо жана түздүк|Горный рельеф и равнина',[param('H (m)',800,100,1500,50),param('L (km)',3)],'i = H/(10L) (%)',(a,b)=>[a/(10*b)],(s,a,b)=>{
+    const point=(x,y)=>[x*b,y*b,a/1000*Math.max(0,1-hypot(x,y))];
+    for(let i=-8;i<8;i++)for(let j=-8;j<8;j++){
+      const face=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([x,y])=>point(x/8,y/8));s.face(face,face[0][2]>a*.00066?white:mint);
+    }
+    s.line([point(0,0),point(1,0)],gold,4);
+  });
+  add('parallelLength','Параллель боюнча аралык|Дуга параллели',[latitude,param('Δλ°',60,5,180,5)],'L = 6371 cos φ × Δλπ/180 (km)',(a,d)=>[6371*cos(a*rad)*d*rad],(s,a,d)=>{
+    grid(s);s.line(path(51,u=>[2*cos(a*rad)*cos(u*d*rad),2*cos(a*rad)*sin(u*d*rad),2*sin(a*rad)]),gold,6);
+  });
+  add('day','Жердин айланышы|Вращение Земли',[param('t (h)',6,1,24)],'α = 360° t/24 (°)',t=>[15*t],(s,t)=>{
+    grid(s);const a=-pi*t/12;s.line(path(50,u=>[2*cos(a*u),2*sin(a*u),0]),gold,4);
+    bead(s,[2*cos(a),2*sin(a),0]);s.line([[0,0,-2.5],[0,0,2.5]],white);
+  });
+  (typeof module==='object'?require('./interactive25'):w.AG_EXTEND25)(items);
+  // The builder accepts phase in [0,1]. Physical time at playback speed 1
+  // depends on the current settings, including the two launch components.
+  const seconds={
+    friction:(speed,mu)=>speed/(mu*g),
+    fall:h=>sqrt(2*h/g),
+    throw:(v,a)=>2*v*sin(a*rad)/g,
+    slope:a=>sqrt(8/(g*sin(a*rad))),
+    pendulum:l=>2*pi*sqrt(l/g),
+    spring:(m,k)=>2*pi*sqrt(m/k)
+  };
+  for(const m of items)if(seconds[m.id])m.duration=seconds[m.id];
+  // Educational Wiggers sequence, normalised to one beat. Windows express
+  // the order of events, not patient-specific pressure or valve measurements.
+  function cycle(time){
+    const u=time-Math.floor(time);
+    const ramp=(a,b)=>{
+      const x=Math.max(0,Math.min(1,(u-a)/(b-a)));
+      return x*x*(3-2*x);
+    };
+    const phase=u<.15?0:u<.22?1:u<.52?2:u<.61?3:4;
+    return {phase,atrium:ramp(0,.14)-ramp(.15,.35),
+      // Preserve both volume plateaus during the closed-valve intervals.
+      empty:ramp(.22,.52)-.8*ramp(.61,.85)+.2*(1-ramp(0,.15)),
+      inlet:1-ramp(.115,.15)+ramp(.61,.655),
+      outlet:ramp(.22,.265)-ramp(.475,.52)};
+  }
+  for(const item of items)if(item.id==='heart'||item.id==='circulation')item.cycle=cycle;
+  // Whole-volume lessons only. Charts, vectors, orbitals and rays are not solids.
+  const sections=new Set(['cell','plant','heart','lungs','circulation','brain','skeleton','digestion','visualPath','earthLayers','relief']);
+  for(const m of items)m.sectionable=sections.has(m.id)||!!studio.sectionData(m.id,m.vars.map(v=>v.value),0,0);
+  if(typeof module==='object')module.exports=items;
+  else w.AG23_MODELS=items;
+})(globalThis);

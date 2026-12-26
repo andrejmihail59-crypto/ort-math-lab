@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 300">
+  <defs>
+    <linearGradient id="metal" x2="1" y2=".5" gradientUnits="objectBoundingBox">
+      <stop stop-color="#ba6932"/><stop offset=".16" stop-color="#ffe8a7"/><stop offset=".34" stop-color="#f0bc64"/><stop offset=".63" stop-color="#925115"/><stop offset=".82" stop-color="#f8ca79"/><stop offset="1" stop-color="#ef9b4a"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff7d9"/><stop offset=".43" stop-color="#eec772"/><stop offset="1" stop-color="#63361c"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="1" x2=".8" y2="0" gradientUnits="objectBoundingBox">
+      <stop stop-color="#3b2031"/><stop offset=".5" stop-color="#98682d"/><stop offset="1" stop-color="#ffe6a6"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="170" cy="264" rx="105" ry="15" fill="#0b0912" opacity=".7"/>
+  <g stroke="#fee7a0" stroke-width="1.2" stroke-linejoin="round">
+    <path d="M77 91H34l13 53 36 26 23-4-13-17-33-17-7-24h31ZM263 91h43l-13 53-36 26-23-4 13-17 33-17 7-24h-31Z" fill="url(#metal)"/>
+    <path d="m152 158-4 63-22 15h88l-22-15-4-63Z" fill="url(#metal)"/>
+    <path d="m126 231 88 0 19 15v20H107v-20Z" fill="url(#face)"/>
+    <path d="M107 246h126m-108 8h90" fill="none" opacity=".7"/>
+    <path d="m71 78 13 70 41 42 45 20 45-20 41-42 13-70-31-21H102Z" fill="url(#metal)"/>
+    <path d="m71 78 43 14 11 98-41-42Zm198 0-43 14-11 98 41-42Z" fill="url(#face)" opacity=".66"/>
+    <path d="m114 92 56 14 56-14-11 98-45 20-45-20Z" fill="url(#glass)" opacity=".84"/>
+    <path d="m71 78 31-21h136l31 21-43 14-56 14-56-14Z" fill="#ffe3a1"/>
+    <path d="m92 78 23-12h110l23 12-78 17Z" fill="#653719"/>
+    <path d="m170 114 12 21 24 6-16 18 1 24-21-11-21 11 1-24-16-18 24-6Z" fill="url(#metal)" stroke="#fff3c9" stroke-width="2"/>
+  </g>
+  <path d="M26 57h23m-11-11v23m250-43h27m-13-13v26m-66-2h14m-7-7v14" stroke="#fff1bd" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

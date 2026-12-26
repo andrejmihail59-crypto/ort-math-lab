@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ky">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-ky="AGARTUU Math Studio · Графиктер жана такта" data-ru="AGARTUU Math Studio · Графики и доска">AGARTUU Math Studio · Графиктер жана такта</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pro13.css">
+  <link rel="stylesheet" href="education14.css">
+  <link rel="stylesheet" href="premium15.css">
+  <link rel="stylesheet" href="agartuu16.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="profile12.js"></script>
+</head>
+<body class="edu14" data-ag-page="formula">
+  <main class="ag16-dashboard">
+    <div class="ag16-topline"><div><h1>AGARTUU Math Studio</h1><p><span data-ky="Формулалар, графиктер жана интерактивдүү доска" data-ru="Формулы, графики и интерактивная доска">Формулалар, графиктер жана интерактивдүү доска</span></p></div></div>
+    <div class="ag16-stack">
+      <section id="graph" class="ag16-panel">
+        <h2><span data-ky="Функциянын графиги" data-ru="График функции">Функциянын графиги</span></h2>
+        <div class="ag16-form">
+          <label><span data-ky="График" data-ru="График">График</span> <select id="graphType">
+              <option value="linear" data-ky="Сызыктуу функция y = ax + b" data-ru="Линейная функция y = ax + b">Сызыктуу функция y = ax + b</option>
+              <option value="abs" data-ky="Модуль y = |x − a| + b" data-ru="Модуль y = |x − a| + b">Модуль y = |x − a| + b</option>
+              <option value="quadratic" data-ky="Квадраттык функция y = ax² + b" data-ru="Квадратичная функция y = ax² + b">Квадраттык функция y = ax² + b</option>
+              <option value="sin" data-ky="Синусоида" data-ru="Синусоида">Синусоида</option><option value="cos" data-ky="Косинусоида" data-ru="Косинусоида">Косинусоида</option><option value="circle" data-ky="Тригонометриялык айлана" data-ru="Тригонометрическая окружность">Тригонометриялык айлана</option>
+              <option value="vector" data-ky="Вектор (a; b)" data-ru="Вектор (a; b)">Вектор (a; b)</option>
+            </select>
+          </label>
+          <label><span id="graphALabel">a</span><input id="graphA" type="range" min="-5" max="5" step=".25" value="1"></label>
+          <label id="graphBField"><span id="graphBLabel">b</span><input id="graphB" type="range" min="-5" max="5" step=".25" value="0"></label>
+        </div>
+        <canvas id="graphCanvas" width="700" height="370" role="img" aria-label="Координаталык тегиздик"></canvas>
+        <p id="graphCaption"></p>
+      </section>
+      <section class="ag16-panel" id="mathStudio">
+        <h2><span data-ky="3D лаборатория" data-ru="3D-лаборатория">3D лаборатория</span></h2><p><span data-ky="Моделди айландырып, өлчөмүн жана кесилишин өзгөртүңүз." data-ru="Вращайте модель, меняйте размер и сечение.">Моделди айландырып, өлчөмүн жана кесилишин өзгөртүңүз.</span></p>
+        <button type="button" class="ag16-btn" id="studioOpen"><span data-ky="3D режимин ачуу" data-ru="Открыть режим 3D">3D режимин ачуу</span></button>
+        <div id="studioWorkspace" hidden>
+          <form class="ag16-form ag-studio-controls">
+            <label><span data-ky="Модель" data-ru="Модель">Модель</span> <select name="shape"><option value="cube" data-ky="Куб" data-ru="Куб">Куб</option><option value="prism" data-ky="Призма" data-ru="Призма">Призма</option>
+              <option value="pyramid" data-ky="Пирамида" data-ru="Пирамида">Пирамида</option><option value="cone" data-ky="Конус" data-ru="Конус">Конус</option><option value="cylinder" data-ky="Цилиндр" data-ru="Цилиндр">Цилиндр</option>
+              <option value="sphere" data-ky="Шар" data-ru="Шар">Шар</option><option value="paraboloid" data-ky="Параболоид" data-ru="Параболоид">Параболоид</option><option value="wave" data-ky="Тригонометриялык бет" data-ru="Тригонометрическая поверхность">Тригонометриялык бет</option>
+              <option value="vector" data-ky="3D вектор" data-ru="3D-вектор">3D вектор</option></select></label>
+            <label><span data-ky="Айлантуу" data-ru="Поворот">Айлантуу</span> <input name="yaw" type="range" min="0" max="360" value="35"></label>
+            <label><span data-ky="Жантайтуу" data-ru="Наклон">Жантайтуу</span> <input name="tilt" type="range" min="-85" max="85" value="28"></label>
+            <label><span data-ky="Масштаб" data-ru="Масштаб">Масштаб</span> <input name="zoom" type="range" min=".7" max="2.5" step=".1" value="1.35"></label>
+            <label>X <input name="width" type="range" min=".5" max="2.5" step=".1" value="1"></label>
+            <label>Y <input name="depth" type="range" min=".5" max="2.5" step=".1" value="1"></label>
+            <label>Z <input name="height" type="range" min=".5" max="2.5" step=".1" value="1"></label>
+            <label><span data-ky="Тор" data-ru="Сетка">Тор</span><input name="grid" type="checkbox" checked></label>
+            <label><span data-ky="Координаталар" data-ru="Координаты">Координаталар</span><input name="axes" type="checkbox" checked></label>
+            <label><span data-ky="Кесилиш" data-ru="Сечение">Кесилиш</span><input name="cut" type="checkbox"></label>
+            <label><span data-ky="Кесилиш деңгээли" data-ru="Уровень сечения">Кесилиш деңгээли</span><input name="level" type="range" min="-2.5" max="2.5" value="0" step=".05"></label>
+          </form>
+          <canvas width="680" height="415" tabindex="0" aria-label="3D координаталык модель"></canvas>
+          <div class="ag16-actions"><output></output><button type="button" class="ag16-btn ag16-plain" data-reset><span data-ky="Баштапкы абал" data-ru="Исходный вид">Баштапкы абал</span></button></div>
+        </div>
+        <p id="studioStatus" role="status"></p>
+      </section>
+      <section class="ag16-panel">
+        <section id="lessonMode" class="ag16-panel ag16-space">
+          <h2 id="lessonModeTitle"><span data-ky="Сабак режими" data-ru="Режим урока">Сабак режими</span></h2>
+          <form class="ag16-form" id="lessonForm" hidden>
+            <label><span id="lessonTopicLabel"><span data-ky="Тема" data-ru="Тема">Тема</span></span> <select name="topic"></select></label>
+            <button class="ag16-btn" id="lessonLoad" type="submit"><span data-ky="Мисалдарды ачуу" data-ru="Открыть примеры">Мисалдарды ачуу</span></button>
+          </form>
+          <p id="lessonStatus" role="status"></p>
+          <article id="lessonExample" hidden>
+            <h3 id="lessonQuestion"></h3>
+            <ol id="lessonOptions"></ol>
+            <p id="lessonAnswer" hidden></p>
+            <div class="ag16-actions">
+              <button class="ag16-btn ag16-plain" id="lessonAnswerButton" type="button" aria-controls="lessonAnswer"></button>
+              <button class="ag16-btn ag16-plain" id="lessonNext" type="button"><span data-ky="Кийинки мисал" data-ru="Следующий пример">Кийинки мисал</span></button>
+            </div>
+          </article>
+        </section>
+        <h2><span data-ky="Интерактивдүү доска" data-ru="Интерактивная доска">Интерактивдүү доска</span></h2>
+        <div class="ag16-actions">
+          <button class="ag16-btn ag16-plain" id="boardFull" type="button"><span data-ky="Толук экран" data-ru="На весь экран">Толук экран</span></button>
+          <button class="ag16-btn ag16-plain" id="boardProject" type="button" aria-pressed="false"><span data-ky="Проектор режими" data-ru="Режим проектора">Проектор режими</span></button>
+          <button class="ag16-btn ag16-plain" id="boardExport" type="button"><span data-ky="PNG сүрөтүн сактоо" data-ru="Сохранить изображение PNG">PNG сүрөтүн сактоо</span></button>
+        </div>
+        <section id="formulaBoard" class="scratch-panel"></section>
+      </section>
+      <section class="ag16-panel" id="formula-editor">
+        <h2><span data-ky="Формула редактору" data-ru="Редактор формул">Формула редактору</span></h2>
+        <div class="ag16-form">
+          <label><span data-ky="LaTeX туюнтмасы" data-ru="Выражение LaTeX">LaTeX туюнтмасы</span> <input id="formulaExpression" maxlength="250" placeholder="\frac{a}{b}"></label>
+          <div class="ag16-actions" id="formulaExamples"></div>
+          <p id="formulaPreview" class="ag16-worked-example" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="ag16-panel" id="reference">
+        <h2><span data-ky="Формулалар жана эрежелер" data-ru="Формулы и правила">Формулалар жана эрежелер</span></h2>
+        <div class="ag16-form"><label><span data-ky="Формула же тема боюнча издөө" data-ru="Поиск по формуле или теме">Формула же тема боюнча издөө</span> <input id="formulaSearch" type="search"></label></div>
+        <p id="formulaCount" class="ag16-muted" role="status"></p>
+        <div id="formulaList"></div>
+      </section>
+    </div>
+  </main>
+  <script src="topics.js"></script><script src="topics14.js"></script><script src="curriculum16.js"></script>
+  <script src="scratch13.js"></script>
+  <script src="premium15.js"></script>
+  <script src="navigation16.js"></script>
+  <script src="/assets/katex.js"></script><script src="math-render.js"></script><script src="formula.js"></script>
+  <script src="lesson-mode17.js"></script><script src="pwa.js"></script>
+</body>
+</html>

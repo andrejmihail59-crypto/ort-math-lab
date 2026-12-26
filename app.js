@@ -1,5 +1,5 @@
 const ORT_BANK = ORT_buildBank(window);
-const ORT_QUESTIONS = ORT_BANK.all;
+const ORT_QUESTIONS = window.AGARTUU_PRACTICE.apply(ORT_BANK.all, 'ky');
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const KEY=window.ORT_PROFILE12.key('ort_math_lab_kg_v2');
 const initial={students:["Айбек","Алина","Бекзат","Нуриза","Эрмек","Айдана","Самат","Жазгүл"],scores:{},tasks:[],lessons:[],history:[],notes:"",boardImage:"",theme:"light",settings:{club:"Математика кружогу",teacher:"Мугалим",duration:60},session:null};

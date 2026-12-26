@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ky">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071f30"><title>AGARTUU 27.0 · The Journey</title>
+  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="journey23.css">
+  <script src="i18n181.js"></script>
+</head>
+<body>
+<div id="status" role="status">AGARTUU · The Journey…</div>
+<div id="app" hidden>
+  <aside>
+    <a class="brand" href="index.html"><img src="/icons/agartuu-standard-192.png" width="44" height="44" alt="">AGARTUU <small>27.0</small></a>
+    <nav id="menu"></nav>
+    <svg class="contours" viewBox="0 0 300 330" aria-hidden="true"></svg>
+  </aside>
+  <header>
+    <a href="index.html" class="back" data-icon="back" aria-label="AGARTUU"></a>
+    <strong id="heading"></strong>
+    <select id="ag16Mode" hidden aria-label="Режим кабинета"></select>
+    <button id="theme"></button>
+    <button id="bell" data-icon="bell"></button>
+    <a class="avatar" id="avatar" href="account.html"></a>
+  </header>
+  <main>
+    <section class="map">
+      <div id="routeInfo" role="status" hidden></div>
+      <h1></h1>
+      <svg class="trail" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+        <path id="track" d="M100 905 C303 900 135 760 436 695 C558 666 272 564 593 550 C776 537 444 418 763 392 C917 367 633 299 840 225"/>
+        <use href="#track" class="light"/>
+        <use href="#track" class="advance" pathLength="100"/>
+      </svg>
+      <div id="stops"></div>
+    </section>
+    <section class="metrics">
+      <article id="progress"></article>
+      <article id="tasks"></article>
+    </section>
+  </main>
+</div>
+<dialog id="panel"><form method="dialog"><button aria-label="×">×</button></form><div id="content"></div></dialog>
+<script src="topic-titles-ru17.js"></script><script src="university-data17.js"></script>
+<script src="university-registry17.js"></script><script src="university-verified17.js"></script>
+<script src="journey23.js"></script><script src="pwa.js"></script>
+</body></html>
