@@ -145,8 +145,37 @@ async function run(){
       await require('./reading26-check.cjs').checkReading(page,base,mobile?'ky':'ru',folder);
       await page.close();
     }
+    if(staging)await gallery(browser,base,folder,errors);
     assert.deepEqual(errors,[]);
   }finally{await browser.close()}
+}
+// Record each lesson independently of the scripted anatomy walkthrough.
+// Only public lab views, in a clean guest context. No profile storage or logins.
+async function gallery(browser,base,folder,errors){
+  const models=require('../lab23-models');
+  assert.equal(new Set(models.map(m=>m.id)).size,models.length);
+  for(const width of [390,820,1440]){
+    const page=await browser.newPage({serviceWorkers:'block',viewport:{width,height:920},isMobile:width<1000,hasTouch:width<1000});
+    page.on('pageerror',e=>errors.push(e.message));
+    await page.addInitScript(language=>localStorage.setItem('agartuu_language_v16',language),width===1440?'ru':'ky');
+    await page.goto(base+'/lab23.html#cube');
+    const canvas=page.locator('#scene[data-renderer=webgl]');
+    await canvas.waitFor();
+    for(const {id,atlasParts} of models){
+      await page.evaluate(id=>{location.hash=id},id);
+      await page.waitForFunction(id=>document.querySelector('#models23')?.value===id,id);
+      if(atlasParts)await page.locator('#scene[data-anatomy=glb]').waitFor();
+      await canvas.evaluate(c=>{
+        c.scrollIntoView({block:'center',behavior:'instant'});
+        return new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
+      });
+      const dimensions=await canvas.evaluate(c=>[c.clientWidth,c.clientHeight,document.documentElement.scrollWidth-innerWidth]);
+      assert(dimensions[0]>100&&dimensions[1]>100,id+' empty viewport');
+      console.log('VIEW',width,id,dimensions.join('/'));
+      await canvas.screenshot({path:path.join(folder,'view-'+width+'-'+id+'.png'),animations:'disabled',timeout:30000});
+    }
+    await page.close();
+  }
 }
 async function main(){
   if(!staging)await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
