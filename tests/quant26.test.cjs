@@ -132,7 +132,19 @@ const eleventh=[
   [...String(2**12*5**10)].reduce((s,v)=>s+Number(v),0),8/.16-8,2*(11-8),(27-9)**2/81,(4**2+4+2)%5,
   (2**2+6**2)/4+'π',-2,(5-1)/-2,Math.ceil(17/3),'('+[-1,1,-1].map((a,i)=>(a+[3,5,3][i])/2).join(';')+')'
 ];
-test('Eleven bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
+const twelfth=[
+  cmp(.49**2,.24),cmp(4.8/.16,48/1.5),cmp((2/3)**6,(4/9)**3),cmp(7/8/(21/22),11/13),
+  cmp(7*(8/7)-1,2*(8/7)+5),cmp(15*5+15*3,8*12+8*3),
+  cmp(1/(4*5),1/(5*6)),cmp(2*Math.hypot(3,4),Math.hypot(6,8)),cmp((2**2+1)/2,5/2),
+  cmp((-3)**2+6,3**2+6),cmp((-5-2)*-3,(-3-2)*-5),cmp(4*30+20/2-20*6,12),
+  cmp(4/6,3/5),cmp((-3)**2,4**2),cmp(rt(50)-rt(8),rt(20)),
+  cmp((7-2*3)+(7+2*3),14),cmp(2/3,2*(1/3)),varies(2.5,2,1.5,2),
+  cmp(.75**2,1),varies(1,-1,-1,1),cmp((-2)**15,(-2)**13),cmp(360/(180/6),11),
+  varies(.5**2,.5**3+.5**4,.8**2,.8**3+.8**4),varies(8+6,6+4,4+6,6+8),
+  cmp(-3*4,-2*3),cmp(8,7),cmp(0,2**4+(-2)**4),cmp(100*(100/80-1),24),
+  cmp(.5*(2/3),1/3),cmp(12*11-11,11**2)
+];
+test('Twelve bilingual maths sets have verified keys, one choice per answer and no template collisions',()=>{
   assert.equal((-2/5*5/4)**2,1/4);
   assert.equal(4/3,2*2/3);
   assert.equal(1.2e5*(8-3)/3,2e5);
@@ -161,11 +173,12 @@ test('Eleven bilingual maths sets have verified keys, one choice per answer and 
   for(const [edition,lang] of ['ky','ru'].entries()){
     const all=teacherRows(null,lang);
     const rows=all.filter(x=>String(x.id).startsWith('ort26-quant-')).sort((a,b)=>a.id.localeCompare(b.id));
-    assert.equal(rows.length,384);
+    assert.equal(twelfth.length,30);
+    assert.equal(rows.length,414);
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const counts=new Map();
     for(const row of all)for(const key of [templateKey(row),selection.signature(row)])if(key)counts.set(key,1+(counts.get(key)||0));
-    const keys=first.concat(second,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth,eleventh);
+    const keys=first.concat(second,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth);
     rows.forEach((row,i)=>{
       const id='ort26-quant-'+String(i+1).padStart(3,'0');
       assert.equal(row.canonicalId,id);
@@ -173,7 +186,7 @@ test('Eleven bilingual maths sets have verified keys, one choice per answer and 
       for(const key of [templateKey(row),selection.signature(row)])if(key)assert.equal(counts.get(key),1,id);
       assert(row.topicId&&!row.topicId.startsWith('section-')&&row.explanation.length>=55&&!row.practiceOnly,id);
       const expected=Array.isArray(keys[i])?keys[i][edition]:keys[i];
-      if(i<30||i>=57&&i<87||i>=117&&i<126||i>=129&&i<150||i>=177&&i<237||i>=264&&i<294||i>=324&&i<354){
+      if(i<30||i>=57&&i<87||i>=117&&i<126||i>=129&&i<150||i>=177&&i<237||i>=264&&i<294||i>=324&&i<354||i>=384&&i<414){
         assert.equal(row.sec,'A');
         assert.equal(row.columns.length,2);
         assert.equal(row.options.length,4);
@@ -194,7 +207,7 @@ test('Eleven bilingual maths sets have verified keys, one choice per answer and 
           assert.equal(shape(row.figure),shape(twins[i].figure),id);
           if(i===358)assert.equal(row.question,'\\(f(t)=|t^2-6|,\\) \\(f(f(-2)-1)-4=?\\)');
         }
-        if(i>=177&&i<237||i>=264&&i<294||i>=324&&i<354){
+        if(i>=177&&i<237||i>=264&&i<294||i>=324&&i<354||i>=384&&i<414){
           const paths=x=>x.figure?.replace(/aria-label="[^"]*"/u,'');
           assert.equal(paths(row),paths(twins[i]));
           // KY gives the base first, Russian names the percentage first.
@@ -207,10 +220,23 @@ test('Eleven bilingual maths sets have verified keys, one choice per answer and 
         assert.notEqual(row.explanation,twins[i].explanation);
       }
     });
-    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,107);
+    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,113);
     assert(selection.testConflicts(rows[237],[rows[238]]));
     assert(selection.testConflicts(rows[156],[rows[157]]));
     assert(selection.testConflicts(rows[34],[rows[35]]));
     for(const index of [95,96,97])assert(selection.testConflicts(rows[index],[rows[94]]));
   }
+});
+
+test('27 · full practice shares its picture budget while preferring unseen tasks',()=>{
+  const picture={id:'pic',sec:'B',question:'Площадь закрашенного участка',figure:'diagram',topic:'geometry'};
+  const plain={id:'plain',sec:'B',question:'Средняя скорость велосипедиста',topic:'arithmetic'};
+  const distribution={weights:{geometry:1},classify:q=>q.topic};
+  function first(limit,exposures={}){
+    return selection.select([picture,plain],1,{distribution,visualTarget:0,visualLimit:limit,
+      section:'B',rotationHistory:[],exposures,random:()=>.5})[0].id;
+  }
+  assert.equal(first(1),'pic');
+  assert.equal(first(0),'plain');
+  assert.equal(first(0,{plain:1}),'pic');
 });

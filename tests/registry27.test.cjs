@@ -24,3 +24,21 @@ test('27 · every new KY/RU practice pair has one distinct worksheet position an
     assert.equal(digest,['e201920eaded286d255966144f02f5a1b4b9af9ccab0924aa0a30a606eb14ae3','78867c7835ecc892f94c98fbb6203f053d2ab9ea06895fc6433f9f1854e7bec9'][edition]);
   }
 });
+
+test('27 · second scans point to the primary worksheet without generating another question',()=>{
+  const position=(doc,page,num,section)=>[doc,page,num,section].join('/');
+  const primary=new Map(rows.map(([doc,page,num,id,section])=>[position(doc,page,num,section),id]));
+  const aliases=fs.readFileSync(require.resolve('../docs/aliases27.csv'),'utf8').trim().split(/\r?\n/).slice(1);
+  const seen=new Set();
+  assert.equal(aliases.length,30);
+  for(const line of aliases){
+    const [doc,page,num,section,ref,p,n,id]=line.split(',');
+    const key=position(doc,page,num,section);
+    assert(!primary.has(key)&&!seen.has(key),key);
+    assert.equal(primary.get(position(ref,p,n,section)),id);
+    assert.equal(+page+8,+p);
+    assert.equal(num,n);
+    assert.equal(id,'ort26-quant-'+(384+Number(num)));
+    seen.add(key);
+  }
+});

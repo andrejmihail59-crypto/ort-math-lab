@@ -150,7 +150,7 @@
   }
 
   function select(rows, count, { cache, used = [], seen = [], exposures, topicMode = false, random = Math.random,
-    language = 'ky', section = sectionOf(rows[0] || {}), geometryLimit, hardGeometry = false, distribution, rotationHistory, targetLevel, languageMix, visualTarget } = {}) {
+    language = 'ky', section = sectionOf(rows[0] || {}), geometryLimit, hardGeometry = false, distribution, rotationHistory, targetLevel, languageMix, visualTarget, visualLimit = Infinity } = {}) {
     const {recent,history,descriptions}=cache || selectionCache(seen,rotationHistory,exposures);
     const ids = new Set(), signatures = new Set(), families = new Set(), skills = new Set(), shapes = new Set();
     const topics = new Map(), methods = new Map(), rotations = new Map(), levels = new Map(), domains = new Map(), pastTopics = new Map();
@@ -233,9 +233,12 @@
           [Number(recent.has(candidate.id)),balance,candidate.tie];
         // Soft targets are only for a full public training run. Prefer unseen
         // questions first, and never bypass a duplicate or a domain constraint.
-        if(visualTarget){
+        if(visualTarget != null){
           const picture=!!(candidate.row.figure||candidate.row.image);
-          rank.splice(rotationHistory?2:1,0,Number(!!overTarget),Number(picture!==(figures<visualTarget)));
+          // Once the combined budget is exhausted prefer text among equally
+          // fresh candidates. Never exclude the last available question.
+          rank.splice(rotationHistory?2:1,0,Number(picture && figures>=visualLimit),
+            Number(!!overTarget),Number(picture!==(figures<visualTarget)));
         }
         if (!bestRank || compareRank(rank,bestRank)<0) {
           bestRank = rank;
@@ -363,9 +366,10 @@
       const plan=full&&count===30&&blueprint[section];
       // Budget diagrams across both maths sections. Aim for the lower end
       // of the 15–20 training range so later attempts retain unseen figures.
-      const visualTarget=plan && (section==='A'?7:Math.max(1,15-selected.filter(x=>x.figure||x.image).length));
+      const illustrated=plan?selected.filter(x=>x.figure||x.image).length:0;
+      const visualTarget=section==='A'?7:Math.max(0,15-illustrated);
       const part=assemble(pool,count,{...preferences,full,section,
-        ...(plan?{distribution:{weights:plan,classify:domainOf},visualTarget}:{}),used:selected,languageMix:!full && level==='all',
+        ...(plan?{distribution:{weights:plan,classify:domainOf},visualTarget,visualLimit:20-illustrated}:{}),used:selected,languageMix:!full && level==='all',
         officialReading:section==='D' && full && count===30});
       selected.push(...part);
       available.push(part.length);
