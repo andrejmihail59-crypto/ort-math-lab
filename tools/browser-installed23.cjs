@@ -16,6 +16,10 @@ let legacy=true;
 const handlers=server.listeners('request');
 server.removeAllListeners('request');
 server.on('request',(req,res)=>{
+  if(legacy && req.url==='/prepare-legacy'){
+    res.setHeader('Content-Type','text/html');
+    return res.end('<!doctype html><title>Old installation profile</title>');
+  }
   if(legacy && req.url.startsWith('/manifest.webmanifest')){
     const old=JSON.parse(fs.readFileSync(path.join(__dirname,'../manifest.webmanifest')));
     old.name=old.short_name='AGARTUU 24.0';
@@ -36,15 +40,24 @@ server.on('request',(req,res)=>{
   try{
     const page=context.pages()[0],dev=await context.newCDPSession(page);
     const profile=await (await context.request.post(base+'/api/account/firebase',{data:{idToken:'pwa'}})).json();
+    // Prepare the old installation before loading the new client. A first
+    // navigation can otherwise be uncontrolled while the legacy worker starts.
+    await page.goto(base+'/prepare-legacy');
+    await page.evaluate(async()=>{
+      await navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'});
+      await navigator.serviceWorker.ready;
+    });
     await page.goto(base+'/index.html');
-    await page.waitForFunction(()=>navigator.serviceWorker.controller);
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',null,{polling:100,timeout:45000});
+    assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL),base+'/sw.js');
+    console.log('PASS old profile controlled before PWA.install');
     await page.evaluate(()=>localStorage.setItem('progress-marker','retained'));
     const app={manifestId:base+'/'};
     assert.equal(JSON.parse((await dev.send('Page.getAppManifest')).data).name,'AGARTUU 24.0');
     await dev.send('PWA.install',{...app,installUrlOrBundleUrl:base+'/index.html'});
     await dev.send('PWA.getOsAppState',app);
     await dev.send('PWA.openCurrentPageInApp',app);
-    await page.waitForFunction(()=>matchMedia('(display-mode: standalone)').matches);
+    await page.waitForFunction(()=>matchMedia('(display-mode: standalone)').matches,null,{polling:100});
     legacy=false;
     await page.evaluate(()=>navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true));
     const update=page.locator('.ag18-update button').first();
