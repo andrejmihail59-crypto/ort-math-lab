@@ -78,6 +78,7 @@ function extend(items){
     s.line(path(100,t=>P(x-w+2*w*t,f(x-w+2*w*t))),teal,4);
     for(const u of new Set([p,q]))dot(s,P(u,0),String(u));
     line(s,P(x,0),P(x,f(x)),gold);
+    if(p!==q)dot(s,P(x,f(x)),[x,f(x)].join(', '),coral);
   },'y = (x−p)(x−q). Тамырлардын ортосу симметрия огун берет. p = q болгондо парабола Ox огуна тиет.|График y = (x−p)(x−q) пересекает ось в корнях. Их середина задаёт ось симметрии. При p = q остаётся касание.',{flat:true});
   add('system25','Эки түз сызыктын кесилиши|Пересечение прямых',[v('a',2,-4,4),v('b',1,-4,4)],'x = (b−a)/2 · y = (a+b)/2',(a,b)=>[(b-a)/2,(a+b)/2],(s,a,b)=>{
     axes(s,6);
@@ -88,23 +89,37 @@ function extend(items){
     const u=d*PI/180,X=cos(u),Y=sin(u);
     for(const axis of [0,1])line(s,P(-1.2*axis,-1.2*(1-axis)),P(1.2*axis,1.2*(1-axis)));
     s.line(path(90,t=>P(cos(2*PI*t),sin(2*PI*t))),teal);
+    if(d>0)s.line(path(Math.max(4,Math.ceil(d/4)),t=>P(.27*cos(t*u),.27*sin(t*u),-.018)),gold,3);
+    if(Math.abs(X)>.13&&Math.abs(Y)>.13){
+      const dx=.08*Math.sign(X),dy=.08*Math.sign(Y);
+      s.line([P(X-dx,0,-.014),P(X-dx,dy,-.014),P(X,dy,-.014)],ice,2);
+    }
     line(s,O,P(X,Y),gold,5);line(s,P(X,0),P(X,Y),blue,4);s.ball(P(X,Y),.055,gold);
   },'Радиус бирге барабар. Чекиттин абсциссасы косинуска, ординатасы синуска барабар. Чейректи алмаштырып белгилерди салыштыргыла.|Радиус равен единице. У точки на окружности x — косинус угла, y — синус. Проследите, где меняются знаки.',{flat:true});
   add('triangle25','Үч бурчтуктун бийиктиги|Высота треугольника',[a,v('x',1,-2,8),v('h',3)],'S = ah/2 · α = atan2(h,x) (°) · P = a+AC+BC',(a,x,h)=>[a*h/2,Math.atan2(h,x)*180/PI,a+hypot(x,h)+hypot(a-x,h)],(s,a,x,h)=>{
     const C=P(x,h),B=P(a,0);
     s.face([O,B,C],teal);line(s,P(x,0),C,gold);line(s,O,P(x,0),ice);
     s.line(path(24,t=>P(.5*cos(t*Math.atan2(h,x)),.5*sin(t*Math.atan2(h,x)))),gold,4);
+    const k=.13*Math.min(a,h),dx=x>a/2?-k:k;
+    s.line([P(x+dx,0,-.022),P(x+dx,k,-.022),P(x,k,-.022)],ice,3);
     dot(s,O,'A');dot(s,B,'B');dot(s,C,'C',coral);
   },'C чекитин жылдыргыла. Бийиктик өзгөрбөсө, негиз менен аянт өзгөрбөйт. Бийиктик капталдын уландысына да түшөт.|Переместите вершину C. Если высота не изменилась, площадь остаётся той же. Основание высоты может выйти за отрезок AB.',{flat:true,drag:true});
   add('pythagoras','Пифагор теоремасы|Теорема Пифагора',[a,b],'c² = a²+b² · c = √(a²+b²)',(a,b)=>[a*a+b*b,hypot(a,b)],(s,a,b)=>{
     const A=P(a,0),B=P(0,b);s.face([O,A,B],ice);
     s.face([O,A,P(a,-a),P(0,-a)],blue);s.face([O,B,P(-b,b),P(-b,0)],teal);
     s.face([A,P(a+b,a),P(b,a+b),B],gold);
+    const d=Math.min(a,b)*.2;
+    s.line([P(0,d,-.04),P(d,d,-.04),P(d,0,-.04)],'#142e4b',3);
     for(const [x,y,l] of [[a/2,-a/2,'a²'],[-b/2,b/2,'b²'],[(a+b)/2,(a+b)/2,'c²']])s.label(P(x,y),l);
   },'Тик бурчтуу үч бурчтуктун катеттерине курулган эки квадраттын аянттарынын суммасы гипотенузага курулган квадраттын аянтына барабар.|Сравните площади квадратов на катетах и гипотенузе. Равенство выполняется именно для прямоугольного треугольника.',{flat:true});
   add('polygon','Туура көп бурчтук|Правильный многоугольник',[v('n',6,3,12),a],'P = na · S = na²/(4 tan(π/n))',(n,a)=>[n*a,n*a*a/(4*Math.tan(PI/n))],(s,n,a)=>{
     const r=a/(2*sin(PI/n)),ring=seq(n,i=>P(r*cos(2*PI*i/n),r*sin(2*PI*i/n)));
     ring.forEach((p,i)=>s.face([O,p,ring[(i+1)%n]],i%2?teal:blue));s.line([...ring,ring[0]],gold,3);
+    const ang=PI/n,ap=r*cos(ang),k=Math.min(a,ap)*.12;
+    const basis=(x,y)=>P(x*cos(ang)-y*sin(ang),x*sin(ang)+y*cos(ang),-.02);
+    line(s,basis(0,0),basis(ap,0),ice,3);
+    s.line([basis(ap-k,0),basis(ap-k,k),basis(ap,k)],ice,2);
+    s.line(path(22,t=>P(ap*.39*cos(2*ang*t),ap*.39*sin(2*ang*t),-.03)),gold,3);
   },'Борборду чокуларга туташтырып n тең үч бурчтук алабыз. Аянт периметр менен апофеманын көбөйтүндүсүнүн жарымына барабар.|Соедините центр с вершинами. Сложение площадей n равных треугольников даёт половину произведения периметра на апофему.',{flat:true});
   add('frustum','Кесилген конус|Усечённый конус',[v('R',4,4,7),v('r',2,1,3),v('h',5)],'V = πh(R²+Rr+r²)/3 · S = π(R²+r²+(R+r)l)',(R,r,h)=>[PI*h*(R*R+R*r+r*r)/3,PI*(R*R+r*r+(R+r)*hypot(R-r,h))],(s,R,r,h)=>{
     const ring=(r,z)=>seq(48,i=>[r*cos(PI*i/24),r*sin(PI*i/24),z]),lo=ring(R,0),hi=ring(r,h);

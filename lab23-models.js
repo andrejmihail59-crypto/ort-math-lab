@@ -293,6 +293,7 @@
   // The builder accepts phase in [0,1]. Physical time at playback speed 1
   // depends on the current settings, including the two launch components.
   const seconds={
+    friction:(speed,mu)=>speed/(mu*g),
     fall:h=>sqrt(2*h/g),
     throw:(v,a)=>2*v*sin(a*rad)/g,
     slope:a=>sqrt(8/(g*sin(a*rad))),

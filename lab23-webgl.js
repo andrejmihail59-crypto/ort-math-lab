@@ -1178,6 +1178,42 @@ export function create(canvas,onPick,redraw) {
     }
   }
   // A one-second run, with a fixed track scale across changes to F and m.
+  function sliderRig([speed,mu],parts,exam){
+    section=parts.at(-1);
+    mesh(new T.BoxGeometry(8,.24,1.56),0x466476,[0,0,-.12],1,.16);
+    for(const y of [-.74,.74])mesh(new T.BoxGeometry(8,.038,.062),0xc7ccd1,[0,y,0],1,.7);
+    for(let n=0;n<=20;n++){
+      const long=n%5===0;
+      mesh(new T.BoxGeometry(.021,.034,long?.29:.13),long?ice:0x9dabb6,[-3.5+7*n/20,-.56,.011]);
+    }
+    if(!exam){
+      for(let i=0;i<=5;i++){
+        const t=i/5;
+        oval([-3.5+7*t*(2-t),-.77,-.15],[.043,.043,.043],gold);
+      }
+      text([-3.5,0,-.47],'0');
+      text([3.5,0,-.47],(speed**2/(2*mu*9.81)).toFixed(2)+' m');
+    }
+    section=parts[0];
+    const first=meshes.length;
+    mesh(new T.BoxGeometry(.82,.115,.88),0x233442,[0,0,.058]);
+    mesh(new T.BoxGeometry(.77,.39,.84),0x2187a6,[0,0,.31],1,.36);
+    mesh(new T.BoxGeometry(.8,.066,.86),0xc2ceda,[0,0,.53],1,.69);
+    for(const x of [-.25,.25])for(const y of [-.24,.24]){
+      mesh(new T.CylinderGeometry(.055,.058,.041,6),0x637788,[x,y,.58],1,.72);
+    }
+    if(!exam){
+      const length=.5+.94*mu;
+      line([[0,0,.59],[0,0,1]],gold,.022);
+      line([[0,0,1],[-length,0,1]],gold,.037);
+      mesh(new T.ConeGeometry(.105,.25,18),gold,[-length-.125,0,1]).rotation.z=Math.PI/2;
+    }
+    const moving=meshes.slice(first).map(o=>[o,o.position.x]);
+    animators.push(time=>{
+      const x=-3.5+7*time*(2-time);
+      for(const [obj,dx] of moving)obj.position.x=x+dx;
+    });
+  }
   function carriage([force,mass],parts){
     section=parts[1];
     mesh(new T.BoxGeometry(10,.13,1.45),0x316584,[2,0,-.58]);
@@ -1258,6 +1294,7 @@ export function create(canvas,onPick,redraw) {
         const [a,h]=values;
         bounds.set(new T.Vector3(-a/2,-h/2,-a/Math.sqrt(3)),new T.Vector3(a/2,h/2,a/Math.sqrt(12)));
       }
+      if(id==='friction')bounds.set(new T.Vector3(-5.35,-.8,-1),new T.Vector3(5.35,1.3,1));
       if(id==='day')bounds.set(new T.Vector3(-2.55,-2.55,-2.55),new T.Vector3(2.55,2.55,2.55));
       if(id==='plant')bounds.set(new T.Vector3(-1.78,-1.28,-1.78),new T.Vector3(1.78,values[0]/10+.77,1.78));
       if(model.atlasParts)bounds.set(new T.Vector3(-1,-1,-1),new T.Vector3(1,1,1));
@@ -1268,6 +1305,7 @@ export function create(canvas,onPick,redraw) {
       else if(solids.includes(id))geometry(id,values,parts,exam);
       else if(['heart','lungs','cell'].includes(id))anatomy(id,values,parts);
       else if(id==='plant')waterTransport(values,parts);
+      else if(id==='friction')sliderRig(values,parts,exam);
       else if(id==='newton')carriage(values,parts);
       else if(id==='earthLayers')layers(shapes);
       else if(id==='relief')terrain(values,parts);
