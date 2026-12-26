@@ -25,7 +25,7 @@ async function practice(page,base,language){
     const source=(language==='ky'?window.ORT_BANK_V7:window.ORT_RU72)
       .filter(row=>String(row.id).startsWith('ort26-'));
     const ids=source.map(r=>r.canonicalId).sort();
-    const items=['pair-021','math-021','math-050','math-071','quant-238','grammar-110','quant-291','quant-315','quant-329','quant-353','quant-359','quant-364','quant-380','quant-384','quant-381'].map(slug=>
+    const items=['pair-021','math-021','math-050','math-071','quant-238','grammar-110','quant-291','quant-315','quant-329','quant-353','quant-359','quant-364','quant-380','quant-384','quant-381','quant-418','quant-423','quant-425','quant-428','quant-432','pair-262','grammar-176','complete-060'].map(slug=>
       source.find(r=>r.id==='ort26-'+slug+'-'+language));
     const started=Date.now();
     const draft={items,answers:items.map(()=>null),flags:[],index:0,seconds:3600,
@@ -42,7 +42,7 @@ async function practice(page,base,language){
     await page.evaluate(async()=>{await document.fonts.ready;scrollTo(0,0)});
     const prompt=page.locator('.pt-question');
     if(!i)assert.equal((await prompt.innerText()).trim(),stems[i]);
-    if(i===1||i===4||i===6||i===7||i===8||i===9||i===11||i===12||i===13)await page.locator('.pt-workspace svg[role="img"]').first().waitFor();
+    if(i===1||i===4||i===6||i===7||i===8||i===9||i===11||i===12||i===13||i>=15&&i<=19)await page.locator('.pt-workspace svg[role="img"]').first().waitFor();
     if(i===14)assert.equal(await prompt.locator('.katex').count(),3);
     if(i===2||i===3||i===10)await prompt.locator('.katex').first().waitFor();
     assert(await prompt.evaluate(el=>el.scrollWidth<=el.clientWidth+3&&document.documentElement.scrollWidth<=innerWidth+1),'Overflow '+i);
@@ -161,6 +161,7 @@ async function gallery(browser,base,folder,errors){
     await page.goto(base+'/lab23.html#cube');
     const canvas=page.locator('#scene[data-renderer=webgl]');
     await canvas.waitFor();
+    const tiles=[];
     for(const {id,atlasParts} of models){
       await page.evaluate(id=>{location.hash=id},id);
       await page.waitForFunction(id=>document.querySelector('#models23')?.value===id,id);
@@ -172,9 +173,41 @@ async function gallery(browser,base,folder,errors){
       const dimensions=await canvas.evaluate(c=>[c.clientWidth,c.clientHeight,document.documentElement.scrollWidth-innerWidth]);
       assert(dimensions[0]>100&&dimensions[1]>100,id+' empty viewport');
       console.log('VIEW',width,id,dimensions.join('/'));
-      await canvas.screenshot({path:path.join(folder,'view-'+width+'-'+id+'.png'),animations:'disabled',timeout:30000});
+      const shot=await canvas.screenshot({path:path.join(folder,'view-'+width+'-'+id+'.png'),animations:'disabled',timeout:30000});
+      assert(dimensions[2]<=1,id+' viewport overflow '+width);
+      if(width===1440)tiles.push({id,png:shot.toString('base64')});
     }
     await page.close();
+    // Public lesson canvases only, captured without credentials. Provide portable
+    // proof sheets when reviewers cannot open the full-resolution ZIP inline.
+    if(tiles.length){
+      const proof=await browser.newPage({javaScriptEnabled:true});
+      for(let i=0;i<tiles.length;i+=12){
+        const preview=await proof.evaluate(async entries=>{
+          const canvas=document.createElement('canvas');
+          canvas.width=960;canvas.height=196*Math.ceil(entries.length/4);
+          const g=canvas.getContext('2d');
+          g.fillStyle='#0b1c30';g.fillRect(0,0,canvas.width,canvas.height);
+          g.fillStyle='#c5faf0';g.font='bold 14px sans-serif';
+          for(const [n,{id,png}] of entries.entries()){
+            const img=new Image();img.src='data:image/png;base64,'+png;await img.decode();
+            const x=n%4*240,y=Math.floor(n/4)*196;
+            const s=Math.min(232/img.width,170/img.height);
+            g.drawImage(img,x+120-img.width*s/2,y,img.width*s,img.height*s);
+            g.fillText(id,x+9,y+187);
+          }
+          return [canvas.toDataURL('image/jpeg',.79).split(',')[1],canvas.toDataURL().split(',')[1]];
+        },tiles.slice(i,i+12));
+        fs.writeFileSync(path.join(folder,'sheet-'+i+'.png'),preview[1],'base64');
+        // Machine-readable thumbnail for the public staging report.
+        if(process.env.GITHUB_ACTIONS==='true') {
+          console.log('::group::Preview '+i);
+          for(const fragment of preview[0].match(/.{1,4000}/g))console.log('LAB27-'+i+' '+fragment);
+          console.log('::endgroup::');
+        }
+      }
+      await proof.close();
+    }
   }
 }
 async function main(){

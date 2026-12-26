@@ -772,49 +772,74 @@ export function create(canvas,onPick,redraw) {
         porePoints.push(point);
       }
       cluster(porePoints,Array(3).fill(rate*.018),0xcea5d7);
+      // Parametric membranes share the unit cell scale. Separate by section,
+      // not by triangle. Flattened closed tubes represent individual cisternae.
+      function surface(rows,cols,at,color,opacity=1){
+        const positions=[],triangles=[];
+        for(let i=0;i<=rows;i++)for(let j=0;j<cols;j++){
+          const [x,y,z]=at(i/rows,2*Math.PI*j/cols);
+          positions.push(rate*x,rate*z,-rate*y);
+          if(i===rows)continue;
+          const k=i*cols+j,l=i*cols+(j+1)%cols;
+          triangles.push(k,k+cols,l,l,k+cols,l+cols);
+        }
+        const geo=new T.BufferGeometry();
+        geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+        geo.setIndex(triangles);geo.computeVertexNormals();
+        const sheet=mesh(geo,color,[0,0,0],opacity,0);
+        sheet.material.roughness=.49;sheet.material.side=T.DoubleSide;
+      }
       section=parts[2];
-      for(let i=0;i<7;i++){
-        const a=i*2*Math.PI/7,p=[.68*Math.cos(a),.68*Math.sin(a),.22*Math.sin(3*a)].map(v=>v*rate);
-        const organelle=oval(p,[.225*rate,.105*rate,.115*rate],0xc98148,.52,36);
-        organelle.rotation.y=a+Math.PI/2;organelle.material.roughness=.37;
-        // Repeating folds are an illustrative representation of inner-membrane cristae.
-        const points=Array.from({length:49},(_,j)=>{
-          const u=(j/48-.5)*.38*rate,w=.056*rate*Math.sin(j/48*Math.PI*12);
-          return [p[0]-u*Math.sin(a)+w*Math.cos(a),p[1]+u*Math.cos(a)+w*Math.sin(a),p[2]+.012*rate*Math.cos(j/48*Math.PI*12)];
-        });
-        line(points,0xf8c074,.018*rate,true);
+      // Curve the long axes along the cortex. The inner membrane folds
+      // inward on the two lateral sides, leaving a continuous central matrix.
+      for(const [i,a] of [.02,1.02,1.97,2.83,4.56,5.38].entries()){
+        const altitude=[.11,.29,.32,.27,-.17,.24][i];
+        for(const inner of [false,true]){
+          surface(inner?(coarse?40:84):24,coarse?12:24,(u,v)=>{
+            const phase=a+.34*Math.cos(Math.PI*u);
+            const profile=Math.sin(Math.PI*u);
+            const fold=inner?1-.78*Math.pow(Math.sin(6*Math.PI*u),8)*Math.cos(v)**4:1;
+            const r=.714+(inner?.072:.091)*profile*fold*Math.cos(v);
+            return [r*Math.cos(phase),r*Math.sin(phase),altitude+.026*Math.sin(2*Math.PI*u)+(inner?.074:.094)*profile*Math.sin(v)];
+          },inner?0xf7b55f:0xb96034,inner?1:.28);
+        }
       }
       section=parts[3];
-      // Layered curved membrane sheets of the endoplasmic reticulum.
+      const attached=[];
       for(let i=0;i<4;i++){
-        const r=(.40+.065*i)*rate;
-        for(let k=0;k<2;k++){
-          const pts=Array.from({length:43},(_,j)=>{
-            const a=.35+j/42*2.18;
-            return [r*Math.cos(a),r*Math.sin(a),rate*(-.30+.045*i+.035*Math.sin(a*4)+k*.022)];
-          });
-          line(pts,0x80acc6,.021*rate,true);
-          if(k===0)for(let j=0;j<pts.length;j+=5){
-            const v=pts[j];section=parts[5];
-            oval([v[0],v[1],v[2]-.027*rate],Array(3).fill(.014*rate),0xf1dcc5,1,10);
-            section=parts[3];
-          }
+        const r=.45+.067*i;
+        const er=(u,v)=>{
+          const a=.23+u*(2.39-i*.049);
+          const amp=Math.sqrt(Math.max(0,Math.sin(Math.PI*u)));
+          const radius=r+.019*Math.cos(v)*amp+.011*Math.sin(7*a+i);
+          return [radius*Math.cos(a),radius*Math.sin(a),-.17+.026*Math.cos(5*a)+.133*Math.sin(v)*amp];
+        };
+        surface(coarse?24:52,12,er,0x5898be);
+        for(let k=1;k<13;k++)for(const v of [0,1.33,4.95]){
+          const point=er(k/13,v);
+          attached.push(point.map(x=>x*rate));
         }
       }
       section=parts[4];
+      const vesicles=[];
       for(let i=0;i<5;i++){
-        const points=Array.from({length:40},(_,j)=>{
-          const a=j/39*Math.PI;
-          return [rate*(-.58+.24*Math.cos(a)),rate*(-.28+.17*Math.sin(a)),rate*(-.09+i*.061+.035*Math.cos(a))];
-        });
-        line(points,0xd47b9a,.026*rate,true);
-        oval([rate*(-.35+.015*i),-.29*rate,rate*(-.09+i*.061)],Array(3).fill(.039*rate),0xe3a2b1,1,14);
+        const cisterna=(u,v)=>{
+          const a=(u-.5)*2.58;
+          const amp=Math.sin(Math.PI*u)**.35;
+          const x=-.49-.265*Math.sin(a),w=.069*amp*Math.cos(v);
+          return [x,-.473+.235*(1-Math.cos(a))+w,.04+i*.061+.046*Math.cos(2*a)+.019*amp*Math.sin(v)+.18*w];
+        };
+        surface(coarse?20:42,14,cisterna,0xcc6685);
+        const end=cisterna(i%2,0);end[1]+=.055;vesicles.push(end.map(x=>x*rate));
       }
+      cluster(vesicles,Array(3).fill(.031*rate),0xea96aa);
       section=parts[5];
-      for(let i=0;i<25;i++){
+      cluster(attached,Array(3).fill(.012*rate),0xffebbc,8);
+      const free=Array.from({length:32},(_,i)=>{
         const a=i*2.39996;
-        oval([rate*.82*Math.cos(a),rate*.82*Math.sin(a),rate*.25*Math.sin(i*1.8)],Array(3).fill(.017*rate),0xece0cc,1,10);
-      }
+        return [rate*.8*Math.cos(a),rate*.8*Math.sin(a),rate*.32*Math.sin(i*1.8)];
+      });
+      cluster(free,Array(3).fill(.013*rate),0xece0cc,8);
     }
   }
   // Indexed, untransformed, single-buffer lessons produced by tools/atlas26.py.
