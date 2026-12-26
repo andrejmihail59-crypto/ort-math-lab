@@ -70,3 +70,64 @@ test('27 · educational helix has a stable pitch and the visible contacts agree 
     assert.equal(bonds,dna.value(n,p)[1]);
   }
 });
+
+test('27 · physical playback periods, free fall markers and launch apex match the equations',()=>{
+  const duration=(id,...v)=>models.find(m=>m.id===id).duration(...v);
+  for(let n=1;n<=6;n++){
+    const t=duration('fall',n);
+    near(9.81*t*t/2,n);
+    const {lines}=sample('fall',[n]);
+    for(let i=0;i<=4;i++)near(lines[i+1][0][2],n-9.81*(i*t/4)**2/2);
+    const period=duration('pendulum',n);
+    near(period**2*9.81,4*Math.PI**2*n);
+    for(let phase of [0,.25,.5,.75,1])near(Math.hypot(...sample('pendulum',[n],phase).balls[0].p),n);
+  }
+  for(let a=5;a<=85;a+=5){
+    const rad=a*Math.PI/180;
+    near(9.81*Math.sin(rad)*duration('slope',a)**2/2,4);
+    for(let v=2;v<=16;v++){
+      const t=duration('throw',v,a);
+      const {balls,lines}=sample('throw',[v,a],.5);
+      near(balls[0].p[0],v*Math.cos(rad)*t/2);
+      near(balls[0].p[2],(v*Math.sin(rad))**2/(2*9.81));
+      near(lines[0].at(-1)[0],v*v*Math.sin(2*rad)/9.81);
+      near(lines[0].at(-1)[2],0);
+    }
+  }
+  for(let m=1;m<=8;m++)for(let k=5;k<=50;k+=5){
+    near(duration('spring',m,k)**2*k,4*Math.PI**2*m);
+    const {balls}=sample('spring',[m,k],.25);
+    near((-balls[0].p[2]-2)*k,m*9.81);
+  }
+  for(let d=100;d<=1000;d+=50){
+    const z=sample('buoyancy',[d]).faces.slice(1).flat().map(p=>p[2]);
+    near(Math.max(...z)-Math.min(...z),2);
+    near(-Math.min(...z)/2,d/1000);
+  }
+});
+
+test('27 · all four tracer routes close through eight connected stages and exchange oxygen twice',()=>{
+  const model=models.find(m=>m.id==='circulation'),edges=[];
+  model.routes((part,path,red,n,exchange=false)=>{
+    if(n)edges.push({part,start:path[0].join(),end:path.at(-1).join(),red,n,exchange});
+  });
+  assert.equal(edges.length,14);
+  let loops=0;
+  const trace=(edge,visited=[])=>{
+    if(edge===visited[0]){
+      assert.deepEqual(visited.map(r=>r.part).slice(0,5),[5,10,20,11,6]);
+      assert.deepEqual(visited.slice(5).map(r=>r.part),visited[5].part===9?[9,14,14]:[15,15,16]);
+      assert.deepEqual(visited.map(r=>r.red),[false,false,false,true,true,true,true,false]);
+      assert.deepEqual(visited.filter(r=>r.exchange).map(r=>r.part),[20,visited[6].part]);
+      loops++;return;
+    }
+    assert(!visited.includes(edge));
+    for(const next of edges.filter(r=>r.start===edge.end))trace(next,[...visited,edge]);
+  };
+  trace(edges.find(e=>e.part===5));
+  assert.equal(loops,4);
+  for(const {start} of edges){
+    const count=field=>edges.reduce((n,r)=>n+(r[field]===start?r.n:0),0);
+    assert.equal(count('start'),count('end'));
+  }
+});

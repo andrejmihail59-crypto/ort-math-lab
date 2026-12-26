@@ -83,7 +83,7 @@ export function create(canvas,onPick,redraw) {
     line([[0,0,height/1000+.01],[length,0,.01]],gold,.012*length);
     for(const p of [[0,0,height/1000],[length,0,0]])oval(p,Array(3).fill(.029*length),gold);
   }
-  function apparatus(id,values,parts){
+  function apparatus(id,values,parts,exam){
     section=parts.at(-1);
     if(id==='pressure'){
       mesh(new T.CylinderGeometry(1,1,7,48,1,true),0x189bdd,[0,0,-3.5],.26);
@@ -110,9 +110,37 @@ export function create(canvas,onPick,redraw) {
         const arrow=mesh(new T.ConeGeometry(.085,.24,20),tint,pt(2,angle));
         arrow.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vec(pt(side,angle)));
       }
+    }else if(id==='buoyancy'){
+      const submerged=2*values[0]/1000;
+      const depth=2.32;
+      mesh(new T.CylinderGeometry(2.5,2.5,depth,48,1,true),0x1288ce,[0,0,-depth/2],.22);
+      mesh(new T.CylinderGeometry(2.58,2.62,.1,48),0x456078,[0,0,-depth-.05],1,.54);
+      mesh(new T.BoxGeometry(2,submerged,2),0x168dd1,[0,0,-submerged/2],.85);
+      if(submerged<2)mesh(new T.BoxGeometry(2,2-submerged,2),0xd49652,[0,0,1-submerged/2],1,.02);
+      for(const z of [-submerged,0,2-submerged]){
+        line([[-1,-1,z],[1,-1,z],[1,1,z],[-1,1,z],[-1,-1,z]],ice);
+      }
+      if(!exam)text([1.58,-1,-submerged/2],values[0]/10+'%');
     }else if(id==='spring'||id==='pendulum'){
       const length=id==='spring'?2+values[0]*9.81/values[1]:values[0];
-      const w=Math.max(.48,length*.35);
+      const w=Math.max(id==='spring'?1.85:1.04,length*.58);
+      if(!exam){
+        const side=w*.45;
+        if(id==='pendulum'){
+          for(let i=0;i<10;i++)line([[0,0,-length*i/10],[0,0,-length*(i+.5)/10]],ice,.008);
+          line(Array.from({length:33},(_,i)=>{
+            const a=.15*(i/16-1);
+            return [length*Math.sin(a),0,-length*Math.cos(a)];
+          }),sky,.014);
+          text([-side*.53,0,-length*.5],'L');
+        }else{
+          for(const [z,label,col] of [[-2,'L₀',ice],[-length,'L₀ + mg/k',gold]]){
+            const x=z===-2?-side:side;
+            line([[x*.74,0,z],[x*1.16,0,z]],col,.022);
+            text([x*1.18,0,z+span*.13],label);
+          }
+        }
+      }
       mesh(new T.BoxGeometry(w,.09,.3),0x96a5b3,[0,0,.08],1,.72);
       for(const s of [-1,1]){
         line([[s*w*.45,.15,.1],[s*w*.45,.15,-length-.6]],0xbcc6d5,.028);
@@ -744,10 +772,11 @@ export function create(canvas,onPick,redraw) {
   }
 
   // Direction markers, not a haemodynamic solver. Landmarks in atlas mm.
-  function circulation(parts,frame){
+  function circulation(parts,frame,routes){
     const point=p=>new T.Vector3(...p.map((x,i)=>(x/1000-frame.center[i])*frame.scale));
     const red=0xf33847,blue=0x2876f3;
-    function flow(k,points,color,count,exchange=false){
+    function flow(k,points,oxygenated,count,exchange=false){
+      const color=oxygenated?red:blue;
       section=parts[k];
       const route=new T.CatmullRomCurve3(points.map(point));
       if(exchange){
@@ -764,38 +793,25 @@ export function create(canvas,onPick,redraw) {
       const marker=put(new T.InstancedMesh(use(new T.SphereGeometry(exchange?.009:.017,10,7)),
         use(new T.MeshBasicMaterial({color:exchange?0xffffff:color===red?0xff9582:0x81ecff,depthTest:false,depthWrite:false,transparent:true})),count),[0,0,0]);
       use(marker);marker.frustumCulled=false;marker.renderOrder=12;marker.userData.flow=true;
-      const matrix=new T.Matrix4();
+      // Each route consists of eight schematic stages. Tracers change
+      // section together at a junction. The two branches share each chamber.
+      const matrix=new T.Matrix4(),position=new T.Vector3();
+      const from=new T.Color(color),to=new T.Color(oxygenated?blue:red),tint=new T.Color();
       animators.push((time,_,spread)=>{
         if(spread.get(parts[k])){marker.count=0;return}
         marker.count=count;
         for(let j=0;j<count;j++){
-          const t=(time*10+j/count)%1;
-          marker.setMatrixAt(j,matrix.makeTranslation(route.getPointAt(t)));
-          if(exchange)marker.setColorAt(j,new T.Color(color).lerp(new T.Color(color===red?blue:red),t));
+          const t=(time*8+j/count)%1;
+          marker.setMatrixAt(j,matrix.makeTranslation(route.getPointAt(t,position)));
+          if(exchange)marker.setColorAt(j,tint.copy(from).lerp(to,t));
         }
         if(exchange)marker.instanceColor.needsUpdate=true;
         marker.instanceMatrix.needsUpdate=true;
       });
     }
-    // Two representative pulmonary branches. The capillary beds are enlarged.
-    for(const sign of [-1,1]){
-      const a=[sign*82,1330,-16],b=[sign*66,1300,-12];
-      flow(10,[[14,1282,48],[25,1340,39],[20,1360,23],[sign*40,1344,-17],a],blue,3);
-      flow(11,[b,[sign*36,1315,-7],[12,1317,-4]],red,2);
-      for(let j=-3;j<=3;j++)flow(20,[a,[sign*(98+j*3),1334,4+j*5],[sign*(107+j*4),1310,7+j*5],[sign*(94+j*4),1297,10+j*5],b],blue,j===0?1:0,true);
-    }
-    flow(5,[[-18,1313,25],[-7,1295,30],[14,1282,48]],blue,1);
-    flow(6,[[12,1317,-4],[29,1301,4],[43,1285,26]],red,1);
-    flow(9,[[43,1285,26],[13,1321,18],[8,1372,19],[17,1380,-29],[19,1344,-36],[15,1210,1],[9,1035,22]],red,6);
-    flow(14,[[-12,1035,16],[-14,1170,18],[-15,1266,16],[-18,1313,25]],blue,4);
-    for(let j=-3;j<=3;j++)flow(14,[[9,1035,22],[10+j*4,1024,26+j*4],[j*3,1010,26+j*4],[-13+j*4,1024,21+j*4],[-12,1035,16]],red,j===0?1:0,true);
-    flow(15,[[10,1382,7],[16,1400,4],[16,1448,6]],red,1);
-    // Connect superior outflow and return with a representative exchange bed.
-    for(let j=-2;j<=2;j++)flow(15,[[16,1448,6],[11+j*4,1464,9+j*3],
-      [18+j*4,1470,10+j*3],[24+j*4,1466,12+j*3],[22,1456,14]],red,j===0?1:0,true);
-    flow(16,[[22,1456,14],[22,1418,13],[1,1401,28],[-15,1380,12],[-18,1313,25]],blue,2);
+    routes(flow);
   }
-  function atlas(id,parts,values){
+  function atlas(id,parts,values,routes){
     if(atlasId!==id){
       request?.abort();
       atlasId=id;asset=null;
@@ -867,7 +883,7 @@ export function create(canvas,onPick,redraw) {
         });
       }
     }
-    if(id==='circulation')circulation(parts,asset.frame);
+    if(id==='circulation')circulation(parts,asset.frame,routes);
     canvas.dataset.anatomy='glb';
   }
   // Separate around local centroids. Keep the narrow valves individually
@@ -990,6 +1006,7 @@ export function create(canvas,onPick,redraw) {
       if(o.kind==='label'){
         if(!exam)text(p[0],o.text);
       }else if(o.kind==='face'){
+        if(id==='buoyancy'&&i>0)continue;
         const panel=face(p,c,model.interactive&&!model.flat&&id!=='tank'?1:.48);
         if(id==='tank'){
           const initial=Math.max(...shapes.flatMap(q=>q.kind==='face'?q.points.map(v=>v[2]):[]));
@@ -1109,34 +1126,16 @@ export function create(canvas,onPick,redraw) {
       }
       if(id==='heart')bounds.set(new T.Vector3(-1.6,-1.75,-1),new T.Vector3(1.6,2.35,1));
       if(id==='lungs')bounds.set(new T.Vector3(-1.9,-1.8,-1),new T.Vector3(1.9,2.3,1));
+      // Only compute framing here. The rig is created once by apparatus().
       if(id==='pressure'){
-      mesh(new T.CylinderGeometry(1,1,7,48,1,true),0x189bdd,[0,0,-3.5],.26);
-      for(let i=1;i<=7;i++){
-        const rim=mesh(new T.TorusGeometry(1,.012,6,48),0x70cbeb,[0,0,-i],.65);
-        rim.rotation.x=Math.PI/2;
-      }
-      mesh(new T.CylinderGeometry(1.08,1.15,.13,48),0x597c92,[0,0,-7.08],1,.7);
-    }else if(id==='mirror'||id==='refraction'){
-      const a=values[0]*Math.PI/180;
-      const b=id==='mirror'?a:Math.asin(Math.sin(a)/values[1]);
-      if(id==='mirror'){
-        mesh(new T.BoxGeometry(6,.09,2),0xb4c8da,[0,0,-.055],1,.76);
-        for(let i=-14;i<=14;i++)line([[i/5,-1,-.04],[i/5+.09,-1,-.16]],0xb4c8da,.014);
-      }else{
-        mesh(new T.CylinderGeometry(1.5,1.5,3,64),0x168fbd,[0,0,-1.5],.15);
-      }
-      for(const side of [-1,1]){
-        const angle=side<0?a:b,sign=side>0&&id==='refraction'?-1:1;
-        const pt=(r,t)=>[side*r*Math.sin(t),0,sign*r*Math.cos(t)];
-        const tint=side<0?gold:mint;
-        line(Array.from({length:31},(_,i)=>pt(.78,i*angle/30)),tint,.018,true);
-        line([[0,0,0],pt(3,angle)],tint,.016);
-        const arrow=mesh(new T.ConeGeometry(.085,.24,20),tint,pt(2,angle));
-        arrow.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vec(pt(side,angle)));
-      }
-    }else if(id==='spring'||id==='pendulum'){
+        bounds.expandByPoint(vec([0,0,-7.15]));
+      }else if(id==='refraction'){
+        bounds.expandByPoint(vec([0,0,-3]));
+      }else if(id==='buoyancy'){
+        bounds.expandByPoint(vec([0,0,-2.44]));
+      }else if(id==='spring'||id==='pendulum'){
         const depth=id==='spring'?2+values[0]*9.81/values[1]:values[0];
-        bounds.expandByPoint(new T.Vector3(0,-depth-.7,0));bounds.expandByPoint(new T.Vector3(0,.15,0));
+        bounds.expandByPoint(new T.Vector3(0,-depth-(id==='spring'?1.15:.7),0));bounds.expandByPoint(new T.Vector3(0,.15,0));
       }
       if(!exam && id==='prism'){
         const [a,h]=values;
@@ -1146,7 +1145,7 @@ export function create(canvas,onPick,redraw) {
       if(model.atlasParts)bounds.set(new T.Vector3(-1,-1,-1),new T.Vector3(1,1,1));
       const center=bounds.getCenter(new T.Vector3());
       span=Math.max(.01,...bounds.getSize(new T.Vector3()).toArray())*.5;
-      if(model.atlasParts)atlas(id,parts,values);
+      if(model.atlasParts)atlas(id,parts,values,model.routes);
       else if(id==='cubeSum')sumBlocks(shapes);
       else if(solids.includes(id))geometry(id,values,parts,exam);
       else if(['heart','lungs','cell'].includes(id))anatomy(id,values,parts);
@@ -1156,11 +1155,11 @@ export function create(canvas,onPick,redraw) {
       else if(id==='relief')terrain(values,parts);
       else {
         if(model.subject==='geography')globe(parts);
-        if(model.subject==='physics')apparatus(id,values,parts);
+        if(model.subject==='physics')apparatus(id,values,parts,exam);
         convert(shapes,model,parts,exam);
       }
       if(!exam)partition(parts,id,values);
-      const fit=(['salt','methane'].includes(id)?.69:['isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='cube'||id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
+      const fit=(['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='cube'||id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
       const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.13:1;
       body.scale.setScalar(factor*fit);body.position.copy(center).multiplyScalar(-factor*fit);
     }

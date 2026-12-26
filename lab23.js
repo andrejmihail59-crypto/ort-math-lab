@@ -79,6 +79,13 @@
   setFull(false);
   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setFull(false)},{signal:events.signal});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')setFull(false)},{signal:events.signal});
+  function cycleSeconds(){
+    if(model.duration)return model.duration(...values);
+    if(model.id==='heart'||model.id==='lungs')return 60/values[0];
+    if(model.id==='circulation')return 60*values[0]/values[1];
+    if(model.id==='plant')return values[0]/values[1];
+    return 4;
+  }
   function animate(){
     cancelAnimationFrame(frame);
     play.textContent=playing?t('Токтотуу','Пауза'):t('Иштетүү','Запустить');
@@ -88,7 +95,7 @@
       if(now-last>=32){
         const elapsed=last?Math.min(500,now-last):0;
         last=now;
-        if(dynamic.has(model.id))time=(time+elapsed*speed*(['heart','lungs'].includes(model.id)?values[0]/60000:model.id==='circulation'?values[1]/(60000*values[0]):model.id==='plant'?values[1]/(1000*values[0]):1/4000))%1;
+        if(dynamic.has(model.id))time=(time+elapsed*speed/(1000*cycleSeconds()))%1;
         else yaw+=elapsed*speed/2600;
         paint(true);
       }

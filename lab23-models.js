@@ -60,14 +60,31 @@
     s.line([[0,0,1],[x,0,1]],white,1);
     s.line([[x,0,1],end],gold,4);s.label([x,0,end[2]-.17-r*.2],'mg ↓');
   });
-  add('fall','Эркин түшүү|Свободное падение',[h],'t = √(2h/g) (s) · v = √(2gh) (m/s) · g = 9.81 m/s²',h=>[sqrt(2*h/g),sqrt(2*g*h)],(s,h)=>{s.face(circle(1,0),blue);track(s,t=>[0,0,h*(1-t*t)])});
+  add('fall','Эркин түшүү|Свободное падение',[h],'t = √(2h/g) (s) · v = √(2gh) (m/s) · g = 9.81 m/s²',h=>[sqrt(2*h/g),sqrt(2*g*h)],(s,h)=>{s.face(circle(1,-.18),blue);
+    track(s,t=>[0,0,h*(1-t*t)]);
+    // Equal time steps on a separate scale so the bob never covers a tick.
+    for(let i=0;i<=4;i++){
+      const z=h*(1-(i/4)**2);
+      s.line([[.38,0,z],[.68,0,z]],i%2?mint:white,3);
+    }
+    s.line([[.53,0,h],[.53,0,0]],blue,1);
+    s.label([.7+.18*h,0,h*.59],'Δt = T/4');
+  });
   add('slope','Сүрүлүүсүз жантык тегиздик|Наклонная плоскость без трения',[angle],'a = g sin α (m/s²) · g = 9.81 m/s²',a=>[g*sin(rad*a)],(s,a)=>{
     const x=2*cos(rad*a),z=2*sin(rad*a);
     s.face([[-x,-1,z],[x,-1,-z],[x,1,-z],[-x,1,z]],blue);
     track(s,t=>[x*(2*t*t-1)+.18*sin(rad*a),0,z*(1-2*t*t)+.18*cos(rad*a)]);
   });
   add('throw','Бурч менен ыргытуу, абасыз|Бросок под углом в вакууме',[speed,angle],'L = v² sin(2α)/g (m) · g = 9.81 m/s²',(v,a)=>[v*v*sin(2*rad*a)/g],(s,v,a)=>{
-    const t=2*v*sin(rad*a)/g;track(s,u=>[v*cos(a*rad)*u*t,0,g*t*t*u*(1-u)/2]);
+    const t=2*v*sin(rad*a)/g,range=v*cos(a*rad)*t,peak=g*t*t/8;
+    const point=u=>[range*u,0,4*peak*u*(1-u)];
+    const scale=Math.max(range,peak);
+    s.line(path(51,point),mint);
+    s.ball(point(s.time),scale*.023,gold);
+    s.line([[0,0,0],[range,0,0]],blue,1);
+    s.line([[range/2,0,0],point(.5)],white,1);
+    s.label([range/2,0,peak+scale*.11],'H');
+    s.label([range/2,0,-scale*.11],'L');
   });
   const volts=param('U (V)',12,1,24),ohm=param('R₁ (Ω)',4,1,12),other=param('R₂ (Ω)',6,1,12);
   function circuit(s,u,a,b,parallel){
@@ -221,11 +238,33 @@
         const xy=t=>[sign*1.4*sin(pi*t),0,sign*(2*t-1)];
         s.line(path(24,t=>xy(t/2)),lung?blue:red,5);
         s.line(path(24,t=>xy(.5+t/2)),lung?red:blue,5);
-        bead(s,xy(s.time*2%1));
+        bead(s,xy(s.time));
         s.label(xy(.5),lung?'O₂ ↑':'O₂ ↓');
       });
     }
   });
+  // Atlas-space paths in millimetres. Noncentral capillary strands only
+  // provide context. Blue/red indicate the oxygenation at the inlet.
+  items.find(m=>m.id==='circulation').routes=flow=>{
+    const blue=false,red=true;
+    // Two representative pulmonary branches. The capillary beds are enlarged.
+    for(const sign of [-1,1]){
+      const a=[sign*82,1330,-16],b=[sign*66,1300,-12];
+      flow(10,[[14,1282,48],[25,1340,39],[20,1360,23],[sign*40,1344,-17],a],blue,1);
+      flow(11,[b,[sign*36,1315,-7],[12,1317,-4]],red,1);
+      for(let j=-3;j<=3;j++)flow(20,[a,[sign*(98+j*3),1334,4+j*5],[sign*(107+j*4),1310,7+j*5],[sign*(94+j*4),1297,10+j*5],b],blue,j===0?1:0,true);
+    }
+    flow(5,[[-18,1313,25],[-7,1295,30],[14,1282,48]],blue,2);
+    flow(6,[[12,1317,-4],[29,1301,4],[43,1285,26]],red,2);
+    flow(9,[[43,1285,26],[13,1321,18],[8,1372,19],[17,1380,-29],[19,1344,-36],[15,1210,1],[9,1035,22]],red,1);
+    flow(14,[[-12,1035,16],[-14,1170,18],[-15,1266,16],[-18,1313,25]],blue,1);
+    for(let j=-3;j<=3;j++)flow(14,[[9,1035,22],[10+j*4,1024,26+j*4],[j*3,1010,26+j*4],[-13+j*4,1024,21+j*4],[-12,1035,16]],red,j===0?1:0,true);
+    flow(15,[[43,1285,26],[13,1321,18],[8,1372,19],[16,1400,4],[16,1448,6]],red,1);
+    // Connect superior outflow and return with a representative exchange bed.
+    for(let j=-2;j<=2;j++)flow(15,[[16,1448,6],[11+j*4,1464,9+j*3],
+      [18+j*4,1470,10+j*3],[24+j*4,1466,12+j*3],[22,1456,14]],red,j===0?1:0,true);
+    flow(16,[[22,1456,14],[22,1418,13],[1,1401,28],[-15,1380,12],[-18,1313,25]],blue,1);
+  };
   subject='geography';
   const latitude=param('φ°',42,-90,90),longitude=param('λ°',75,-180,180);
   function grid(s){
@@ -251,6 +290,16 @@
     bead(s,[2*cos(a),2*sin(a),0]);s.line([[0,0,-2.5],[0,0,2.5]],white);
   });
   (typeof module==='object'?require('./interactive25'):w.AG_EXTEND25)(items);
+  // The builder accepts phase in [0,1]. Physical time at playback speed 1
+  // depends on the current settings, including the two launch components.
+  const seconds={
+    fall:h=>sqrt(2*h/g),
+    throw:(v,a)=>2*v*sin(a*rad)/g,
+    slope:a=>sqrt(8/(g*sin(a*rad))),
+    pendulum:l=>2*pi*sqrt(l/g),
+    spring:(m,k)=>2*pi*sqrt(m/k)
+  };
+  for(const m of items)if(seconds[m.id])m.duration=seconds[m.id];
   // Whole-volume lessons only. Charts, vectors, orbitals and rays are not solids.
   const sections=new Set(['cell','plant','heart','lungs','circulation','brain','skeleton','digestion','visualPath','earthLayers','relief']);
   for(const m of items)m.sectionable=sections.has(m.id)||!!studio.sectionData(m.id,m.vars.map(v=>v.value),0,0);
