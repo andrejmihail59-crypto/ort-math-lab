@@ -44,7 +44,7 @@ test('61 original assignments preserve the five sections and their own answer ke
     assert.equal(new Set(comprehension.slice(0,10).map(row=>row.passage)).size,1);
     assert.equal(new Set(comprehension.slice(10).map(row=>row.passage)).size,1);
     const topicCoverage=coverage(null,language);
-    assert.equal(topicCoverage.total,language==='ky'?2974:1586);
+    assert.equal(topicCoverage.total,language==='ky'?3019:1631);
     assert.equal(runtime.filter(row=>String(row.id).startsWith('ort194-')).length,61);
   }
   assert.deepEqual(rows194.ky.map(canonical),rows194.ru.map(canonical));

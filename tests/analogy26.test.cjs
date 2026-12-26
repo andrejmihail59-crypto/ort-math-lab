@@ -34,12 +34,14 @@ test('The authored analogies have short prompts and retain the intended target a
   targetRu.push(...["скакать", "флейта", "тыл стопы", "замедлять", "шерсть", "развязаться", "сочинить", "полчаса", "холодный", "дрожь", "протест", "промах", "скрупулёзный", "заикаться", "расщелина", "исследование", "колчан", "ветер", "учебный год", "ослабление"]);
   targetKy.push(...["көчөт","жебе","чаңкоо","чамынды","түзөтүү","бут учу менен басуу","карта","ийне","жаңырык","гигрометр"]);
   targetRu.push(...["сеянец","стрела","жажда","чаинки","править","красться","карта","игла","эхо","гигрометр"]);
+  targetKy.push(...["сабактын убактысы","көйнөк","таяныч таякча","жалган кабар","үндүн чагылышы","классташ","баш","протокол","ырасталышы","оркестр"]);
+  targetRu.push(...["время урока","платье","пластина","ложное сообщение","отражение звука","одноклассник","голова","протокол","подтверждение","оркестр"]);
   const ids=new Map();
   const {canonical}=require('../question-selection19');
   for(const lang of ['ky','ru']){
     const all=bank.teacherRows(null,lang);
     const rows=all.filter(r=>String(r.id).startsWith('ort26-pair-'));
-    assert.equal(rows.length,270);
+    assert.equal(rows.length,280);
     const targets=lang==='ky'?targetKy:targetRu;
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const prompts=all.filter(r=>r.sec==='C').map(r=>format.prompt(r,lang).toLowerCase().replace(/\s/g,''));
@@ -60,6 +62,6 @@ test('The authored analogies have short prompts and retain the intended target a
     const prior=all.find(r=>r.id==='ort213-'+lang+'-instrument-sample');
     assert.equal(format.prompt(prior,lang),lang==='ky'?'амперметр : ток күчү':'амперметр : сила тока');
   }
-  assert.equal(ids.size,270);
+  assert.equal(ids.size,280);
   assert.equal(format.notation('√144'),String.raw`\(\sqrt{144}\)`);
 });
