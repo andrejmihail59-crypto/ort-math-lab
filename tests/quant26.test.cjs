@@ -132,6 +132,10 @@ const eleventh=[
   [...String(2**12*5**10)].reduce((s,v)=>s+Number(v),0),8/.16-8,2*(11-8),(27-9)**2/81,(4**2+4+2)%5,
   (2**2+6**2)/4+'π',-2,(5-1)/-2,Math.ceil(17/3),'('+[-1,1,-1].map((a,i)=>(a+[3,5,3][i])/2).join(';')+')'
 ];
+const independent=[
+  Array.from({length:80},(_,i)=>i+1).filter(n=>!(n%4)!==!(n%6)).length,450-450*.12/.15,[3,5,6,7,9].find(x=>2*(2*x-3)-3===x+12),Math.sqrt(9*16),44/4,120-2*24,[ -3,-1,0,1,3 ].find(x=>Math.sqrt(2*x+3)===x),6/(5/8-7/12),Math.hypot(2*1+1,2*3-2),1/(1/4-1/12),
+  2*Math.hypot(8,6), Number(7n**2027n%10n),2*29-7**2,5+(60-20)*3/60,[Math.sqrt(10),0,-Math.sqrt(10)].filter(x=>Math.abs(1/(x-2)+1/(x+2)-x/3)<1e-9).length,900*3/(5-2),Array.from({length:21},(_,i)=>i-10).filter(n=>-2<(5-3*n)/2&&(5-3*n)/2<=4).reduce((a,b)=>a+b,0),80*(1-1/4-1/4-1/8),(12*17+9)/12,'2/5'
+];
 const twelfth=[
   cmp(.49**2,.24),cmp(4.8/.16,48/1.5),cmp((2/3)**6,(4/9)**3),cmp(7/8/(21/22),11/13),
   cmp(7*(8/7)-1,2*(8/7)+5),cmp(15*5+15*3,8*12+8*3),
@@ -174,11 +178,11 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
     const all=teacherRows(null,lang);
     const rows=all.filter(x=>String(x.id).startsWith('ort26-quant-')).sort((a,b)=>a.id.localeCompare(b.id));
     assert.equal(twelfth.length,30);
-    assert.equal(rows.length,414);
+    assert.equal(rows.length,434);
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const counts=new Map();
     for(const row of all)for(const key of [templateKey(row),selection.signature(row)])if(key)counts.set(key,1+(counts.get(key)||0));
-    const keys=first.concat(second,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth);
+    const keys=first.concat(second,third,fourth,fifth,sixth,seventh,eighth,ninth,tenth,eleventh,twelfth,independent);
     rows.forEach((row,i)=>{
       const id='ort26-quant-'+String(i+1).padStart(3,'0');
       assert.equal(row.canonicalId,id);
@@ -220,7 +224,7 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
         assert.notEqual(row.explanation,twins[i].explanation);
       }
     });
-    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,113);
+    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,118);
     assert(selection.testConflicts(rows[237],[rows[238]]));
     assert(selection.testConflicts(rows[156],[rows[157]]));
     assert(selection.testConflicts(rows[34],[rows[35]]));
