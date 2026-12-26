@@ -159,6 +159,20 @@ export function create(canvas,onPick,redraw) {
         rim.rotation.x=Math.PI/2;
       }
       mesh(new T.CylinderGeometry(1.08,1.15,.13,48),0x597c92,[0,0,-7.08],1,.7);
+      // A probe with four radial ports. The centre of each opening is at
+      // the selected depth, independent of the level of the casing.
+      const z=-values[0];
+      mesh(new T.CylinderGeometry(.236,.236,.49,24),0x8d9ca4,[0,0,z],1,.68);
+      for(const dz of [-.18,.18])mesh(new T.TorusGeometry(.237,.021,8,24),0xe1a34b,[0,0,z+dz]).rotation.x=Math.PI/2;
+      for(const a of [0,Math.PI/2,Math.PI,1.5*Math.PI]){
+        const pt=r=>[r*Math.cos(a),r*Math.sin(a),z];
+        line([pt(.219),pt(.242)],0x152e40,.064);
+        if(!exam){
+          line([pt(.84),pt(.45)],gold,.017);
+          const tip=mesh(new T.ConeGeometry(.074,.18,14),gold,pt(.382));
+          tip.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vec([ -Math.cos(a),-Math.sin(a),0]));
+        }
+      }
     }else if(id==='mirror'||id==='refraction'){
       const a=values[0]*Math.PI/180;
       const b=id==='mirror'?a:Math.asin(Math.sin(a)/values[1]);
@@ -166,7 +180,33 @@ export function create(canvas,onPick,redraw) {
         mesh(new T.BoxGeometry(6,.09,2),0xb4c8da,[0,0,-.055],1,.76);
         for(let i=-14;i<=14;i++)line([[i/5,-1,-.04],[i/5+.09,-1,-.16]],0xb4c8da,.014);
       }else{
-        mesh(new T.CylinderGeometry(1.5,1.5,3,64),0x168fbd,[0,0,-1.5],.15);
+        // Centre the flat face on the incident point. Every transmitted ray
+        // meets the semicircular boundary normally, including grazing inputs.
+        const r=2.55;
+        const profile=new T.Shape();
+        profile.moveTo(-r,0);profile.absarc(0,0,r,Math.PI,2*Math.PI,false);
+        profile.closePath();
+        const prism=new T.ExtrudeGeometry(profile,{depth:.72,bevelEnabled:false,curveSegments:coarse?36:96});
+        prism.translate(0,0,-.36);
+        const glass=mesh(prism,0x32add5,[0,0,0],.23,0);
+        glass.material.side=T.DoubleSide;
+        for(const y of [-.36,.36]){
+          line([[-r,y,0],[r,y,0]],ice,.014);
+          line(Array.from({length:81},(_,i)=>[r*Math.cos(i*Math.PI/80),y,-r*Math.sin(i*Math.PI/80)]),sky);
+        }
+      }
+      if(!exam){
+        const ticks=[];
+        for(const sign of (id==='mirror'?[1]:[1,-1]))for(let i=-85;i<=85;i+=5){
+          const t=i*Math.PI/180;
+          for(const r of [1.57,i%15===0?1.74:1.64])ticks.push(vec([r*Math.sin(t),.055,sign*r*Math.cos(t)]));
+        }
+        put(new T.LineSegments(use(new T.BufferGeometry().setFromPoints(ticks)),use(new T.LineBasicMaterial({color:ice}))),[0,0,0]);
+        // Keep labels on opposite sides of the normal even for small angles.
+        if(a>.25){
+          text([-1.12*Math.sin(a/2),0,1.12*Math.cos(a/2)],'α');
+          if(b>.25||id==='refraction')text([1.12*Math.sin(b/2),0,(id==='mirror'?1:-1)*1.12*Math.cos(b/2)],id==='mirror'?'α':'β');
+        }
       }
       for(const side of [-1,1]){
         const angle=side<0?a:b,sign=side>0&&id==='refraction'?-1:1;
@@ -929,7 +969,7 @@ export function create(canvas,onPick,redraw) {
     }
     routes(flow);
   }
-  function atlas(id,parts,values,routes){
+  function atlas(id,parts,values,routes,cycle){
     if(atlasId!==id){
       request?.abort();
       atlasId=id;asset=null;
@@ -981,17 +1021,16 @@ export function create(canvas,onPick,redraw) {
         const origin=g.boundingBox.getCenter(new T.Vector3());
         animators.push(t=>{
           if(blood)t=(t*Math.round(72*values[0]/values[1]))%1;
-          // Systole follows atrial contraction. Move vessels with the wall.
-          const pulse=(start,duration)=>Math.sin(Math.PI*T.MathUtils.clamp((t-start)/duration,0,1))**2;
-          const contraction=pulse(.17,.49)*(blood?1:values[1]/70);
-          const atrium=region===0||region===2;
-          const beat=atrium?pulse(0,.2):contraction;
+          const beat=cycle(t),atrium=region===0||region===2;
           const valve=region>=5&&region<=8;
-          const factor=valve?.19*(region<7?1-pulse(.18,.47):pulse(.18,.47)):0;
-          const r=1-beat*(region>=9&&region<13?.014:.067)-factor;
-          obj.scale.set(r,1-.041*beat,r);
+          // Annulus motion is schematic. The source meshes do not provide
+          // individual mobile cusps or a pressure field.
+          const open=region<7?beat.inlet:beat.outlet;
+          const contraction=atrium?beat.atrium:beat.empty*(blood?1:values[1]/70);
+          const r=valve?.86+.14*open:1-contraction*(region>=9&&region<13?.014:.067);
+          obj.scale.set(r,1-.041*contraction,r);
           const anchor=valve?origin:blood?new T.Vector3(.055,.26,.12):new T.Vector3();
-          obj.position.set(anchor.x*(1-r),anchor.y*(1-obj.scale.y)+(blood?.007:.03)*beat,anchor.z*(1-r));
+          obj.position.set(anchor.x*(1-r),anchor.y*(1-obj.scale.y)+(blood?.007:.03)*contraction,anchor.z*(1-r));
         });
       }else if(id==='lungs'&&p.part!==0){
         animators.push(t=>{
@@ -1026,13 +1065,97 @@ export function create(canvas,onPick,redraw) {
     section='';
     oval([0,-.12,shapes.at(-1).points[0][2]],[.14,.14,.14],ice);
   }
-  function vehicle(o,i,reverse){
+  function frustum([R,r,h],parts,exam){
+    section=parts[0];
+    const n=coarse?48:96;
+    const lateral=mesh(new T.CylinderGeometry(r,R,h,n,1,true),0x34c0aa,[0,0,h/2],.44);
+    lateral.material.side=T.DoubleSide;
+    for(const [radius,z] of [[R,0],[r,h]]){
+      const cap=mesh(new T.CircleGeometry(radius,n),z?gold:sky,[0,0,z],.44);
+      cap.rotation.x=z?-Math.PI/2:Math.PI/2;
+      cap.material.side=T.DoubleSide;
+      mesh(new T.TorusGeometry(radius,.018*R/4,6,n),ice,[0,0,z]).rotation.x=Math.PI/2;
+    }
+    if(exam)return;
+    section=parts[1]||parts[0];
+    const a=.53;
+    const point=(x,z)=>[x*Math.cos(a),x*Math.sin(a),z];
+    const side=(a,b,c)=>line([a,b],c,.009*R);
+    side(point(0,0),point(R,0),ice);
+    side(point(0,h),point(r,h),ice);
+    side(point(r,h),point(R,0),gold);
+    side(point(0,0),point(0,h),gold);
+    for(let j=0;j<9;j++)side(point(r,j*h/9),point(r,(j+.55)*h/9),sky);
+    const d=.2*Math.min(R-r,h);
+    line([point(r,d),point(r+d,d),point(r+d,0)],ice,.006*R);
+    text(point(-.14*R,h/2),'h');
+    text(point(.5*R,-.11*R),'R');
+    text(point(.5*r,h+.11*R),'r');
+    text(point((R+r)/2+.13*R,h/2),'ℓ');
+  }
+  function reservoir([litres,q1,q2],parts,exam){
+    section=parts[0];
+    const h=litres/50;
+    // Fixed footprint. Each unit of height holds 50 L.
+    mesh(new T.BoxGeometry(3.15,.09,2.15),0x36516d,[1.5,1,-.045],1,.55);
+    for(const y of [-.028,2.028])mesh(new T.BoxGeometry(3,h,.05),0x8fdafa,[1.5,y,h/2],.11,0);
+    for(const x of [-.028,3.028])mesh(new T.BoxGeometry(.05,h,2.11),0x8fdafa,[x,1,h/2],.15,0);
+    for(const z of [0,h])for(const y of [0,2])line([[0,y,z],[3,y,z]],ice,.021);
+    for(const x of [0,3]){
+      for(const y of [0,2])line([[x,y,0],[x,y,h]],ice,.022);
+      line([[x,0,h],[x,2,h]],ice,.022);
+    }
+    for(let j=1;j<10;j++)line([[.04,-.057,h*j/10],[j===5?.36:.19,-.057,h*j/10]],ice,.012);
+    section=parts.at(-1);
+    const water=mesh(new T.BoxGeometry(2.99,1,1.99),0x0b92e7,[1.5,1,0],.66,0);
+    const streams=[];
+    for(const [k,q] of [q1,q2].entries()){
+      const x=.6+k*1.8;
+      line([[x,2.38,h+.91],[x,1.21,h+.91]],0x91a7bb,.139);
+      line([[x,1.21,h+.91],[x,1.075,h+.874],[x,1.02,h+.82],[x,1,h+.7]],0x91a7bb,.139,true);
+      line([[x,1,h+.7],[x,1,h+.49]],0x91a7bb,.14);
+      mesh(new T.CylinderGeometry(.164,.164,.066,24),0xca9758,[x,1,h+.5],1,.6);
+      mesh(new T.CylinderGeometry(.126,.126,.017,24),0x19354a,[x,1,h+.46]);
+      if(!exam)text([x,1,h+1.17],q+' L/min');
+      if(q){
+        const r=.042*Math.sqrt(q);
+        streams.push(mesh(new T.CylinderGeometry(r,r*.81,1,12),0x36decf,[x,1,0],.84,0));
+      }
+    }
+    animators.push(t=>{
+      const level=h*t;
+      water.visible=level>0;water.scale.y=Math.max(.0001,level);water.position.y=level/2;
+      for(const jet of streams){
+        jet.scale.y=h+.46-level;jet.position.y=level+jet.scale.y/2;
+      }
+    });
+  }
+  function vehicle(o,i,reverse,exam){
     const pieces=[];
     const add=(geo,c,p)=>pieces.push([mesh(geo,c),vec(p)]);
     add(new T.BoxGeometry(.83,.23,.44),o.color,[0,0,0]);
     add(new T.BoxGeometry(.44,.18,.39),0x224565,[reverse?.05:-.05,0,.18]);
     for(const x of [-.26,.26])for(const y of [-.22,.22]){
       add(new T.CylinderGeometry(.104,.104,.075,18).rotateX(Math.PI/2),0x0a1722,[x,y,-.11]);
+    }
+    const sign=reverse?-1:1;
+    for(const y of [-.145,.145]){
+      add(new T.BoxGeometry(.025,.06,.098),0xffefb1,[.415*sign,y,.015]);
+      add(new T.BoxGeometry(.024,.054,.085),0xb5232a,[-.415*sign,y,.015]);
+    }
+    const tyres=pieces.slice(2,6);
+    for(const [,pt] of tyres){
+      const hub=mesh(new T.CylinderGeometry(.063,.063,.081,12).rotateX(Math.PI/2),0xbac8cd);
+      pieces.push([hub,pt]);
+      const spoke=mesh(new T.BoxGeometry(.097,.015,.084),0x203244);
+      pieces.push([spoke,pt]);
+      animators.push((_,next)=>{spoke.rotation.z=-next[i].points[0][0]/.104});
+    }
+    if(!exam){
+      const marker=mesh(new T.ConeGeometry(.107,.29,12),o.color);
+      marker.rotation.z=-sign*Math.PI/2;
+      pieces.push([marker,vec([sign*.32,0,.52])]);
+      pieces.push([mesh(new T.CylinderGeometry(.024,.024,.55,10).rotateZ(Math.PI/2),o.color),vec([-.08*sign,0,.52])]);
     }
     animators.push((_,next)=>{
       const origin=vec(next[i].points[0]);
@@ -1125,12 +1248,9 @@ export function create(canvas,onPick,redraw) {
       if(o.kind==='label'){
         if(!exam)text(p[0],o.text);
       }else if(o.kind==='face'){
-        if(id==='buoyancy'&&i>0)continue;
-        const panel=face(p,c,model.interactive&&!model.flat&&id!=='tank'?1:.48);
-        if(id==='tank'){
-          const initial=Math.max(...shapes.flatMap(q=>q.kind==='face'?q.points.map(v=>v[2]):[]));
-          animators.push((_,next)=>{panel.scale.y=next.at(-1).points.at(-1)[2]/initial});
-        }
+        if(id==='refraction'||id==='buoyancy'&&i>0)continue;
+        face(p,c,model.interactive&&!model.flat?1:.48);
+
         if(id==='net')line([...p,p[0]],ice);
       }else if(o.kind==='line'){
         if(id==='series'||id==='parallel')continue;
@@ -1157,13 +1277,14 @@ export function create(canvas,onPick,redraw) {
           });
         }
       }else{
+        if(id==='pressure')continue;
         if(['series','parallel'].includes(id)&&r>.2){
           const battery=p[0][2]===-1;
           const resistance=values[(id==='parallel'?p[0][2]===1:p[0][0]<0)?1:2];
           circuitPart(p[0],battery,resistance,exam);
           continue;
         }
-        if(['meeting','trip','chase'].includes(id)){vehicle(o,i,id==='meeting'&&c==='#ffb450');continue}
+        if(['meeting','trip','chase'].includes(id)){vehicle(o,i,id==='meeting'&&c==='#ffb450',exam);continue}
         const ball=oval(p[0],Array(3).fill(r),c,1,36);
         if(model.drag&&c==='#fa7777')ball.userData.handle=true;
         if(model.subject==='chemistry'){
@@ -1280,6 +1401,7 @@ export function create(canvas,onPick,redraw) {
       if(id==='heart')bounds.set(new T.Vector3(-1.6,-1.75,-1),new T.Vector3(1.6,2.35,1));
       if(id==='lungs')bounds.set(new T.Vector3(-1.9,-1.8,-1),new T.Vector3(1.9,2.3,1));
       // Only compute framing here. The rig is created once by apparatus().
+      if(id==='tank')bounds.set(vec([-.1,2.5,-.1]),vec([3.1,0,values[0]/50+1.4]));
       if(id==='pressure'){
         bounds.expandByPoint(vec([0,0,-7.15]));
       }else if(id==='refraction'){
@@ -1300,11 +1422,13 @@ export function create(canvas,onPick,redraw) {
       if(model.atlasParts)bounds.set(new T.Vector3(-1,-1,-1),new T.Vector3(1,1,1));
       const center=bounds.getCenter(new T.Vector3());
       span=Math.max(.01,...bounds.getSize(new T.Vector3()).toArray())*.5;
-      if(model.atlasParts)atlas(id,parts,values,model.routes);
+      if(model.atlasParts)atlas(id,parts,values,model.routes,model.cycle);
       else if(id==='cubeSum')sumBlocks(shapes);
       else if(solids.includes(id))geometry(id,values,parts,exam);
       else if(['heart','lungs','cell'].includes(id))anatomy(id,values,parts);
       else if(id==='plant')waterTransport(values,parts);
+      else if(id==='frustum')frustum(values,parts,exam);
+      else if(id==='tank')reservoir(values,parts,exam);
       else if(id==='friction')sliderRig(values,parts,exam);
       else if(id==='newton')carriage(values,parts);
       else if(id==='earthLayers')layers(shapes);
@@ -1315,7 +1439,7 @@ export function create(canvas,onPick,redraw) {
         convert(shapes,model,parts,exam,values);
       }
       if(!exam)partition(parts,id,values);
-      const fit=(['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='cube'||id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
+      const fit=(['cube','ammonia','array25'].includes(id)?.79:['tank','frustum','globe','fraction'].includes(id)?.9:['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
       const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.13:1;
       body.scale.setScalar(factor*fit);body.position.copy(center).multiplyScalar(-factor*fit);
     }

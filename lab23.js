@@ -162,10 +162,12 @@
     }
     return {shapes,parts};
   }
+  let showBeat;
   function paint(motionFrame=false){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h||destroyed||!model)return;
     if(engine){
+      showBeat?.();
       const result=engine.render({slice:{angle,gap,side,bisect},motionFrame:motionFrame===true,model,values,shapes:model.atlasParts?[]:scene().shapes,cut,alpha,hiddenParts,stepGroup,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
       if(result&&readout){
         const label=angle+'° · S ≈ '+fmt(result.area)+' · V₁ ≈ '+fmt(result.left)+' · V₂ ≈ '+fmt(result.right);
@@ -347,6 +349,7 @@
     return true;
   }
   function tools(hint){
+    showBeat=null;
     modes.replaceChildren();study.replaceChildren();
     if(!engine)return;
     for(const [name,y,x] of [[t('Алдынан','Спереди'),0,0],[t('Үстүнөн','Сверху'),0,Math.PI/2],[t('Капталдан','Сбоку'),Math.PI/2,0]]){
@@ -385,6 +388,29 @@
         paint();
       });
       button(study,t('Баарын көрсөтүү','Показать всё'),()=>{reset();paint()});
+      if(!exam&&model.id==='heart'&&model.cycle){
+        const steps=[.095,.185,.37,.565,.765];
+        const lines=[
+          t('Дүлөйчөлөр жыйрылып, карынчаларга кан өтөт.','Предсердия сокращаются, кровь поступает в желудочки.'),
+          t('Карынчаларда басым жогорулайт. Төрт клапан тең жабык.','Давление в желудочках растёт. Все четыре клапана закрыты.'),
+          t('Кан аортага жана өпкө артериясына айдалат.','Кровь поступает в аорту и лёгочный ствол.'),
+          t('Карынчалар бошоңдойт. Төрт клапан тең жабык.','Желудочки расслабляются. Все четыре клапана закрыты.'),
+          t('Кан дүлөйчөлөрдөн карынчаларга эркин өтөт.','Кровь свободно поступает из предсердий в желудочки.')
+        ];
+        button(study,t('Кийинки фаза','Следующая фаза'),()=>{
+          playing=false;animate();
+          time=steps[(model.cycle(time).phase+1)%steps.length];paint();
+        });
+        const note=document.createElement('span');
+        note.className='cycle27';note.style.flexBasis='100%';
+        study.append(note);
+        let prev=-1;
+        showBeat=()=>{
+          const phase=model.cycle(time).phase;
+          note.hidden=!!attempt.length;
+          if(phase!==prev){prev=phase;note.textContent=(phase+1)+'/5 · '+lines[phase]}
+        };
+      }
       if(model.id==='cubeSum'){
         button(study,t('Кийинки кадам','Следующий шаг'),()=>{
           const next=(stepGroup+1)%4;

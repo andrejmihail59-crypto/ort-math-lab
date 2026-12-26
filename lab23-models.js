@@ -124,7 +124,7 @@
     s.line([origin,[0,0,3]],white,1);s.line([[-3*sin(a*rad),0,3*cos(a*rad)],origin,[3*sin(a*rad),0,3*cos(a*rad)]],gold);
   });
   add('refraction','Абадан чөйрөгө өтүү|Преломление из воздуха',[angle,param('n',1.5,1,2,.05)],'β = arcsin(sin α/n) (°)',(a,n)=>[Math.asin(sin(a*rad)/n)/rad],(s,a,n)=>{
-    const b=Math.asin(sin(a*rad)/n);s.face(circle(1.5,0),blue);s.line([[0,0,-3],[0,0,3]],white,1);
+    const b=Math.asin(sin(a*rad)/n);s.face(path(65,u=>[2.55*cos(pi*u),0,-2.55*sin(pi*u)]),blue);s.line([[0,0,-3],[0,0,3]],white,1);
     s.line([[-3*sin(a*rad),0,3*cos(a*rad)],origin,[3*sin(b),0,-3*cos(b)]],gold);
   });
   add('pressure','Суудагы басым|Давление толщи воды',[h],'p = ρgh (Pa) · ρ = 1000 kg/m³ · g = 9.81 m/s²',h=>[1000*g*h],(s,h)=>{
@@ -301,6 +301,22 @@
     spring:(m,k)=>2*pi*sqrt(m/k)
   };
   for(const m of items)if(seconds[m.id])m.duration=seconds[m.id];
+  // Educational Wiggers sequence, normalised to one beat. Windows express
+  // the order of events, not patient-specific pressure or valve measurements.
+  function cycle(time){
+    const u=time-Math.floor(time);
+    const ramp=(a,b)=>{
+      const x=Math.max(0,Math.min(1,(u-a)/(b-a)));
+      return x*x*(3-2*x);
+    };
+    const phase=u<.15?0:u<.22?1:u<.52?2:u<.61?3:4;
+    return {phase,atrium:ramp(0,.14)-ramp(.15,.35),
+      // Preserve both volume plateaus during the closed-valve intervals.
+      empty:ramp(.22,.52)-.8*ramp(.61,.85)+.2*(1-ramp(0,.15)),
+      inlet:1-ramp(.115,.15)+ramp(.61,.655),
+      outlet:ramp(.22,.265)-ramp(.475,.52)};
+  }
+  for(const item of items)if(item.id==='heart'||item.id==='circulation')item.cycle=cycle;
   // Whole-volume lessons only. Charts, vectors, orbitals and rays are not solids.
   const sections=new Set(['cell','plant','heart','lungs','circulation','brain','skeleton','digestion','visualPath','earthLayers','relief']);
   for(const m of items)m.sectionable=sections.has(m.id)||!!studio.sectionData(m.id,m.vars.map(v=>v.value),0,0);

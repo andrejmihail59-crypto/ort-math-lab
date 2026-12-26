@@ -88,3 +88,40 @@ test('friction · acceleration gives the observed endpoint and time at all slide
     assert(Math.abs(m.value(v,i/20)[0]-(v*t-a*t*t/2))<1e-8);
   }
 });
+
+test('27 · valve sequence and normalised ventricular volumes over a full cycle',()=>{
+  const heart=models.find(m=>m.id==='heart');
+  assert.equal(heart.cycle,models.find(m=>m.id==='circulation').cycle);
+  const phases=new Set();
+  for(let n=0;n<=1000;n++){
+    const s=heart.cycle(n/1000);
+    phases.add(s.phase);
+    for(const q of [s.empty,s.inlet,s.outlet,s.atrium])assert(q>=-1e-12&&q<=1+1e-12);
+    assert.equal(s.inlet*s.outlet,0);
+    if(s.phase===1||s.phase===3){
+      assert.equal(s.inlet+s.outlet,0);
+      assert.equal(s.empty,s.phase===1?0:1);
+    }
+    if(s.outlet>0)assert.equal(s.phase,2);
+    if(s.inlet>0)assert([0,4].includes(s.phase));
+  }
+  assert.equal(phases.size,5);
+  assert.deepEqual(heart.cycle(0),heart.cycle(1));
+  for(const [t,key] of [[.075,'inlet'],[.39,'outlet'],[.72,'inlet']])assert.equal(heart.cycle(t)[key],1);
+});
+
+test('27 · all 357 refraction settings meet a semicircular block normally on exit',()=>{
+  const m=models.find(m=>m.id==='refraction');
+  for(let a=5;a<=85;a+=5)for(let i=20;i<=40;i++){
+    const paths=[];
+    m.build({face(){},line:p=>paths.push(p)},a,i/20);
+    const [incident,origin,exit]=paths.find(p=>p.length===3);
+    assert.deepEqual(origin,[0,0,0]);
+    assert(incident[2]>0&&exit[2]<0);
+    const d=hypot(...exit);
+    const hit=exit.map(x=>2.55*x/d);
+    assert(d>2.55&&Math.abs(hypot(...hit)-2.55)<1e-10);
+    assert(Math.abs(hit[0]*exit[2]-hit[2]*exit[0])<1e-10);
+    assert(Math.abs(-incident[0]/hypot(...incident)-i/20*exit[0]/d)<1e-10);
+  }
+});

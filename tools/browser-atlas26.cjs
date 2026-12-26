@@ -131,6 +131,14 @@ async function run(){
           await page.waitForTimeout(700);
           await capture('-net');
         }else if(id==='heart'){
+          const phase=page.locator('.study26 .cycle27');
+          const step=page.locator('.study26 button').filter({hasText:/Следующая фаза|Кийинки фаза/});
+          for(const n of [1,2,3,4,5]){
+            assert((await phase.innerText()).startsWith(n+'/5'));
+            if(n===3)await capture('-ejection');
+            await step.click();
+          }
+          assert((await phase.innerText()).startsWith('1/5'));
           await page.locator('.study26 input').first().fill('0.1');
           await capture('-cut');
           await page.locator('#parts button').nth(4).click();
@@ -166,6 +174,7 @@ async function gallery(browser,base,folder,errors){
       await page.evaluate(id=>{location.hash=id},id);
       await page.waitForFunction(id=>document.querySelector('#models23')?.value===id,id);
       if(atlasParts)await page.locator('#scene[data-anatomy=glb]').waitFor();
+      if(['globe','parallelLength','day'].includes(id))await page.locator('#scene[data-map=natural-earth]').waitFor();
       await canvas.evaluate(c=>{
         c.scrollIntoView({block:'center',behavior:'instant'});
         return new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
