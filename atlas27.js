@@ -137,19 +137,74 @@ export function showAtlas(stamp){
     })().catch(e=>{loading.delete(n);throw e}));
     return loading.get(n);
   }
-  const plane=new T.Plane(new T.Vector3(0,0,-1),0);
-  const cut=document.createElement('input');
-  cut.type='range';cut.min=0;cut.max=100;cut.value=100;
-  cut.setAttribute('aria-label',t('Кесилиш|Сечение'));
-  cut.style.width='105px';
-  cut.oninput=()=>{
-    if(!current||!isolated)return;
-    const g=groups.get(current.key),bounds=new T.Box3().setFromObject(g);
-    plane.constant=T.MathUtils.lerp(bounds.min.z,bounds.max.z,+cut.value/100);
-    for(const m of g.children)m.material.clippingPlanes=+cut.value===100?null:[plane];
+  // Only organs with a meaningful internal outline. Surface meshes do not
+  // describe cancellous bone. Never invent a solid cap or a tissue measurement.
+  const sectionKeys=new Set('wall stomach kidney cerebrum cerebellum bladder liver lu ll ru rm rl'.split(' '));
+  const cut=document.createElement('input'),gap=document.createElement('input');
+  const direction=document.createElement('select');
+  direction.setAttribute('aria-label',t('Кесилиш багыты|Плоскость сечения'));
+  for(const label of ['Тик|Вертикальная','Туурасынан|Горизонтальная','Кыйгач|Косая'])
+    direction.add(new Option(t(label),String(direction.length)));
+  for(const control of [cut,gap]){
+    control.type='range';control.min=0;control.max=100;control.value=0;control.style.width='112px';
+    control.setAttribute('aria-label',control===cut?t('Кесилиш|Сечение'):t('Аралык|Зазор'));
+  }
+  let halves=[],pending=0;
+  function whole(){
+    cancelAnimationFrame(pending);pending=0;
+    for(const [original,copy] of halves){
+      original.position.set(0,0,0);original.material.clippingPlanes=null;
+      scene.remove(copy);copy.material.dispose();
+    }
+    halves=[];cut.value=0;gap.value=0;direction.value='0';
+  }
+  function slice(){
+    if(!current||!isolated||companion||task||!sectionKeys.has(current.key))return;
+    if(!+cut.value||+cut.value===100){const d=direction.value;whole();direction.value=d;draw();return}
+    const group=groups.get(current.key);
+    if(!halves.length)for(const obj of group.children){
+      if(!obj.visible)continue;
+      const copy=new T.Mesh(obj.geometry,obj.material.clone());
+      scene.add(copy);halves.push([obj,copy]);
+    }
+    const normal=[new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(1,1,.45).normalize()][direction.selectedIndex];
+    const bounds=new T.Box3();
+    for(const [o] of halves){
+      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+      bounds.union(o.geometry.boundingBox);
+    }
+    if(bounds.isEmpty())return;
+    const radius=bounds.getSize(new T.Vector3()).dot(normal)*.5;
+    const mid=bounds.getCenter(new T.Vector3()).dot(normal)+(Number(cut.value)/50-1)*radius;
+    const distance=Number(gap.value)*radius*.0035;
+    for(const pair of halves)for(const [i,o] of pair.entries()){
+      const sign=i?-1:1;
+      o.position.copy(normal).multiplyScalar(sign*distance);
+      o.material.clippingPlanes=[new T.Plane(normal.clone().multiplyScalar(sign),-sign*mid-distance)];
+      o.material.clipShadows=true;
+    }
     draw();
+  }
+  function travel(to){
+    cancelAnimationFrame(pending);
+    if(!+cut.value)cut.value=50;
+    const start=performance.now(),from=Number(gap.value);
+    const instant=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function tick(now){
+      const u=instant?1:Math.min(1,Math.max(0,(now-start)/460));
+      gap.value=from+(to-from)*u*u*(3-2*u);slice();
+      if(u<1)pending=requestAnimationFrame(tick);
+      else if(!to){whole();draw()}
+    }
+    pending=requestAnimationFrame(tick);
+  }
+  cut.oninput=gap.oninput=direction.onchange=()=>{
+    cancelAnimationFrame(pending);
+    if(!+cut.value&&+gap.value&&document.activeElement!==cut)cut.value=50;
+    slice();
   };
   function sync(auto=false){
+    whole();
     for(const [key,g] of groups){
       const r=find(key),selected=current===r;
       const paired=companion===r;
@@ -177,7 +232,7 @@ export function showAtlas(stamp){
     if(!matches.length)q('List').textContent=t('Табылган жок|Нет совпадений');
   }
   const info=()=>{
-    q('Actions').replaceChildren();cut.value=100;
+    whole();q('Actions').replaceChildren();
     q('Name').textContent=current&&!task?name(current):'';
     q('Info').textContent=current&&!task?note(current)+' · '+(current.source==='study'?t('Окуу схемасы|Учебная реконструкция'):current.source):'';
     const neighbors=q('Neighbors');
@@ -211,8 +266,14 @@ export function showAtlas(stamp){
       button('Actions',isolated?t('Ордуна|В организме'):t('Өзүнчө|Отдельно'),()=>{companion=null;isolated=!isolated;layer=-1;info();sync(true)});
       button('Actions',t('Жашыруу|Скрыть'),()=>{companion=null;hidden.add(current.key);current=null;layer=-1;isolated=false;info();list();sync(true)});
       const children=groups.get(current.key)?.children||[];
-      if(isolated&&!companion&&current.source!=='study'){
-        const label=document.createElement('label');label.textContent=t('Кесилиш |Сечение ');label.append(cut);q('Actions').append(label);
+      if(isolated&&!companion&&sectionKeys.has(current.key)&&children.length){
+        const label=document.createElement('label');label.textContent=t('Кесилиш |Сечение ');label.append(cut);
+        const note=document.createElement('small');
+        note.textContent=t('Беттик модель. Кесилген жердеги ткандар көрсөтүлгөн эмес.|Модель поверхности. Ткани на срезе не показаны.');
+        q('Actions').append(direction,label,gap);
+        button('Actions',t('Ажыратуу|Раздвинуть'),()=>travel(90));
+        button('Actions',t('Бириктирүү|Собрать'),()=>travel(0));
+        q('Actions').append(note);
       }
       if(isolated&&!companion&&children.length>1){
         const select=document.createElement('select');
@@ -321,7 +382,7 @@ export function showAtlas(stamp){
   };
   q('Close').onclick=()=>dialog.close();
   dialog.onclose=()=>{
-    disposed=true;controller.abort();token++;resize.disconnect();cancelAnimationFrame(frame);
+    whole();disposed=true;controller.abort();token++;resize.disconnect();cancelAnimationFrame(frame);
     scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});renderer?.dispose();dialog.remove();
   };
   load(0);

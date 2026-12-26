@@ -286,7 +286,7 @@
     grid(s);s.line(path(51,u=>[2*cos(a*rad)*cos(u*d*rad),2*cos(a*rad)*sin(u*d*rad),2*sin(a*rad)]),gold,6);
   });
   add('day','Жердин айланышы|Вращение Земли',[param('t (h)',6,1,24)],'α = 360° t/24 (°)',t=>[15*t],(s,t)=>{
-    grid(s);const a=pi*t/12;s.line(path(50,u=>[2*cos(a*u),2*sin(a*u),0]),gold,4);
+    grid(s);const a=-pi*t/12;s.line(path(50,u=>[2*cos(a*u),2*sin(a*u),0]),gold,4);
     bead(s,[2*cos(a),2*sin(a),0]);s.line([[0,0,-2.5],[0,0,2.5]],white);
   });
   (typeof module==='object'?require('./interactive25'):w.AG_EXTEND25)(items);

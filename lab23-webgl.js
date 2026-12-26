@@ -43,10 +43,25 @@ export function create(canvas,onPick,redraw) {
   if(!low)world.environment=env;
 
   let earth,disposed=false,slow=0,coarse=low;
-  function globe(parts){
+  function globe(parts,id,hours,exam){
     section=parts[0];
     const globe=mesh(new T.SphereGeometry(1.976,coarse?36:72,coarse?24:48),0x235787);
     globe.material.roughness=.61;
+    if(id==='day'){
+      // Equinox, Earth-fixed frame. The subsolar meridian moves west from Greenwich.
+      const lambda=-hours*Math.PI/12;
+      const sun=new T.Vector3(Math.cos(lambda),0,-Math.sin(lambda));
+      const night=mesh(new T.SphereGeometry(1.986,coarse?36:72,coarse?24:48,0,Math.PI*2,0,Math.PI/2),0x061431,[0,0,0],.77);
+      night.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),sun.clone().negate());
+      night.material.side=T.FrontSide;
+      const rim=mesh(new T.TorusGeometry(2.008,.012,6,80),ice);
+      rim.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),sun);
+      if(!exam)for(const z of [-.54,0,.54]){
+        const point=k=>[k*sun.x,-k*sun.z,z];
+        line([point(2.42),point(2.13)],gold,.014);
+        mesh(new T.ConeGeometry(.049,.13,14),gold,point(2.07)).quaternion.setFromUnitVectors(new T.Vector3(0,1,0),sun.clone().negate());
+      }
+    }
     function apply(map){
       if(disposed||!globe.parent)return;
       map.colorSpace=T.SRGBColorSpace;
@@ -82,6 +97,58 @@ export function create(canvas,onPick,redraw) {
     section=parts[1];
     line([[0,0,height/1000+.01],[length,0,.01]],gold,.012*length);
     for(const p of [[0,0,height/1000],[length,0,0]])oval(p,Array(3).fill(.029*length),gold);
+  }
+  // Axial leads, machined terminal caps and four-band IEC colour coding.
+  // Values in the lesson are whole ohms from 1 to 12.
+  function circuitPart(p,battery,resistance,exam){
+    const [x,,z]=p;
+    const cylinder=(dx,r,w,col,metal=.12)=>{
+      const part=mesh(new T.CylinderGeometry(r,r,w,coarse?16:32),col,[x+dx,0,z],1,metal);
+      part.rotation.z=Math.PI/2;return part;
+    };
+    const metal=0xbcc5cc;
+    if(battery){
+      cylinder(0,.18,.97,0x162238);
+      cylinder(.34,.182,.26,0xd38347,.42);
+      cylinder(.514,.073,.095,metal,.76);
+      cylinder(-.498,.156,.038,metal,.75);
+      for(const d of [-.478,.475])cylinder(d,.186,.025,0x384456,.64);
+      // Physical polarity marks on the sleeve, facing the camera.
+      for(const s of [-1,1]){
+        mesh(new T.BoxGeometry(.102,.021,.01),ice,[s*.34,-.184,z]);
+        if(s>0)mesh(new T.BoxGeometry(.021,.102,.01),ice,[s*.34,-.185,z]);
+      }
+      return;
+    }
+    const profile=[[-.46,0],[-.46,.067],[-.434,.115],[-.402,.134],[-.29,.134],[-.255,.118],[-.222,.113],[.222,.113],[.255,.118],[.29,.134],[.402,.134],[.434,.115],[.46,.067],[.46,0]];
+    const body=mesh(new T.LatheGeometry(profile.map(([u,r])=>new T.Vector2(r,u)),coarse?16:36),0xe5c89a,p);
+    body.rotation.z=-Math.PI/2;
+    if(exam)return;
+    const palette=[0x151311,0x723213,0xcf2027,0xf58116,0xffde1a,0x267642,0x2843ca,0x923a98,0x666875,0xf8fcff];
+    const digits=resistance<10?10*resistance:resistance;
+    const bands=[palette[Math.floor(digits/10)],palette[digits%10],resistance<10?0xd4a02c:palette[0],0xd4a02c];
+    [-.343,-.174,-.04,.343].forEach((d,i)=>cylinder(d,Math.abs(d)>.3?.137:.116,.06,bands[i],bands[i]===0xd4a02c?.55:.05));
+  }
+  function bondAngles(id,shapes,parts){
+    // Work from the actual vectors of the first molecule. Extra copies are
+    // translated along X. Their neighbours must never enter this construction.
+    const balls=shapes.filter(x=>x.kind==='ball').map(x=>x.points[0]);
+    const center=vec(balls[0]),u=vec(balls[1]).sub(center).normalize(),v=vec(balls[2]).sub(center).normalize();
+    const angle=u.angleTo(v);
+    const n=new T.Vector3().crossVectors(u,v);
+    if(n.lengthSq()<1e-9)n.set(0,0,1);else n.normalize();
+    const point=(p,r)=>{const a=u.clone().applyAxisAngle(n,p*angle).multiplyScalar(r).add(center);return [a.x,-a.z,a.y]};
+    section=parts.at(-1);
+    const radius=id==='methane'?.91:.695;
+    const arc=Array.from({length:25},(_,i)=>point(i/24,radius));
+    const guide=line(arc,gold,.015,true);
+    const label=text(point(.5,radius+.235),Number((angle*180/Math.PI).toFixed(1))+'°');
+    label.scale.set(.85,.2125,1);
+    animators.push((_,next,spread)=>{
+      const visible=!Array.from(spread.values()).some(x=>x>.01);
+      guide.scale.setScalar(visible?1:0);
+      label.scale.set(visible?.85:0,visible?.2125:0,1);
+    });
   }
   function apparatus(id,values,parts,exam){
     section=parts.at(-1);
@@ -148,7 +215,14 @@ export function create(canvas,onPick,redraw) {
       }
     }else if(id==='series'||id==='parallel'){
       mesh(new T.BoxGeometry(4.65,.12,2.8),0x183b3e,[0,.24,0]).rotation.x=Math.PI/2;
-      for(const x of [-2,2])for(const z of (id==='parallel'?[-1,0,1]:[-1,1]))oval([x,0,z],[.09,.09,.09],0xc6a26b);
+      for(const x of [-2,2])for(const z of (id==='parallel'?[-1,0,1]:[-1,1])){
+        mesh(new T.CylinderGeometry(.108,.128,.22,18),0xba8951,[x,.081,z],1,.62).rotation.x=Math.PI/2;
+        mesh(new T.TorusGeometry(.082,.019,6,20),0xefd5a0,[x,-.034,z],1,.57);
+      }
+      for(const x of [-2,2])line([[x,0,-1],[x,0,1]],0x42999b,.037);
+      for(const z of (id==='parallel'?[-1,0,1]:[-1,1])){
+        line([[-2,0,z],[2,0,z]],0xd0d4cf,.025).material.metalness=.74;
+      }
     }
   }
   let section='',previous='',currentSize='',span=1,animators=[],lastFocus;
@@ -362,7 +436,20 @@ export function create(canvas,onPick,redraw) {
     section=parts[1];
     if(id==='sphere'||id==='section'){
       const z=id==='section'?a*b/100:0, radius=Math.sqrt(Math.max(0,a*a-z*z));
-      mesh(new T.TorusGeometry(Math.max(.001,radius),a*.014,10,80),gold,[0,0,z]).rotation.x=Math.PI/2;
+      if(radius>1e-6)mesh(new T.TorusGeometry(radius,a*.014,10,80),gold,[0,0,z]).rotation.x=Math.PI/2;
+      else oval([0,0,z],[.026*a,.026*a,.026*a],gold);
+      if(!exam&&id==='section'&&radius>1e-6){
+        const end=[radius,0,z];
+        line([[0,0,0],end],ice,.011*a);
+        if(z>0){
+          line([[0,0,z],end],sky,.013*a);
+          const d=.21*Math.min(radius,z);
+          line([[0,0,z-d],[d,0,z-d],[d,0,z]],ice);
+          face([[0,0,0],[0,0,z],end],sky,.42);
+          text([radius*.45,0,z+.12*a],'ρ');
+          text([-.1*a,0,z*.45],'d');
+        }
+      }
       if(id==='section'){
         const disk=mesh(new T.CircleGeometry(radius,80),gold,[0,0,z],.8);
         disk.rotation.x=Math.PI/2;disk.material.side=T.DoubleSide;
@@ -373,6 +460,12 @@ export function create(canvas,onPick,redraw) {
       line([[0,0,-height/2],[0,0,height/2]],gold,.009*span);
       for(const sign of [-1,1])oval([0,0,sign*height/2],Array(3).fill(span*.029),gold);
       section=parts[2];
+      if(id==='box'){
+        line([[a/2,-b/2,-h/2],[a/2,b/2,-h/2]],gold,span*.011);
+        text([0,-b/2,-h/2-.12*span],'a = '+a);
+        text([a/2+.13*span,0,-h/2],'b = '+b);
+        text([0,0,h/2+.12*span],'h = '+h);
+      }
       if(id==='cube'||id==='box')line([[-a/2,-(id==='cube'?a:b)/2,-height/2],[a/2,-(id==='cube'?a:b)/2,-height/2]],sky,.017*span);
       else if(['cone','cylinder'].includes(id))line([[0,0,-b/2],[a,0,-b/2]],sky,.016*span);
     }
@@ -985,7 +1078,8 @@ export function create(canvas,onPick,redraw) {
       part.material.roughness=.66;
     }
   }
-  function convert(shapes,model,parts,exam){
+  function convert(shapes,model,parts,exam,values){
+    if(!exam&&['water','methane','ammonia','co2'].includes(model.id))bondAngles(model.id,shapes,parts);
     const id=model.id;
     if(id==='salt'){
       // The two ionic species share geometry within their own sublattice.
@@ -1014,6 +1108,7 @@ export function create(canvas,onPick,redraw) {
         }
         if(id==='net')line([...p,p[0]],ice);
       }else if(o.kind==='line'){
+        if(id==='series'||id==='parallel')continue;
         if((id==='mirror'||id==='refraction')&&p.length===3)continue;
         if(id==='gravity'&&r===4){
           const h=Math.min(.14,(p[0][2]-p[1][2])*.55);
@@ -1039,11 +1134,8 @@ export function create(canvas,onPick,redraw) {
       }else{
         if(['series','parallel'].includes(id)&&r>.2){
           const battery=p[0][2]===-1;
-          const resistor=mesh(new T.CylinderGeometry(.125,.125,.88,24),battery?0x36486c:0xcf9862,p[0],1,.32);
-          resistor.rotation.z=Math.PI/2;
-          for(const offset of [-.33,.33]){
-            mesh(new T.CylinderGeometry(.135,.135,.085,20),battery&&offset>0?0xdc7835:0xd4dfec,[p[0][0]+offset,0,p[0][2]],1,.62).rotation.z=Math.PI/2;
-          }
+          const resistance=values[(id==='parallel'?p[0][2]===1:p[0][0]<0)?1:2];
+          circuitPart(p[0],battery,resistance,exam);
           continue;
         }
         if(['meeting','trip','chase'].includes(id)){vehicle(o,i,id==='meeting'&&c==='#ffb450');continue}
@@ -1141,6 +1233,7 @@ export function create(canvas,onPick,redraw) {
         const [a,h]=values;
         bounds.set(new T.Vector3(-a/2,-h/2,-a/Math.sqrt(3)),new T.Vector3(a/2,h/2,a/Math.sqrt(12)));
       }
+      if(id==='day')bounds.set(new T.Vector3(-2.55,-2.55,-2.55),new T.Vector3(2.55,2.55,2.55));
       if(id==='plant')bounds.set(new T.Vector3(-1.78,-1.28,-1.78),new T.Vector3(1.78,values[0]/10+.77,1.78));
       if(model.atlasParts)bounds.set(new T.Vector3(-1,-1,-1),new T.Vector3(1,1,1));
       const center=bounds.getCenter(new T.Vector3());
@@ -1154,9 +1247,9 @@ export function create(canvas,onPick,redraw) {
       else if(id==='earthLayers')layers(shapes);
       else if(id==='relief')terrain(values,parts);
       else {
-        if(model.subject==='geography')globe(parts);
+        if(model.subject==='geography')globe(parts,id,values[0],exam);
         if(model.subject==='physics')apparatus(id,values,parts,exam);
-        convert(shapes,model,parts,exam);
+        convert(shapes,model,parts,exam,values);
       }
       if(!exam)partition(parts,id,values);
       const fit=(['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='cube'||id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;

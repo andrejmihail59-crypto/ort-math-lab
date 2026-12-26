@@ -8,7 +8,7 @@ const tests=[
   'browser16','browser-education17','browser-dashboard18','browser-mobile181',
   'browser-learning20','browser-winter21','browser-exam21','browser-subscriptions',
   'browser-checkout22','browser-brand22','browser-journey23','browser-professional24',
-  'browser-interactive25','browser-start26','browser-anatomy27'
+  'browser-interactive25','browser-start26','browser-anatomy27','browser-installed23'
 ];
 async function suite(){
 for(const name of tests){

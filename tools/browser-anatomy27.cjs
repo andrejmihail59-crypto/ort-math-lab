@@ -47,6 +47,17 @@ async function verify(engine){
       await l('#atlas27 canvas[data-loaded="'+n+'"]').waitFor();
       await shot('system-'+n);
     }
+    await l('#aSearch').fill('Почки');
+    await l('#aList button').first().click();
+    const planes=l('#aActions select[aria-label="Плоскость сечения"]');
+    for(const mode of ['0','1','2']){
+      await planes.selectOption(mode);
+      await l('#aActions input').first().fill('42');
+      await l('#aActions input').last().fill('55');
+      await shot('renal-'+mode);
+    }
+    await l('#aActions button').filter({hasText:'Собрать'}).click();
+    await p.waitForFunction(()=>document.querySelector('#aActions input')?.value==='0');
     await l('#aSearch').fill('Торчо');await l('#aList button').first().click();
     assert.match(await l('#aName').innerText(),/Сетчатка/);
     await p.setViewportSize({width:375,height:812});await shot('mobile');

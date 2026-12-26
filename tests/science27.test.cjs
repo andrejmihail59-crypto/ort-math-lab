@@ -131,3 +131,28 @@ test('27 · all four tracer routes close through eight connected stages and exch
     assert.equal(count('start'),count('end'));
   }
 });
+
+test('27 · bond arcs, globe rotation and section at tangency',()=>{
+  const value=(key,...args)=>models.find(m=>m.id===key).value(...args)[0];
+  for(const [id,degrees] of [['water',104.5],['ammonia',107],['methane',109.47122063449069],['co2',180]]){
+    const {balls}=sample(id,[1]);
+    const [o,...arms]=balls.map(b=>b.p);
+    for(const a of arms)for(const b of arms)if(a!==b){
+      const delta=p=>p.map((x,i)=>x-o[i]);
+      near(delta(a).reduce((sum,x,i)=>sum+x*delta(b)[i],0)/(Math.hypot(...delta(a))*Math.hypot(...delta(b))),Math.cos(degrees*Math.PI/180));
+    }
+  }
+  for(let h=1;h<=24;h++){
+    const [x,y,z]=sample('day',[h]).balls[0].p;
+    const angle=value('day',h)*Math.PI/180;
+    near(x,2*Math.cos(angle));near(y,-2*Math.sin(angle));near(z,0);
+  }
+  for(let r=1;r<=6;r++)for(let p=0;p<=100;p+=5){
+    const d=r*p/100;
+    near(value('section',r,p)/Math.PI+d*d,r*r);
+  }
+  for(let a=1;a<=12;a++)for(let b=1;b<=12;b++)for(let u=1;u<=24;u++){
+    near(value('series',u,a,b)*(a+b),u);
+    near(value('parallel',u,a,b)*a*b,u*(a+b));
+  }
+});
