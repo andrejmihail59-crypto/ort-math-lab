@@ -208,8 +208,97 @@ export function create(canvas,onPick,redraw) {
       label.scale.set(visible?.85:0,visible?.2125:0,1);
     });
   }
+  // A glider, not a ball rolling with rotational inertia. Its centre stays
+  // 0.18 m above the contact plane as specified by the lesson trajectory.
+  function rampRig([degrees],parts,exam){
+    const a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+    const at=(x,y,h)=>[x*c+h*s,y,h*c-x*s];
+    section=parts.at(-1);
+    const slab=(dims,color,x,y,h,metal=.42)=>{
+      const m=mesh(new T.BoxGeometry(...dims),color,at(x,y,h),1,metal);
+      m.rotation.z=-a;return m;
+    };
+    slab([4.62,.13,1.16],0x587382,0,0,-.065);
+    for(const side of [-1,1]){
+      slab([4.62,.022,.075],0xd5e6ea,0,.51*side,.011,.68);
+      slab([4.55,.031,.018],0x1a384e,0,.582*side,-.073);
+    }
+    for(let j=0;j<=20;j++){
+      slab([.013,.006,j%5===0?.202:.083],j%5===0?gold:ice,j*.2-2,-.385,.003);
+    }
+    // Static triangular supports fixed to a horizontal base.
+    const ground=-2.31*s-.38;
+    mesh(new T.BoxGeometry(4.62*c+.72,.12,1.16),0x344556,[-.13*s,0,ground],1,.38);
+    for(const side of [-1,1])for(const x of [-2,1.9]){
+      const [u,y,h]=at(x,side*.39,-.13);
+      const from=[u,y,ground+.06],to=[u,y,h];
+      line([from,to],0xc8deec,.037);
+      line([from,[u,y,ground+.06+.44*(h-ground-.06)]],0x467796,.067);
+      mesh(new T.CylinderGeometry(.104,.125,.05,18),0x95abb0,[u,y,ground+.079],1,.66);
+    }
+    if(!exam){
+      const pivot=at(1.81,-.62,0);
+      const ray=(r,b)=>[pivot[0]-r*Math.cos(b),pivot[1],pivot[2]+r*Math.sin(b)];
+      line([pivot,ray(1.1,0)],ice,.008);
+      line(Array.from({length:30},(_,i)=>ray(.62,a*i/29)),gold,.014,true);
+      text(ray(.95,a/2),'α');
+    }
+  }
+  function glider(point,i,degrees){
+    const a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a),local=[];
+    function add(obj,x,y,h){
+      obj.rotation.z=-a;
+      local.push([obj,vec([x*c+h*s,y,h*c-x*s])]);
+    }
+    add(mesh(new T.BoxGeometry(.54,.067,.56),0x223c51),0,0,-.1465);
+    add(mesh(new T.BoxGeometry(.46,.25,.48),0xd57d26),0,0,.011);
+    add(mesh(new T.BoxGeometry(.41,.044,.46),0xffcf7a),0,0,.158);
+    for(const side of [-1,1]){
+      add(mesh(new T.BoxGeometry(.34,.058,.012),0x5b382b),0,side*.244,.026);
+      for(const x of [-.159,.159])
+        add(mesh(new T.CylinderGeometry(.023,.025,.01,10),0xc1cfcf,[0,0,0],1,.7),x,side*.176,.185);
+    }
+    const move=p=>{
+      const v=vec(p);
+      for(const [o,offset] of local)o.position.copy(v).add(offset);
+    };
+    move(point);
+    animators.push((_,next)=>move(next[i].points[0]));
+  }
+  function dropRig([h],parts,exam){
+    section=parts.at(-1);
+    // The centre finishes at zero. The pad is one ball radius below it.
+    mesh(new T.CylinderGeometry(.84,.94,.095,56),0x375369,[0,0,-.2775],1,.65);
+    mesh(new T.CylinderGeometry(.65,.66,.05,56),0x25323a,[0,0,-.205]);
+    for(const x of [-.54,.54]){
+      mesh(new T.CylinderGeometry(.033,.033,h+.68,16),0x89aec6,[x,.23,h/2+.085],1,.71);
+      mesh(new T.CylinderGeometry(.095,.108,.16,16),0x354e65,[x,.23,-.14]);
+    }
+    mesh(new T.BoxGeometry(1.24,.118,.53),0x416688,[0,.17,h+.42],1,.45);
+    mesh(new T.CylinderGeometry(.147,.11,.175,28),0xa8b4c2,[0,0,h+.271],1,.65);
+    const barrel=mesh(new T.CylinderGeometry(.388,.388,h+.52,40,1,true),0x93e6fa,[0,0,h/2+.08],.085);
+    barrel.material.roughness=.14;
+    for(const z of [-.155,h+.335])
+      mesh(new T.TorusGeometry(.394,.023,8,36),0xa6b9cb,[0,0,z],1,.62).rotation.x=Math.PI/2;
+    if(exam)return;
+    for(let k=0;k<=4;k++){
+      const z=h*(1-(k/4)**2);
+      // Timing marks are an overlay, with no energy loss at the gates.
+      const sensor=mesh(new T.BoxGeometry(.135,.046,.135),0x2c4b5a,[-.54,.23,z]);
+      const led=oval([-.54,.156,z],[.038,.018,.015],0xffb331,1,12);
+      const ray=line([[-.454,0,z],[.38,0,z]],0x6feadd,.006);
+      animators.push(u=>{
+        const reached=u>=k/4;
+        led.material.emissive.setHex(reached?0xffaa26:0x151109);
+        sensor.material.color.setHex(reached?0xc2822a:0x2c4b5a);
+        ray.material.opacity=reached?.75:.12;ray.material.transparent=true;ray.material.depthWrite=false;
+      });
+    }
+  }
   function apparatus(id,values,parts,exam){
     section=parts.at(-1);
+    if(id==='slope')return rampRig(values,parts,exam);
+    if(id==='fall')return dropRig(values,parts,exam);
     if(id==='pressure'){
       mesh(new T.CylinderGeometry(1,1,7,48,1,true),0x189bdd,[0,0,-3.5],.26);
       for(let i=1;i<=7;i++){
@@ -1512,11 +1601,12 @@ export function create(canvas,onPick,redraw) {
       if(o.kind==='label'){
         if(!exam)text(p[0],o.text);
       }else if(o.kind==='face'){
-        if(id==='refraction'||id==='buoyancy'&&i>0)continue;
+        if(id==='slope'||id==='fall'||id==='refraction'||id==='buoyancy'&&i>0)continue;
         face(p,c,model.interactive&&!model.flat?1:.48);
 
         if(id==='net')line([...p,p[0]],ice);
       }else if(o.kind==='line'){
+        if(id==='slope'||id==='fall'&&p.length===51)continue;
         if(id==='series'||id==='parallel')continue;
         if((id==='mirror'||id==='refraction')&&p.length===3)continue;
         if(id==='gravity'&&r===4){
@@ -1541,6 +1631,7 @@ export function create(canvas,onPick,redraw) {
           });
         }
       }else{
+        if(id==='slope'){glider(p[0],i,values[0]);continue}
         if(id==='pressure')continue;
         if(['series','parallel'].includes(id)&&r>.2){
           const battery=p[0][2]===-1;
@@ -1655,6 +1746,15 @@ export function create(canvas,onPick,redraw) {
       for(const o of shapes)for(const point of o.points){
         const v=vec(point);bounds.expandByPoint(v);
         if(o.kind==='ball')bounds.expandByPoint(v.clone().addScalar(o.size)).expandByPoint(v.clone().subScalar(o.size));
+      }
+      if(id==='slope'){
+        const a=values[0]*Math.PI/180;
+        const x=2.31*Math.cos(a)+.54,h=2.31*Math.sin(a)+.5;
+        bounds.set(new T.Vector3(-x,-h,-.65),new T.Vector3(x,h,.65));
+      }
+      if(id==='fall'){
+        bounds.expandByPoint(new T.Vector3(-1,-.33,0));
+        bounds.expandByPoint(new T.Vector3(0,values[0]+.58,0));
       }
       if(id==='spring')bounds.expandByPoint(new T.Vector3(0,-2.5-values[0]*9.81/values[1],0));
       if(id==='pendulum')bounds.expandByPoint(new T.Vector3(0,-values[0],0));

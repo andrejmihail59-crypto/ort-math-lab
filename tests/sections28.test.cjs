@@ -48,3 +48,23 @@ test('leaf cell specimen retains one course entry and nine bilingual structures'
     assert.deepEqual(model.value(a),[a*24*28]);
   }
 });
+
+test('glider maintains contact and free-fall gates follow equal elapsed times',()=>{
+  const models=require('../lab23-models');
+  function centre(id,p,time){
+    const balls=[];
+    models.find(m=>m.id===id).build({time,face(){},label(){},line(){},ball:v=>balls.push(v)},p);
+    assert.equal(balls.length,1);
+    return balls[0];
+  }
+  for(let d=5;d<=85;d+=5){
+    const a=d*Math.PI/180;
+    for(const t of [0,.25,.5,.75,1]){
+      const [x,,z]=centre('slope',d,t);
+      assert(Math.abs(x*Math.sin(a)+z*Math.cos(a)-.18)<1e-10);
+      assert(Math.abs((x*Math.cos(a)-z*Math.sin(a)+2)-4*t*t)<1e-10);
+    }
+  }
+  for(let h=1;h<=6;h++)for(let k=0;k<=4;k++)
+    assert.equal(centre('fall',h,k/4)[2],h*(1-(k/4)**2));
+});

@@ -6,6 +6,7 @@ const window={ORT_BANK_V7:[],ORT_RU72:[]};
 vm.runInNewContext(fs.readFileSync(require.resolve('../ort26'),'utf8'),{window});
 const rows=fs.readFileSync(require.resolve('../docs/registry27.csv'),'utf8').trim().split(/\r?\n/).slice(1).map(s=>s.split(','));
 const originals=fs.readFileSync(require.resolve('../docs/originals27.csv'),'utf8').trim().split(/\r?\n/).slice(1).map(s=>s.split(','));
+originals.push(...fs.readFileSync(require.resolve('../docs/originals28.csv'),'utf8').trim().split(/\r?\n/).slice(1).map(s=>s.split(',')));
 const continued=fs.readFileSync(require.resolve('../docs/registry28.csv'),'utf8').trim().split(/\r?\n/).slice(1).map(s=>s.split(','));
 test('27 · every new KY/RU practice pair has one distinct worksheet position and the old edition is intact',()=>{
   const ids=rows.map(r=>r[3]);

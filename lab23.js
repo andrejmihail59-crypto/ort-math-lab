@@ -51,6 +51,7 @@
     const front=['physics','biology'].includes(model.subject);
     yaw=model.id==='globe'?-2.8:front?-.19:-.57;
     tilt=model.id==='globe'?.58:front?.12:.36;
+    if(model.id==='slope'){yaw=.35;tilt=.26}
     if(model.flat)yaw=tilt=0;
     if(model.id==='earthLayers'){yaw=-.53;tilt=.23}
     if(model.id==='prism'){yaw=-.95;tilt=.48}
