@@ -6,6 +6,7 @@ const window={ORT_BANK_V7:[],ORT_RU72:[]};
 vm.runInNewContext(fs.readFileSync(require.resolve('../ort26'),'utf8'),{window});
 const rows=fs.readFileSync(require.resolve('../docs/registry27.csv'),'utf8').trim().split(/\r?\n/).slice(1).map(s=>s.split(','));
 const originals=fs.readFileSync(require.resolve('../docs/originals27.csv'),'utf8').trim().split(/\r?\n/).slice(1).map(s=>s.split(','));
+const continued=fs.readFileSync(require.resolve('../docs/registry28.csv'),'utf8').trim().split(/\r?\n/).slice(1).map(s=>s.split(','));
 test('27 · every new KY/RU practice pair has one distinct worksheet position and the old edition is intact',()=>{
   const ids=rows.map(r=>r[3]);
   assert.equal(new Set(ids).size,rows.length);
@@ -13,7 +14,7 @@ test('27 · every new KY/RU practice pair has one distinct worksheet position an
   for(const [edition,bank] of [window.ORT_BANK_V7,window.ORT_RU72].entries()){
     const map=new Map(bank.map(r=>[r.canonicalId,r]));
     assert.equal(map.size,bank.length);
-    assert.equal(bank.length,850+rows.length+originals.length);
+    assert.equal(bank.length,850+rows.length+originals.length+continued.length);
     for(const [pdf,page,num,id,sec,topic,match,review,pub] of rows){
       const row=map.get(id);
       assert(row && pdf && +page>0 && +num>0 && match,id);
@@ -29,6 +30,16 @@ test('27 · every new KY/RU practice pair has one distinct worksheet position an
       assert.equal(row.answer,(bank===window.ORT_BANK_V7?window.ORT_RU72:window.ORT_BANK_V7).find(x=>x.canonicalId===id).answer);
       map.delete(id);
     }
+    for(const [pdf,page,num,sec,id,skill,level,status] of continued){
+      const row=map.get(id);
+      assert(row&&pdf&&+page>0&&+num>0&&skill&&status==='skill',id);
+      assert.equal(row.id,id+(edition?'-ru':'-ky'));
+      assert.equal(row.origin,'original');
+      assert.equal(row.sec,sec);
+      assert.equal(row.level,['Жеңил','Орто','Кыйын','Өтө кыйын'][level-1]);
+      map.delete(id);
+    }
+    assert.equal(map.size,850);
     const digest=createHash('sha256').update(JSON.stringify([...map.values()])).digest('hex');
     assert.equal(digest,['e201920eaded286d255966144f02f5a1b4b9af9ccab0924aa0a30a606eb14ae3','78867c7835ecc892f94c98fbb6203f053d2ab9ea06895fc6433f9f1854e7bec9'][edition]);
   }
