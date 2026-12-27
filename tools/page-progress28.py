@@ -1,0 +1,46 @@
+"""Reconcile the local 26 page ledger by raster digest, never by file totals."""
+import csv
+import sys
+from collections import Counter
+from pathlib import Path
+
+docs = Path(__file__).resolve().parents[1] / 'docs'
+
+
+def records(file):
+    with file.open(encoding="utf-8-sig", newline="") as source:
+        return list(csv.DictReader(source))
+
+
+def reconcile(folder):
+    pages = {(r['Файл'], int(r['Страница'])): r['SHA256 растра']
+             for r in records(folder / 'pages.csv')}
+    if not all(pages.values()):
+        raise ValueError('Empty raster digest')
+    queue = [(r['Файл'], int(r['Страница'])) for r in records(folder / 'todo.csv')]
+    pending = {pages[key] for key in queue if key in pages}
+    unavailable = [key for key in queue if key not in pages]
+    sources = {digest for (name, _), digest in pages.items() if not name.startswith('215-')}
+    # Only confirmed page ranges. One row in a registry is insufficient to
+    # close an arbitrary page. 02-1 pages 15 and 21 contain the reading texts.
+    done = {('02-1', 15), ('02-1', 21)}
+    for table in ['registry27', 'aliases27', 'registry28', 'aliases28']:
+        for row in records(docs / (table + '.csv')):
+            doc, page = row['pdf'], int(row['page'])
+            if ((doc == '01-2' and 11 <= page <= 19) or
+                (doc == '02-1' and 1 <= page <= 30) or
+                (doc in {'02-2', '02-3'} and 1 <= page <= 12) or
+                (doc == '06-6' and page == 6 and row['number'] == '20')):
+                done.add((doc, page))
+    resolved = pending.intersection(pages[key] for key in done)
+    remaining = pending - resolved
+    print('All distinct readable pages:', len(set(pages.values())))
+    print('Queue before, resolved since 26, pending:', len(pending), len(resolved), len(remaining))
+    print('Six archives, unique and pending:', len(sources), len(sources & remaining))
+    print('Unavailable outside the raster index:', len(unavailable))
+    print('Remaining by original queue document:',
+          dict(Counter(key[0] for key in queue if pages.get(key) in remaining)))
+
+
+if __name__ == '__main__':
+    reconcile(Path(sys.argv[1]))
