@@ -1,0 +1,56 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const fs=require('node:fs'),path=require('node:path');
+const {teacherRows}=require('../managed-question-bank17-server');
+const {canonical,testConflicts}=require('../question-selection19');
+const read=name=>fs.readFileSync(path.join(__dirname,'../docs/'+name+'.csv'),'utf8').trim().split(/\r?\n/).slice(1).map(line=>line.split(','));
+const editions=['ky','ru'].map(lang=>{
+  const rows=teacherRows(null,lang).filter(r=>String(r.id).startsWith('ort26-'));
+  const index=new Map(rows.map(r=>[r.canonicalId,r]));
+  assert.equal(index.size,rows.length);
+  return index;
+});
+const [ky,ru]=editions;
+test('28 · one canonical identity across languages and attempt history',()=>{
+  assert.deepEqual([...ky.keys()].sort(),[...ru.keys()].sort());
+  for(const [id,k] of ky){
+    const r=ru.get(id);
+    assert.equal(canonical(k),id);assert.equal(canonical(r),id);
+    assert(testConflicts(k,[r]),id);
+    for(const key of ['level','topicId','answer','sec','passageId'])assert.equal(k[key],r[key],id+' '+key);
+    for(const q of [k,r]){
+      assert(q.explanation.trim() && q.question.trim() && q.options[q.answer],id);
+      assert.equal(new Set(q.options).size,q.options.length,id);
+    }
+  }
+});
+test('28 · provenance, source overlaps and alignment of both editions',()=>{
+  const ids=new Set(),sources=new Map();
+  for(const [pdf,page,no,sec,id,skill,level,status] of read('registry28')){
+    const key=[pdf,page,no,sec].join('/');
+    assert(!ids.has(id)&&!sources.has(key)&&skill&&status,key);
+    sources.set(key,id);ids.add(id);
+    const a=ky.get(id),b=ru.get(id);
+    assert(a&&b,id);assert.equal(a.sec,sec);
+    assert.equal(a.level,['Жеңил','Орто','Кыйын','Өтө кыйын'][level-1]);
+    if(['A','B'].includes(sec)){
+      const math=q=>[q.question,...(q.columns||[]),q.explanation].map(s=>s.match(/\\\(.*?\\\)|\d+(?:[.,]\d+)?/g));
+      assert.deepEqual(math(a),math(b),id);
+      if(sec==='B')assert.deepEqual(a.options,b.options,id);
+      const drawing=q=>q.figure?.replace(/aria-label="[^"]*"/,'');
+      assert.equal(drawing(a),drawing(b),id);
+    }
+  }
+  for(const [pdf,page,no,sec,primary,p,n,id] of read('aliases28')){
+    const key=[pdf,page,no,sec].join('/');
+    assert(!sources.has(key),key);
+    if(primary==='06-6'){
+      assert.equal(id,'ort26-pair-'+(181+Number(n)));assert(ky.has(id)&&ru.has(id));
+    }else assert.equal(sources.get([primary,p,n,sec].join('/')),id);
+    sources.set(key,id);
+  }
+  for(const sec of ['E','C'])for(let n=1;n<=30;n++){
+    assert.equal([...sources.keys()].filter(k=>k.startsWith('02-2/')&&k.endsWith('/'+n+'/'+sec)).length,1);
+  }
+});
