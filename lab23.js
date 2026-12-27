@@ -308,6 +308,16 @@
       }));
       inspect.dataset.stem='true';
     }
+    if(['earthLayers','cell','plantCell'].includes(model.id)){
+      const front=button(actions,t('Кесилишке тик кароо','Вид на срез'),()=>change(()=>{
+        // Rotate the section normal to the viewing axis in the renderer's XYZ order.
+        if(side==='both')side='low';
+        cancelAnimationFrame(motion);
+        yaw=-Math.PI/2;tilt=angle*Math.PI/180+(side==='high'?Math.PI:0);
+        pan.x=pan.y=0;
+      }));
+      front.dataset.normal='true';
+    }
     button(actions,t('Бириктирүү','Соединить'),()=>{resetSlice();paint()});
     readout=document.createElement('output');sliceBox.append(readout);
     updateSlice=()=>{

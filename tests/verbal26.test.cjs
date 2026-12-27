@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {inspect}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const keys={silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'2103123012213021301203220310213021322130213021130202132113022210321031220312031021302132012',sound:'2130203121',grammar:'2130210312130220312003120123011203213012302130120321023102131320212301301302031213021203120312031021302103210213021032021312021302132013012320310213203112031203201321023120312103023120201312213012310213023120213012031203',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
+const keys={wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'2103123012213021301203220310213021322130213021130202132113022210321031220312031021302132012',sound:'2130203121',grammar:'2130210312130220312003120123011203213012302130120321023102131320212301301302031213021203120312031021302103210213021032021312021302132013012320310213203112031203201321023120312103023120201312213012310213023120213012031203',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
 test('26 · sentence, grammar and reading editions preserve keys, topics, block order and formatting',()=>{
   const pairs=new Map();
   for(const language of ['ky','ru']){
@@ -57,7 +57,7 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
   };
   for (const lang of ['ky','ru']) {
     const passages=teacherRows(null,lang).filter(r=>r.sec==='D' && String(r.id).startsWith('ort26-'));
-    assert.equal(passages.length,120);
+    assert.equal(passages.length,130);
     let cited=0;
     for(const r of passages){
       const lines=core.lines(r.passage),ref=format.readingReferences(r.question,lines.length);
@@ -65,7 +65,8 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
       if(r.canonicalId.endsWith('001')){
         const words=lines.map(l=>l.text);
         assert.deepEqual(format.readingLines(r.passage).flat().map(l=>l.text),words);
-        if(id==='silence')assert.deepEqual(words,require('./silence28.json')[lang]);
+        if(id==='wick')assert.deepEqual(words,require('./wick28.json')[lang]);
+        else if(id==='silence')assert.deepEqual(words,require('./silence28.json')[lang]);
         else if(id==='echo')assert.deepEqual(words,require('./echo27.json')[lang]);
         else if(id==='bridge')assert.deepEqual(words,require('./bridge27.json')[lang]);
         else assert.equal(require('node:crypto').createHash('sha256').update(words.join('\n')).digest('hex').slice(0,20),digests[lang][id]);
@@ -96,7 +97,7 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         assert(ref[0].last<second&&ref[1].first>second);
       }
     }
-    assert.equal(cited,103);
+    assert.equal(cited,113);
   }
   for(const prompt of ['(0-сап)','(строки 3–2)','(строка 42)','(2026)','(2-сап, 11-сап)'])
     assert.deepEqual(format.readingReferences(prompt,10),[]);

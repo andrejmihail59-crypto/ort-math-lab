@@ -22,14 +22,15 @@ def reconcile(folder):
     unavailable = [key for key in queue if key not in pages]
     sources = {digest for (name, _), digest in pages.items() if not name.startswith('215-')}
     # Only confirmed page ranges. One row in a registry is insufficient to
-    # close an arbitrary page. 02-1 pages 15 and 21 contain the reading texts.
-    done = {('02-1', 15), ('02-1', 21)}
+    # close an arbitrary page. Pages containing only passage text are accounted for explicitly.
+    done = {('02-1', 15), ('02-1', 21), ('02-3', 13)}
     for table in ['registry27', 'aliases27', 'registry28', 'aliases28']:
         for row in records(docs / (table + '.csv')):
             doc, page = row['pdf'], int(row['page'])
             if ((doc == '01-2' and 11 <= page <= 19) or
                 (doc == '02-1' and 1 <= page <= 30) or
-                (doc in {'02-2', '02-3'} and 1 <= page <= 12) or
+                (doc == '02-2' and 1 <= page <= 12) or
+                (doc == '02-3' and 1 <= page <= 15) or
                 (doc == '06-6' and page == 6 and row['number'] == '20')):
                 done.add((doc, page))
     resolved = pending.intersection(pages[key] for key in done)

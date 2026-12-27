@@ -25,7 +25,7 @@ async function practice(page,base,language){
     const source=(language==='ky'?window.ORT_BANK_V7:window.ORT_RU72)
       .filter(row=>String(row.id).startsWith('ort26-'));
     const ids=source.map(r=>r.canonicalId).sort();
-    const items=['pair-021','math-021','math-050','math-071','quant-238','grammar-110','quant-291','quant-315','quant-329','quant-353','quant-359','quant-364','quant-380','quant-384','quant-381','quant-418','quant-423','quant-425','quant-428','quant-432','pair-262','grammar-176','complete-060','quant-463','quant-467','quant-471','quant-472','quant-473','quant-475','quant-480','grammar-220','pair-281','complete-081'].map(slug=>
+    const items=['pair-021','math-021','math-050','math-071','quant-238','grammar-110','quant-291','quant-315','quant-329','quant-353','quant-359','quant-364','quant-380','quant-384','quant-381','quant-418','quant-423','quant-425','quant-428','quant-432','pair-262','grammar-176','complete-060','quant-463','quant-467','quant-471','quant-472','quant-473','quant-475','quant-480','grammar-220','pair-281','complete-081','quant-460','quant-469','quant-486','complete-091'].map(slug=>
       source.find(r=>r.id==='ort26-'+slug+'-'+language));
     const started=Date.now();
     const draft={items,answers:items.map(()=>null),flags:[],index:0,seconds:3600,
@@ -207,6 +207,10 @@ async function gallery(browser,base,folder,errors){
         await snapshot('low');
         await controls.nth(5).click();
         await snapshot('high');
+        if(id!=='plant'){
+          await detail.locator('[data-normal]').click();
+          await snapshot('normal');
+        }
         await page.locator('.study26 input').first().fill('0.05');
         assert(await canvas.evaluate(c=>Number(c.dataset.cutFaces)>0),id+' shifted');
         await controls.last().click();

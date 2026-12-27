@@ -47,8 +47,11 @@ async function run(){
       await panel.locator('summary').click();
       await panel.locator('button').nth(2).click();
       await panel.locator('button').nth(3).click();
-      if(await panel.locator('button').count()===8){
-        await panel.locator('button').nth(6).click();
+      const bisect=panel.getByRole('button',{name:/Тең көлөм|Равные объёмы/});
+      const measurable=Boolean(require('../geometry23').sectionData(model.id,model.vars.map(v=>v.value),0,0));
+      assert.equal(await bisect.count(),Number(measurable),model.id);
+      if(measurable){
+        await bisect.click();
         const result=await panel.locator('output').innerText();
         assert.match(result,/V₂/);
         const volumes=result.split(/V[₁₂] ≈ /).slice(1).map(x=>x.split(' ')[0]);

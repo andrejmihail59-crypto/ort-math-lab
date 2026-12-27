@@ -1808,13 +1808,15 @@ export function create(canvas,onPick,redraw) {
       const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.13:1;
       body.scale.setScalar(factor*fit);body.position.copy(center).multiplyScalar(-factor*fit);
     }
-    const visual=[focus,alpha,stepGroup,...(hiddenParts||[])].join(';');
+    const inspectStem=id==='plant'&&cut<1&&zoom>6;
+    const visual=[focus,alpha,stepGroup,inspectStem,...(hiddenParts||[])].join(';');
     if(visual!==lastFocus){
       for(const o of meshes){
         if(o.userData.envelope)o.visible=!focus;
         const active=focus && o.userData.section===focus;
         if(!o.userData.envelope)o.visible=!hiddenParts?.has(o.userData.section);
         const k=parts.indexOf(o.userData.section);
+        if(inspectStem&&k!==1)o.visible=false;
         const faded=stepGroup>=0?[0,1,1,2,1,2,2,3][k]!==stepGroup:focus&&!active;
         if(model.atlasParts||id==='cubeSum')o.castShadow=!o.userData.flow&&!faded&&alpha===1&&(active||o.userData.opacity===1);
         o.material.opacity=faded?.055:active?1:o.userData.opacity*alpha;
