@@ -5,6 +5,64 @@ const vec=([x,y,z])=>new T.Vector3(x,z,-y);
 const mint=0x25d8c1, sky=0x358af3, gold=0xffb449, ice=0xcef7ff;
 const solids=['cube','box','cylinder','pyramid','prism','cone','sphere','section'];
 
+// One sweep per distinct cut, in model coordinates. Merge vertices at UV
+// seams before walking contours. An open mesh may supply an outline, never
+// an invented disk across a missing boundary.
+function tracePlane(position,index,matrix,normal,offset,epsilon){
+  const count=position.count,xyz=new Float64Array(count*3);
+  let min=Infinity,max=-Infinity;
+  const p=new T.Vector3();
+  for(let i=0;i<count;i++){
+    p.fromBufferAttribute(position,i).applyMatrix4(matrix);
+    const d=p.dot(normal)-offset;
+    xyz[3*i]=p.x;xyz[3*i+1]=p.y;xyz[3*i+2]=p.z;
+    min=Math.min(min,d);max=Math.max(max,d);
+  }
+  if(min>=0||max<=0)return [];
+  // Sample infinitesimally beside a coplanar edge. Project the result back
+  // onto the requested plane to avoid cracks at exact poles and equators.
+  const signed=new Float64Array(count);
+  for(let i=0;i<count;i++)signed[i]=normal.x*xyz[3*i]+normal.y*xyz[3*i+1]-offset-epsilon*4;
+  const graph=new Map();
+  function cross(i,j){
+    const t=signed[i]/(signed[i]-signed[j]);
+    const at=k=>xyz[3*i+k]+t*(xyz[3*j+k]-xyz[3*i+k]);
+    const u=normal.x*at(1)-normal.y*at(0),v=at(2);
+    const id=Math.round(u/epsilon)+':'+Math.round(v/epsilon);
+    if(!graph.has(id))graph.set(id,{u,v,to:new Set()});
+    return graph.get(id);
+  }
+  const ix=i=>index?index.getX(i):i;
+  const length=index?index.count:count;
+  for(let i=0;i<length;i+=3){
+    let a=ix(i),b=ix(i+1),c=ix(i+2);
+    const A=signed[a]>=0,B=signed[b]>=0,C=signed[c]>=0;
+    if(A===B&&B===C)continue;
+    if(A===B)[a,c]=[c,a];
+    else if(A===C)[a,b]=[b,a];
+    const s=cross(a,b),t=cross(a,c);
+    if(s===t)continue;
+    s.to.add(t);t.to.add(s);
+  }
+  const loops=[],seen=new Set();
+  for(const initial of graph.values()){
+    if(seen.has(initial))continue;
+    const chain=[];
+    let node=initial;
+    while(!seen.has(node)&&node.to.size===2){
+      seen.add(node);chain.push(new T.Vector2(node.u,node.v));
+      const [a,b]=node.to;
+      node=!seen.has(a)?a:b;
+    }
+    if(chain.length>=3){
+      // The last visited point must itself be adjacent to the first.
+      const last=chain.at(-1);
+      if([...initial.to].some(q=>q.u===last.x&&q.v===last.y))loops.push(chain);
+    }
+  }
+  return loops;
+}
+
 export function create(canvas,onPick,redraw) {
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'default'});
   if(!gl)return null;
@@ -269,6 +327,7 @@ export function create(canvas,onPick,redraw) {
   const meshes=[],resources=new Set();
   const use=resource=>{resources.add(resource);return resource};
   function reset(){
+    releaseCut();
     sectionKey='';capMesh?.geometry.dispose();capMesh?.material.dispose();capMesh=null;
     for(const r of resources)r.dispose();
     groups.clear();delete canvas.dataset.anatomy;resources.clear();body.clear();meshes.length=0;animators=[];lastFocus=undefined;
@@ -647,13 +706,30 @@ export function create(canvas,onPick,redraw) {
     section=parts[1];
     const stem=mesh(new T.CylinderGeometry(.06,.115,h,32),0x83ab43,[0,0,h/2],.22,0);
     stem.material.side=T.DoubleSide;
+    stem.userData.cutLayer={order:0,color:0x8ab951,edge:0x39572c};
+    const pith=mesh(new T.CylinderGeometry(.022,.042,h,24),0xded697,[0,0,h/2],.13,0);
+    pith.userData.cutLayer={order:1,color:0xe2dfae,edge:0xb09850};
+    const traces=[];
     for(let i=0;i<7;i++){
       const x=Math.cos(tau*i/7),y=Math.sin(tau*i/7);
-      line([[.072*x,.072*y,0],[.04*x,.04*y,h]],0x86ae54,.009);
+      const track=(bottom,top,r,color,order)=>{
+        const tube=line([[bottom*x,bottom*y,0],[top*x,top*y,h]],color,r);
+        tube.userData.cutLayer={order,color,edge:0x46572b};
+        return tube;
+      };
+      // Simplified dicot bundle: phloem outside, xylem facing the pith.
+      track(.09,.048,.007,0xc98845,2);
+      const xylem=track(.067,.032,.010,0x86ae54,3);
+      xylem.material.transparent=true;xylem.material.opacity=.32;xylem.userData.opacity=.32;
+      track(.067,.032,.005,0x72bfea,4).userData.cutLayer.edge=0x187fb1;
+      const marker=oval([0,0,0],[.012,.012,.04],0x159dff,1,12);
+      marker.material.emissive.setHex(0x0054ac);
+      traces.push(t=>{
+        const u=(t+i/7)%1,r=.067-.035*u;
+        marker.position.set(r*x,h*u,-r*y);
+      });
     }
-    const tracers=Array.from({length:6},()=>oval([0,0,0],[.046,.046,.078],0x159dff,1,12));
-    for(const tracer of tracers)tracer.material.emissive.setHex(0x0054ac);
-    animators.push(t=>tracers.forEach((o,i)=>{o.position.y=h*((t+i/6)%1)}));
+    animators.push(t=>{for(const fn of traces)fn(t)});
     section=parts[2];
     for(let i=0;i<7;i++){
       const a=.27+2.39996*i,base=h*(1-i*.115),len=[.78,1.07,1.32,1.5,1.46,1.27,1.1][i];
@@ -801,10 +877,30 @@ export function create(canvas,onPick,redraw) {
       const membrane=mesh(g,0x75bfb3,[0,0,0],.23,0);
       membrane.material.roughness=.28;membrane.material.side=T.DoubleSide;
       membrane.userData.cellShell=true;
+      membrane.userData.cutLayer={order:0,color:0x227b77,edge:0xb4f4cb};
+      // Membrane thickness is exaggerated so both interfaces stay distinct on a phone.
+      section=parts[7]||parts[0];
+      const cytosol=mesh(g.clone(),0x73cbbe,[0,0,0],.075,0);
+      cytosol.scale.setScalar(.977);
+      cytosol.userData.cutLayer={order:1,color:0x75c2ba,edge:0x51bbad,opacity:.60};
       section=parts[1];
-      const nucleus=oval([0,0,.08*rate],[.40*rate,.36*rate,.40*rate],0x8265b8,.9,60);
+      const nucleus=oval([0,0,.08*rate],[.40*rate,.36*rate,.40*rate],0x8265b8,.66,60);
       nucleus.material.roughness=.55;nucleus.material.metalness=0;
-      oval([0,-.22*rate,.13*rate],Array(3).fill(.12*rate),0xd5a0c5);
+      nucleus.userData.cutLayer={order:2,color:0x663a95,edge:0xe6b3ff};
+      const inner=oval([0,0,.08*rate],[.381*rate,.341*rate,.381*rate],0xd99bc9,.085,48);
+      inner.userData.cutLayer={order:3,color:0xb89bce,edge:0xfbd6eb,opacity:.64};
+      // Short chromatin domains, shown at an enlarged scale around the nucleolus.
+      for(let i=0;i<7;i++){
+        const path=Array.from({length:22},(_,k)=>{
+          const a=i*.8976+k*.026,b=k*.77+i,r=.235+.048*Math.cos(b);
+          return [rate*r*Math.cos(a),rate*(.043+r*Math.sin(a)*.81),rate*(.08+.132*Math.sin(b*.64))];
+        });
+        line(path,0x824c9b,rate*.007,true);
+      }
+      section=parts[6]||parts[1];
+      const nucleolus=oval([0,-.102*rate,.105*rate],[.137*rate,.124*rate,.129*rate],0xe19daa,1,32);
+      nucleolus.userData.cutLayer={order:4,color:0xd86577,edge:0xffc8ae};
+      section=parts[1];
       const pores=coarse?24:54, porePoints=[];
       for(let i=0;i<pores;i++){
         const q=2*(i+.5)/pores-1,theta=i*2.39996,r=Math.sqrt(1-q*q);
@@ -828,6 +924,7 @@ export function create(canvas,onPick,redraw) {
         geo.setIndex(triangles);geo.computeVertexNormals();
         const sheet=mesh(geo,color,[0,0,0],opacity,0);
         sheet.material.roughness=.49;sheet.material.side=T.DoubleSide;
+        sheet.userData.cutLayer={order:color===0xf7b55f?6:5,color,edge:0xffdeb1};
       }
       section=parts[2];
       // Curve the long axes along the cortex. The inner membrane folds
@@ -888,6 +985,54 @@ export function create(canvas,onPick,redraw) {
   // plane. No second copy of the anatomical buffers or skeleton is needed.
   let sectionKey='',sectionResult,capMesh;
   let views=[];
+  let cutGroup,cutSignature='';
+  function releaseCut(){
+    if(cutGroup){
+      cutGroup.removeFromParent();
+      cutGroup.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+    }
+    cutGroup=null;cutSignature='';delete canvas.dataset.cutFaces;
+  }
+  function materialSection(id,normal,point,key){
+    const signature=key+'|'+lastFocus;
+    if(cutSignature===signature)return;
+    releaseCut();
+    cutSignature=signature;
+    cutGroup=new T.Group();body.add(cutGroup);
+    const offset=point.dot(normal),u=new T.Vector3(-normal.y,normal.x,0);
+    const worldPoint=({x,y})=>normal.clone().multiplyScalar(offset).addScaledVector(u,x).setZ(y);
+    const relative=new T.Matrix4();
+    body.updateWorldMatrix(true,true);
+    const inverse=body.matrixWorld.clone().invert();
+    let faces=0;
+    for(const object of meshes){
+      const layer=object.userData.cutLayer;
+      if(!layer||!object.visible||object.material.opacity<=.055)continue;
+      const {color,edge,order}=layer;
+      relative.multiplyMatrices(inverse,object.matrixWorld);
+      const geo=object.geometry;
+      const contours=tracePlane(geo.attributes.position,geo.index,relative,normal,offset,span*1e-6);
+      for(const ring of contours){
+        const cells=T.ShapeUtils.triangulateShape(ring,[]);
+        if(!cells.length)continue;
+        const outline=ring.map(worldPoint);
+        const cap=new T.BufferGeometry().setFromPoints(outline);
+        cap.setIndex(cells.flat());cap.computeVertexNormals();
+        // Coplanar nested sections are composited in tissue order. Preserve
+        // depth testing against the retained side without z fighting.
+        const surface=new T.Mesh(cap,new T.MeshStandardMaterial({color,roughness:.81,
+          side:T.DoubleSide,transparent:true,opacity:layer.opacity??.97,depthWrite:false}));
+        surface.renderOrder=10+order*2;
+        surface.userData.section=object.userData.section;
+        cutGroup.add(surface);
+        const rim=new T.LineLoop(new T.BufferGeometry().setFromPoints(outline),
+          new T.LineBasicMaterial({color:edge,transparent:true,opacity:.98,depthWrite:false}));
+        rim.renderOrder=surface.renderOrder+1;
+        cutGroup.add(rim);faces++;
+      }
+    }
+    canvas.dataset.cutFaces=String(faces);
+  }
   function drawSection(id,values,cut,{angle,gap,side,bisect},exploded){
     const localAngle=angle*Math.PI/180,normal=new T.Vector3(Math.cos(localAngle),Math.sin(localAngle),0);
     const key=[id,...values,cut,angle,bisect,Boolean(exploded)].join();
@@ -909,6 +1054,10 @@ export function create(canvas,onPick,redraw) {
     if(id==='cubeSum'||id==='frustum')origin.copy(modelCenter);
     const constant=sectionResult?.d??cut*span;
     const point=origin.clone().addScaledVector(normal,constant);
+    if(!exploded&&(id==='cell'||id==='earthLayers'||id==='plant')){
+      materialSection(id,normal,point,key);
+      cutGroup.visible=true;canvas.dataset.cutFaces=String(cutGroup.children.length/2);
+    }else if(cutGroup)cutGroup.visible=false;
     const saved=pivot.position.clone(),direction=normal.clone().applyQuaternion(pivot.quaternion);
     const factor=pivot.scale.x;
     pivot.scale.multiplyScalar(.84/(1+(side==='both'?.45*gap:0)));
@@ -919,6 +1068,7 @@ export function create(canvas,onPick,redraw) {
       pivot.updateMatrixWorld(true);
       const plane=new T.Plane().setFromNormalAndCoplanarPoint(direction.clone().multiplyScalar(sign),point.clone().applyMatrix4(body.matrixWorld));
       if(capMesh)capMesh.position.copy(origin).addScaledVector(normal,sign*span*.00012);
+      if(cutGroup)cutGroup.position.copy(normal).multiplyScalar(sign*span*.00012);
       renderer.clippingPlanes=[plane];
       renderer.render(world,camera);
       views.push({plane,position:pivot.position.clone(),scale:pivot.scale.clone()});
@@ -1054,16 +1204,54 @@ export function create(canvas,onPick,redraw) {
     lungs:[[0,1.07],[0,.07],[-1.18,1.0],[-1.18,.02],[-1.15,-1.05],[1.18,.86],[1.18,-.8]],
     skeleton:[[0,1.45],[0,.44],[-.88,.83],[0,-.31],[.92,1.12],[.9,.27],[.9,-.31],[0,-1.13],[.83,-1.42]]
   };
-  function layers(shapes){
+  function layers(shapes,whole){
+    // Longitudes 60° to 180° are removed only in the initial study view.
+    // Each boundary is concentric. One unit represents a thousand kilometres.
     let inner=0;
-    for(const o of shapes.slice(0,4)){
+    const start=Math.PI,extent=4*Math.PI/3;
+    for(const [i,o] of shapes.slice(0,4).entries()){
       section=o.section;
-      mesh(new T.SphereGeometry(o.size,64,36,Math.PI,Math.PI),o.color);
-      mesh(new T.RingGeometry(inner,o.size,72),o.color);
+      const segments=coarse?64:112;
+      const outside=mesh(new T.SphereGeometry(o.size,segments,segments/2,start,whole?2*Math.PI:extent),o.color);
+      outside.material.roughness=.84;
+      outside.userData.cutLayer={color:o.color,edge:0xffdfb1,order:4-i};
+      if(!whole){
+        // Two annular half-planes, radial axis rotated into each meridian.
+        for(const phi of [start,start+extent]){
+          const wall=mesh(new T.RingGeometry(inner,o.size,72,1,-Math.PI/2,Math.PI),o.color);
+          wall.rotation.y=phi-Math.PI;
+          const curve=Array.from({length:65},(_,j)=>{
+            const a=Math.PI*(j/64-.5),r=o.size*Math.cos(a);
+            return [-r*Math.cos(phi),-r*Math.sin(phi),o.size*Math.sin(a)];
+          });
+          line(curve,i===3?mint:0xffdda3);
+        }
+      }
+      if(i===3){
+        const colorMap=earth||new T.TextureLoader().load('/artwork/earth24.webp',img=>{
+          if(disposed)return img.dispose();
+          img.colorSpace=T.SRGBColorSpace;previous='';redraw();
+        });
+        earth=colorMap;
+        if(colorMap.image){
+          // Align UVs with the full globe even when a sector is absent.
+          const uv=outside.geometry.attributes.uv;
+          for(let k=0;k<uv.count;k++)uv.setX(k,.5+uv.getX(k)*(whole?1:extent/(2*Math.PI)));
+          const tex=use(colorMap.clone());tex.wrapS=T.RepeatWrapping;tex.needsUpdate=true;
+          outside.material.map=tex;outside.material.color.setHex(0xffffff);
+        }
+      }
       inner=o.size;
     }
     section='';
-    oval([0,-.12,shapes.at(-1).points[0][2]],[.14,.14,.14],ice);
+    const depth=shapes.at(-1).points[0][2];
+    // Same radial distance as the formula. Put the marker inside the open wedge.
+    const phi=2*Math.PI/3;
+    const q=r=>[-r*Math.cos(phi),-r*Math.sin(phi),0];
+    if(!whole){
+      line([q(0),q(6.371)],ice,.024);
+      oval(q(depth),[.145,.145,.145],ice);
+    }
   }
   function frustum([R,r,h],parts,exam){
     section=parts[0];
@@ -1383,7 +1571,7 @@ export function create(canvas,onPick,redraw) {
       renderer.setPixelRatio(Number(size.split(',')[2]));renderer.setSize(w,h,false);
       camera.aspect=w/h;camera.updateProjectionMatrix();currentSize=size;
     }
-    const key=[id,coarse,...values,id==='newton'&&size,id==='reaction'&&time>.5].join();
+    const key=[id,coarse,...values,id==='newton'&&size,id==='reaction'&&time>.5,id==='earthLayers'&&cut<1].join();
     if(key!==previous){
       delete canvas.dataset.map;delete canvas.dataset.botany;
       reset();previous=key;
@@ -1431,7 +1619,7 @@ export function create(canvas,onPick,redraw) {
       else if(id==='tank')reservoir(values,parts,exam);
       else if(id==='friction')sliderRig(values,parts,exam);
       else if(id==='newton')carriage(values,parts);
-      else if(id==='earthLayers')layers(shapes);
+      else if(id==='earthLayers')layers(shapes,cut<1&&!exam);
       else if(id==='relief')terrain(values,parts);
       else {
         if(model.subject==='geography')globe(parts,id,values[0],exam);
@@ -1514,6 +1702,7 @@ export function create(canvas,onPick,redraw) {
       if(capMesh)capMesh.visible=true;
       measured=drawSection(id,values,cut,slice,exploded);
     }else{
+      if(cutGroup)cutGroup.visible=false;delete canvas.dataset.cutFaces;
       if(capMesh)capMesh.visible=false;
       renderer.render(world,camera);
     }
@@ -1543,7 +1732,7 @@ export function create(canvas,onPick,redraw) {
     const oldPosition=pivot.position.clone(),oldScale=pivot.scale.clone();
     const hits=(views.length?views:[{position:oldPosition,scale:oldScale}]).flatMap(view=>{
       pivot.position.copy(view.position);pivot.scale.copy(view.scale);pivot.updateMatrixWorld(true);
-      return ray.intersectObjects(meshes,false).filter(hit=>(!view.plane||view.plane.distanceToPoint(hit.point)>=0)&&hit.object.visible&&hit.object.userData.section&&!hit.object.userData.envelope);
+      return ray.intersectObjects(cutGroup?.visible?meshes.concat(cutGroup.children):meshes,false).filter(hit=>(!view.plane||view.plane.distanceToPoint(hit.point)>=0)&&hit.object.visible&&hit.object.userData.section&&!hit.object.userData.envelope);
     }).sort((a,b)=>a.distance-b.distance);
     pivot.position.copy(oldPosition);pivot.scale.copy(oldScale);pivot.updateMatrixWorld(true);
     const hit=hits.find(h=>h.object.material.opacity>=.5)||hits[0];

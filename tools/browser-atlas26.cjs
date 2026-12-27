@@ -25,7 +25,7 @@ async function practice(page,base,language){
     const source=(language==='ky'?window.ORT_BANK_V7:window.ORT_RU72)
       .filter(row=>String(row.id).startsWith('ort26-'));
     const ids=source.map(r=>r.canonicalId).sort();
-    const items=['pair-021','math-021','math-050','math-071','quant-238','grammar-110','quant-291','quant-315','quant-329','quant-353','quant-359','quant-364','quant-380','quant-384','quant-381','quant-418','quant-423','quant-425','quant-428','quant-432','pair-262','grammar-176','complete-060'].map(slug=>
+    const items=['pair-021','math-021','math-050','math-071','quant-238','grammar-110','quant-291','quant-315','quant-329','quant-353','quant-359','quant-364','quant-380','quant-384','quant-381','quant-418','quant-423','quant-425','quant-428','quant-432','pair-262','grammar-176','complete-060','quant-463','quant-467','quant-471','quant-472','quant-473','quant-475','quant-480','grammar-220','pair-281','complete-081'].map(slug=>
       source.find(r=>r.id==='ort26-'+slug+'-'+language));
     const started=Date.now();
     const draft={items,answers:items.map(()=>null),flags:[],index:0,seconds:3600,
@@ -42,7 +42,7 @@ async function practice(page,base,language){
     await page.evaluate(async()=>{await document.fonts.ready;scrollTo(0,0)});
     const prompt=page.locator('.pt-question');
     if(!i)assert.equal((await prompt.innerText()).trim(),stems[i]);
-    if(i===1||i===4||i===6||i===7||i===8||i===9||i===11||i===12||i===13||i>=15&&i<=19)await page.locator('.pt-workspace svg[role="img"]').first().waitFor();
+    if(i===1||i===4||i===6||i===7||i===8||i===9||i===11||i===12||i===13||i>=15&&i<=19||i>=23&&i<=29)await page.locator('.pt-workspace svg[role="img"]').first().waitFor();
     if(i===14)assert.equal(await prompt.locator('.katex').count(),3);
     if(i===2||i===3||i===10)await prompt.locator('.katex').first().waitFor();
     assert(await prompt.evaluate(el=>el.scrollWidth<=el.clientWidth+3&&document.documentElement.scrollWidth<=innerWidth+1),'Overflow '+i);
@@ -169,7 +169,7 @@ async function gallery(browser,base,folder,errors){
     await page.goto(base+'/lab23.html#cube');
     const canvas=page.locator('#scene[data-renderer=webgl]');
     await canvas.waitFor();
-    const tiles=[];
+    const tiles=[],sections=[];
     for(const {id,atlasParts} of models){
       await page.evaluate(id=>{location.hash=id},id);
       await page.waitForFunction(id=>document.querySelector('#models23')?.value===id,id);
@@ -185,10 +185,36 @@ async function gallery(browser,base,folder,errors){
       const shot=await canvas.screenshot({path:path.join(folder,'view-'+width+'-'+id+'.png'),animations:'disabled',timeout:30000});
       assert(dimensions[2]<=1,id+' viewport overflow '+width);
       if(width===1440)tiles.push({id,png:shot.toString('base64')});
+      if(['cell','earthLayers','plant'].includes(id)){
+        const detail=page.locator('.slice26');
+        await detail.locator('summary').click();
+        const controls=detail.locator('button');
+        for(const [n,angle] of [[0,0],[1,90],[2,45]]){
+          await controls.nth(n).click();
+          const count=await canvas.evaluate(c=>Number(c.dataset.cutFaces));
+          assert(count>0,id+' '+angle+'° section has no closed surfaces');
+          console.log('SECTION',width,id,angle,count);
+        }
+        await controls.nth(3).click();
+        const snapshot=async label=>{
+          const png=await canvas.screenshot({path:path.join(folder,label+'-'+width+'-'+id+'.png'),animations:'disabled'});
+          if(width===1440)sections.push({id:id+' '+label,png:png.toString('base64')});
+        };
+        await snapshot('split');
+        await controls.nth(4).click();
+        await snapshot('low');
+        await controls.nth(5).click();
+        await snapshot('high');
+        await page.locator('.study26 input').first().fill('0.05');
+        assert(await canvas.evaluate(c=>Number(c.dataset.cutFaces)>0),id+' shifted');
+        await controls.last().click();
+        assert.equal(await canvas.getAttribute('data-cut-faces'),null);
+      }
     }
     await page.close();
     // Public lesson canvases only, captured without credentials. Provide portable
     // proof sheets when reviewers cannot open the full-resolution ZIP inline.
+    tiles.push(...sections);
     if(tiles.length){
       const proof=await browser.newPage({javaScriptEnabled:true});
       for(let i=0;i<tiles.length;i+=12){
