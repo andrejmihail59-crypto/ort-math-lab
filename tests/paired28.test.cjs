@@ -54,3 +54,31 @@ test('28 · provenance, source overlaps and alignment of both editions',()=>{
     assert.equal([...sources.keys()].filter(k=>k.startsWith('02-2/')&&k.endsWith('/'+n+'/'+sec)).length,1);
   }
 });
+
+test('28 · PDF and independent exercises are disjoint and all new identities have both editions',()=>{
+  const linked=read('registry28');
+  const independent=read('originals28');
+  const ids=[...linked.map(r=>r[4]),...independent.map(r=>r[0])];
+  assert.equal(ids.length,172);
+  assert.equal(new Set(ids).size,ids.length);
+  assert.equal(ky.size,1210+ids.length);
+  for(const id of ids)assert(ky.has(id)&&ru.has(id),id);
+  const paper=linked.filter(r=>r[0]==='03-1');
+  assert.equal(paper.length,30);
+  for(const [i,[,page,n,section,id]] of paper.entries()){
+    assert.equal(+n,i+1);
+    assert.equal(+page,1+Number(i>=8)+Number(i>=18)+Number(i>=24));
+    assert.equal(section,'A');
+    assert.equal(id,'ort26-quant-'+(491+i));
+  }
+  for(const [id,sec,topic,origin,edition] of independent){
+    assert.equal(origin,'original');
+    assert.equal(edition,'paired');
+    const k=ky.get(id),r=ru.get(id);
+    assert.equal(k.sec,sec);
+    if(sec==='A'){
+      const numbers=q=>[q.question,...q.columns,q.explanation].map(s=>s.match(/\\\(.*?\\\)|\d+(?:[.,]\d+)?/g));
+      assert.deepEqual(numbers(k),numbers(r),id);
+    }
+  }
+});
