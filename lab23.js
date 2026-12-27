@@ -31,7 +31,7 @@
   const dynamic=new Set(['newton','fall','slope','throw','series','parallel','field','pendulum','spring','reaction','plant','heart','lungs','circulation']);
   for(const m of models)if(m.moving)dynamic.add(m.id);
   const play=button($('controls'),'',()=>{playing=!playing;animate();if(!playing)paint()});
-  const scale=delta=>{zoom=Math.max(.45,Math.min(exam?2.5:6,zoom+delta));paint()};
+  const scale=delta=>{zoom=Math.max(.45,Math.min(exam?2.5:model.id==='plant'&&cut<1?52:6,zoom+delta));paint()};
   for(const [sign,d] of [['−',-.15],['+',.15]])button($('controls'),sign,()=>scale(d));
   button($('controls'),t('Калыбына келтирүү','Сбросить'),()=>load(model));
   const stage=canvas.parentElement;
@@ -53,7 +53,7 @@
     tilt=model.id==='globe'?.58:front?.12:.36;
     if(model.id==='slope'){yaw=.35;tilt=.26}
     if(model.flat)yaw=tilt=0;
-    if(model.id==='earthLayers'){yaw=-.53;tilt=.23}
+    if(model.id==='earthLayers'){yaw=.36;tilt=.36}
     if(model.id==='prism'){yaw=-.95;tilt=.48}
     if(model.id==='ammonia'){yaw=.48;tilt=.95}
     if(model.id==='methane'){yaw=.18;tilt=.20}
@@ -274,6 +274,7 @@
     sliceBox.append(summary);
     const row=document.createElement('div');sliceBox.append(row);
     const change=fn=>{
+      if(model.id==='plant'&&zoom>6)resetCamera();
       if(split||attempt.length||[...spread.values()].some(x=>x)){
         cancelAnimationFrame(tween);spread.clear();split=false;attempt=[];$('parts').hidden=false;stepGroup=-1;
       }
@@ -295,6 +296,18 @@
     const high=button(actions,'Ⅱ',()=>change(()=>side='high'));
     low.title=t('Биринчи бөлүк','Первая часть');high.title=t('Экинчи бөлүк','Вторая часть');
     const half=measurable&&button(actions,t('Тең көлөм','Равные объёмы'),()=>change(()=>{bisect=!bisect;side='both';gap=.55}));
+    if(model.id==='plant'){
+      const inspect=button(actions,t('Сабактын кесилиши','Срез стебля'),()=>change(()=>{
+        angle=90;side='low';gap=cut=0;
+        cancelAnimationFrame(motion);yaw=0;tilt=Math.PI/2;pan.x=pan.y=0;
+        // Frame the section, not the entire plant. Optical zoom keeps the eye
+        // outside the geometry and leaves the projection and pick ray aligned.
+        const h=values[0]/10,span=Math.max(1.78,(h+2.05)/2);
+        zoom=span*1.04/(.115-.055*(h-.51)/(2*h));
+        focus='';for(const b of $('parts').children)b.setAttribute('aria-pressed','false');
+      }));
+      inspect.dataset.stem='true';
+    }
     button(actions,t('Бириктирүү','Соединить'),()=>{resetSlice();paint()});
     readout=document.createElement('output');sliceBox.append(readout);
     updateSlice=()=>{
@@ -303,10 +316,14 @@
       for(const [b,s] of [[low,'low'],[both,'both'],[high,'high']])b.setAttribute('aria-pressed',String(cut<1&&side===s));
       const position=study.querySelector('input');if(position)position.value=cut;
       readout.textContent=cut===1?'':angle+'°';
+      if(model.id==='plant'&&cut<1&&zoom>6){
+        readout.textContent+=' · '+t('Ортодо өзөк, көк түстө ксилеманын түтүктөрү, сырт жагында кызгылт сары флоэма.','В центре сердцевина. Голубым обозначены сосуды ксилемы, снаружи оранжевым — флоэма.');
+      }
     };
     updateSlice();
   }
   function resetSlice(){
+    if(model?.id==='plant'&&zoom>6)resetCamera();
     cut=1;angle=gap=0;side='low';bisect=false;updateSlice();
   }
   let tween,attempt=[],split=false,grip=false;
@@ -388,7 +405,7 @@
         range.oninput=()=>{set(range.valueAsNumber);paint()};
         label.append(name,range);study.append(label);
       }
-      if(model.sectionable&&engine)slider(t('Кесилиш','Сечение'),-.95,1,n=>{cut=n;bisect=false;if(n===1)resetSlice();else updateSlice()});
+      if(model.sectionable&&engine)slider(t('Кесилиш','Сечение'),-.95,1,n=>{if(model.id==='plant'&&zoom>6)resetCamera();cut=n;bisect=false;if(n===1)resetSlice();else updateSlice()});
       slider(t('Тунук эместик','Непрозрачность'),.1,1,n=>alpha=n);
       if(!hasNet())slider(t('Ылдамдык','Скорость'),.1,2,n=>speed=n);
       button(study,t('Тандалганын жашыруу','Скрыть выбранное'),()=>{

@@ -1727,7 +1727,7 @@ export function create(canvas,onPick,redraw) {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const id=model.id;
     if(!model.atlasParts&&atlasId){request?.abort();atlasId=null;asset=null}
-    const optical=model.atlasParts||id==='cubeSum'?zoom:1;
+    const optical=model.atlasParts||id==='cubeSum'||id==='plant'?zoom:1;
     if(camera.zoom!==optical){camera.zoom=optical;camera.updateProjectionMatrix()}
     renderer.clippingPlanes=[];views=[];
     const moving=motionFrame&&model.atlasParts;

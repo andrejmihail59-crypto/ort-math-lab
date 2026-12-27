@@ -197,6 +197,8 @@ async function gallery(browser,base,folder,errors){
         }
         await controls.nth(3).click();
         const snapshot=async label=>{
+          await canvas.evaluate(c=>c.scrollIntoView({block:'center',behavior:'instant'}));
+          await page.waitForTimeout(150);
           const png=await canvas.screenshot({path:path.join(folder,label+'-'+width+'-'+id+'.png'),animations:'disabled'});
           if(width===1440)sections.push({id:id+' '+label,png:png.toString('base64')});
         };
@@ -209,6 +211,14 @@ async function gallery(browser,base,folder,errors){
         assert(await canvas.evaluate(c=>Number(c.dataset.cutFaces)>0),id+' shifted');
         await controls.last().click();
         assert.equal(await canvas.getAttribute('data-cut-faces'),null);
+        if(id==='plant'){
+          await detail.locator('[data-stem]').click();
+          assert.equal(await canvas.getAttribute('data-cut-faces'),'23');
+          assert.match(await detail.locator('output').innerText(),/флоэма/i);
+          await snapshot('stem');
+          await controls.last().click();
+          assert.equal(await canvas.getAttribute('data-cut-faces'),null);
+        }
         if(id==='cell'){
           await page.locator('[data-specimen="plantCell"]').click();
           assert.equal(await page.locator('#parts button').count(),9);
