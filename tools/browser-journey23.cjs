@@ -34,7 +34,24 @@ async function check(engine,opts){
   page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});
   page.setDefaultTimeout(12000);
   const request=page.request;
-  const open=async path=>{await page.goto(base+'/'+path)};
+  // Leaving the lesson while its initial GET or post-submit refresh is
+  // outstanding aborts a same-origin request in WebKit. Verify both boundaries.
+  const results=method=>page.waitForResponse(r=>r.url()===base+'/api/account/subject-results'&&r.request().method()===method);
+  async function open(path){
+    if(!path.startsWith('subject15.html'))return page.goto(base+'/'+path);
+    const [loaded]=await Promise.all([results('GET'),page.goto(base+'/'+path)]);
+    assert.equal(loaded.status(),200);
+    assert(Array.isArray((await loaded.json()).results));
+  }
+  async function submitSubject(){
+    const [saved,loaded]=await Promise.all([results('POST'),results('GET'),page.locator('#quiz form > button').click()]);
+    assert.equal(saved.status(),200);
+    assert.equal(loaded.status(),200);
+    const {id,subject}=saved.request().postDataJSON();
+    const {result}=await saved.json();
+    assert(id&&result.id===id&&result.subject===subject);
+    assert((await loaded.json()).results.some(r=>r.id===id&&r.subject===subject));
+  }
   async function login(idToken){
     const user=await (await request.post(base+'/api/account/firebase',{data:{idToken}})).json();
     // API-only test logins skip the profile activation normally performed by the login screen.
@@ -180,7 +197,7 @@ async function check(engine,opts){
         assert.equal(await page.locator('#quiz :is(#variables,#formula,#predict,#lesson,#explain,#parts)').count(),0);
         await shot('test-figure');
         for(const field of await page.locator('#quiz fieldset').all())await field.locator('input').first().check();
-        await page.locator('#quiz form > button').click();
+        await submitSubject();
         await page.locator('#quiz .replay23').waitFor();
       }
     }
@@ -196,7 +213,7 @@ async function check(engine,opts){
     await page.locator('#quiz input[name=q0]').first().check();
     await page.locator('#quiz input[name=q0]').nth(1).check();
     await page.locator('#quiz input[name=q1]').first().check();
-    await page.locator('#quiz form > button').click();
+    await submitSubject();
     await page.locator('#quiz .replay23 nav button').first().click();
     assert.match(await page.locator('#quiz details[open]').first().innerText(),/→/);
     await open('challenge23.html#story');
