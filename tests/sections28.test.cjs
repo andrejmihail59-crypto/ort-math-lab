@@ -34,3 +34,17 @@ test('empty, tangent and open sections cannot create invented surfaces',()=>{
   assert.equal(cut(0,-2).length,0);
   assert.equal(cut(0,0,true,0,indices.slice(6)).length,0);
 });
+
+test('leaf cell specimen retains one course entry and nine bilingual structures',()=>{
+  const model=require('../lab23-models').find(m=>m.id==='cell').specimen;
+  assert.equal(model.id,'plantCell');
+  assert(model.sectionable);
+  for(const a of [30,40,60]){
+    const parts=[],points=[];
+    model.build({part:(ky,ru)=>parts.push([ky,ru]),line:p=>points.push(...p)},a);
+    assert.equal(parts.length,9);
+    assert(parts.flat().every(t=>t.includes(' — ')));
+    assert.deepEqual(points,[[-a/2,-12,-14],[a/2,12,14]]);
+    assert.deepEqual(model.value(a),[a*24*28]);
+  }
+});

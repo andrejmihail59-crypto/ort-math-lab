@@ -653,6 +653,75 @@ export function create(canvas,onPick,redraw) {
   }
   // A herbaceous dicot. Geometry in the same model coordinates as the
   // prediction exercise. Translucent cortex exposes the conducting bundles.
+  function leafCell([length],parts){
+    const w=length/2;
+    // Subdivide a box, then round all shared edges onto a continuous surface.
+    function shell(index,dims,r,at,color,alpha,order,edge){
+      section=parts[index];
+      const n=coarse?12:24,g=new T.BoxGeometry(2,2,2,n,n,n),p=g.attributes.position;
+      const a=new T.Vector3(),b=new T.Vector3(),hi=new T.Vector3(...dims).addScalar(-r),lo=hi.clone().negate();
+      for(let i=0;i<p.count;i++){
+        a.fromBufferAttribute(p,i);
+        a.set(a.x*dims[0],a.y*dims[1],a.z*dims[2]);
+        b.copy(a).clamp(lo,hi);a.sub(b).setLength(r).add(b);
+        p.setXYZ(i,a.x,a.y,a.z);
+      }
+      g.computeVertexNormals();
+      const skin=mesh(g,color,at,alpha,0);
+      skin.userData.cutLayer={order,color,edge,opacity:index===3?.41:.82};
+      skin.material.roughness=.69;
+      return skin;
+    }
+    shell(0,[w,14,12],4,[0,0,0],0x65972c,.16,0,0xd2ed88);
+    shell(1,[w-.68,13.32,11.32],3.32,[0,0,0],0xc8d263,.106,1,0x546626);
+    shell(2,[w-.91,13.09,11.09],3.09,[0,0,0],0xf0e79d,.07,2,0xf7ed97);
+    // Continuous vacuolar boundary with the nucleus beside it, never inside it.
+    shell(4,[w-6,9.3,7.2],5,[2,0,0],0x56b7bd,.15,3,0x1b8582);
+    shell(3,[w-6.3,9,6.9],4.7,[2,0,0],0x96deeb,.17,4,0xace4f1);
+    section=parts[5];
+    const nucleus=oval([4.55-w,-1,.8],[3.11,4,3.9],0x9d699b,.82,40);
+    nucleus.userData.cutLayer={order:5,color:0xc385bd,edge:0x522549};
+    oval([4.3-w,-2,1.3],[1.25,1.3,1.28],0xeabcb4);
+    // Lenticular chloroplasts in the peripheral cytoplasm. Link individual
+    // grana by stroma lamellae and instance the many thylakoids.
+    const stacks=[];
+    for(const sign of [-1,1]){
+      for(let j=-1;j<=1;j++){
+        const x=j*(w-5.75),z=sign*11.12,y=sign*j*3;
+        section=parts[6];
+        const plastid=oval([x,y,z],[3.48,2.15,1.42],0x58bf41,.52,32);
+        plastid.userData.cutLayer={order:6,color:0x9cdd6a,edge:0x316f39,opacity:.48};
+        section=parts[7];
+        for(const [dx,dy] of [[-1.94,0],[0,-.85],[0,.85],[1.94,0]]){
+          for(let i=-2;i<=2;i++)stacks.push([x+dx,y+dy,z+i*.257]);
+          line([[x,y,z],[x+dx,y+dy,z]],0x4f901c,.09);
+        }
+      }
+      for(const j of [-1,1]){
+        const x=j*w*.47,y=sign*9.11,z=j*2.6;
+        section=parts[6];
+        const plastid=oval([x,y,z],[3.6,1.46,2.24],0x72ba34,.44,32);
+        plastid.userData.cutLayer={order:6,color:0x92d061,edge:0x416c24,opacity:.48};
+        section=parts[7];
+        for(let i=-2;i<=2;i++){
+          for(let k=-1;k<=1;k++)stacks.push([x+1.94*k,y+i*.278,z+.48*(k%2)]);
+        }
+        line([[x-2,y,z-.48],[x,y,z],[x+2,y,z+.48]],0x478811,.09,true);
+      }
+    }
+    section=parts[7];
+    cluster(stacks.slice(0,60),[.68,.62,.114],0x28741e,10);
+    cluster(stacks.slice(60,90),[.69,.113,.66],0x307610,10);
+    cluster(stacks.slice(90,150),[.68,.62,.114],0x28741e,10);
+    cluster(stacks.slice(150),[.69,.113,.66],0x307610,10);
+    section=parts[8];
+    for(const sign of [-1,1]){
+      const x=w-2.44,y=sign*4,z=sign*3;
+      const mito=oval([x,y,z],[1.12,1.15,2.82],0xed8949,.69,28);
+      mito.userData.cutLayer={order:7,color:0xd78339,edge:0xffc57a};
+      line(Array.from({length:32},(_,i)=>[x+.52*Math.sin(i*.91),y,z-2+i*4/31]),0xffde81,.144,true);
+    }
+  }
   function waterTransport([height],parts){
     const h=height/10,tau=2*Math.PI;
     const roots={},blades={};
@@ -1054,7 +1123,7 @@ export function create(canvas,onPick,redraw) {
     if(id==='cubeSum'||id==='frustum')origin.copy(modelCenter);
     const constant=sectionResult?.d??cut*span;
     const point=origin.clone().addScaledVector(normal,constant);
-    if(!exploded&&(id==='cell'||id==='earthLayers'||id==='plant')){
+    if(!exploded&&(id==='cell'||id==='plantCell'||id==='earthLayers'||id==='plant')){
       materialSection(id,normal,point,key);
       cutGroup.visible=true;canvas.dataset.cutFaces=String(cutGroup.children.length/2);
     }else if(cutGroup)cutGroup.visible=false;
@@ -1364,11 +1433,18 @@ export function create(canvas,onPick,redraw) {
         if(i===1)dir.set(-(extent+r*1.52)/span,0,0);
         if(i===2)dir.set((extent+.16*r)/span,(h/2-(id==='cone'?0:r*1.12))/span,.025);
       }
-      if(parts.length===9){
+      if(parts.length===9&&id!=='plantCell'){
         dir.set(0,0,0);
         if(i>=3)dir.setComponent(Math.floor((i-3)/2),i%2?1:-1);
       }
       let ratio=1;
+      if(id==='plantCell'||id==='cell'){
+        const extent=new T.Box3().setFromObject(group);
+        const center=extent.getCenter(new T.Vector3());
+        ratio=Math.min(2.5,span*.89/Math.max(.01,...extent.getSize(new T.Vector3()).toArray()));
+        const slot=new T.Vector3((i%3-1)*1.17,(1-Math.floor(i/3))*1.15,0);
+        dir.copy(slot.applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(.12,-.19,0)).invert())).addScaledVector(center,-ratio/span);
+      }
       if(layouts[id]){
         const box=new T.Box3().setFromObject(group),center=box.getCenter(new T.Vector3());
         const width=Math.max(.01,...box.getSize(new T.Vector3()).toArray());
@@ -1614,6 +1690,7 @@ export function create(canvas,onPick,redraw) {
       else if(id==='cubeSum')sumBlocks(shapes);
       else if(solids.includes(id))geometry(id,values,parts,exam);
       else if(['heart','lungs','cell'].includes(id))anatomy(id,values,parts);
+      else if(id==='plantCell')leafCell(values,parts);
       else if(id==='plant')waterTransport(values,parts);
       else if(id==='frustum')frustum(values,parts,exam);
       else if(id==='tank')reservoir(values,parts,exam);

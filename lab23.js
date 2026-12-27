@@ -51,7 +51,8 @@
     const front=['physics','biology'].includes(model.subject);
     yaw=model.id==='globe'?-2.8:front?-.19:-.57;
     tilt=model.id==='globe'?.58:front?.12:.36;
-    if(model.flat||model.id==='earthLayers')yaw=tilt=0;
+    if(model.flat)yaw=tilt=0;
+    if(model.id==='earthLayers'){yaw=-.53;tilt=.23}
     if(model.id==='prism'){yaw=-.95;tilt=.48}
     if(model.id==='ammonia'){yaw=.48;tilt=.95}
     if(model.id==='methane'){yaw=.18;tilt=.20}
@@ -372,6 +373,14 @@
     button(modes,t('Көрүү','Обзор'),()=>{reset();split=false;separate([])});
     }
     {
+      if(model.id==='cell'||model.id==='plantCell'){
+        const cell=models.find(m=>m.id==='cell');
+        const other=model.id==='plantCell'?cell:cell.specimen;
+        if(other){
+          const change=button(modes,label(other),()=>load(other));
+          change.dataset.specimen=other.id;
+        }
+      }
       function slider(name,min,max,set){
         const label=document.createElement('label'),range=document.createElement('input');
         Object.assign(range,{type:'range',min,max,value:1,step:.05});
@@ -472,10 +481,11 @@
     }
     }
     select.setAttribute('aria-label',t('Модель','Модель'));
-    select.replaceChildren(...(embedded?choices.map(id=>models.find(x=>x.id===id)):models.filter(x=>x.subject===m.subject)).map(x=>new Option(label(x),x.id)));select.value=m.id;
+    select.replaceChildren(...(embedded?choices.map(id=>models.find(x=>x.id===id)):models.filter(x=>x.subject===m.subject)).map(x=>new Option(label(x),x.id)));select.value=m.id==='plantCell'?'cell':m.id;
+    if(m.id==='plantCell')select.selectedOptions[0].textContent=label(m);
     typeset($('rule'),m,undefined,rule(m));
     if(m.id==='mirror')$('rule').append(t('α — нормаль менен нурдун ортосундагы бурч.','α отсчитывается от нормали.'));
-    $('lesson').replaceChildren(window.AG23_LESSON(m));
+    $('lesson').replaceChildren(m.note?t(...m.note):window.AG23_LESSON(m));
     $('variables').replaceChildren();
     m.vars.forEach(({symbol,min,max,step,value},i)=>{
       const field=document.createElement('label'),input=document.createElement('input'),title=document.createElement('span');
@@ -568,6 +578,7 @@
     if(destroyed)return;
     if(!exam)$('parts').hidden=model.subject!=='biology';
     ctx=canvas.getContext('2d');
+    if(!exam&&model.id==='plantCell')load(models.find(m=>m.id==='cell'));
     if(!exam&&model.atlasParts)load(model);
     canvas.dataset.renderer='2d';
     canvas.title=t('Эки өлчөмдүү схема','Двумерная схема');paint();
@@ -591,6 +602,7 @@
   };
   dispose.snapshot=()=>({id:model.id,values:values.slice(),yaw,tilt,zoom,time,playing,cut,angle,gap,side,bisect,alpha,speed,stepGroup,hidden:[...hiddenParts].map(name=>partNames.indexOf(name)),part:partNames.indexOf(focus),split,pan:[pan.x/canvas.clientWidth||0,pan.y/canvas.clientHeight||0]});
   dispose.restore=state=>{
+    if(state?.id==='plantCell'&&model.id==='cell'&&model.specimen&&!exam)load(model.specimen);
     if(!state||state.id!==model.id)return;
     cancelAnimationFrame(motion);
     for(const [i,input] of [...$('variables').querySelectorAll('input')].entries()){

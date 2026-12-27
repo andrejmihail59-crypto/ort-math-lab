@@ -209,6 +209,21 @@ async function gallery(browser,base,folder,errors){
         assert(await canvas.evaluate(c=>Number(c.dataset.cutFaces)>0),id+' shifted');
         await controls.last().click();
         assert.equal(await canvas.getAttribute('data-cut-faces'),null);
+        if(id==='cell'){
+          await page.locator('[data-specimen="plantCell"]').click();
+          assert.equal(await page.locator('#parts button').count(),9);
+          await snapshot('leaf');
+          await detail.locator('summary').click();
+          await controls.nth(1).click();
+          assert(await canvas.evaluate(c=>Number(c.dataset.cutFaces)>=5),'leaf layers');
+          await controls.nth(3).click();
+          await snapshot('leaf-split');
+          await controls.last().click();
+          await page.locator('#parts button').nth(7).click();
+          assert.match(await page.locator('#explain').innerText(),/тилакоид/i);
+          await page.locator('[data-specimen="cell"]').click();
+          assert.equal(await page.locator('#parts button').count(),8);
+        }
       }
     }
     await page.close();
