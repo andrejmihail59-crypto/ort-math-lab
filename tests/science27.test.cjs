@@ -156,3 +156,35 @@ test('27 · bond arcs, globe rotation and section at tangency',()=>{
     near(value('parallel',u,a,b)*a*b,u*(a+b));
   }
 });
+test('28 · flight in SI units, velocity tangent and equal time gates',()=>{
+  for(let v=2;v<=16;v++)for(let degree=5;degree<=85;degree+=5){
+    const a=degree*Math.PI/180,g=9.81,vx=v*Math.cos(a),vz=v*Math.sin(a),T=2*vz/g;
+    const {lines}=sample('throw',[v,degree]),H=lines[0][25][2],L=lines[0][50][0];
+    for(let j=0;j<=8;j++){
+      const u=j/8,t=u*T,[x,y,z]=sample('throw',[v,degree],u).balls[0].p;
+      near(x,vx*t);near(y,0);near(z,vz*t-g*t*t/2);
+      near(4*H*u*(1-u),z);near(4*H*(1-2*u)/L,(vz-g*t)/vx);
+    }
+  }
+});
+test('28 · balance moments, weight vector and field circulation',()=>{
+  const lever=models.find(m=>m.id==='lever');
+  for(let f=1;f<=8;f++)for(let l=1;l<=8;l++)for(let r=1;r<=8;r++){
+    const [other,moment]=lever.value(f,l,r);
+    near(moment,other*r);near(f*l,moment);
+    const a=sample('gravity',[f,r]).lines[1];
+    near(28*(a[0][2]-a[1][2]),f*r);
+  }
+  for(let i=1;i<=6;i++)for(let r=1;r<=6;r++){
+    const [x,y]=sample('field',[i,r],.25).balls[0].p;
+    near(x,0);near(y,r);
+    const pts=sample('field',[i,r]).lines[r];
+    for(const [x,y,z] of pts){near(Math.hypot(x,y),r);near(z,0)}
+  }
+});
+test('28 · concentric Earth radii and crust thickness in km',()=>{
+  const radii=[];
+  models.find(m=>m.id==='earthLayers').build({part(){},ball(p,r){radii.push(Math.round(r*1000))}},200);
+  assert.deepEqual(radii.slice(0,4),[1221,3480,6336,6371]);
+  assert.equal(radii[3]-radii[2],35);
+});

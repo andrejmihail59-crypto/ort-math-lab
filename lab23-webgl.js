@@ -295,8 +295,120 @@ export function create(canvas,onPick,redraw) {
       });
     }
   }
+  // World coordinates in the lab are (right, away, up). All dimensions of the
+  // optical bench scale with the trajectory, including the moving tangent.
+  function launchBench(shapes,parts,exam){
+    const path=shapes[0].points,L=path.at(-1)[0],H=path[25][2],s=Math.max(L,H);
+    section=parts.at(-1);
+    const beam=(x,z,w,h,d,c)=>mesh(new T.BoxGeometry(w*s,h*s,d*s),c,[x,0,z*s],1,.46);
+    beam(L/2,-.071,L/s+.17,.055,.115,0x416481);
+    beam(L/2,-.042,L/s+.17,.006,.117,0xbddde8);
+    for(const x of [0,L]){
+      beam(x,-.116,.095,.035,.16,0x26394b);
+      beam(x,-.033,.058,.02,.073,0xe79131);
+    }
+    for(let i=0;i<=20;i++)beam(L*i/20,-.052,.003,i%5?.014:.031,.119,ice);
+    line(path,mint,.005*s,true);
+    for(let j=0;j<11;j++)line([[L/2,0,H*j/11],[L/2,0,H*(j+.52)/11]],ice,.0026*s);
+    if(!exam){
+      const ticks=Array.from({length:7},(_,i)=>(i+1)/8).map(u=>[u*L,0,4*H*u*(1-u)]);
+      cluster(ticks,Array(3).fill(.011*s),ice);
+      text([L/2,0,-.19*s],'L').scale.multiplyScalar(1.36);
+      text([L/2,0,H+.146*s],'H').scale.multiplyScalar(1.36);
+    }
+    section=parts[0];
+    const ball=oval(path[0],Array(3).fill(.026*s),gold,1,36);
+    ball.material.metalness=.46;
+    const stem=mesh(new T.CylinderGeometry(.004*s,.004*s,1,10),gold);
+    const tip=mesh(new T.ConeGeometry(.014*s,.034*s,20),gold);
+    const up=new T.Vector3(0,1,0),v=new T.Vector3(),k=.185*s/Math.hypot(L,4*H);
+    animators.push((_,next)=>{
+      const [x,,z]=next[1].points[0];
+      ball.position.set(x,z,0);
+      v.set(L,4*H*(1-2*x/L),0).multiplyScalar(k);
+      const len=v.length();
+      v.normalize();
+      const head=Math.min(.034*s,.4*len);
+      stem.scale.y=len-head;
+      stem.quaternion.setFromUnitVectors(up,v);tip.quaternion.copy(stem.quaternion);
+      stem.position.copy(ball.position).addScaledVector(v,(len-head)/2);
+      tip.scale.y=head/(.034*s);tip.position.copy(ball.position).addScaledVector(v,len-head/2);
+      stem.visible=tip.visible=len>.032*s;
+    });
+  }
+  function balanceRig([f,l,r],parts,exam){
+    section=parts.at(-1);
+    const block=(x,y,z,w,h,d,c)=>mesh(new T.BoxGeometry(w,h,d),c,[x,y,z],1,.43);
+    // Bearing supported on two cheeks with a continuous axle.
+    block(0,0,-1.75,1.12,.16,.98,0x355476);
+    for(const y of [-.21,.21]){
+      for(const sign of [-1,1])line([[sign*.4,y,-1.68],[0,y,0]],0x7495ac,.086);
+      mesh(new T.CylinderGeometry(.2,.2,.1,32),0x30587d,[0,y,0],1,.58).rotation.x=Math.PI/2;
+    }
+    line([[0,-.32,0],[0,.32,0]],gold,.109);
+    block((r-l)/2,0,0,r+l+.28,.23,.24,0x447396);
+    block((r-l)/2,0,.125,r+l+.28,.022,.25,ice);
+    for(let i=-2*l;i<=2*r;i++)if(i)block(i/2,-.126,.06,.024,i%2?.055:.117,.016,ice);
+    for(const [x,p,c,n] of [[-l,f,gold,'₁'],[r,f*l/r,mint,'₂']]){
+      section=parts.at(-1);
+      const h=.4+span*.08;
+      line([[0,0,h],[x,0,h]],c,.018);
+      for(const a of [0,x])line([[a,0,h-.09],[a,0,h+.09]],ice,.022);
+      if(!exam)text([x/2,0,h+.14*span],'l'+n+' = '+Math.abs(x)).scale.multiplyScalar(Math.min(1.4,Math.abs(x)*4/span));
+      section=parts[0];
+      const b=.17*Math.cbrt(p),z=-.67-b;
+      block(x,0,0,.117,.309,.3,c);
+      line([[x,0,-.15],[x,0,z+b]],ice,.021);
+      mesh(new T.TorusGeometry(.073,.024,8,24),c,[x,0,-.634],1,.6);
+      mesh(new T.CylinderGeometry(b,b,2*b,32),c,[x,0,z],1,.39);
+      for(const d of [-.82,.82])mesh(new T.CylinderGeometry(b*1.015,b*1.015,.15*b,32),0x36425a,[x,0,z+b*d],1,.55);
+      if(!exam)text([x,-b,z-b-.17*span],'F'+n).scale.multiplyScalar(1.43);
+    }
+  }
+  function gravityRig(shapes,parts,exam){
+    const r=shapes[0].size,[x,,end]=shapes[2].points[1],len=1-end;
+    section=parts[0];
+    // Symmetric profile keeps the centre of mass at the indicated origin.
+    const profile=[[0,-1],[.83,-1],[.97,-.92],[.97,-.78],[.89,-.7],[.89,.7],[.97,.78],[.97,.92],[.83,1],[0,1]];
+    mesh(new T.LatheGeometry(profile.map(([u,z])=>new T.Vector2(r*u,r*z)),48),0xc58139,[0,0,1],1,.56);
+    for(const d of [-.65,.65])mesh(new T.CylinderGeometry(.91*r,.91*r,.1*r,40),0x30485d,[0,0,1+d*r],1,.54);
+    section=parts.at(-1);
+    const y=-r*1.04;
+    for(let j=0;j<2;j++)mesh(new T.BoxGeometry(r*.66,r*.065,r*.04),ice,[0,y,1]).rotation.z=j*Math.PI/2;
+    mesh(new T.TorusGeometry(.22*r,.034*r,6,32),ice,[0,y,1]);
+    for(let j=0;j<9;j++)line([[j*x/9,y,1],[(j+.53)*x/9,y,1]],ice,.018*r);
+    const head=Math.min(len*.57,r*.52);
+    line([[x,y,1],[x,y,end+head]],gold,Math.min(head*.18,.062*r));
+    mesh(new T.ConeGeometry(head*.43,head,24),gold,[x,y,end+head/2]).rotation.z=Math.PI;
+    if(!exam)text([x,y,end-.18*span],'mg').scale.multiplyScalar(1.38);
+  }
+  function inductionRig([current,r],parts,exam){
+    section=parts[0];
+    line([[0,0,-3],[0,0,3]],0xe69056,.18).material.metalness=.58;
+    for(const d of [-1,1]){
+      line([[0,0,2.54*d],[0,0,2.98*d]],0x426481,.29);
+      for(const h of [2.52,2.94])mesh(new T.CylinderGeometry(.3,.3,.07,28),ice,[0,0,h*d],1,.6);
+    }
+    mesh(new T.ConeGeometry(.41,.77,32),gold,[0,0,3.36]);
+    if(!exam)text([0,0,4.52],'I').scale.multiplyScalar(1.54);
+    section=parts.at(-1);
+    for(let j=1;j<=6;j++){
+      const c=j===r?gold:sky;
+      const ring=mesh(new T.TorusGeometry(j,.024+current/j*.009,8,coarse?64:112),c);
+      ring.rotation.x=Math.PI/2;
+      // B is tangent in the direction z cross radius for upward current.
+      for(const a of [.75,Math.PI+.75]){
+        const u=Math.cos(a),v=Math.sin(a);
+        const tip=mesh(new T.ConeGeometry(j===r?.23:.14,.46,16),c,[j*u,j*v,0]);
+        tip.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vec([-v,u,0]));
+      }
+    }
+    line([[0,0,0],[r,0,0]],ice,.03);
+    if(!exam)text([r/2,0,.65],'r');
+  }
   function apparatus(id,values,parts,exam){
     section=parts.at(-1);
+    if(id==='field')return inductionRig(values,parts,exam);
     if(id==='slope')return rampRig(values,parts,exam);
     if(id==='fall')return dropRig(values,parts,exam);
     if(id==='pressure'){
@@ -401,14 +513,39 @@ export function create(canvas,onPick,redraw) {
         mesh(new T.BoxGeometry(.24,.08,.56),0x405063,[s*w*.45,.15,-length-.6]);
       }
     }else if(id==='series'||id==='parallel'){
-      mesh(new T.BoxGeometry(4.65,.12,2.8),0x183b3e,[0,.24,0]).rotation.x=Math.PI/2;
-      for(const x of [-2,2])for(const z of (id==='parallel'?[-1,0,1]:[-1,1])){
-        mesh(new T.CylinderGeometry(.108,.128,.22,18),0xba8951,[x,.081,z],1,.62).rotation.x=Math.PI/2;
-        mesh(new T.TorusGeometry(.082,.019,6,20),0xefd5a0,[x,-.034,z],1,.57);
+      const parallel=id==='parallel',[u,a,b]=values;
+      mesh(new T.BoxGeometry(4.68,3.28,.14),0x174748,[0,.26,0],1,.26);
+      for(const d of [-1,1]){
+        line([[d*2,0,-1],[d*2,0,1]],0xd38046,.046);
+        for(const z of [-1.39,1.39]){
+          mesh(new T.CylinderGeometry(.079,.079,.052,20),0xa4b3b8,[2.12*d,.17,z],1,.68).rotation.x=Math.PI/2;
+          line([[2.12*d-.05,.14,z],[2.12*d+.05,.14,z]],0x2b3f4a,.011);
+        }
+        for(const z of parallel?[-1,0,1]:[-1,1]){
+          const x=d*2;
+          mesh(new T.CylinderGeometry(.108,.128,.22,18),0xba8951,[x,.081,z],1,.62).rotation.x=Math.PI/2;
+          mesh(new T.TorusGeometry(.082,.019,6,20),0xefd5a0,[x,-.034,z],1,.57);
+          const end=z===-1?(d<0?.515:.56):parallel?.46:1.46;
+          line([[x,0,z],[d*end,0,z]],0xf6bd71,.036).material.metalness=.61;
+          if(z!==-1&&d===1)mesh(new T.ConeGeometry(.097,.205,20),mint,[1.7,0,z]).rotation.z=Math.PI/2;
+        }
+        const x=.86*d;
+        mesh(new T.CylinderGeometry(.157,.157,.04,28),d>0?0xdb4732:0x1770b4,[x,0,-.69]).rotation.x=Math.PI/2;
+        line([[x-.089,-.032,-.69],[x+.089,-.032,-.69]],ice,.023);
+        if(d>0)line([[x,-.032,-.6],[x,-.032,-.78]],ice,.023);
       }
-      for(const x of [-2,2])line([[x,0,-1],[x,0,1]],0x42999b,.037);
-      for(const z of (id==='parallel'?[-1,0,1]:[-1,1])){
-        line([[-2,0,z],[2,0,z]],0xd0d4cf,.025).material.metalness=.74;
+      if(!parallel)line([[-.54,0,1],[.54,0,1]],0xf6bd71,.036);
+      if(!exam){
+        const tag=(x,z,s)=>text([x,-.17,z],s).scale.multiplyScalar(1.21);
+        tag(0,-1.36,u+' V');
+        const amps=i=>Number(i.toFixed(2))+' A';
+        if(parallel){
+          tag(-.85,1.36,a+' Ω');tag(.85,1.36,amps(u/a));
+          tag(-.85,.36,b+' Ω');tag(.85,.36,amps(u/b));
+        }else{
+          tag(-1,1.36,a+' Ω');tag(1,1.36,b+' Ω');
+          tag(0,.06,amps(u/(a+b)));
+        }
       }
     }
   }
@@ -1598,7 +1735,9 @@ export function create(canvas,onPick,redraw) {
       if(!section&&model.subject==='geography')section=parts[1];
       if(!section&&model.subject==='math')section=parts[o.kind==='label'||o.kind==='ball'?1:0];
       if(!section&&model.subject==='physics')section=o.kind==='ball'?parts[0]:parts.at(-1);
+      if(id==='field'&&o.kind!=='ball')continue;
       if(o.kind==='label'){
+        if(id==='series'||id==='parallel')continue;
         if(!exam)text(p[0],o.text);
       }else if(o.kind==='face'){
         if(id==='slope'||id==='fall'||id==='refraction'||id==='buoyancy'&&i>0)continue;
@@ -1609,10 +1748,6 @@ export function create(canvas,onPick,redraw) {
         if(id==='slope'||id==='fall'&&p.length===51)continue;
         if(id==='series'||id==='parallel')continue;
         if((id==='mirror'||id==='refraction')&&p.length===3)continue;
-        if(id==='gravity'&&r===4){
-          const h=Math.min(.14,(p[0][2]-p[1][2])*.55);
-          mesh(new T.ConeGeometry(.42*h,h,18),gold,[p[1][0],0,p[1][2]+h/2]).rotation.z=Math.PI;
-        }
         const graticule=model.subject==='geography'&&r===1;
         if(graticule){
           const wire=put(new T.Line(use(new T.BufferGeometry().setFromPoints(p.map(vec))),
@@ -1637,6 +1772,12 @@ export function create(canvas,onPick,redraw) {
           const battery=p[0][2]===-1;
           const resistance=values[(id==='parallel'?p[0][2]===1:p[0][0]<0)?1:2];
           circuitPart(p[0],battery,resistance,exam);
+          continue;
+        }
+        if(id==='series'||id==='parallel'){
+          const marker=oval(p[0],[.081,.081,.081],mint);
+          marker.material.emissive.setHex(0x087563);
+          animators.push((_,next)=>{const [x,,z]=next[i].points[0];marker.position.set(x,z,.263)});
           continue;
         }
         if(['meeting','trip','chase'].includes(id)){vehicle(o,i,id==='meeting'&&c==='#ffb450',exam);continue}
@@ -1738,7 +1879,7 @@ export function create(canvas,onPick,redraw) {
       renderer.setPixelRatio(Number(size.split(',')[2]));renderer.setSize(w,h,false);
       camera.aspect=w/h;camera.updateProjectionMatrix();currentSize=size;
     }
-    const key=[id,coarse,...values,id==='newton'&&size,id==='reaction'&&time>.5,id==='earthLayers'&&cut<1].join();
+    const key=[id,coarse,...values,['newton','series','parallel','lever','throw'].includes(id)&&size,id==='reaction'&&time>.5,id==='earthLayers'&&cut<1].join();
     if(key!==previous){
       delete canvas.dataset.map;delete canvas.dataset.botany;
       reset();previous=key;
@@ -1780,6 +1921,8 @@ export function create(canvas,onPick,redraw) {
         const [a,h]=values;
         bounds.set(new T.Vector3(-a/2,-h/2,-a/Math.sqrt(3)),new T.Vector3(a/2,h/2,a/Math.sqrt(12)));
       }
+      if(id==='lever')bounds.set(vec([-values[1]-.41,.55,-2.14]),vec([values[2]+.41,-.55,1.12]));
+      if(id==='gravity')bounds.expandByPoint(vec([0,0,1.48]));
       if(id==='friction')bounds.set(new T.Vector3(-5.35,-.8,-1),new T.Vector3(5.35,1.3,1));
       if(id==='day')bounds.set(new T.Vector3(-2.55,-2.55,-2.55),new T.Vector3(2.55,2.55,2.55));
       if(id==='plant')bounds.set(new T.Vector3(-1.78,-1.28,-1.78),new T.Vector3(1.78,values[0]/10+.77,1.78));
@@ -1794,6 +1937,9 @@ export function create(canvas,onPick,redraw) {
       else if(id==='plant')waterTransport(values,parts);
       else if(id==='frustum')frustum(values,parts,exam);
       else if(id==='tank')reservoir(values,parts,exam);
+      else if(id==='gravity')gravityRig(shapes,parts,exam);
+      else if(id==='throw')launchBench(shapes,parts,exam);
+      else if(id==='lever')balanceRig(values,parts,exam);
       else if(id==='friction')sliderRig(values,parts,exam);
       else if(id==='newton')carriage(values,parts);
       else if(id==='earthLayers')layers(shapes,cut<1&&!exam);
@@ -1805,7 +1951,10 @@ export function create(canvas,onPick,redraw) {
       }
       if(!exam)partition(parts,id,values);
       const fit=(['cube','ammonia','array25'].includes(id)?.79:['tank','frustum','globe','fraction'].includes(id)?.9:['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
-      const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.13:1;
+      const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.13:
+        ['series','parallel'].includes(id)?Math.min(camera.aspect*1.04,1.29):
+        id==='lever'?Math.min(camera.aspect*.91,1.08):
+        id==='throw'&&values[1]<=60?Math.min(camera.aspect*.91,1.38):1;
       body.scale.setScalar(factor*fit);body.position.copy(center).multiplyScalar(-factor*fit);
     }
     const inspectStem=id==='plant'&&cut<1&&zoom>6;
