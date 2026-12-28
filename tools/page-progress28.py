@@ -24,7 +24,7 @@ def reconcile(folder):
     # Only confirmed page ranges. One row in a registry is insufficient to
     # close an arbitrary page. Pages containing only passage text are accounted for explicitly.
     done = {('02-1', 15), ('02-1', 21), ('02-3', 13), ('02-3', 19)}
-    done.update(('03-2', page) for page in range(1, 4))
+    done.update(('03-2', page) for page in range(1, 11))
     for table in ['registry27', 'aliases27', 'registry28', 'aliases28']:
         for row in records(docs / (table + '.csv')):
             doc, page = row['pdf'], int(row['page'])
