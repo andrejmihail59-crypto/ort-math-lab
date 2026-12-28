@@ -85,7 +85,10 @@ async function check(engine,opts){
     };
     for(const width of [1440,390]){
       await page.setViewportSize({width,height:900});
+      // The shell mounts before the three account-bound subscription reads.
+      // Await the actual editor before navigating or replacing the owner session.
       await open('admin16.html#subscriptions');
+      await page.locator('#subscriptionCatalog').waitFor({state:'attached'});
       await page.locator('#ag16Mode option[value=student]').waitFor({state:'attached'});
       await mode('student');
       await page.locator('#ag16Nav .ag17-more .ag24-archive').waitFor({state:'attached'});
@@ -117,6 +120,7 @@ async function check(engine,opts){
       assert.equal(await page.locator('#ag16Nav [data-menu-key=journey]').count(),0);
       await mode('admin');
       await page.waitForURL('**/admin16.html#subscriptions');
+      await page.locator('#subscriptionCatalog').waitFor({state:'attached'});
     }
     await page.setViewportSize({width:1672,height:941});
     const teacher=await login('teacher');
