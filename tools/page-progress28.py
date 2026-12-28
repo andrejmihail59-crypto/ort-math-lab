@@ -26,6 +26,7 @@ def reconcile(folder):
     done = {('02-1', 15), ('02-1', 21), ('02-3', 13), ('02-3', 19)}
     done.update(('03-2', page) for page in range(1, 11))
     done.add(('06-1', 15))
+    done.add(('06-1', 17))
     for table in ['registry27', 'aliases27', 'registry28', 'aliases28']:
         for row in records(docs / (table + '.csv')):
             doc, page = row['pdf'], int(row['page'])
@@ -36,7 +37,7 @@ def reconcile(folder):
                 (doc == '03-1' and (1 <= page <= 14 or 25 <= page <= 29)) or
                 (doc == '03-3' and 1 <= page <= 23) or
                 (doc == '03-4' and 1 <= page <= 6) or
-                (doc == '06-1' and 1 <= page <= 16) or
+                (doc == '06-1' and 1 <= page <= 19) or
                 (doc == '06-6' and page == 6 and row['number'] == '20')):
                 done.add((doc, page))
     resolved = pending.intersection(pages[key] for key in done)
