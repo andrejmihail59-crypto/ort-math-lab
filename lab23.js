@@ -56,6 +56,7 @@
     if(model.id==='field'){yaw=-.43;tilt=.74}
     if(['series','parallel','throw','lever'].includes(model.id)){yaw=-.1;tilt=.09}
     if(model.id==='earthLayers'){yaw=.36;tilt=.36}
+    if(model.id==='net'){yaw=-.35;tilt=.96}
     if(model.id==='prism'){yaw=-.95;tilt=.48}
     if(model.id==='ammonia'){yaw=.48;tilt=.95}
     if(model.id==='methane'){yaw=.18;tilt=.20}

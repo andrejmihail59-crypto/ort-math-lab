@@ -34,6 +34,15 @@ async function run(){
       await scene.evaluate(el=>{el.blur();el.scrollIntoView({block:'center',behavior:'instant'})});
       await page.waitForTimeout(260);
       await scene.screenshot({path:name+'.png'});
+      if(process.env.DETAIL28==='1'&&model.id==='net'){
+        for(const [angle,view] of [[0,'open'],[65,'fold'],[90,'closed']]){
+          const hinge=page.locator('#variables input').nth(1);
+          await hinge.fill(String(angle));
+          assert.equal(await hinge.inputValue(),String(angle));
+          await page.waitForTimeout(160);
+          await scene.screenshot({path:name+'-'+view+'.png'});
+        }
+      }
       const spherical=['sphere','section'].includes(model.id);
       if(process.env.DETAIL28==='1'&&(spherical||['prism','pyramid','cone','cylinder'].includes(model.id))){
         const frame=async view=>{

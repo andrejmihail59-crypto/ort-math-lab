@@ -1971,6 +1971,27 @@ export function create(canvas,onPick,redraw) {
       dimension(p.map((v,i)=>v+u[i]/2),'u',null,[0,-1]);
     }
   }
+  function foldingCube(shapes,parts,a){
+    // Opposite panels share enamel. Five fixed hinges, including the
+    // second joint of the lid, follow the exact vertices of model.build.
+    const panels=shapes.filter(o=>o.kind==='face').map(o=>o.points);
+    section=parts[0];
+    const colors=[0xe9a645,0x128e93,0xe9a645,0x376fc0,0x128e93,0x376fc0];
+    panels.forEach((p,i)=>{
+      const tile=face(p,colors[i],1);
+      tile.material.roughness=.48;
+      tile.material.polygonOffset=true;
+      tile.material.polygonOffsetFactor=1;
+      tile.material.polygonOffsetUnits=1;
+      line([...p,p[0]],ice,a*.008);
+    });
+    section=parts[1]||parts[0];
+    for(const [x,y] of panels.slice(1)){
+      const at=t=>x.map((v,i)=>v+t*(y[i]-v));
+      line([at(.035),at(.965)],0x153354,a*.017);
+      for(const t of [.12,.68])line([at(t),at(t+.2)],0xffda83,a*.025);
+    }
+  }
   function convert(shapes,model,parts,exam,values){
     if(!exam&&['water','methane','ammonia','co2'].includes(model.id))bondAngles(model.id,shapes,parts);
     const id=model.id;
@@ -2187,6 +2208,7 @@ export function create(canvas,onPick,redraw) {
       span=Math.max(.01,...bounds.getSize(new T.Vector3()).toArray())*.5;
       if(model.atlasParts)atlas(id,parts,values,model.routes,model.cycle);
       else if(id==='cubeSum')sumBlocks(shapes);
+      else if(!exam&&id==='net')foldingCube(shapes,parts,values[0]);
       else if(!exam&&(id==='point'||id==='vector'))coordinates(id,values,parts);
       else if(solids.includes(id))geometry(id,values,parts,exam);
       else if(['heart','lungs','cell'].includes(id))anatomy(id,values,parts);
@@ -2255,6 +2277,17 @@ export function create(canvas,onPick,redraw) {
       const fit=span/Math.max(height,(extent+1.8*r)/camera.aspect);
       const initial=.765*Math.min(1,camera.aspect);
       factor=1/((1-exploded)/initial+exploded/fit);
+    }
+    if(!exam&&id==='net'){
+      // Fit projected vertices instead of a bounding sphere. This works
+      // for both the tall open cross and the fully closed cube.
+      const aperture=.84*Math.tan(camera.fov*Math.PI/360);
+      let distance=0;
+      for(const o of shapes)for(const p of o.points){
+        const v=vec(p).multiplyScalar(body.scale.x).add(body.position).applyQuaternion(pivot.quaternion);
+        distance=Math.max(distance,v.z+Math.max(Math.abs(v.x)/camera.aspect,Math.abs(v.y))/aperture);
+      }
+      factor=camera.position.z/Math.max(distance,.01);
     }
     if(!exam && (id==='pyramid'||id==='prism')){
       const [a,h]=values, pyramid=id==='pyramid';

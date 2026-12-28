@@ -139,3 +139,27 @@ test('28AQ · coordinate and vector endpoints remain exact for negative and zero
     }
   }
 });
+
+test('28AS · six square faces retain five hinges through the entire fold',()=>{
+  const net=require('../lab23-models').find(m=>m.id==='net');
+  for(const a of [1,4,8])for(let angle=0;angle<=90;angle+=5){
+    const faces=[];
+    net.build({face:p=>faces.push(p)},a,angle);
+    assert.equal(faces.length,6);
+    const dist=(v,w)=>Math.hypot(...v.map((x,i)=>x-w[i]));
+    for(const face of faces)for(let i=0;i<4;i++){
+      assert(Math.abs(dist(face[i],face[(i+1)%4])-a)<1e-9);
+      assert(Math.abs(dist(face[i],face[(i+2)%4])-Math.SQRT2*a)<1e-9);
+    }
+    for(const [side,base] of [[1,0],[3,1],[4,2],[5,3]]){
+      assert.deepEqual(faces[side].slice(0,2),[faces[0][base],faces[0][(base+1)%4]]);
+    }
+    assert.deepEqual(faces[2].slice(0,2),faces[1].slice(2).reverse());
+    if(!angle)assert(faces.flat().every(p=>p[2]===0));
+    if(angle===90){
+      const vertices=new Set(faces.flat().map(p=>p.map(v=>Math.round(2*v/a)).join(',')));
+      assert.equal(vertices.size,8);
+      assert(faces[2].every(p=>Math.abs(p[2]-a)<1e-9));
+    }
+  }
+});
