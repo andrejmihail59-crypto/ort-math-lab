@@ -27,7 +27,17 @@ async function run(engine,opts){
       const student=role==='student',lang=student?'ky':'ru';
       const page=await browser.newPage({serviceWorkers:'block',viewport:{width:student?390:1440,height:900}});
       page.setDefaultTimeout(25000);
-      page.on('pageerror',e=>errors.push(e.message));
+      page.on('pageerror',e=>{
+        errors.push(e.message);
+        // Annotate only static source locations, never messages, URLs or page values.
+        if(process.env.GITHUB_ACTIONS!=='true')return;
+        const frame=e.stack?.split('\n').slice(1).find(line=>line.includes(base+'/'));
+        const local=frame?.split(base+'/')[1]?.match(/^([a-zA-Z0-9_-]+\.(?:js|html))(?:[?#][^\s()]*)?:(\d+):\d+/);
+        const file=local&&fs.existsSync(path.join(__dirname,'..',local[1]))?local[1]:null;
+        const at=file?file+',line='+local[2]:'tools/browser-start26.cjs';
+        const type=['TypeError','AbortError','SyntaxError','ReferenceError','RangeError','InvalidStateError','NetworkError'].includes(e.name)?e.name:'Error';
+        console.error('::error file='+at+'::Browser pageerror '+engine.name()+' '+type);
+      });
       page.on('dialog',d=>d.accept());
       const response=await page.request.post(base+'/api/account/firebase',{data:{idToken:role}});
       const account=await response.json();

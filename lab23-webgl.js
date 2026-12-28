@@ -753,25 +753,27 @@ export function create(canvas,onPick,redraw) {
   // A dimension belongs to its folding face. Place its tag in screen
   // space after the hinge has rotated, keeping the anchor on the edge.
   function dimension(point,symbol,value,direction){
-    const c=document.createElement('canvas');c.width=216;c.height=80;
+    const compact=value===null&&symbol.length===1&&symbol!=='O';
+    const c=document.createElement('canvas');c.width=compact?94:216;c.height=80;
     const ctx=c.getContext('2d');
     ctx.fillStyle='#092139';ctx.strokeStyle='#ffd37e';ctx.lineWidth=3;
-    ctx.beginPath();ctx.roundRect(3,3,210,74,21);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect(3,3,c.width-6,74,21);ctx.fill();ctx.stroke();
     ctx.font='600 44px sans-serif';ctx.fillStyle='#fffaf0';ctx.textAlign='center';
     const rounded=value===null?null:Number(value.toFixed(2));
-    ctx.fillText(value===null?symbol:symbol+(Math.abs(value-rounded)<1e-9?' = ':' ≈ ')+rounded,108,55,194);
+    ctx.fillText(value===null?symbol:symbol+(Math.abs(value-rounded)<1e-9?' = ':' ≈ ')+rounded,c.width/2,55,c.width-22);
     const map=use(new T.CanvasTexture(c));map.colorSpace=T.SRGBColorSpace;
     const sprite=put(new T.Sprite(use(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}))),point);
-    sprite.userData.dimension=direction;sprite.renderOrder=10;
+    sprite.userData.dimension=direction;sprite.userData.compact=compact;sprite.renderOrder=10;
     return sprite;
   }
   function placeDimensions(width,height,hidden,focus,cut){
     if(cut===1){pivot.updateMatrixWorld(true);camera.updateMatrixWorld()}
     const occupied=[],pos=new T.Vector3(),scale=new T.Vector3();
-    const sy=Math.min(25,Math.max(20,height*.068)),sx=sy*2.7;
+    const sy=Math.min(25,Math.max(20,height*.068));
     for(const tag of meshes){
       const dir=tag.userData.dimension;
       if(!dir)continue;
+      const sx=sy*(tag.userData.compact?1.18:2.7);
       const part=tag.userData.section;
       tag.visible=cut===1&&!hidden?.has(part)&&(!focus||focus===part)&&(!tag.userData.envelope||tag.visible);
       if(!tag.visible)continue;
@@ -784,8 +786,8 @@ export function create(canvas,onPick,redraw) {
       const offset=candidates.find(([dx,dy])=>{
         const u=x+dx*(sx/2+5),v=y+dy*(sy/2+6);
         if(u<sx/2+2||u>width-sx/2-2||v<sy/2+2||v>height-sy/2-2||
-          occupied.some(([l,t])=>Math.abs(l-u)<sx+3&&Math.abs(t-v)<sy+3))return false;
-        occupied.push([u,v]);return true;
+          occupied.some(([l,t,w])=>Math.abs(l-u)<(sx+w)/2+3&&Math.abs(t-v)<sy+3))return false;
+        occupied.push([u,v,sx]);return true;
       });
       if(!offset){tag.visible=false;continue}
       scale.setFromMatrixScale(tag.parent.matrixWorld);
@@ -1924,6 +1926,51 @@ export function create(canvas,onPick,redraw) {
       part.material.roughness=.66;
     }
   }
+  function coordinates(id,p,parts){
+    const [x,y,z]=p,O=[0,0,0],u=[1,2,0],sum=[x+1,y+2,z];
+    const dot=(point,col,size=.027)=>oval(point,Array(3).fill(span*size),col,1,16);
+    function dash(a,b,col){
+      if(vec(a).distanceToSquared(vec(b))<1e-9)return;
+      const geo=use(new T.BufferGeometry().setFromPoints([vec(a),vec(b)]));
+      const mat=use(new T.LineDashedMaterial({color:col,dashSize:.054*span,gapSize:.034*span}));
+      put(new T.Line(geo,mat),O).computeLineDistances();
+    }
+    function arrow(a,b,col,size){
+      const d=vec(b).sub(vec(a)),length=d.length();
+      if(length<1e-6)return;
+      d.normalize();
+      const head=Math.min(.24*length,span*size);
+      const back=b.map((v,i)=>v-(v-a[i])*head/length);
+      line([a,back],col,head*.09);
+      const tip=mesh(new T.ConeGeometry(head*.23,head,14),col);
+      tip.position.copy(vec(b)).addScaledVector(d,-head/2);
+      tip.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d);
+    }
+    section=parts[0];
+    if(id==='point'){
+      for(let i=0;i<3;i++){
+        const end=O.map((_,k)=>i===k?4.4:0),color=[0xff7979,0x48e3c3,0x72baff][i];
+        arrow(end.map(n=>-n),end,color,.084);
+        dimension(end,'xyz'[i],null,[[0,1],[1,0],[1,0]][i]);
+      }
+      const xy=[x,y,0],xz=[x,0,z];
+      for(const [a,b] of [[p,xy],[p,xz],[xy,[0,y,0]],[xy,[x,0,0]],[xz,[x,0,0]],[xz,[0,0,z]]])
+        dash(a,b,0x93c9ea);
+      section=parts[1];
+      for(const point of [xy,xz])dot(point,sky,.022);
+      line([O,p],gold,span*.012);
+      dot(O,ice);dot(p,gold,.04);
+      dimension(p,'P',null,[1,0]);
+    }else{
+      // The translated addend closes the parallelogram at v + u.
+      dash(O,u,0x7eb7ff);dash(u,sum,mint);
+      arrow(O,p,mint,.146);arrow(p,sum,0x6bb5ff,.146);arrow(O,sum,gold,.146);
+      section=parts[1];dot(O,ice,.018);
+      dimension(p,'v',null,[-1,0]);
+      dimension(sum,'v + u',null,[1,0]);
+      dimension(p.map((v,i)=>v+u[i]/2),'u',null,[0,-1]);
+    }
+  }
   function convert(shapes,model,parts,exam,values){
     if(!exam&&['water','methane','ammonia','co2'].includes(model.id))bondAngles(model.id,shapes,parts);
     const id=model.id;
@@ -2135,10 +2182,12 @@ export function create(canvas,onPick,redraw) {
       if(id==='day')bounds.set(new T.Vector3(-2.55,-2.55,-2.55),new T.Vector3(2.55,2.55,2.55));
       if(id==='plant')bounds.set(new T.Vector3(-1.78,-1.28,-1.78),new T.Vector3(1.78,values[0]/10+.77,1.78));
       if(model.atlasParts)bounds.set(new T.Vector3(-1,-1,-1),new T.Vector3(1,1,1));
+      if(id==='vector'&&!exam)bounds.expandByPoint(vec([1,2,0]));
       const center=bounds.getCenter(new T.Vector3());
       span=Math.max(.01,...bounds.getSize(new T.Vector3()).toArray())*.5;
       if(model.atlasParts)atlas(id,parts,values,model.routes,model.cycle);
       else if(id==='cubeSum')sumBlocks(shapes);
+      else if(!exam&&(id==='point'||id==='vector'))coordinates(id,values,parts);
       else if(solids.includes(id))geometry(id,values,parts,exam);
       else if(['heart','lungs','cell'].includes(id))anatomy(id,values,parts);
       else if(id==='plantCell')leafCell(values,parts);
@@ -2158,7 +2207,7 @@ export function create(canvas,onPick,redraw) {
         convert(shapes,model,parts,exam,values);
       }
       if(!exam)partition(parts,id,values);
-      const fit=(['cube','ammonia','array25'].includes(id)?.79:['tank','frustum','globe','fraction'].includes(id)?.9:['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
+      const fit=(!exam&&['point','vector'].includes(id)?.91:['cube','ammonia','array25'].includes(id)?.79:['tank','frustum','globe','fraction'].includes(id)?.9:['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
       const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.13:
         ['series','parallel'].includes(id)?Math.min(camera.aspect*1.04,1.29):
         id==='lever'?Math.min(camera.aspect*.91,1.08):
@@ -2235,7 +2284,7 @@ export function create(canvas,onPick,redraw) {
       for(const o of meshes)if(!o.userData.sphereShell&&!o.isSprite)
         o.visible=cut===1&&!hiddenParts?.has(o.userData.section);
     }
-    if(!exam&&['pyramid','prism','cone','cylinder','sphere','section'].includes(id))placeDimensions(w,h,hiddenParts,focus,cut);
+    if(!exam&&['pyramid','prism','cone','cylinder','sphere','section','point','vector'].includes(id))placeDimensions(w,h,hiddenParts,focus,cut);
     const start=performance.now();
     let measured;
     if(cut<1&&!exam){

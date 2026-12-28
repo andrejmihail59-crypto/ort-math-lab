@@ -125,3 +125,17 @@ test('27 · all 357 refraction settings meet a semicircular block normally on ex
     assert(Math.abs(-incident[0]/hypot(...incident)-i/20*exit[0]/d)<1e-10);
   }
 });
+
+test('28AQ · coordinate and vector endpoints remain exact for negative and zero components',()=>{
+  const catalogue=require('../lab23-models');
+  for(const id of ['point','vector']){
+    const model=catalogue.find(m=>m.id===id);
+    for(let x=-4;x<=4;x++)for(let y=-4;y<=4;y++)for(let z=-4;z<=4;z++){
+      const tip=id==='point'?[x,y,z]:[x+1,y+2,z];
+      let end;
+      model.build({line(){},label(){},ball(p){end=p}},x,y,z);
+      assert.deepEqual(end,tip);
+      assert(Math.abs(model.value(x,y,z)[0]-Math.sqrt(tip.reduce((s,v)=>s+v*v,0)))<1e-9);
+    }
+  }
+});

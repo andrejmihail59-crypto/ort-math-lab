@@ -23,7 +23,7 @@ async function build(embed){
   for(const {id,subject} of models){
     const {title,note,status}=audit.get(id);
     assert(title&&note&&status,id);
-    const stage=/^28A[DHK]/u.test(status)?'changed':status.includes('В очереди')?'pending':'prior';
+    const stage=/^28A[DHKQ]/u.test(status)?'changed':status.includes('В очереди')?'pending':'prior';
     const shots={};
     for(const w of sizes){
       const name=subject+'-'+id;
