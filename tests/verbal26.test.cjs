@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {inspect}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const keys={signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'21031230122130213012032203102130213221302130211302021321130222103210312203120310213021320122031130230',sound:'2130203121',grammar:'2130210312130220312003120123011203213012302130120321023102131320212301301302031213021203120312031021302103210213021032021312021302132013012320310213203112031203201321023120312103023120201312213012310213023120213012031203201313021203130210231023013201',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
+const keys={album:'3120231012',signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'21031230122130213012032203102130213221302130211302021321130222103210312203120310213021320122031130230',sound:'2130203121',grammar:'2130210312130220312003120123011203213012302130120321023102131320212301301302031213021203120312031021302103210213021032021312021302132013012320310213203112031203201321023120312103023120201312213012310213023120213012031203201313021203130210231023013201',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
 test('26 · sentence, grammar and reading editions preserve keys, topics, block order and formatting',()=>{
   const pairs=new Map();
   for(const language of ['ky','ru']){
@@ -57,7 +57,7 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
   };
   for (const lang of ['ky','ru']) {
     const passages=teacherRows(null,lang).filter(r=>r.sec==='D' && String(r.id).startsWith('ort26-'));
-    assert.equal(passages.length,150);
+    assert.equal(passages.length,160);
     let cited=0;
     for(const r of passages){
       const lines=core.lines(r.passage),ref=format.readingReferences(r.question,lines.length);
@@ -65,7 +65,8 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
       if(r.canonicalId.endsWith('001')){
         const words=lines.map(l=>l.text);
         assert.deepEqual(format.readingLines(r.passage).flat().map(l=>l.text),words);
-        if(id==='signal')assert.deepEqual(words,require('./signal28.json')[lang]);
+        if(id==='album')assert.deepEqual(words,require('./album28.json')[lang]);
+        else if(id==='signal')assert.deepEqual(words,require('./signal28.json')[lang]);
         else if(id==='rings')assert.deepEqual(words,require('./rings28.json')[lang]);
         else if(id==='wick')assert.deepEqual(words,require('./wick28.json')[lang]);
         else if(id==='silence')assert.deepEqual(words,require('./silence28.json')[lang]);
@@ -108,7 +109,7 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         assert(ref[0].last<second&&ref[1].first>second);
       }
     }
-    assert.equal(cited,131);
+    assert.equal(cited,141);
   }
   for(const prompt of ['(0-сап)','(строки 3–2)','(строка 42)','(2026)','(2-сап, 11-сап)'])
     assert.deepEqual(format.readingReferences(prompt,10),[]);
