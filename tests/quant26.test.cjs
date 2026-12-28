@@ -309,6 +309,25 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
       assert.equal(cmp((1-1/n)**2,1-1/n**2),keys[627]);
       assert.equal(cmp((1+n)/n,2/(1+n)),keys[628]);
     }
+    // 06-1 · problems 31–60. Keep exact fractions and symbolic options.
+    const expr=(n,rate)=>rate*(n-5)+30;
+    const library=[40,30,20,10];
+    const product=(a,b)=>2*a-b*b;
+    const divisors=Array.from({length:12},(_,i)=>i+1).filter(n=>Number.isInteger((2*n*n+3*n+12)/n));
+    keys.push(
+      '4n+'+expr(0,4),6**2-(3*rt(3))**2,(6*6-1)/5,(rt(72)-rt(8))/rt(2),'2/15',
+      Math.log(108/4)/Math.log(3),18/(.65-.35),(180-40)/2,
+      240*library[1]/100,100-library.slice(1).reduce((a,b)=>a+b),'1/'+((100-library[1])/library[3]),
+      ((library[0]+library[3])/10)+':'+library[2]/10,
+      product(product(5,2),3),Math.abs(-5)-(-2)**3,'(3a+2b)/5',
+      2*(14-5-3),'mn',2*(-1+3)-(4-2),(4*3-2)/(3+2),rt(12/4+1)+12/rt(8+1),
+      '3/8',divisors.length,4*rt(2*18),'1/3',5*360/24,Number((3n**21n+2n**21n)%7n),
+      Math.hypot(6,8),(-1+rt(1+4*42))/2,27-5*(17-14),'9√2'
+    );
+    assert.equal(.125*16/15,2/15);
+    assert.equal(5/(1-3/8),8);
+    assert(Math.abs(1/2-1/6-1/3)<1e-12);
+    for(let i=648;i<=651;i++)for(let k=i+1;k<=651;k++)assert(selection.testConflicts(rows[i],[rows[k]]));
     assert.equal(keys.length,rows.length);
     assert.equal(cmp(Math.abs(4/3-1),.3),keys[497]);
     for(let n=2;n<=12;n++){
@@ -361,7 +380,10 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
       }
     });
     const figures=rows.map(r=>r.figure).filter(Boolean);
-    assert.equal(new Set(figures).size,161+rows.slice(610).filter(r=>r.figure).length);
+    assert.equal(new Set(figures).size,161+rows.slice(610).filter(r=>r.figure).length-3);
+    assert.deepEqual(rows.slice(640,670).filter(r=>r.figure).map(r=>r.canonicalId),
+      [642,648,649,650,651,652,656,670].map(n=>'ort26-quant-'+n));
+    assert.equal(new Set(rows.slice(648,652).map(r=>r.figure)).size,1);
     assert.equal(rows.slice(0,610).filter(r=>r.figure).length,170);
     assert.deepEqual(rows.slice(610,640).filter(r=>r.figure).map(r=>r.canonicalId),['ort26-quant-614','ort26-quant-627']);
     assert(selection.testConflicts(rows[237],[rows[238]]));
