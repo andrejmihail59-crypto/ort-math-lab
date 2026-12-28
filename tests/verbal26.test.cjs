@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {inspect}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const keys={trace:'2031210312',bank:'1302123021',dual:'1032210312',pulse:'2031230130',album:'3120231012',signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'2103123012213021301203220310213021322130213021130202132113022210321031220312031021302132012203113023020311302312031231023',sound:'2130203121',grammar:'21302103121302203120031201230112032130123021301203210231021313202123013013020312130212031203120310213021032102130210320213120213021320130123203102132031120312032013210231203121030231202013122130123102130231202130120312032013130212031302102310230132011302203102311023021320312013203121303210123020213020131023',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
+const keys={square:'1302103210',trace:'2031210312',bank:'1302123021',dual:'1032210312',pulse:'2031230130',album:'3120231012',signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'2103123012213021301203220310213021322130213021130202132113022210321031220312031021302132012203113023020311302312031231023',sound:'2130203121',grammar:'21302103121302203120031201230112032130123021301203210231021313202123013013020312130212031203120310213021032102130210320213120213021320130123203102132031120312032013210231203121030231202013122130123102130231202130120312032013130212031302102310230132011302203102311023021320312013203121303210123020213020131023',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
 test('26 · sentence, grammar and reading editions preserve keys, topics, block order and formatting',()=>{
   const pairs=new Map();
   for(const language of ['ky','ru']){
@@ -35,8 +35,8 @@ test('26 · sentence, grammar and reading editions preserve keys, topics, block 
         }
         if(row.sec==='D'){
           assert.equal(row.passage,rows[0].passage);
-          assert.equal(row.readingRole,['queue','bell','ditch','rings','dual'].includes(slug)?'paired':'standalone');
-          if(['queue','bell','ditch','rings','dual'].includes(slug)){
+          assert.equal(row.readingRole,['queue','bell','ditch','rings','dual','square'].includes(slug)?'paired':'standalone');
+          if(['queue','bell','ditch','rings','dual','square'].includes(slug)){
             const texts=row.passage.split(/\n\nII (?:үзүндү|отрывок)\./u);
             assert.equal(texts.length,2);
             assert(texts.every(text=>text.split(/\s+/).filter(w=>/\p{L}/u.test(w)).length>=400));
@@ -74,6 +74,7 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         assert.deepEqual(format.readingLines(r.passage).flat().map(l=>l.text),words);
         if(id==='bank')assert.deepEqual(words,require('./bank28.json')[lang]);
         else if(id==='trace')assert.deepEqual(words,require('./trace28.json')[lang]);
+        else if(id==='square')assert.deepEqual(words,require('./square28.json')[lang]);
         else if(id==='album')assert.deepEqual(words,require('./album28.json')[lang]);
         else if(id==='pulse')assert.deepEqual(words,require('./pulse28.json')[lang]);
         else if(id==='dual')assert.deepEqual(words,require('./dual28.json')[lang]);
@@ -114,7 +115,7 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         assert.match(fragments[0],/талдын түбүндө|под той ивой/u);
         assert.match(fragments[1],/колумду картадан алдым|убрал руку с карты/u);
       }
-      if(['ort26-dual-007','ort26-dual-008','ort26-dual-009','ort26-dual-010','ort26-rings-007','ort26-rings-008','ort26-rings-009','ort26-rings-010','ort26-queue-008','ort26-queue-009','ort26-bell-009'].includes(r.canonicalId)){
+      if(['ort26-square-007','ort26-square-008','ort26-square-009','ort26-square-010','ort26-dual-007','ort26-dual-008','ort26-dual-009','ort26-dual-010','ort26-rings-007','ort26-rings-008','ort26-rings-009','ort26-rings-010','ort26-queue-008','ort26-queue-009','ort26-bell-009'].includes(r.canonicalId)){
         assert.equal(ref.length,2);
         const second=lines.find(l=>l.text.startsWith('II ')).number;
         assert(ref[0].last<second&&ref[1].first>second);
