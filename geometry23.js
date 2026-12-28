@@ -100,7 +100,7 @@
       const h=a+d;
       const left=Math.PI*h*h*(a-h/3);
       const cap=ring(128,0,r).map(([x,z])=>[u*d-v*x,v*d+u*x,z]);
-      return {d,cap,total,left,right:total-left,area:Math.PI*r*r};
+      return {d,cap,radius:r,total,left,right:total-left,area:Math.PI*r*r};
     }
     if(['cube','cubeSum','box'].includes(id)){
       const x=(id==='cubeSum'?a+b:a)/2,y=id==='box'?c/2:x,z=id==='box'?b/2:x;

@@ -34,18 +34,36 @@ async function run(){
       await scene.evaluate(el=>{el.blur();el.scrollIntoView({block:'center',behavior:'instant'})});
       await page.waitForTimeout(260);
       await scene.screenshot({path:name+'.png'});
-      if(process.env.DETAIL28==='1'&&['prism','pyramid','cone','cylinder'].includes(model.id)){
+      const spherical=['sphere','section'].includes(model.id);
+      if(process.env.DETAIL28==='1'&&(spherical||['prism','pyramid','cone','cylinder'].includes(model.id))){
         const frame=async view=>{
           await scene.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
           await scene.screenshot({path:name+'-'+view+'.png'});
         };
-        const modes=page.locator('.modes25');
-        await modes.getByRole('button',{name:/^(Бөлүү|Разобрать)$/}).click();
-        await page.waitForTimeout(1100);
-        await frame('net');
+        if(spherical){
+          const r=page.locator('#variables input').first();
+          await r.fill('5');
+          assert.match(await page.locator('#variables').innerText(),/r = 5/);
+          if(model.id==='section')await page.locator('#variables input').nth(1).fill('60');
+          await frame('radius');
+        }else{
+          const modes=page.locator('.modes25');
+          await modes.getByRole('button',{name:/^(Бөлүү|Разобрать)$/}).click();
+          await page.waitForTimeout(1100);
+          await frame('net');
+        }
         const panel=page.locator('.slice26');
         if(!await panel.evaluate(el=>el.open))await panel.locator('summary').click();
         await panel.locator('button').nth(2).click();
+        if(spherical){
+          const position=page.locator('.study26 input').first();
+          for(const value of ['-0.6','0.6']){
+            await position.fill(value);
+            const label=(await panel.locator('output').innerText()).replaceAll(',','.');
+            assert.match(label,/d ≈ 3 · ρ ≈ 4 · S ≈ 50[.]27/);
+          }
+          await frame('offset');
+        }
         await panel.getByRole('button',{name:/Тең көлөм|Равные объёмы/}).click();
         const out=await panel.locator('output').innerText();
         const v=out.split(/V[₁₂] ≈ /).slice(1).map(x=>x.split(' ')[0]);

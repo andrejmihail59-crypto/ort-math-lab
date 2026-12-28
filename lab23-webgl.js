@@ -758,8 +758,8 @@ export function create(canvas,onPick,redraw) {
     ctx.fillStyle='#092139';ctx.strokeStyle='#ffd37e';ctx.lineWidth=3;
     ctx.beginPath();ctx.roundRect(3,3,210,74,21);ctx.fill();ctx.stroke();
     ctx.font='600 44px sans-serif';ctx.fillStyle='#fffaf0';ctx.textAlign='center';
-    const rounded=Number(value.toFixed(2));
-    ctx.fillText(symbol+(Math.abs(value-rounded)<1e-9?' = ':' ≈ ')+rounded,108,55,194);
+    const rounded=value===null?null:Number(value.toFixed(2));
+    ctx.fillText(value===null?symbol:symbol+(Math.abs(value-rounded)<1e-9?' = ':' ≈ ')+rounded,108,55,194);
     const map=use(new T.CanvasTexture(c));map.colorSpace=T.SRGBColorSpace;
     const sprite=put(new T.Sprite(use(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}))),point);
     sprite.userData.dimension=direction;sprite.renderOrder=10;
@@ -858,7 +858,57 @@ export function create(canvas,onPick,redraw) {
     capMesh.traverse(node=>{node.geometry.dispose();node.material.dispose()});
     capMesh=null;
   }
+  // A transparent front shell keeps the construction legible. Increase
+  // reflectance at grazing incidence without a second sphere or a texture.
+  function studySphere(id,[r,percent],parts){
+    section=parts[0];
+    const shell=mesh(new T.SphereGeometry(r,coarse?48:80,coarse?32:56),0x188ac1,[0,0,0],.30,.18);
+    shell.material.roughness=.21;
+    shell.material.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+        float edge = pow(1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0), 2.6);
+        outgoingLight += edge * vec3(0.15,0.53,0.76);
+        diffuseColor.a = min(1.0, diffuseColor.a*(1.0+2.2*edge));
+        #include <opaque_fragment>`);
+    };
+    shell.userData.sphereShell=true;
+    section=parts[1];
+    const sphere=id==='sphere',z=sphere?0:r*percent/100;
+    const rho=Math.sqrt(Math.max(0,(r-z)*(r+z)));
+    if(rho>0){
+      const edge=mesh(new T.TorusGeometry(rho,.009*r,8,96),sphere?0x9cdff9:gold,[0,0,z],.76);
+      edge.rotation.x=Math.PI/2;
+    }
+    const bead=(p,c)=>oval(p,Array(3).fill(.035*r),c);
+    bead([0,0,0],gold);
+    const end=[rho,0,z];
+    line([[0,0,0],end],gold,.017*r);
+    bead(end,gold);
+    dimension([rho*.65,0,z*.65],'r',r,[0,1]);
+    if(sphere){
+      dimension([0,0,0],'O',null,[-1,0]);
+      section=parts[2];
+      line([[0,0,-r],[0,0,r]],ice,.012*r);
+      for(const y of [-r,r])bead([0,0,y],ice);
+      dimension([0,0,r*.64],'D',2*r,[1,0]);
+    }else{
+      if(rho>0){
+        const disk=mesh(new T.CircleGeometry(rho,96),0x2bcabf,[0,0,z],.34);
+        disk.rotation.x=Math.PI/2;disk.material.side=T.DoubleSide;
+      }
+      if(z>0&&rho>0){
+        const d=.21*Math.min(rho,z);
+        line([[0,0,0],[0,0,z]],ice,.012*r);
+        line([[0,0,z],end],ice,.012*r);
+        line([[0,0,z-d],[d,0,z-d],[d,0,z]],ice);
+        face([[0,0,0],[0,0,z],end],sky,.25);
+        dimension([rho*.5,0,z],'ρ',rho,[0,-1]);
+        dimension([0,0,z*.48],'d',z,[-1,0]);
+      }else dimension([0,0,z],'ρ',rho,[-1,0]);
+    }
+  }
   function geometry(id,values,parts,exam){
+    if(!exam&&(id==='sphere'||id==='section'))return studySphere(id,values,parts);
     if(!exam&&(id==='prism'||id==='pyramid'))return panelNet(id,values,parts);
     if(!exam && (id==='cylinder'||id==='cone'))return roundNet(id,values,parts);
     const [a,b,h]=values;
@@ -909,23 +959,10 @@ export function create(canvas,onPick,redraw) {
       const z=id==='section'?a*b/100:0, radius=Math.sqrt(Math.max(0,a*a-z*z));
       if(radius>1e-6)mesh(new T.TorusGeometry(radius,a*.014,10,80),gold,[0,0,z]).rotation.x=Math.PI/2;
       else oval([0,0,z],[.026*a,.026*a,.026*a],gold);
-      if(!exam&&id==='section'&&radius>1e-6){
-        const end=[radius,0,z];
-        line([[0,0,0],end],ice,.011*a);
-        if(z>0){
-          line([[0,0,z],end],sky,.013*a);
-          const d=.21*Math.min(radius,z);
-          line([[0,0,z-d],[d,0,z-d],[d,0,z]],ice);
-          face([[0,0,0],[0,0,z],end],sky,.42);
-          text([radius*.45,0,z+.12*a],'ρ');
-          text([-.1*a,0,z*.45],'d');
-        }
-      }
       if(id==='section'){
         const disk=mesh(new T.CircleGeometry(radius,80),gold,[0,0,z],.8);
         disk.rotation.x=Math.PI/2;disk.material.side=T.DoubleSide;
       }
-      if(!exam)line([ [0,0,0],id==='sphere'?[a,0,0]:[0,0,z] ],gold,.019*a);
     }else if(!exam){
       const height=id==='cube'?a:id==='box'?h:b;
       line([[0,0,-height/2],[0,0,height/2]],gold,.009*span);
@@ -1498,6 +1535,18 @@ export function create(canvas,onPick,redraw) {
           capMesh.material.polygonOffset=true;capMesh.material.polygonOffsetFactor=1;
           capMesh.material.polygonOffsetUnits=2;
           capMesh.add(lattice(sectionResult.cap,id==='box'?[a,h,b]:id==='cube'?[a,a,a]:[a,b,0],true));
+        }
+        if(sectionResult.radius>0){
+          // In-plane construction. The same clipped cap serves both halves.
+          const center=normal.clone().multiplyScalar(sectionResult.d);
+          const end=center.clone().addScaledVector(new T.Vector3(-normal.y,normal.x,0),sectionResult.radius);
+          capMesh.material.polygonOffset=true;capMesh.material.polygonOffsetFactor=1;
+          capMesh.material.polygonOffsetUnits=2;
+          const ink=()=>new T.LineBasicMaterial({color:0x552700});
+          capMesh.add(new T.LineLoop(new T.BufferGeometry().setFromPoints(points),ink()));
+          capMesh.add(new T.Line(new T.BufferGeometry().setFromPoints([center,end]),ink()));
+          const dot=new T.Mesh(new T.SphereGeometry(.022*sectionResult.radius,12,8),new T.MeshBasicMaterial({color:0x552700}));
+          dot.position.copy(center);capMesh.add(dot);
         }
         body.add(capMesh);
       }
@@ -2149,7 +2198,7 @@ export function create(canvas,onPick,redraw) {
     }
     pivot.rotation.set(tilt,yaw,0,'XYZ');
     const scale=solids.includes(id)&&!exam?Math.pow(values[0]/model.vars[0].value,.27):1;
-    let factor=Math.min(1,camera.aspect)*Math.min(1.16,scale)/(1+exploded*(id==='cubeSum'?1.02:.85));
+    let factor=Math.min(1,camera.aspect)*Math.min((id==='sphere'||id==='section')?1.075:1.16,scale)/(1+exploded*(id==='cubeSum'?1.02:.85));
     if(!exam && (id==='cone'||id==='cylinder')){
       const [r,h]=values,L=Math.hypot(r,h);
       const extent=id==='cone'?L*Math.sin(Math.min(Math.PI/2,Math.PI*r/L)):Math.PI*r;
@@ -2181,7 +2230,12 @@ export function create(canvas,onPick,redraw) {
     pivot.scale.setScalar(zoom/optical*factor);
     const px=2*camera.position.z*Math.tan(camera.fov*Math.PI/360)/h/optical;
     pivot.position.set(pan.x*px,-pan.y*px+(!exam&&(id==='cone'||id==='cylinder')?.105:0),0);
-    if(!exam&&['pyramid','prism','cone','cylinder'].includes(id))placeDimensions(w,h,hiddenParts,focus,cut);
+    if(!exam&&(id==='sphere'||id==='section')){
+      // Keep the auxiliary construction out of the cut volume.
+      for(const o of meshes)if(!o.userData.sphereShell&&!o.isSprite)
+        o.visible=cut===1&&!hiddenParts?.has(o.userData.section);
+    }
+    if(!exam&&['pyramid','prism','cone','cylinder','sphere','section'].includes(id))placeDimensions(w,h,hiddenParts,focus,cut);
     const start=performance.now();
     let measured;
     if(cut<1&&!exam){

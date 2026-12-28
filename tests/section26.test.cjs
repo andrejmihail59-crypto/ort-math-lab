@@ -83,3 +83,24 @@ test('28 · folded solids have the expected horizontal area, volume and oblique 
     }
   }
 });
+
+test('28AK · a sphere cut has the same true radius at every angle, including the tangent limit',()=>{
+  for(const id of ['sphere','section'])for(const r of [1,2,5,6])for(const angle of [0,17,45,90,131,180]){
+    const args=id==='section'?[r,35]:[r];
+    for(const t of [-1,-.95,-.6,0,.6,.95,1]){
+      const s=slice(id,args,angle,t),other=slice(id,args,angle,-t);
+      close(s.d,r*t);
+      close(s.radius,r*Math.sqrt(1-t*t));
+      close(s.area,Math.PI*s.radius**2);
+      close(s.left,other.right);
+      close(s.total,4*Math.PI*r**3/3);
+      const alpha=angle*Math.PI/180,x=s.d*Math.cos(alpha),y=s.d*Math.sin(alpha);
+      for(const [u,v,w] of s.cap){
+        close(Math.hypot(u,v,w),r);
+        close(Math.hypot(u-x,v-y,w),s.radius);
+      }
+      const mid=slice(id,args,angle,t,true);
+      close(mid.radius,r);close(mid.area,Math.PI*r*r);close(mid.left,mid.right);
+    }
+  }
+});

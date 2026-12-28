@@ -126,6 +126,7 @@
     if(['sphere','section'].includes(model.id)){
       parts.add(t('Шардын бети','Поверхность шара'));
       parts.add(model.id==='sphere'?t('Радиус','Радиус'):t('Кесилиш','Сечение'));
+      if(model.id==='sphere')parts.add(t('Диаметр','Диаметр'));
     }else if(hinged()){
       if(model.id==='pyramid'){
         parts.add(t('Негиз — Квадраттын аянты a². Анын борборуна пирамиданын бийиктиги түшөт.','Основание — Квадрат площади a². Высота пирамиды проходит через его центр.'));
@@ -174,7 +175,8 @@
       showBeat?.();
       const result=engine.render({slice:{angle,gap,side,bisect},motionFrame:motionFrame===true,model,values,shapes:model.atlasParts?[]:scene().shapes,cut,alpha,hiddenParts,stepGroup,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
       if(result&&readout){
-        const label=angle+'° · S ≈ '+fmt(result.area)+' · V₁ ≈ '+fmt(result.left)+' · V₂ ≈ '+fmt(result.right);
+        const measure=result.radius==null?'':' · d ≈ '+fmt(Math.abs(result.d))+' · ρ ≈ '+fmt(result.radius);
+        const label=angle+'°'+measure+' · S ≈ '+fmt(result.area)+' · V₁ ≈ '+fmt(result.left)+' · V₂ ≈ '+fmt(result.right);
         if(label!==readout.textContent)readout.textContent=label;
       }
       return;
@@ -324,6 +326,11 @@
       front.dataset.normal='true';
     }
     button(actions,t('Бириктирүү','Соединить'),()=>{resetSlice();paint()});
+    if(model.id==='sphere'||model.id==='section'){
+      const legend=document.createElement('small');
+      legend.textContent=t('d — борбордон тегиздикке чейинки аралык. Кесилиштин радиусу','d — расстояние от центра до плоскости. Радиус сечения')+' ρ = √(r² − d²).';
+      sliceBox.append(legend);
+    }
     readout=document.createElement('output');sliceBox.append(readout);
     updateSlice=()=>{
       degrees.value=angle;distance.value=side==='both'?gap:0;
