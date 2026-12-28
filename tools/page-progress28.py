@@ -29,9 +29,9 @@ def reconcile(folder):
             doc, page = row['pdf'], int(row['page'])
             if ((doc == '01-2' and 11 <= page <= 19) or
                 (doc == '02-1' and 1 <= page <= 30) or
-                (doc == '02-2' and 1 <= page <= 12) or
+                (doc == '02-2' and 1 <= page <= 14) or
                 (doc == '02-3' and 1 <= page <= 21) or
-                (doc == '03-1' and 1 <= page <= 10) or
+                (doc == '03-1' and 1 <= page <= 14) or
                 (doc == '06-6' and page == 6 and row['number'] == '20')):
                 done.add((doc, page))
     resolved = pending.intersection(pages[key] for key in done)
