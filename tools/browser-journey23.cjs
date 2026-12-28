@@ -37,20 +37,30 @@ async function check(engine,opts){
   // Leaving the lesson while its initial GET or post-submit refresh is
   // outstanding aborts a same-origin request in WebKit. Verify both boundaries.
   const results=method=>page.waitForResponse(r=>r.url()===base+'/api/account/subject-results'&&r.request().method()===method);
+  async function readResult(response){
+    const timer=AbortSignal.timeout(12000);
+    return Promise.race([response.json(),new Promise((_,reject)=>{
+      timer.addEventListener('abort',()=>reject(new Error('Timed out reading subject '+response.request().method())),{once:true});
+    })]);
+  }
   async function open(path){
     if(!path.startsWith('subject15.html'))return page.goto(base+'/'+path);
     const [loaded]=await Promise.all([results('GET'),page.goto(base+'/'+path)]);
     assert.equal(loaded.status(),200);
-    assert(Array.isArray((await loaded.json()).results));
+    assert(Array.isArray((await readResult(loaded)).results));
   }
   async function submitSubject(){
     const [saved,loaded]=await Promise.all([results('POST'),results('GET'),page.locator('#quiz form > button').click()]);
     assert.equal(saved.status(),200);
     assert.equal(loaded.status(),200);
     const {id,subject}=saved.request().postDataJSON();
-    const {result}=await saved.json();
+    const {result}=await readResult(saved);
     assert(id&&result.id===id&&result.subject===subject);
-    assert((await loaded.json()).results.some(r=>r.id===id&&r.subject===subject));
+    assert.deepEqual((await readResult(loaded)).results.find(r=>r.id===id),result);
+    assert(await page.evaluate(id=>{
+      const pending=window.ORT_PROFILE12.key('agartuu16_subject_pending');
+      return !JSON.parse(localStorage.getItem(pending)||'[]').some(r=>r.id===id);
+    },id));
   }
   async function login(idToken){
     const user=await (await request.post(base+'/api/account/firebase',{data:{idToken}})).json();
@@ -180,6 +190,7 @@ async function check(engine,opts){
       const renderer=await stage.getAttribute('data-renderer');
       if(process.env.REQUIRE_WEBGL==='1'&&engine===chromium)assert.equal(renderer,'webgl');
       assert.equal(await page.locator('#models23').inputValue(),id);
+      if(id==='heart'&&renderer==='webgl')await page.locator('#scene[data-anatomy=glb]').waitFor({timeout:45000});
       await stage.press('ArrowRight');
       await page.locator('#controls button').nth(2).click();
       await stage.evaluate(canvas=>canvas.scrollIntoView({block:'center'}));
@@ -187,6 +198,7 @@ async function check(engine,opts){
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'overflow '+subject);
       if(subject==='biology'){
         await page.locator('#models23').selectOption('lungs');
+        if(renderer==='webgl')await page.locator('#scene[data-anatomy=glb]').waitFor({timeout:45000});
         await page.locator('#parts button').first().click();
         await shot('embedded-lungs');
       }

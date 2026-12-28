@@ -565,6 +565,9 @@
           body: JSON.stringify({ ...item, profileId: profile.id })
         });
         if (!response.ok) throw Error();
+        // Only acknowledge the exact attempt persisted by this account.
+        const { result } = await response.json();
+        if (result?.id !== item.id || result.subject !== item.subject) throw Error();
         store(pendingKey, read(pendingKey).filter(row => row.id !== item.id));
       }
       const response = await fetch('/api/account/subject-results', { cache: 'no-store' });
