@@ -742,36 +742,91 @@ export function create(canvas,onPick,redraw) {
     line([[0,0,-h/2],[r,0,-h/2]],gold,.017*span);
     text([r*.54,0,-h/2+.12*span],'r');
   }
+  // A dimension belongs to its folding face. Place its tag in screen
+  // space after the hinge has rotated, keeping the anchor on the edge.
+  function dimension(point,symbol,value,direction){
+    const c=document.createElement('canvas');c.width=216;c.height=80;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#092139';ctx.strokeStyle='#ffd37e';ctx.lineWidth=3;
+    ctx.beginPath();ctx.roundRect(3,3,210,74,21);ctx.fill();ctx.stroke();
+    ctx.font='600 44px sans-serif';ctx.fillStyle='#fffaf0';ctx.textAlign='center';
+    ctx.fillText(symbol+' = '+Number(value.toFixed(2)),108,55,194);
+    const map=use(new T.CanvasTexture(c));map.colorSpace=T.SRGBColorSpace;
+    const sprite=put(new T.Sprite(use(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}))),point);
+    sprite.userData.dimension=direction;sprite.renderOrder=10;
+    return sprite;
+  }
+  function placeDimensions(width,height,hidden,focus,cut){
+    if(cut===1){pivot.updateMatrixWorld(true);camera.updateMatrixWorld()}
+    const occupied=[],pos=new T.Vector3(),scale=new T.Vector3();
+    const sy=Math.min(25,Math.max(20,height*.068)),sx=sy*2.7;
+    for(const tag of meshes){
+      const dir=tag.userData.dimension;
+      if(!dir)continue;
+      const part=tag.userData.section;
+      tag.visible=cut===1&&!hidden?.has(part)&&(!focus||focus===part)&&(!tag.userData.envelope||tag.visible);
+      if(!tag.visible)continue;
+      pos.setFromMatrixPosition(tag.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+      const units=-2*pos.z*Math.tan(camera.fov*Math.PI/360)/(height*camera.zoom);
+      if(units<=0){tag.visible=false;continue}
+      pos.applyMatrix4(camera.projectionMatrix);
+      const x=(1+pos.x)*width/2,y=(1-pos.y)*height/2;
+      const candidates=[dir,[1,0],[-1,0],[0,1],[0,-1],[-1,-1],[1,1],[-1,1],[1,-1],[0,0]];
+      const offset=candidates.find(([dx,dy])=>{
+        const u=x+dx*(sx/2+5),v=y+dy*(sy/2+6);
+        if(u<sx/2+2||u>width-sx/2-2||v<sy/2+2||v>height-sy/2-2||
+          occupied.some(([l,t])=>Math.abs(l-u)<sx+3&&Math.abs(t-v)<sy+3))return false;
+        occupied.push([u,v]);return true;
+      });
+      if(!offset){tag.visible=false;continue}
+      scale.setFromMatrixScale(tag.parent.matrixWorld);
+      tag.scale.set(sx*units/scale.x,sy*units/scale.y,1);
+      tag.center.set(.5-offset[0]*(.5+5/sx),.5+offset[1]*(.5+6/sy));
+    }
+  }
   function panelNet(id,[a,h],parts){
     const panels=globalThis.AG_GEOMETRY.hingedFaces(id,a,h);
-    const colors=id==='pyramid'?[gold,mint,sky,mint,sky]:[mint,sky,0x239fb1,gold,gold];
+    const pyramid=id==='pyramid',stroke=Math.min(.008*span,.018*Math.min(a,h));
+    const colors=pyramid?[0x13869c,0x169baf,0x2472bc,0x186299,0x51bfd1]:
+      [0x16899e,0x27569b,0x146999,0xe6a346,0xf2be69];
     for (const [index,{points,turn}] of panels.entries()){
       section=parts[index];
-      const f=face(points,colors[index],.84);
-      f.material.roughness=.32;
+      const f=face(points,colors[index],pyramid&&index?.56:.78);
+      f.material.roughness=.24;f.material.metalness=.16;
       const [p,q]=points;
-      for(let i=0;i<points.length;i++)line([points[i],points[(i+1)%points.length]],ice,.006*span);
-      if(id==='pyramid' && index===1){
+      for(let i=0;i<points.length;i++){
+        const edge=line([points[i],points[(i+1)%points.length]],0xc5e8ff,stroke*.63);
+        edge.material.metalness=.38;
+      }
+      if(pyramid && index===1){
         const mid=[0,-a/2,-h/2],apex=points[2];
-        line([mid,apex],gold,.012*span);
-        text([0,-a/4,0],'l');
+        line([mid,apex],gold,stroke*1.4);
+        const t=.085*Math.min(a,h);
+        line([[t,-a/2,-h/2],[t,-a/2+t*a/(2*h),-h/2+t],[0,-a/2+t*a/(2*h),-h/2+t]],ice);
+        dimension([0,-a/4,0],'ℓ',Math.hypot(a/2,h),[-1,0]);
       }
       if(!index){
-        line([p,q],gold,.013*span);
-        text([0,p[1],p[2]],'a');
+        line([p,q],gold,stroke*1.6);
+        dimension([0,p[1],p[2]],'a',a,[0,1]);
       }
-      if(id==='prism'&&index===2){
-        line([p,q],gold,.013*span);
-        text([p[0],p[1],0],'h');
+      if(!pyramid&&index===2){
+        line([p,q],gold,stroke*1.6);
+        dimension([p[0],p[1],0],'h',h,[1,0]);
+        const d=Math.min(a,h)*.12;
+        line([[p[0],p[1],p[2]+d],[p[0]-d/2,p[1]+d*Math.sqrt(3)/2,p[2]+d],
+          [p[0]-d/2,p[1]+d*Math.sqrt(3)/2,p[2]]],ice);
       }
-      // Transform the owning group about its edge rather than about its centroid.
       if(turn)f.userData.hinge={origin:vec(p),axis:vec(q).sub(vec(p)).normalize(),turn};
     }
-    if(id==='pyramid'){
+    if(pyramid){
       section=parts[0];
-      const height=line([[0,0,-h/2],[0,0,h/2]],gold,.013*span);
-      height.userData.envelope=true;
-      text([0,0,0],'h').userData.envelope=true;
+      const d=.09*Math.min(a,h);
+      const lengths=[[0,0,h/2],[0,0,-h/2],[0,-a/2,-h/2]];
+      const dashed=put(new T.Line(use(new T.BufferGeometry().setFromPoints(lengths.map(vec))),
+        use(new T.LineDashedMaterial({color:0xffda83,dashSize:h/19,gapSize:h/38}))),[0,0,0]);
+      dashed.computeLineDistances();dashed.userData.envelope=true;
+      line([[0,0,-h/2+d],[0,-d,-h/2+d],[0,-d,-h/2]],ice).userData.envelope=true;
+      dimension([0,0,0],'h',h,[1,0]).userData.envelope=true;
     }
   }
 
@@ -1429,11 +1484,11 @@ export function create(canvas,onPick,redraw) {
         for(let i=2;i<points.length;i++)vertices.push(points[0],points[i-1],points[i]);
         const g=new T.BufferGeometry().setFromPoints(vertices);g.computeVertexNormals();
         capMesh=new T.Mesh(g,new T.MeshStandardMaterial({color:0xffb74a,emissive:0x542600,roughness:.6,side:T.DoubleSide}));
-        if(id==='box'||id==='cube'){
+        if(['box','cube','prism','pyramid'].includes(id)){
           const [a,b,h]=values;
           capMesh.material.polygonOffset=true;capMesh.material.polygonOffsetFactor=1;
           capMesh.material.polygonOffsetUnits=2;
-          capMesh.add(lattice(sectionResult.cap,id==='box'?[a,h,b]:[a,a,a],true));
+          capMesh.add(lattice(sectionResult.cap,id==='box'?[a,h,b]:id==='cube'?[a,a,a]:[a,b,0],true));
         }
         body.add(capMesh);
       }
@@ -2100,15 +2155,11 @@ export function create(canvas,onPick,redraw) {
       const y=pyramid?x:h/2+Math.sqrt(3)*a/2;
       const size=body.scale.x;
       const flat=1.08/(size*Math.max(x/camera.aspect,y));
-      const start=.78*Math.min(1,camera.aspect);
+      const start=(pyramid?.78:.64)*Math.min(1,camera.aspect);
       factor=1/((1-exploded)/start+exploded/flat);
       // Centre the plane of the net at the pivot when open.
       if(pyramid)body.position.y=exploded*h/2*size;
       else body.position.z=(1-3*exploded)*a/Math.sqrt(48)*size;
-      for(const o of meshes)if(o.isSprite){
-        const label=.192/(size*factor);
-        o.scale.set(4*label,label,1);
-      }
     }
     if(!exam&&(id==='cube'||id==='box')){
       factor*=id==='cube'?.81:.85;
@@ -2127,6 +2178,7 @@ export function create(canvas,onPick,redraw) {
     }
     const px=2*camera.position.z*Math.tan(camera.fov*Math.PI/360)/h/optical;
     pivot.position.set(pan.x*px,-pan.y*px+(!exam&&(id==='cone'||id==='cylinder')?.105:0),0);
+    if(!exam&&(id==='pyramid'||id==='prism'))placeDimensions(w,h,hiddenParts,focus,cut);
     const start=performance.now();
     let measured;
     if(cut<1&&!exam){

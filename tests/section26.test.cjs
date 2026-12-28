@@ -63,3 +63,23 @@ test('28 · integer grid follows the section polygon, including diagonal coincid
     }
   }
 });
+
+test('28 · folded solids have the expected horizontal area, volume and oblique lattice',()=>{
+  const {unitGrid}=require('../geometry23');
+  for(const shape of ['prism','pyramid'])for(const a of [1,3,6])for(const h of [1,4,7]){
+    const base=shape==='pyramid'?a*a:Math.sqrt(3)*a*a/4;
+    for(const fraction of [.125,.5,.875]){
+      const s=slice(shape,[a,h],90,2*fraction-1);
+      const scale=shape==='pyramid'?1-fraction:1;
+      close(s.area,base*scale**2);
+      close(s.right,base*h*(1-fraction)*scale**2/(shape==='pyramid'?3:1));
+    }
+    for(const angle of [0,23,45,92,139]){
+      const s=slice(shape,[a,h],angle,0,true),r=angle*Math.PI/180;
+      for(const edge of unitGrid(s.cap,[a,h,0])){
+        assert.equal(edge.length,2);
+        for(const [x,y] of edge)close(x*Math.cos(r)+y*Math.sin(r),s.d);
+      }
+    }
+  }
+});

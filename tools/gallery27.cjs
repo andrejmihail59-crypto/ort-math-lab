@@ -34,6 +34,26 @@ async function run(){
       await scene.evaluate(el=>{el.blur();el.scrollIntoView({block:'center',behavior:'instant'})});
       await page.waitForTimeout(260);
       await scene.screenshot({path:name+'.png'});
+      if(process.env.DETAIL28==='1'&&['prism','pyramid'].includes(model.id)){
+        const frame=async view=>{
+          await scene.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+          await scene.screenshot({path:name+'-'+view+'.png'});
+        };
+        const modes=page.locator('.modes25');
+        await modes.getByRole('button',{name:/^(Бөлүү|Разобрать)$/}).click();
+        await page.waitForTimeout(1100);
+        await frame('net');
+        const panel=page.locator('.slice26');
+        if(!await panel.evaluate(el=>el.open))await panel.locator('summary').click();
+        await panel.locator('button').nth(2).click();
+        await panel.getByRole('button',{name:/Тең көлөм|Равные объёмы/}).click();
+        const out=await panel.locator('output').innerText();
+        const v=out.split(/V[₁₂] ≈ /).slice(1).map(x=>x.split(' ')[0]);
+        assert.equal(v.length,2,out);assert.equal(v[0],v[1],out);
+        await frame('cut');
+        await panel.locator('[data-normal]').click();
+        await frame('normal');
+      }
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),model.id);
       console.log('PASS',model.id);
     }

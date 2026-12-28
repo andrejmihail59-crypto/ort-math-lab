@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGARTUU 28.0 · Сравнение моделей</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1340px;padding:clamp(12px,3vw,48px);background:#edf3fa;color:#122d46;font:16px/1.48 system-ui,sans-serif}
+header{background:#0d263f;color:white;border-radius:20px;padding:clamp(18px,3vw,40px)}header b{color:#ffd483;letter-spacing:2px}h1,h2,p,figure{margin:.45em 0}h1{font-size:clamp(26px,4vw,44px);line-height:1.15}header p{color:#cee4fa;max-width:72ch}
+nav{display:flex;flex-wrap:wrap;gap:10px;padding:18px 0;align-items:center}select,button{font:inherit;border:1px solid #aac4dd;background:white;color:inherit;border-radius:10px;min-height:44px;cursor:pointer;max-width:100%;padding:8px 12px}article{padding:clamp(12px,2vw,24px);border-radius:18px;background:white;margin:0 0 22px}section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}figure button{display:block;overflow:hidden;padding:0;border:none;background:#0c2337;width:100%}figcaption{font-weight:650;margin-bottom:6px}img{max-width:100%;display:block;margin:auto}
+article p{color:#365576}small{color:#146452;font-weight:700}dialog{border:none;border-radius:14px;max-width:96vw}dialog::backdrop{background:#021629df}dialog img{max-height:78vh}dialog button{margin:0 0 8px}output{font-weight:bold}
+@media(max-width:760px){section{grid-template-columns:1fr}select{width:100%}h2{font-size:1.25rem}}
+</style>
+<header><b>AGARTUU 28.0</b><h1>Лаборатория · 76 сцен</h1>
+<p>Кадры WebGL в Chromium. Слева исходный вид 2428be2, справа версия после 28AD. На телефоне кадры расположены друг под другом. Угол камеры при открытии одинаковый. Нажмите на снимок, чтобы увеличить.</p></header>
+<nav>
+<select aria-label="Модель" id="model"><option value="">Все модели</option></select>
+<select aria-label="Статус" id="status"><option value="">Все статусы</option><option value="changed">Изменены с 2428be2</option><option value="prior">Предыдущие изменения</option><option value="pending">В очереди</option></select>
+<select aria-label="Ширина экрана" id="width"><option>390</option><option>820</option><option selected>1440</option></select>
+<output></output>
+</nav>
+<main></main>
+<dialog><button>Закрыть ×</button><img alt=""></dialog>
+<script>
+const entries=/* DATA */;
+const [model,stage,size]=document.querySelectorAll('select'),list=document.querySelector('main'),dialog=document.querySelector('dialog');
+const captions=['До · 2428be2','После · 28AD','Развёртка','Равные объёмы','Вид на срез'];
+for(const e of entries)model.add(new Option(e.title,e.id));
+function child(parent,type,text){
+ const el=document.createElement(type);parent.append(el);if(text)el.textContent=text;return el;
+}
+function draw(){
+ list.replaceChildren();
+ for(const e of entries){
+  if(model.value&&model.value!==e.id||stage.value&&stage.value!==e.stage)continue;
+  const block=child(list,'article');
+  child(block,'small',e.id+' · '+size.value+' px');
+  child(block,'h2',e.title);
+  child(block,'p',e.status);
+  const pair=child(block,'section');
+  e.shots[size.value].forEach((url,i)=>{
+   const f=child(pair,'figure');child(f,'figcaption',captions[i]);
+   const btn=child(f,'button'),pic=child(btn,'img');pic.alt=e.title+' · '+captions[i];pic.loading='lazy';pic.src=url;
+   btn.onclick=()=>{const big=dialog.querySelector('img');big.alt=pic.alt;big.src=pic.src;dialog.showModal()};
+  });
+  child(block,'p','Замечание из журнала. '+e.note);
+ }
+ document.querySelector('output').textContent='Сцен в выборке — '+list.childElementCount;
+}
+dialog.onclick=()=>dialog.close();
+model.onchange=stage.onchange=size.onchange=draw;
+draw();
+</script></html>

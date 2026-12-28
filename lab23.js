@@ -278,6 +278,9 @@
     const change=fn=>{
       if(model.id==='plant'&&zoom>6)resetCamera();
       if(split||attempt.length||[...spread.values()].some(x=>x)){
+        // A flat net leaves the pyramid in top view. Restore a 3D view
+        // before applying the first cut, keeping later manual rotations.
+        if(model.id==='pyramid'||model.id==='prism')resetCamera();
         cancelAnimationFrame(tween);spread.clear();split=false;attempt=[];$('parts').hidden=false;stepGroup=-1;
       }
       if(cut===1)cut=0;
