@@ -95,7 +95,13 @@ test('full Kyrgyz exams use two standalone passages and one linked pair, with ex
   }
   const rotations = new Set();
   const pairs = new Set();
-  for(let run=0; run<10; run++) {
+  const activePassages = role => new Set(rows.filter(row =>
+    row.sec==='D' && row.readingRole===role && !row.practiceOnly && row.passageId?.startsWith('ort26-')
+  ).map(row=>row.passageId));
+  const singles=activePassages('standalone'), doubles=activePassages('paired');
+  // Preserve coverage of the four earlier standalone texts and two linked pairs.
+  const attempts=Math.max(10,Math.ceil((4+singles.size)/2),2+doubles.size);
+  for(let run=0; run<attempts; run++) {
     const {available,selected} = quality.mock(rows,30,{full:true,language:'ky',exposures:counts});
     assert.deepEqual(available,[30,30,30,30,30]);
     const reading = selected.filter(row=>row.sec==='D');
@@ -107,7 +113,9 @@ test('full Kyrgyz exams use two standalone passages and one linked pair, with ex
     if(run===1)assert.equal(rotations.size,4);
     for(const row of selected) counts[quality.canonical(row)] = (counts[quality.canonical(row)] || 0) + 1;
   }
-  assert.equal(rotations.size,15);
+  assert.equal(rotations.size,4+singles.size);
+  for(const id of singles) assert(rotations.has(id),id);
+  assert(rotations.has('ort26-album') && rotations.has('ort26-pulse'));
   assert(rotations.has('ort26-signal'));
   assert(rotations.has('ort26-wick'));
   assert(rotations.has('ort26-silence'));
@@ -116,7 +124,9 @@ test('full Kyrgyz exams use two standalone passages and one linked pair, with ex
   assert(rotations.has('ort26-shore'));
   assert(rotations.has('ort26-shade'));
   assert(rotations.has('ort26-sound'));
-  assert.equal(pairs.size,6);
+  assert.equal(pairs.size,2+doubles.size);
+  for(const id of doubles) assert(pairs.has(id),id);
+  assert(pairs.has('ort26-dual'));
   assert(pairs.has('ort26-rings'));
   assert(pairs.has('ort26-queue'));
   assert(pairs.has('ort26-ditch'));
