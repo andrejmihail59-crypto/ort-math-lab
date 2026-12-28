@@ -604,7 +604,7 @@ export function create(canvas,onPick,redraw) {
   const use=resource=>{resources.add(resource);return resource};
   function reset(){
     releaseCut();
-    sectionKey='';capMesh?.geometry.dispose();capMesh?.material.dispose();capMesh=null;
+    sectionKey='';disposeCap();
     for(const r of resources)r.dispose();
     groups.clear();delete canvas.dataset.anatomy;resources.clear();body.clear();meshes.length=0;animators=[];lastFocus=undefined;
     body.position.set(0,0,0);body.scale.setScalar(1);section='';
@@ -775,6 +775,25 @@ export function create(canvas,onPick,redraw) {
     }
   }
 
+  function lattice(corners,dims,onCap=false){
+    const segments=globalThis.AG_GEOMETRY.unitGrid(corners,dims);
+    if(onCap)corners.forEach((p,i)=>segments.push([p,corners[(i+1)%corners.length]]));
+    if(!segments.length)return;
+    const points=segments.flat().map(p=>new T.Vector3(...p));
+    const geometry=new T.BufferGeometry().setFromPoints(points);
+    const material=new T.LineBasicMaterial({color:onCap?0x7c390d:0xcff9fc,
+      transparent:!onCap,opacity:onCap?1:.53,depthWrite:onCap});
+    const lines=new T.LineSegments(geometry,material);
+    if(onCap)return lines;
+    use(geometry);use(material);
+    put(lines,[0,0,0]).renderOrder=1;
+  }
+  function disposeCap(){
+    if(!capMesh)return;
+    body.remove(capMesh);
+    capMesh.traverse(node=>{node.geometry.dispose();node.material.dispose()});
+    capMesh=null;
+  }
   function geometry(id,values,parts,exam){
     if(!exam&&(id==='prism'||id==='pyramid'))return panelNet(id,values,parts);
     if(!exam && (id==='cylinder'||id==='cone'))return roundNet(id,values,parts);
@@ -794,9 +813,22 @@ export function create(canvas,onPick,redraw) {
     if(panels){
       for(let i=0;i<6;i++){
         section=parts[3+i];
-        const panel=geo.clone();panel.setDrawRange(i*6,6);
-        const side=mesh(panel,[0x31aaac,0x2482ba,0x87d9d2,0x3579aa,0x49c4c4,0x246b85][i],[0,0,0],.76,.12);
-        side.material.side=T.DoubleSide;
+        const dims=id==='cube'?[a,a,a]:[a,h,b];
+        const normal=Math.floor(i/2),u=(normal+1)%3,v=(normal+2)%3;
+        const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s,t])=>{
+          const p=[0,0,0];
+          p[normal]=(i%2?-1:1)*dims[normal]/2;
+          p[u]=s*dims[u]/2;p[v]=t*dims[v]/2;
+          return p;
+        });
+        if(i%2)corners.reverse();
+        // Each selectable surface owns just its two triangles and its grid.
+        const side=face(corners.map(([x,y,z])=>[x,-z,y]),[0x319fba,0x216f97,0x87e3d4,0x295f86,0x37bdb7,0x246897][i],.67);
+        side.material.roughness=.32;
+        side.material.polygonOffset=true;side.material.polygonOffsetFactor=1;
+        side.material.polygonOffsetUnits=1;
+        side.renderOrder=-1;
+        lattice(corners,dims);
       }
       section=parts[0];
     }else{
@@ -835,6 +867,9 @@ export function create(canvas,onPick,redraw) {
       line([[0,0,-height/2],[0,0,height/2]],gold,.009*span);
       for(const sign of [-1,1])oval([0,0,sign*height/2],Array(3).fill(span*.029),gold);
       section=parts[2];
+      if(id==='cube'){
+        text([0,-a/2,-a/2-.18*span],'a = '+a);
+      }
       if(id==='box'){
         line([[a/2,-b/2,-h/2],[a/2,b/2,-h/2]],gold,span*.011);
         text([0,-b/2,-h/2-.12*span],'a = '+a);
@@ -1387,13 +1422,19 @@ export function create(canvas,onPick,redraw) {
     if(sectionKey!==key){
       sectionKey=key;
       sectionResult=exploded?null:globalThis.AG_GEOMETRY.sectionData(id,values,angle,cut,bisect);
-      if(capMesh){body.remove(capMesh);capMesh.geometry.dispose();capMesh.material.dispose();capMesh=null}
+      disposeCap();
       if(sectionResult?.cap.length>=3){
         const points=sectionResult.cap.map(p=>new T.Vector3(...p));
         const vertices=[];
         for(let i=2;i<points.length;i++)vertices.push(points[0],points[i-1],points[i]);
         const g=new T.BufferGeometry().setFromPoints(vertices);g.computeVertexNormals();
         capMesh=new T.Mesh(g,new T.MeshStandardMaterial({color:0xffb74a,emissive:0x542600,roughness:.6,side:T.DoubleSide}));
+        if(id==='box'||id==='cube'){
+          const [a,b,h]=values;
+          capMesh.material.polygonOffset=true;capMesh.material.polygonOffsetFactor=1;
+          capMesh.material.polygonOffsetUnits=2;
+          capMesh.add(lattice(sectionResult.cap,id==='box'?[a,h,b]:[a,a,a],true));
+        }
         body.add(capMesh);
       }
     }
@@ -2066,6 +2107,14 @@ export function create(canvas,onPick,redraw) {
       else body.position.z=(1-3*exploded)*a/Math.sqrt(48)*size;
       for(const o of meshes)if(o.isSprite){
         const label=.192/(size*factor);
+        o.scale.set(4*label,label,1);
+      }
+    }
+    if(!exam&&(id==='cube'||id==='box')){
+      factor*=id==='cube'?.81:.85;
+      for(const o of meshes)if(o.isSprite){
+        o.visible=cut===1&&!hiddenParts?.has(o.userData.section);
+        const label=.203/(body.scale.x*factor);
         o.scale.set(4*label,label,1);
       }
     }

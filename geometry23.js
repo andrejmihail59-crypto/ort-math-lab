@@ -160,7 +160,31 @@
     return measure((low+high)/2);
   }
 
-  const geometry={sectionData,models,project,slice,hingedFaces};
+  // Intersect a convex face with the interior planes of a unit lattice.
+  // Coordinates follow the renderer (width, height, depth). On a diagonal
+  // two different lattice planes can make exactly the same segment.
+  function unitGrid(polygon,dimensions){
+    const segments=new Map(),eps=1e-8;
+    for(const [axis,size] of dimensions.entries()){
+      for(let step=1;step<size-eps;step++){
+        const level=step-size/2;
+        const d=polygon.map(p=>p[axis]-level);
+        if(Math.min(...d)>=-eps||Math.max(...d)<=eps)continue;
+        const hits=[];
+        for(const [i,p] of polygon.entries()){
+          const j=(i+1)%polygon.length,q=polygon[j];
+          if(Math.abs(d[i])<=eps)hits.push(p);
+          else if(Math.abs(d[j])>eps&&d[i]*d[j]<0)
+            hits.push(p.map((x,k)=>x+(q[k]-x)*d[i]/(d[i]-d[j])));
+        }
+        if(hits.length!==2)continue;
+        const key=hits.map(p=>p.map(x=>Math.round(x/eps)).join(',')).sort().join('/');
+        segments.set(key,hits);
+      }
+    }
+    return [...segments.values()];
+  }
+  const geometry={unitGrid,sectionData,models,project,slice,hingedFaces};
   if(typeof module==='object' && module.exports) module.exports=geometry;
   else global.AG_GEOMETRY=geometry;
 })(globalThis);

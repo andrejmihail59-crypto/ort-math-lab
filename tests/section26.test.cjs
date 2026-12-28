@@ -40,3 +40,26 @@ test('Section controls require a solid or a named internal structure lesson',()=
   assert.equal(models.filter(m=>m.sectionable).length,21);
   for(const m of models)assert.equal(m.sectionable,internal.includes(m.id)||!!slice(m.id,m.vars.map(v=>v.value),0,0),m.id);
 });
+
+test('28 · integer grid follows the section polygon, including diagonal coincidences',()=>{
+  const {unitGrid}=require('../geometry23');
+  for(const [id,args,dims] of [['cube',[3],[3,3,3]],['box',[3,2,4],[3,4,2]]]){
+    for(const angle of [0,19,45,90,135,172])for(const offset of [-.55,0,.17,.55]){
+      const {cap,d}=slice(id,args,angle,offset);
+      const rad=angle*Math.PI/180;
+      const segments=unitGrid(cap,dims);
+      // At 19° the sweep spans both x = ±0.5 planes as well as the y and z pairs.
+      if(id==='cube'&&offset===0)assert.equal(segments.length,angle===19?6:4);
+      if(id==='box'&&angle===90)assert.equal(segments.length,3);
+      if(id==='box'&&angle===0)assert.equal(segments.length,4);
+      for(const [p,q] of segments){
+        assert(Math.hypot(...p.map((x,i)=>x-q[i]))>1e-8);
+        for(const point of [p,q]){
+          close(point[0]*Math.cos(rad)+point[1]*Math.sin(rad),d);
+          assert(point.every((x,k)=>Math.abs(x)<=dims[k]/2+1e-8));
+          assert(point.some((x,k)=>Math.abs(Math.abs(x)-dims[k]/2)<1e-8));
+        }
+      }
+    }
+  }
+});

@@ -310,7 +310,7 @@
       }));
       inspect.dataset.stem='true';
     }
-    if(['earthLayers','cell','plantCell','heart'].includes(model.id)){
+    if(measurable||['earthLayers','cell','plantCell','heart'].includes(model.id)){
       const front=button(actions,t('Кесилишке тик кароо','Вид на срез'),()=>change(()=>{
         // Rotate the section normal to the viewing axis in the renderer's XYZ order.
         if(side==='both')side='low';
