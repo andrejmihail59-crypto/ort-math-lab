@@ -59,7 +59,11 @@ test('28 · PDF and independent exercises are disjoint and all new identities ha
   const linked=read('registry28');
   const independent=read('originals28');
   const ids=[...linked.map(r=>r[4]),...independent.map(r=>r[0])];
-  assert.equal(ids.length,352);
+  assert.deepEqual(ids,require('./counts28.cjs').ids);
+  // Protect both original prefixes against replacements, deletions and reordering.
+  const baseline=linked.slice(0,332).map(r=>r[4]).concat(independent.slice(0,20).map(r=>r[0]));
+  assert.equal(require('node:crypto').createHash('sha256').update(baseline.join('\n')).digest('hex'),
+    '98e97bb0851a8bc8e1d8913d133ee40db900d624f767b2b4dea4be982016e2e8');
   assert.equal(new Set(ids).size,ids.length);
   assert.equal(ky.size,1210+ids.length);
   for(const id of ids)assert(ky.has(id)&&ru.has(id),id);
@@ -80,5 +84,21 @@ test('28 · PDF and independent exercises are disjoint and all new identities ha
       const numbers=q=>[q.question,...q.columns,q.explanation].map(s=>s.match(/\\\(.*?\\\)|\d+(?:[.,]\d+)?/g));
       assert.deepEqual(numbers(k),numbers(r),id);
     }
+  }
+});
+
+test('28 · inscribed angle and cube at z = 2 use a consistent projection in both languages',()=>{
+  for(const bank of [ky,ru]){
+    const angle=bank.get('ort26-quant-567');
+    assert.equal(angle.answer,(180-108)/2<40?1:0);
+    assert.match(angle.figure,/x="146" y="65"[^>]*>108°/);
+    const cube=bank.get('ort26-quant-603');
+    // x, y and z project to (-8,3.5), (11,0) and (0,-11).
+    const project=(x,y,z)=>[131-8*x+11*y,122+3.5*x-11*z];
+    for(const xyz of [[0,0,0],[0,0,2],[3,-3,2],[-3,3,8]]){
+      const [x,y]=project(...xyz);
+      assert(cube.figure.includes(x+' '+y)||cube.figure.includes('cx="'+x+'" cy="'+y+'"'));
+    }
+    assert.equal(cube.options[cube.answer],'(−3;3;8)');
   }
 });
