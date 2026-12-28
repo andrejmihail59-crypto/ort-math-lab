@@ -42,12 +42,15 @@ test('The authored analogies have short prompts and retain the intended target a
   targetRu.push(...["электрод","ножны","пилот","сосуд","возводить стены","оживление","ясный","победить","бассейн","крутой","замедлять","наречие","содействовать","комедия","сугроб","бусина","высокомерие","давать ответ","бумажное","объединяться"]);
   targetKy.push(...["ынанымдуу", "карыз алуучу", "комузчу", "тыңшоо", "бекемирээк", "жер титирөө", "таарыныч", "чечүү", "бронхтор", "чайыр", "укуктан ажыратуу", "байкоо", "өзгөрбөгөн", "корректура окуу", "жуурканкап", "жактоочулук", "билим алуу", "тарылуу", "таазим кылуу", "алы кеткен"]);
   targetRu.push(...["убедительный", "должник", "комузист", "выслушивать", "прочнее", "землетрясение", "обида", "развязать", "бронхи", "смола", "лишение прав", "подмечать", "неизменный", "вычитывать", "пододеяльник", "приверженность", "учиться", "сужение", "поклон", "измотанный"]);
+  targetKy.push(...'уруксат берүү|чаалыгуу|далил|эшик|шакекче|манометр|чуңкур|катаал мүнөз|сүртүү|жабуу|суюктук мамычасы|ачуу|кубаттуулук|таза нуска|Күн|түшүм жыйноо|бут кийим|зат|агып чыгуу|деңиз суусу'.split('|'));
+  targetRu.push(...'разрешить|утомление|довод|дверь|звено|манометр|воронка|жёсткий нрав|покрывать|укрывать|столбик жидкости|горький|мощность|беловик|Солнце|сбор урожая|обувь|вещество|отток|морская вода'.split('|'));
+  assert.equal(targetKy.length,targetRu.length);
   const ids=new Map();
   const {canonical}=require('../question-selection19');
   for(const lang of ['ky','ru']){
     const all=bank.teacherRows(null,lang);
     const rows=all.filter(r=>String(r.id).startsWith('ort26-pair-'));
-    assert.equal(rows.length,321);
+    assert.equal(rows.length,targetKy.length);
     const targets=lang==='ky'?targetKy:targetRu;
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const prompts=all.filter(r=>r.sec==='C').map(r=>format.prompt(r,lang).toLowerCase().replace(/\s/g,''));
@@ -68,6 +71,18 @@ test('The authored analogies have short prompts and retain the intended target a
     const prior=all.find(r=>r.id==='ort213-'+lang+'-instrument-sample');
     assert.equal(format.prompt(prior,lang),lang==='ky'?'амперметр : ток күчү':'амперметр : сила тока');
   }
-  assert.equal(ids.size,321);
+  assert.equal(ids.size,targetKy.length);
   assert.equal(format.notation('√144'),String.raw`\(\sqrt{144}\)`);
+});
+
+test('28AJ · another stem or its reversal cannot supply a new analogy',()=>{
+  for(const lang of ['ky','ru']){
+    const all=bank.teacherRows(null,lang).filter(q=>q.sec==='C');
+    const normalize=s=>s.toLowerCase().split(/\s*:\s*/).sort().join(':');
+    for(let i=322;i<=341;i++){
+      const row=all.find(q=>q.canonicalId==='ort26-pair-'+i);
+      const other=all.find(q=>q!==row&&[q.question,...q.options].some(s=>normalize(s)===normalize(row.question)));
+      assert.equal(other?.id,undefined,row.id+' overlaps '+other?.id);
+    }
+  }
 });
