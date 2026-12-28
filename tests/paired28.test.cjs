@@ -59,7 +59,7 @@ test('28 · PDF and independent exercises are disjoint and all new identities ha
   const linked=read('registry28');
   const independent=read('originals28');
   const ids=[...linked.map(r=>r[4]),...independent.map(r=>r[0])];
-  assert.equal(ids.length,322);
+  assert.equal(ids.length,352);
   assert.equal(new Set(ids).size,ids.length);
   assert.equal(ky.size,1210+ids.length);
   for(const id of ids)assert(ky.has(id)&&ru.has(id),id);
