@@ -59,11 +59,11 @@ test('28 · PDF and independent exercises are disjoint and all new identities ha
   const linked=read('registry28');
   const independent=read('originals28');
   const ids=[...linked.map(r=>r[4]),...independent.map(r=>r[0])];
-  assert.equal(ids.length,172);
+  assert.equal(ids.length,202);
   assert.equal(new Set(ids).size,ids.length);
   assert.equal(ky.size,1210+ids.length);
   for(const id of ids)assert(ky.has(id)&&ru.has(id),id);
-  const paper=linked.filter(r=>r[0]==='03-1');
+  const paper=linked.filter(r=>r[0]==='03-1'&&r[3]==='A');
   assert.equal(paper.length,30);
   for(const [i,[,page,n,section,id]] of paper.entries()){
     assert.equal(+n,i+1);

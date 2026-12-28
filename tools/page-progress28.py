@@ -31,7 +31,7 @@ def reconcile(folder):
                 (doc == '02-1' and 1 <= page <= 30) or
                 (doc == '02-2' and 1 <= page <= 12) or
                 (doc == '02-3' and 1 <= page <= 21) or
-                (doc == '03-1' and 1 <= page <= 4) or
+                (doc == '03-1' and 1 <= page <= 10) or
                 (doc == '06-6' and page == 6 and row['number'] == '20')):
                 done.add((doc, page))
     resolved = pending.intersection(pages[key] for key in done)
