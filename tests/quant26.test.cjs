@@ -207,7 +207,8 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
     const all=teacherRows(null,lang);
     const rows=all.filter(x=>String(x.id).startsWith('ort26-quant-')).sort((a,b)=>a.id.localeCompare(b.id));
     assert.equal(twelfth.length,30);
-    assert.equal(rows.length,610);
+    const additions=require('./counts28.cjs').ids.filter(id=>id.startsWith('ort26-quant-')&&Number(id.slice(-3))>610);
+    assert.equal(rows.length,610+additions.length);
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const counts=new Map();
     for(const row of all)for(const key of [templateKey(row),selection.signature(row)])if(key)counts.set(key,1+(counts.get(key)||0));
@@ -291,6 +292,23 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
       (8**2+6**2)/2,'7+6t'
     );
     for(const a of [-5,1,2,17])assert(Math.abs((a+1)/(3*a)-(2-a)/(6*a)-.5)<1e-10);
+    // 06-1 · solve independently. Two witnesses for each indeterminate comparison.
+    keys.push(
+      cmp(-7-(-4-3),-7-(-4)-3),cmp(7*18-(2*45+18),18),cmp(19**2-18**2,38),
+      cmp(180-2*(180-116),180-116),cmp(5-4+6,7),cmp(rt(15)+rt(10),7),
+      cmp(2*(10-8),2),varies(Math.abs(-1+2),1,Math.abs(-3+2),3),cmp(4*rt(2*8),2*(2+8)),
+      cmp(-2,0),cmp(.5/.75,2/3),cmp(2*(-2)+7,4),cmp((3+6)/16,5/9),cmp(.5**6,.5**4),
+      cmp((-5+3+1+9)/2,4),varies(3,-2,-2,3),cmp((180-2*30)/2,55),cmp(.5**2,1-.5**2),
+      cmp(3/2,2/3),cmp(5,2),cmp((-3)**2-2*2,(-3+2)**2+4),cmp(60-48+27,.65*60),
+      varies((7+9)/2,8,(8+9)/2,8),cmp(1,0),cmp(-3+1,-2),cmp(1.2*.8,1),
+      cmp((36/12)**3,28),cmp(Math.cbrt(6),rt(3)),cmp(-(-1),0),varies(4-2,7,7-2,4)
+    );
+    for(const n of [1.5,2,3,11,20]){
+      assert.equal(cmp((n-2)/n,(n-1)/(n+1)),keys[619]);
+      assert.equal(cmp((-1/n)**6,(-1/n)**4),keys[623]);
+      assert.equal(cmp((1-1/n)**2,1-1/n**2),keys[627]);
+      assert.equal(cmp((1+n)/n,2/(1+n)),keys[628]);
+    }
     assert.equal(keys.length,rows.length);
     assert.equal(cmp(Math.abs(4/3-1),.3),keys[497]);
     for(let n=2;n<=12;n++){
@@ -308,7 +326,7 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
       for(const key of [templateKey(row),selection.signature(row)])if(key)assert.equal(counts.get(key),1,id);
       assert(row.topicId&&!row.topicId.startsWith('section-')&&row.explanation.length>=55&&!row.practiceOnly,id);
       const expected=Array.isArray(keys[i])?keys[i][edition]:keys[i];
-      if(i<30||i>=57&&i<87||i>=117&&i<126||i>=129&&i<150||i>=177&&i<237||i>=264&&i<294||i>=324&&i<354||i>=384&&i<414||i>=434&&i<444||i>=480&&i<520||i>=550&&i<580){
+      if(i<30||i>=57&&i<87||i>=117&&i<126||i>=129&&i<150||i>=177&&i<237||i>=264&&i<294||i>=324&&i<354||i>=384&&i<414||i>=434&&i<444||i>=480&&i<520||i>=550&&i<580||i>=610&&i<640){
         assert.equal(row.sec,'A');
         assert.equal(row.columns.length,2);
         assert.equal(row.options.length,4);
@@ -329,7 +347,7 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
           assert.equal(shape(row.figure),shape(twins[i].figure),id);
           if(i===358)assert.equal(row.question,'\\(f(t)=|t^2-6|,\\) \\(f(f(-2)-1)-4=?\\)');
         }
-        if(i>=177&&i<237||i>=264&&i<294||i>=324&&i<354||i>=384&&i<414||i>=434&&i<444||i>=480&&i<520||i>=550&&i<580){
+        if(i>=177&&i<237||i>=264&&i<294||i>=324&&i<354||i>=384&&i<414||i>=434&&i<444||i>=480&&i<520||i>=550&&i<580||i>=610&&i<640){
           const paths=x=>x.figure?.replace(/aria-label="[^"]*"/u,'');
           assert.equal(paths(row),paths(twins[i]));
           // KY gives the base first, Russian names the percentage first.
@@ -342,7 +360,10 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
         assert.notEqual(row.explanation,twins[i].explanation);
       }
     });
-    assert.equal(new Set(rows.map(r=>r.figure).filter(Boolean)).size,161);
+    const figures=rows.map(r=>r.figure).filter(Boolean);
+    assert.equal(new Set(figures).size,161+rows.slice(610).filter(r=>r.figure).length);
+    assert.equal(rows.slice(0,610).filter(r=>r.figure).length,170);
+    assert.deepEqual(rows.slice(610,640).filter(r=>r.figure).map(r=>r.canonicalId),['ort26-quant-614','ort26-quant-627']);
     assert(selection.testConflicts(rows[237],[rows[238]]));
     assert(selection.testConflicts(rows[156],[rows[157]]));
     assert(selection.testConflicts(rows[34],[rows[35]]));
