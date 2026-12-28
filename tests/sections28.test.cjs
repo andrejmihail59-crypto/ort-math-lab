@@ -112,3 +112,46 @@ test('28 · heart GLB chamber volumes, wall, valves and vessels yield real close
   }
   for(let i=0;i<14;i++)assert.deepEqual(orders[i],new Set(i<4?[2,3]:i===4?[1]:i<=8?[5]:[4]));
 });
+
+test('28 · round nets preserve generators, circumference and dimensions throughout unfolding',()=>{
+  const T=require('three');
+  const code=source.slice(source.indexOf('function roundNet('),source.indexOf('function dimension('));
+  for(const coarse of [true,false])for(const id of ['cone','cylinder'])for(const [r,h] of [[2,4],[4,1],[1,6]]){
+    // Run the actual vertex animator with Three.js, without a GPU or DOM.
+    const animators=[],labels=new Map(),parts=['side','height','radius','base','lid'];
+    let sheet;
+    const mesh=g=>{
+      if(g.isPlaneGeometry||g.type==='PlaneGeometry')sheet=g;
+      return new T.Mesh(g);
+    };
+    const dimension=(_,symbol,value)=>{
+      const tag={value,position:new T.Vector3()};
+      labels.set(symbol,tag);return tag;
+    };
+    const construct=new Function('T','coarse','animators','mesh','dimension',
+      'let section;const ice=0,gold=1,span=1,put=x=>x,use=x=>x,line=()=>new T.Object3D(),oval=()=>{};'+code+';return roundNet;');
+    construct(T,coarse,animators,mesh,dimension)(id,[r,h],parts);
+    assert.equal(labels.get('r').value,r);
+    assert.equal(labels.get('h').value,h);
+    const length=id==='cone'?Math.hypot(r,h):h;
+    if(id==='cone')assert.equal(labels.get('ℓ').value,length);
+    const p=sheet.attributes.position,n=p.count/2-1;
+    assert.equal(n,coarse?64:128);
+    const at=i=>new T.Vector3().fromBufferAttribute(p,i);
+    for(const spread of [0,.25,.5,.9,1,.5,0]){
+      animators[0](0,null,new Map([['side',spread]]));
+      let rim=0;
+      for(let i=0;i<=n;i++){
+        const a=at(i),b=at(i+n+1);
+        assert(Math.abs(a.distanceTo(b)-length)<1e-5);
+        if(spread===1)assert(Math.max(Math.abs(a.z),Math.abs(b.z))<1e-5);
+        if(i)rim+=b.distanceTo(at(i+n));
+      }
+      assert(Math.abs(rim/(2*Math.PI*r)-1)<.0005);
+      if(id==='cone'){
+        const k=3*n/4;
+        assert(labels.get('ℓ').position.distanceTo(at(k).lerp(at(k+n+1),.58))<1e-5);
+      }
+    }
+  }
+});

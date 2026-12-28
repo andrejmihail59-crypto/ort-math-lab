@@ -681,12 +681,15 @@ export function create(canvas,onPick,redraw) {
     const sheet=new T.PlaneGeometry(1,1,n,1);
     const p=sheet.attributes.position;
     section=parts[0];
-    const surface=mesh(sheet,0x27b8ba,[0,0,0],.64,.16);
+    const surface=mesh(sheet,0x1ba5ba,[0,0,0],.45,.22);
     surface.material.side=T.DoubleSide;
+    surface.material.roughness=.28;
     const outline=color=>put(new T.Line(use(new T.BufferGeometry().setAttribute('position',
       new T.Float32BufferAttribute(new Float32Array((n+1)*3),3))),use(new T.LineBasicMaterial({color}))),[0,0,0]);
     const lower=outline(ice),upper=cone?null:outline(ice);
     const ribs=Array.from({length:9},(_,i)=>line([[0,0,0],[0,0,1]],i%8?0x7ddbd9:gold,span*(i%8?.003:.011)));
+    const slant=cone?dimension([0,0,0],'ℓ',L,[1,0]):null;
+    const top=new T.Vector3(),bottom=new T.Vector3(),up=new T.Vector3(0,1,0),axis=new T.Vector3();
     const baseX=(cone?L*Math.sin(Math.min(Math.PI/2,Math.PI*r/L)):Math.PI*r)+r*.16;
     const offset=r*1.14;
     const angle=Math.atan2(r,h);
@@ -702,18 +705,21 @@ export function create(canvas,onPick,redraw) {
         const theta=(2*i/n-1)*Math.PI,phi=theta*arc;
         const x=arc<1e-6?r*theta:r*Math.sin(phi)/arc;
         const z=cone?L*Math.sin(a)*Math.cos(phi):r*(t+(arc<1e-6?0:(Math.cos(phi)-1)/arc));
-        const top=cone?new T.Vector3(0,apex,0):new T.Vector3(x,h/2,z);
-        const bottom=cone?new T.Vector3(x,apex-L*Math.cos(a)*cy-z*sy,z*cy-L*Math.cos(a)*sy):new T.Vector3(x,-h/2,z);
+        if(cone)top.set(0,apex,0);else top.set(x,h/2,z);
+        if(cone)bottom.set(x,apex-L*Math.cos(a)*cy-z*sy,z*cy-L*Math.cos(a)*sy);
+        else bottom.set(x,-h/2,z);
         top.x-=offset*u;bottom.x-=offset*u;
         p.setXYZ(i,top.x,top.y,top.z);
         p.setXYZ(i+n+1,bottom.x,bottom.y,bottom.z);
         lower.geometry.attributes.position.setXYZ(i,bottom.x,bottom.y,bottom.z);
         upper?.geometry.attributes.position.setXYZ(i,top.x,top.y,top.z);
         if(i%(n/8)===0){
-          const rib=ribs[i*8/n],axis=top.clone().sub(bottom);
+          const rib=ribs[i*8/n];
+          axis.subVectors(top,bottom);
+          if(slant&&i===3*n/4)slant.position.lerpVectors(top,bottom,.58);
           rib.position.lerpVectors(top,bottom,.5);
           rib.scale.y=axis.length();
-          rib.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());
+          rib.quaternion.setFromUnitVectors(up,axis.normalize());
         }
       }
       for(const obj of [surface,lower,upper].filter(Boolean)){
@@ -737,10 +743,12 @@ export function create(canvas,onPick,redraw) {
     section=parts[1];
     line([[0,0,-h/2],[0,0,h/2]],gold,.017*span);
     for(const sign of [-1,1])oval([0,0,sign*h/2],Array(3).fill(span*.034),gold);
-    text([-.12*span,0,0],'h');
+    dimension([0,0,0],'h',h,[-1,0]);
     section=parts[2];
     line([[0,0,-h/2],[r,0,-h/2]],gold,.017*span);
-    text([r*.54,0,-h/2+.12*span],'r');
+    dimension([r*.65,0,-h/2],'r',r,[0,1]);
+    const d=Math.min(r,h)*.19;
+    line([[0,0,-h/2+d],[d,0,-h/2+d],[d,0,-h/2]],ice).userData.envelope=true;
   }
   // A dimension belongs to its folding face. Place its tag in screen
   // space after the hinge has rotated, keeping the anchor on the edge.
@@ -750,7 +758,8 @@ export function create(canvas,onPick,redraw) {
     ctx.fillStyle='#092139';ctx.strokeStyle='#ffd37e';ctx.lineWidth=3;
     ctx.beginPath();ctx.roundRect(3,3,210,74,21);ctx.fill();ctx.stroke();
     ctx.font='600 44px sans-serif';ctx.fillStyle='#fffaf0';ctx.textAlign='center';
-    ctx.fillText(symbol+' = '+Number(value.toFixed(2)),108,55,194);
+    const rounded=Number(value.toFixed(2));
+    ctx.fillText(symbol+(Math.abs(value-rounded)<1e-9?' = ':' ≈ ')+rounded,108,55,194);
     const map=use(new T.CanvasTexture(c));map.colorSpace=T.SRGBColorSpace;
     const sprite=put(new T.Sprite(use(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}))),point);
     sprite.userData.dimension=direction;sprite.renderOrder=10;
@@ -2170,15 +2179,9 @@ export function create(canvas,onPick,redraw) {
       }
     }
     pivot.scale.setScalar(zoom/optical*factor);
-    if(!exam && (id==='cone'||id==='cylinder')){
-      for(const o of meshes)if(o.isSprite){
-        const size=.19*span/Math.max(.1,factor);
-        o.scale.set(4*size,size,1);
-      }
-    }
     const px=2*camera.position.z*Math.tan(camera.fov*Math.PI/360)/h/optical;
     pivot.position.set(pan.x*px,-pan.y*px+(!exam&&(id==='cone'||id==='cylinder')?.105:0),0);
-    if(!exam&&(id==='pyramid'||id==='prism'))placeDimensions(w,h,hiddenParts,focus,cut);
+    if(!exam&&['pyramid','prism','cone','cylinder'].includes(id))placeDimensions(w,h,hiddenParts,focus,cut);
     const start=performance.now();
     let measured;
     if(cut<1&&!exam){

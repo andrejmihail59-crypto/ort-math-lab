@@ -34,7 +34,7 @@ async function run(){
       await scene.evaluate(el=>{el.blur();el.scrollIntoView({block:'center',behavior:'instant'})});
       await page.waitForTimeout(260);
       await scene.screenshot({path:name+'.png'});
-      if(process.env.DETAIL28==='1'&&['prism','pyramid'].includes(model.id)){
+      if(process.env.DETAIL28==='1'&&['prism','pyramid','cone','cylinder'].includes(model.id)){
         const frame=async view=>{
           await scene.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
           await scene.screenshot({path:name+'-'+view+'.png'});
