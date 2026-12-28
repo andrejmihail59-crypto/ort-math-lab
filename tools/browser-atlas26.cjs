@@ -185,12 +185,13 @@ async function gallery(browser,base,folder,errors){
       const shot=await canvas.screenshot({path:path.join(folder,'view-'+width+'-'+id+'.png'),animations:'disabled',timeout:30000});
       assert(dimensions[2]<=1,id+' viewport overflow '+width);
       if(width===1440)tiles.push({id,png:shot.toString('base64')});
-      if(['cell','earthLayers','plant'].includes(id)){
+      if(['cell','earthLayers','plant','heart'].includes(id)){
         const detail=page.locator('.slice26');
         await detail.locator('summary').click();
         const controls=detail.locator('button');
         for(const [n,angle] of [[0,0],[1,90],[2,45]]){
           await controls.nth(n).click();
+          if(id==='heart')await canvas.screenshot({path:path.join(folder,'cut-'+angle+'-'+width+'-'+id+'.png'),animations:'disabled'});
           const count=await canvas.evaluate(c=>Number(c.dataset.cutFaces));
           assert(count>0,id+' '+angle+'° section has no closed surfaces');
           console.log('SECTION',width,id,angle,count);

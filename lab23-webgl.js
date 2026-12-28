@@ -8,7 +8,7 @@ const solids=['cube','box','cylinder','pyramid','prism','cone','sphere','section
 // One sweep per distinct cut, in model coordinates. Merge vertices at UV
 // seams before walking contours. An open mesh may supply an outline, never
 // an invented disk across a missing boundary.
-function tracePlane(position,index,matrix,normal,offset,epsilon){
+function tracePlane(position,index,matrix,normal,offset,epsilon,byEdge=false){
   const count=position.count,xyz=new Float64Array(count*3);
   let min=Infinity,max=-Infinity;
   const p=new T.Vector3();
@@ -28,7 +28,15 @@ function tracePlane(position,index,matrix,normal,offset,epsilon){
     const t=signed[i]/(signed[i]-signed[j]);
     const at=k=>xyz[3*i+k]+t*(xyz[3*j+k]-xyz[3*i+k]);
     const u=normal.x*at(1)-normal.y*at(0),v=at(2);
-    const id=Math.round(u/epsilon)+':'+Math.round(v/epsilon);
+    // Two sides of a thin wall can fall into the same quantisation bin.
+    // For high-density GLBs use endpoints of the actual shared edge as
+    // the key, including duplicated vertices at texture/normal seams.
+    let id;
+    if(byEdge){
+      const key=k=>xyz[3*k]+','+xyz[3*k+1]+','+xyz[3*k+2];
+      const a=key(i),b=key(j);
+      id=a<b?a+';'+b:b+';'+a;
+    }else id=Math.round(u/epsilon)+':'+Math.round(v/epsilon);
     if(!graph.has(id))graph.set(id,{u,v,to:new Set()});
     return graph.get(id);
   }
@@ -61,6 +69,48 @@ function tracePlane(position,index,matrix,normal,offset,epsilon){
     }
   }
   return loops;
+}
+
+// A section of a hollow shell has nested contours. Use odd/even containment
+// inside each mesh, never across adjoining tissues or unrelated organs.
+function tissueRegions(contours){
+  const inside=(p,ring)=>{
+    let hit=false;
+    for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+      const a=ring[i],b=ring[j];
+      if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)hit=!hit;
+    }
+    return hit;
+  };
+  const nodes=contours.map(ring=>{
+    let area=0;
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length];
+      area+=a.x*b.y-b.x*a.y;
+    }
+    return {ring,area:Math.abs(area),holes:[],depth:0};
+  }).sort((a,b)=>b.area-a.area);
+  for(let i=1;i<nodes.length;i++){
+    const current=nodes[i];
+    for(let j=i-1;j>=0;j--){
+      const parent=nodes[j];
+      if(!inside(current.ring[0],parent.ring))continue;
+      current.depth=parent.depth+1;
+      if(current.depth%2)parent.holes.push(current.ring);
+      break;
+    }
+  }
+  return nodes.filter(n=>!(n.depth%2));
+}
+
+// The heart GLB contains separate blood volumes and walls for chambers 0–3.
+// Identify blood from the material, not the order of nodes within a section.
+function heartSection(part,[red,green,blue]){
+  if(part>=5&&part<=8)return {order:5,color:0xffdea1,edge:0xfff2da};
+  if(part===4)return {order:1,color:0xb34744,edge:0xffac8a};
+  if(part<4&&!(blue>red||green<.035))return {order:2,color:0xce665d,edge:0xffb194};
+  const right=blue>red;
+  return {order:part>8?4:3,color:right?0x3b6598:0x941d32,edge:right?0x9cceef:0xff9783};
 }
 
 export function create(canvas,onPick,redraw) {
@@ -1306,29 +1356,32 @@ export function create(canvas,onPick,redraw) {
       const {color,edge,order}=layer;
       relative.multiplyMatrices(inverse,object.matrixWorld);
       const geo=object.geometry;
-      const contours=tracePlane(geo.attributes.position,geo.index,relative,normal,offset,span*1e-6);
-      for(const ring of contours){
-        const cells=T.ShapeUtils.triangulateShape(ring,[]);
+      const contours=tracePlane(geo.attributes.position,geo.index,relative,normal,offset,span*1e-6,id==='heart');
+      const regions=id==='heart'?tissueRegions(contours):contours.map(ring=>({ring,holes:[]}));
+      for(const {ring,holes} of regions){
+        const cells=T.ShapeUtils.triangulateShape(ring,holes);
         if(!cells.length)continue;
-        const outline=ring.map(worldPoint);
-        const cap=new T.BufferGeometry().setFromPoints(outline);
+        const outlines=[ring,...holes].map(loop=>loop.map(worldPoint));
+        const cap=new T.BufferGeometry().setFromPoints(outlines.flat());
         cap.setIndex(cells.flat());cap.computeVertexNormals();
         // Coplanar nested sections are composited in tissue order. Preserve
         // depth testing against the retained side without z fighting.
         const surface=new T.Mesh(cap,new T.MeshStandardMaterial({color,roughness:.81,
-          side:T.DoubleSide,transparent:true,opacity:layer.opacity??.97,depthWrite:false}));
+          side:T.DoubleSide,transparent:true,opacity:layer.opacity??(id==='heart'?1:.97),depthWrite:false}));
         surface.renderOrder=10+order*2;
         surface.userData.section=object.userData.section;
         cutGroup.add(surface);
-        const rim=new T.LineLoop(new T.BufferGeometry().setFromPoints(outline),
-          new T.LineBasicMaterial({color:edge,transparent:true,opacity:.98,depthWrite:false}));
+        const segments=[];
+        for(const loop of outlines)for(let i=0;i<loop.length;i++)segments.push(loop[i],loop[(i+1)%loop.length]);
+        const rim=new T.LineSegments(new T.BufferGeometry().setFromPoints(segments),
+          new T.LineBasicMaterial({color:edge,transparent:true,opacity:id==='heart'?.72:.98,depthWrite:false}));
         rim.renderOrder=surface.renderOrder+1;
         cutGroup.add(rim);faces++;
       }
     }
     canvas.dataset.cutFaces=String(faces);
   }
-  function drawSection(id,values,cut,{angle,gap,side,bisect},exploded){
+  function drawSection(id,values,cut,{angle,gap,side,bisect},exploded,time){
     const localAngle=angle*Math.PI/180,normal=new T.Vector3(Math.cos(localAngle),Math.sin(localAngle),0);
     const key=[id,...values,cut,angle,bisect,Boolean(exploded)].join();
     if(sectionKey!==key){
@@ -1349,8 +1402,8 @@ export function create(canvas,onPick,redraw) {
     if(id==='cubeSum'||id==='frustum')origin.copy(modelCenter);
     const constant=sectionResult?.d??cut*span;
     const point=origin.clone().addScaledVector(normal,constant);
-    if(!exploded&&(id==='cell'||id==='plantCell'||id==='earthLayers'||id==='plant')){
-      materialSection(id,normal,point,key);
+    if(!exploded&&(id==='cell'||id==='plantCell'||id==='earthLayers'||id==='plant'||id==='heart')){
+      materialSection(id,normal,point,id==='heart'?key+'|'+time:key);
       cutGroup.visible=true;canvas.dataset.cutFaces=String(cutGroup.children.length/2);
     }else if(cutGroup)cutGroup.visible=false;
     const saved=pivot.position.clone(),direction=normal.clone().applyQuaternion(pivot.quaternion);
@@ -1458,6 +1511,7 @@ export function create(canvas,onPick,redraw) {
       const opacity=lobe?.27:id==='visualPath'&&p.part===6?.18:1;
       const obj=skin(mesh(g,0xffffff,[0,0,0],opacity),id==='lungs'||lobe?'lung':blood?'heart':id);
       obj.material.color.fromArray(p.color);
+      if(id==='heart')obj.userData.cutLayer=heartSection(p.part,p.color);
       obj.material.roughness={brain:.54,heart:.42,lungs:.61,skeleton:.78}[id]??(lobe?.64:.46);
       if(id==='heart'||blood&&p.part<14){
 
@@ -2028,7 +2082,7 @@ export function create(canvas,onPick,redraw) {
     let measured;
     if(cut<1&&!exam){
       if(capMesh)capMesh.visible=true;
-      measured=drawSection(id,values,cut,slice,exploded);
+      measured=drawSection(id,values,cut,slice,exploded,time);
     }else{
       if(cutGroup)cutGroup.visible=false;delete canvas.dataset.cutFaces;
       if(capMesh)capMesh.visible=false;

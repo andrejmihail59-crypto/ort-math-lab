@@ -310,7 +310,7 @@
       }));
       inspect.dataset.stem='true';
     }
-    if(['earthLayers','cell','plantCell'].includes(model.id)){
+    if(['earthLayers','cell','plantCell','heart'].includes(model.id)){
       const front=button(actions,t('Кесилишке тик кароо','Вид на срез'),()=>change(()=>{
         // Rotate the section normal to the viewing axis in the renderer's XYZ order.
         if(side==='both')side='low';
@@ -328,6 +328,11 @@
       for(const [b,s] of [[low,'low'],[both,'both'],[high,'high']])b.setAttribute('aria-pressed',String(cut<1&&side===s));
       const position=study.querySelector('input');if(position)position.value=cut;
       readout.textContent=cut===1?'':angle+'°';
+      if(model.id==='heart'&&cut<1){
+        if(playing){playing=false;animate()}
+        readout.textContent+=' · '+t('Кызгылтым — булчуң, ачык сары — клапандар. Кан кычкылтекке каныгышына жараша шарттуу түрдө кызыл же көк менен көрсөтүлгөн.',
+          'Розовый — мышца, светло-жёлтый — клапаны. Красный и синий условно обозначают кровь с разным насыщением кислородом.');
+      }
       if(model.id==='plant'&&cut<1&&zoom>6){
         readout.textContent+=' · '+t('Ортодо өзөк, көк түстө ксилеманын түтүктөрү, сырт жагында кызгылт сары флоэма.','В центре сердцевина. Голубым обозначены сосуды ксилемы, снаружи оранжевым — флоэма.');
       }

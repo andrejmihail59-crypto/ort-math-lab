@@ -68,3 +68,47 @@ test('glider maintains contact and free-fall gates follow equal elapsed times',(
   for(let h=1;h<=6;h++)for(let k=0;k<=4;k++)
     assert.equal(centre('fall',h,k/4)[2],h*(1-(k/4)**2));
 });
+
+test('28 · nested heart tissue retains hollow lumens, islands and separate walls',()=>{
+  const regions=new Function(source.slice(source.indexOf('function tissueRegions('),source.indexOf('export function create('))+';return tissueRegions')();
+  const box=(x,w)=>[[0,0],[0,w],[w,w],[w,0]].map(([dx,y])=>({x:x+dx,y:x+y}));
+  const wall=box(0,12),lumen=box(1,9),island=box(2,6),pore=box(3,2),other=box(20,4);
+  const result=regions([pore,wall,other,island,lumen.reverse()]);
+  assert.deepEqual(result.map(n=>[n.ring,n.holes]),[[wall,[lumen]],[island,[pore]],[other,[]]]);
+});
+
+test('28 · heart GLB chamber volumes, wall, valves and vessels yield real closed sections',()=>{
+  const b=require('node:fs').readFileSync(require.resolve('../artwork/heart26.glb'));
+  const length=b.readUInt32LE(12),data=JSON.parse(b.subarray(20,20+length));
+  function read(i,Type,size){
+    const a=data.accessors[i],v=data.bufferViews[a.bufferView];
+    return new Type(b.buffer,b.byteOffset+28+length+(v.byteOffset||0)+(a.byteOffset||0),a.count*size);
+  }
+  const layer=new Function(source.slice(source.indexOf('function heartSection('),source.indexOf('export function create('))+';return heartSection')();
+  const orders=Array.from({length:14},()=>new Set());
+  for(const node of data.nodes){
+    const part=node.extras.section,p=data.meshes[node.mesh].primitives[0];
+    const position=read(p.attributes.POSITION,Float32Array,3),indices=read(p.indices,Uint16Array,1);
+    const count=position.length/3,rows=Array.from({length:count},(_,k)=>position.subarray(k*3,k*3+3));
+    const material=layer(part,data.materials[p.material].pbrMetallicRoughness.baseColorFactor);
+    orders[part].add(material.order);
+    // A bounding-box midpoint can lie entirely between disconnected
+    // components. Cut a real triangle, midway along the longest y extent.
+    let height=0,mid;
+    for(let i=0;i<indices.length;i+=3){
+      const a=rows[indices[i]][1],b=rows[indices[i+1]][1],c=rows[indices[i+2]][1];
+      const lo=Math.min(a,b,c),hi=Math.max(a,b,c);
+      if(hi-lo>height){height=hi-lo;mid=(lo+hi)/2}
+    }
+    assert(height>0);
+    if(part===1&&material.order===2){
+      const y=rows.map(v=>v[1]);
+      const air=(Math.min(...y)+Math.max(...y))/2;
+      assert.equal(trace({count,rows},{count:indices.length,getX:i=>indices[i]},{shift:0},{x:0,y:1,z:0},air,1e-6,true).length,0);
+    }
+    const rings=trace({count,rows},{count:indices.length,getX:i=>indices[i]},{shift:0},{x:0,y:1,z:0},mid,1e-6,true);
+    assert(rings.length>0,'section '+part);
+    assert(rings.flat().every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
+  }
+  for(let i=0;i<14;i++)assert.deepEqual(orders[i],new Set(i<4?[2,3]:i===4?[1]:i<=8?[5]:[4]));
+});
