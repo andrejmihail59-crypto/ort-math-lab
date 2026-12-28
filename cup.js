@@ -7,7 +7,7 @@
   const path = 'cup/' + encodeURIComponent(id);
   const labels = 'АБВГ';
   const status = { scheduled: 'Ачыла элек', open: 'Катышууга болот', closed: 'Аяктады' };
-  let clock, refresh, pending = 0, expired = false;
+  let profile, clock, refresh, pending = 0, expired = false;
 
   function el(tag, text, className) {
     const node = document.createElement(tag);
@@ -25,10 +25,10 @@
 
   async function api(url, body) {
     const response = await fetch('/api/account/' + url, {
-      cache: 'no-store', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
+      cache: 'no-store', keepalive: url.endsWith('/answer'), ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
     });
     const value = await response.json();
-    if (!response.ok) throw Error(value.error || 'Сервер жеткиликсиз.');
+    if (!response.ok) throw Object.assign(Error(value.error || 'Сервер жеткиликсиз.'), {status:response.status});
     return value;
   }
 
@@ -133,6 +133,32 @@
     detail.append(box);
   }
 
+  // A reload can cancel a radio change between the click and the server receipt.
+  // Keep only outstanding changes in this tab, scoped to account, cup and deadline.
+  function journal(attempt,index){
+    const key=profile && JSON.stringify(['cup-pending',profile,id,attempt.endsAt,index]);
+    return {
+      read(){try {return key && JSON.parse(sessionStorage.getItem(key));}catch{return null;}},
+      write(choice){try {if(key)sessionStorage.setItem(key,JSON.stringify({choice,from:attempt.answers[index]}));}catch{}},
+      clear(){try {if(key)sessionStorage.removeItem(key);}catch{}}
+    };
+  }
+
+  async function resumeAnswers(attempt) {
+    for(let index=0;index<attempt.questions.length;index++){
+      const pending=journal(attempt,index), row=pending.read();
+      if(!row)continue;
+      const {choice,from}=row;
+      if(attempt.answers[index]===from && choice!==from &&
+          (choice===null || Number.isInteger(choice)&&choice>=0&&choice<attempt.questions[index].options.length)){
+        // The server still owns the deadline, validation and final score.
+        await api(path+'/answer',{index,choice,profileId:profile});
+        attempt.answers[index]=choice;
+      }
+      pending.clear();
+    }
+  }
+
   function play(attempt, serverNow) {
     const timer = el('p');
     timer.id = 'cupTimer';
@@ -172,14 +198,19 @@
       field.append(clear);
       async function save(choice) {
         if (expired) return;
+        const pendingAnswer=journal(attempt,i);
+        pendingAnswer.write(choice);
         pending++;
         finish.disabled = field.disabled = true;
         try {
-          await api(path + '/answer', { index: i, choice });
+          await api(path + '/answer', { index: i, choice, profileId: profile });
           answers[i] = choice;
+          pendingAnswer.clear();
           notice.textContent = '';
-        } catch (error) { notice.textContent = error.message; }
-        finally {
+        } catch (error) {
+          if(error.status)pendingAnswer.clear();
+          notice.textContent = error.message;
+        } finally {
           options.forEach((option, j) => { option.checked = answers[i] === j; });
           pending--;
           field.disabled = expired;
@@ -224,7 +255,17 @@
       }));
     }
     if (cup.status === 'closed') { renderResults(value); return; }
-    if (attempt?.questions) { play(attempt, serverNow); return; }
+    if (attempt?.questions) {
+      const start=Date.now();
+      try { await resumeAnswers(attempt); }
+      catch(error){
+        notice.textContent=error.message;
+        detail.append(btn('Кайра жүктөө',()=>load().catch(e=>{notice.textContent=e.message;})));
+        return;
+      }
+      play(attempt, serverNow+Date.now()-start);
+      return;
+    }
     if (attempt?.submitted) detail.append(el('p', `Сакталган жооптор ${attempt.answered}/${cup.count}. Упай жана талдоо жарыш аяктагандан кийин ачылат.`));
     else if (cup.status === 'open' && !cup.owner) entry();
     const next = cup.status === 'scheduled' ? cup.opensAt : cup.closesAt;
@@ -240,6 +281,7 @@
       return;
     }
     notice.textContent = '';
+    profile=account.profileId;
     await Promise.all([catalog(), ...(id ? [load()] : []), ...(!id && ['teacher', 'admin'].includes(account.viewMode||account.role) ? [manage()] : [])]);
   }).catch(error => { notice.textContent = error.message; });
 })();

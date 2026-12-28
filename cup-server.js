@@ -135,7 +135,8 @@ function install(app, { auth, route, write, readAll, role, bad }) {
 
   app.post('/api/account/cup/:id/answer', auth, route(async (req, res) => {
     const { email } = req.account;
-    const { index, choice } = req.body || {};
+    const { index, choice, profileId } = req.body || {};
+    if (profileId !== undefined && profileId !== req.account.profileId) return bad(res, 'Аккаунт өзгөргөн.', 409);
     await write(res, email, async ({ users, put }, res) => {
       const user = users[email], id = req.params.id;
       const attempt = user.cupAttempts16?.[id];

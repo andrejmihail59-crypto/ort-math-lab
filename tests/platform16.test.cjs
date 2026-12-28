@@ -202,6 +202,8 @@ test('legacy migration, durable cookies, role validation, Classroom, subject his
   const liveCup = (await req(address, student)).data;
   assert.equal(liveCup.attempt.questions[0].answer, undefined);
   assert.equal(liveCup.leaderboard, undefined);
+  assert.equal((await req(address + "/answer", student, { index: 0, choice: 1, profileId: "different-account" })).status, 409);
+  assert.equal((await req(address, student)).data.attempt.answers[0], null);
   assert.equal((await req(address + '/answer', student, { index: 0, choice: 2 })).status, 200);
   assert.equal((await req(address, student)).data.attempt.answers[0], 2);
   assert.equal((await req(address + '/finish', student, {})).status, 200);
