@@ -374,6 +374,21 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
       cmp((4-2+1)/-2,-3/2),cmp(parabola(0),1),cmp(1-(-2),0),cmp((2+4)**2,2*(4+16)),
       cmp(120*.9,107),cmp((-5+3)/2,(-2+6)/2),cmp(7-9,-2),cmp(49/9,6),
       varies(2,1,1,2),cmp(120/360*2*Math.PI,2),cmp([2,6,7,15,40-30].sort((a,b)=>a-b)[2],8),cmp(6*36/2,108));
+    // 06-3 skips 34 and 38 in the source. Derive the keys in registry order.
+    const palindromes=Array.from({length:900},(_,i)=>100+i)
+      .filter(n=>n%3===0&&String(n)[0]===String(n)[2]&&String(n)[0]!==String(n)[1]);
+    const deletedDigit=[...'52741'].filter((_,i)=>Number('52741'.slice(0,i)+'52741'.slice(i+1))%9===0);
+    assert.deepEqual(deletedDigit,['1']);
+    assert(Math.abs(5/6-1/4/(3/8)-1/6)<1e-12);
+    assert.equal((2*1+3)/1,5);
+    assert.equal(4*17-16,52);
+    assert(4*18-17>53);
+    keys.push(.073*100/.01,(-3)*2,Math.floor((53-1)/3),-(.3**2)-(-.3)**3,
+      (180-2*55)+'°','1/6',18/(2/3*3/4),1.2-.18*20/9,((1200-960)/12)+'%',
+      (18-8)*8/2,'1/7',48-2*48/4,'2a+2b',19-17,'a+b²',Number(deletedDigit[0]),
+      (180-32*2)+'°',180/(24-9),2**(2*(1+Math.log2(8)/2)+1),
+      (12/4-15)-(8/4-11),10*(3+5)/2,'5/9',naturalsAT.find(n=>n%7===3&&n%5===1),
+      (2*(3*8+2)-1)-(3*(2*8-1)+2),palindromes.length,8/4,'1/x+1/y',(2*(100-15)-60-45)+'%');
     assert.equal(keys.length,rows.length);
     assert.equal(cmp(Math.abs(4/3-1),.3),keys[497]);
     for(let n=2;n<=12;n++){
