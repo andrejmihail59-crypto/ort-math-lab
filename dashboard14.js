@@ -66,16 +66,16 @@
       <span class="winter21-edition" lang="en">Winter Edition</span>
       <span class="ag-kicker winter21-kicker"><span></span>${t('САНАРИПТИК БИЛИМ БЕРҮҮ', 'ЦИФРОВОЕ ОБРАЗОВАНИЕ')}</span>
       <h1>${t('Билимден башталган', 'Будущее начинается')} <em>${t('келечек.', 'со знаний.')}</em></h1>
-      <p>${t('Негизги жана кошумча ОРТга даярдануу, интерактивдүү тесттер жана темалар бир платформада.',
-        'Подготовка к основному и предметным тестам ОРТ, интерактивные задания и темы в одной платформе.')}</p>
+      <p>${t('ОРТга даярдан. Темаларды өздөштүр. Өзүңдү сына.',
+        'Готовься к ОРТ. Изучай темы. Проверяй себя.')}</p>
       <div class="ag-welcome-stats">${bannerCounts(values)}</div></div>
       <div class="ag-welcome-visual" aria-hidden="true"><img src="/icons/agartuu-standard.png" alt="" width="184" height="184" decoding="async"></div></section>`;
   }
 
   function roles() {
     const choices = [
-      ['teacher', 'board', t('Мугалиммин', 'Я учитель'), t('Сабактарды, группаларды жана QR таймаштарды уюштуруңуз.', 'Организуйте занятия, группы и QR-турниры.')],
-      ['student', 'book', t('Окуучумун', 'Я ученик'), t('Тест тапшыр, темаларды өздөштүр жана баллдарыңды көзөмөлдө.', 'Решайте тесты, изучайте темы и следите за баллами.')]
+      ['teacher', 'board', t('Мугалиммин', 'Я учитель'), t('Сабактарды, топторду жана QR таймаштарды башкарыңыз.', 'Организуйте занятия, группы и QR-турниры.')],
+      ['student', 'book', t('Окуучумун', 'Я ученик'), t('Тест тапшыр, темаларды үйрөн жана өсүшүңө көз сал.', 'Решайте тесты, изучайте темы и следите за баллами.')]
     ];
     return `<section id="roleSelection"><header class="ag-entry-heading">
       <h2>${t('Ким катары киресиз?', 'Как вы хотите войти?')}</h2><p>${t('Өзүңүзгө ылайык кабинетти тандаңыз.', 'Выберите подходящий кабинет.')}</p></header>
@@ -83,7 +83,7 @@
         <span class="ag-tile-icon" aria-hidden="true">${icon(glyph)}</span><h2>${title}</h2><p>${detail}</p>
         <a class="ed-btn ed-primary" data-role="${role}" href="login14.html?role=${role}">${t('Кабинетке кирүү', 'Войти в кабинет')} ${icon('arrow')}</a></article>`).join('')}</div>
       <div class="ag-guest-choice">${button(t('Аккаунтсуз машыгуу', 'Практика без аккаунта'), '#practice', 'arrow', true)}
-      <button class="ed-btn ag18-install" data-ag-install type="button">${icon('download')} ${t('AGARTUU тиркемесин орнотуу','Установить AGARTUU')}</button></div></section>`;
+      <button class="ed-btn ag18-install" data-ag-install type="button" aria-label="${t('AGARTUU тиркемесин орнотуу','Установить AGARTUU')}">${icon('download')} ${t('Орнотуу','Установить')}</button></div></section>`;
   }
 
   const catalogCache = 'agartuu16_public_catalog';

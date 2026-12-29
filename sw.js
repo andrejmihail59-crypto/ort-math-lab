@@ -4,6 +4,8 @@ const RELEASE = '__AGARTUU_RELEASE__';
 const CACHE = 'ort-math-lab-agartuu-' + RELEASE;
 const INSTALL_ICONS = new Set(['/icons/agartuu-app22-16.png', '/icons/agartuu-app22-32.png', '/icons/agartuu-app22-48.png', '/icons/agartuu-app22-72.png', '/icons/agartuu-app22-96.png', '/icons/agartuu-app22-128.png', '/icons/agartuu-app22-144.png', '/icons/agartuu-app22-152.png', '/icons/agartuu-app22-167.png', '/icons/agartuu-app22-180.png', '/icons/agartuu-app22-192.png', '/icons/agartuu-app22-256.png', '/icons/agartuu-app22-384.png', '/icons/agartuu-app22-512.png', '/icons/agartuu-app22-maskable-192.png', '/icons/agartuu-app22-maskable-512.png', '/icons/agartuu-app22-apple.png', '/icons/agartuu-app22.ico']);
 const PUBLIC = new Set([
+  '/ala-too.css', '/icons/agartuu-peak.svg', '/artwork/ala-too.webp', '/artwork/roles.webp',
+
   '/atlas27-entry.js','/atlas27.js','/atlas27-catalog.js','/atlas27-notes.js','/atlas27-links.js',
   '/artwork/atlas27-bones.glb','/artwork/atlas27-muscle.glb','/artwork/atlas27-heart.glb','/artwork/atlas27-lung.glb','/artwork/atlas27-gut.glb',
   '/artwork/atlas27-nerve.glb','/artwork/atlas27-renal.glb','/artwork/atlas27-hormone.glb','/artwork/atlas27-lymph.glb','/artwork/atlas27-sense.glb',
@@ -26,7 +28,9 @@ const PUBLIC = new Set([
 ]);
 
 const DOCUMENTS = new Set([...PUBLIC].filter(path => path === '/' || path.endsWith('.html')));
-const CORE = new Set(['/brand21.js', '/icons/agartuu-standard.png', '/exam21.css', '/exam21.js', '/short-result213.js', '/winter21.css', '/winter21.js', '/index.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/agartuu-theme.css', '/premium-shell17.css', '/education14.css', '/premium15.css', '/classic-home.css',
+const CORE = new Set([
+  '/ala-too.css', '/icons/agartuu-peak.svg', '/artwork/ala-too.webp', '/artwork/roles.webp',
+  '/brand21.js', '/icons/agartuu-standard.png', '/exam21.css', '/exam21.js', '/short-result213.js', '/winter21.css', '/winter21.js', '/index.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/agartuu-theme.css', '/premium-shell17.css', '/education14.css', '/premium15.css', '/classic-home.css',
   '/profile12.js', '/sync73.js', '/premium15.js', '/navigation16.js','/cabinet23.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/pwa.js',
   '/manifest.webmanifest', '/icons/agartuu-app22-192.png', '/icons/agartuu-app22-512.png',
   '/icons/agartuu-app22-maskable-192.png', '/icons/agartuu-app22-maskable-512.png', '/icons/agartuu-app22-apple.png',

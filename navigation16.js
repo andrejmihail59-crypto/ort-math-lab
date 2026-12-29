@@ -162,6 +162,26 @@
   const toggle = id('ag16Toggle');
   const mode = id('ag16Mode');
   const lang = id('ag16Language');
+  // Keep the entry shortcuts in sync with the same controls used in the profile menu.
+  const shortcuts = classic && document.createElement('div');
+  if (shortcuts) {
+    shortcuts.className = 'entry-tools';
+    shortcuts.innerHTML = `<button type="button" data-ag-install>${icon('download')}<span></span></button>
+      <select aria-label="Тил"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select>
+      <button type="button" class="entry-theme"></button>`;
+    toolbarActions.prepend(shortcuts);
+    shortcuts.querySelector('select').onchange = async event => {
+      const select = event.target;
+      select.disabled = true;
+      lang.value = select.value;
+      try { await lang.onchange(); }
+      finally { select.disabled = false; select.value = lang.value; }
+    };
+    shortcuts.querySelector('.entry-theme').onclick = () => {
+      themeSelect.value = document.body.classList.contains('dark') ? 'light' : 'dark';
+      themeSelect.onchange();
+    };
+  }
   const mobile = matchMedia('(max-width: 900px)');
 
   function label(element, text) {
@@ -175,12 +195,17 @@
     const preference = ['dark', 'light'].includes(saved) ? saved : 'system';
     const dark = preference === 'system' ? systemTheme.matches : preference === 'dark';
     document.body.classList.toggle('dark', dark);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111b2d' : '#eff3f8');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0d1c1b' : '#fafaf7');
     id('ag18ThemeRow').querySelector('span').textContent = t('Түс режими', 'Оформление');
     themeSelect.options[0].textContent = t('Системалык', 'Системная');
     themeSelect.options[1].textContent = t('Жарык', 'Светлая');
     themeSelect.options[2].textContent = t('Караңгы', 'Тёмная');
     themeSelect.value = preference;
+    if (shortcuts) {
+      const control = shortcuts.querySelector('.entry-theme');
+      label(control, dark ? t('Жарык режим', 'Светлая тема') : t('Караңгы режим', 'Тёмная тема'));
+      control.innerHTML = icon(dark ? 'sun' : 'moon');
+    }
   }
   systemTheme.addEventListener('change', theme);
   requestAnimationFrame(() => document.body.classList.add('ag18-theme-ready'));
@@ -430,6 +455,12 @@
     label(overlay, t('Менюну жабуу', 'Закрыть меню'));
     const languageLabel = t('Интерфейстин тили', 'Язык интерфейса');
     label(lang, languageLabel);
+    if (shortcuts) {
+      const select = shortcuts.querySelector('select');
+      label(select, languageLabel);
+      select.value = locale.language;
+      shortcuts.querySelector('span').textContent = t('Тиркемени орнотуу','Установить приложение');
+    }
     lang.value = locale.language;
     id('ag17LanguageRow').firstElementChild.textContent = languageLabel;
     id('ag17ModeRow').firstElementChild.textContent = t('Кабинеттин режими', 'Режим кабинета');

@@ -9,7 +9,7 @@ const fonts = [
   'fonts/manrope-cyrillic-wght-normal.woff2',
   'fonts/manrope-cyrillic-ext-wght-normal.woff2'
 ];
-const icons = ['nexus-cup24.svg','nexus-agartuu.svg', 'nexus-core.svg', 'nexus-trophy.svg', 'icon-192.png', 'icon-512.png',
+const icons = ['agartuu-peak.svg','nexus-cup24.svg','nexus-agartuu.svg', 'nexus-core.svg', 'nexus-trophy.svg', 'icon-192.png', 'icon-512.png',
   'maskable-192.png', 'maskable-512.png', 'agartuu-logo.png', 'agartuu-standard.png', 'agartuu-winter.png',
   'agartuu-standard-192.png', 'agartuu-standard-512.png', 'agartuu-winter-192.png', 'agartuu-winter-512.png', 'google-sign-in.svg'].map(name => 'icons/' + name);
 const pdfDirectory=path.dirname(require.resolve('pdfjs-dist/package.json'));
@@ -30,7 +30,7 @@ function installWebAssets(app, express, directory = __dirname) {
   const installIcons = manifest.icons.map(icon=>icon.src.slice(1));
   installIcons.push('icons/agartuu-app22.ico','icons/agartuu-app22-16.png','icons/agartuu-app22-32.png',
     'icons/agartuu-app22-48.png','icons/agartuu-app22-apple.png');
-  const publicFiles = new Set([...files, ...fonts, ...icons, ...installIcons, ...('bones muscle heart lung gut nerve renal hormone lymph sense'.split(' ').map(n=>'artwork/atlas27-'+n+'.glb')), 'artwork/heart26.glb','artwork/circulation26.glb','artwork/digestion26.glb','artwork/visualPath26.glb','artwork/lungs26.glb','artwork/skeleton26.glb','artwork/brain26.glb','artwork/brain25.glb','artwork/earth24.webp','artwork/journey23.webp','artwork/winter21.webp', 'artwork/winter217-banner.webp', 'artwork/winter217-footer.webp']);
+  const publicFiles = new Set([...files, 'artwork/ala-too.webp', 'artwork/roles.webp', ...fonts, ...icons, ...installIcons, ...('bones muscle heart lung gut nerve renal hormone lymph sense'.split(' ').map(n=>'artwork/atlas27-'+n+'.glb')), 'artwork/heart26.glb','artwork/circulation26.glb','artwork/digestion26.glb','artwork/visualPath26.glb','artwork/lungs26.glb','artwork/skeleton26.glb','artwork/brain26.glb','artwork/brain25.glb','artwork/earth24.webp','artwork/journey23.webp','artwork/winter21.webp', 'artwork/winter217-banner.webp', 'artwork/winter217-footer.webp']);
   const assetFiles = new Set([...publicFiles].filter(name => /\.(css|js)$/.test(name)).concat(Object.keys(scriptFiles)));
   function releaseId() {
     const hash = createHash('sha256');
@@ -68,6 +68,7 @@ function installWebAssets(app, express, directory = __dirname) {
           .replace(/<\/body>/i, '<script defer src="/footer-contacts.js"></script><script defer src="/mobile181.js"></script><script defer src="/winter21.js"></script></body>')
         : shell;
       const branded = prepared
+        .replace(/<\/head>/i, '<link rel="stylesheet" href="/ala-too.css"></head>')
         .replace(/<link\b[^>]*\brel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]*>/gi,'')
         .replace(/(<link\b[^>]*\brel=["']manifest["'][^>]*\bhref=["'])[^"']+/, '$1/manifest.webmanifest?v='+release)
         .replace(/<\/head>/i,'<link rel="icon" sizes="any" href="/icons/agartuu-app22.ico?v='+release+'">' +
