@@ -44,6 +44,12 @@ async function run(engine,opts){
       const {profileId}=account;
       assert.equal(account.role,student?'student':'admin');
       assert.match(profileId,/^[a-f0-9]{32}$/);
+      const stale=await page.request.get(base+'/api/account/results',{headers:{'X-AGARTUU-Profile':'stale'}});
+      assert.equal(stale.status(),409);
+      assert(!Object.hasOwn(await stale.json(),'results'));
+      const own=await page.request.get(base+'/api/account/results',{headers:{'X-AGARTUU-Profile':profileId}});
+      assert.equal(own.status(),200);
+      assert.equal((await own.json()).profileId,profileId);
       await page.addInitScript(({profileId,lang})=>{
         localStorage.setItem('ort12_active_profile',profileId);
         localStorage.setItem('agartuu_language_v16',lang);
@@ -52,7 +58,29 @@ async function run(engine,opts){
         await page.goto(base+'/admin16.html#subscriptions');
         await page.locator('#ag16Mode option[value=student]').waitFor({state:'attached',timeout:15000});
         if(!await page.locator('#ag16Mode').isVisible())await page.locator('#ag17ProfileToggle').click();
-        await Promise.all([page.waitForEvent('domcontentloaded'),page.locator('#ag16Mode').selectOption('student')]);
+        // Hold /me across navigation, reproducing the WebKit cancellation
+        // after role switching. Keep pageerror active through the whole exam.
+        let release;
+        const held=new Promise(resolve=>{release=resolve});
+        const delayed=async route=>{
+          if(new URL(route.request().frame().url()).pathname==='/index.html'){
+            // Navigation cancels the routed request. Never continue it twice.
+            await held;
+            return;
+          }
+          await route.continue();
+        };
+        const pattern='**/api/account/me';
+        await page.route(pattern,delayed);
+        const pending=page.waitForRequest(req=>req.url()===base+'/api/account/me'&&
+          new URL(req.frame().url()).pathname==='/index.html');
+        try{
+          await Promise.all([page.waitForEvent('domcontentloaded'),page.locator('#ag16Mode').selectOption('student'),pending]);
+          await page.goto(base+'/ort-platform.html#setup',{waitUntil:'domcontentloaded'});
+        }finally{
+          release();
+          await page.unroute(pattern,delayed);
+        }
       }
       const ids=[];
       let fault=student?'slow':null;

@@ -175,7 +175,13 @@ module.exports=function(app,express){
   for(const row of [...legacy,...(user.results||[])]){const result=cleanResult(row);if(result)all.set(result.id,result);}
   return [...all.values()];
  }
- app.get('/api/account/results',auth,(req,res)=>res.json({results:resultHistory(req.account.user),storage,profileId:profileId(req.account.email)}));
+ app.get('/api/account/results',auth,(req,res)=>{
+   const current=profileId(req.account.email);
+   const expected=req.get('X-AGARTUU-Profile');
+   if(expected!==undefined&&expected!==current)
+     return res.status(409).json({error:'Аккаунт өзгөргөн'});
+   res.json({results:resultHistory(req.account.user),storage,profileId:current});
+ });
  app.post('/api/account/results',auth,route(async(req,res)=>{const {email}=req.account;if(req.body?.profileId!==profileId(email))return res.status(409).json({error:'Аккаунт өзгөргөн.'});const rows=req.body?.results;if(!Array.isArray(rows)||rows.length>100||rows.some(x=>!cleanResult(x)))return res.status(400).json({error:'Жыйынтыктар жараксыз.'});await write(res,email,async({users,put},res)=>{const u=users[email],m=new Map((u.results||[]).map(x=>[String(x.id),x]));let added=0;for(const r of rows){const c=cleanResult(r);if(!m.has(c.id)){m.set(c.id,c);added++}}if(m.size>10000)return res.status(413).json({error:'Жыйынтыктар чегине жетти. CSV резерв жаса.'});if(added)await put(email,{...u,results:[...m.values()]});res.json({ok:true,added,storage})})})); /* v13: existing account rows and IDs are deliberately retained. */
  const {role}=admin16;
  app.locals.ortCertificateSignatures=async organizer=>{

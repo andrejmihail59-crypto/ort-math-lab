@@ -7,7 +7,16 @@
   const t = home.t || (ky => ky);
   const escape = value => String(value ?? '').replace(/[&<>"']/g, character =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  // A cancelled account load must not start a guest fetch in a departing document.
+  let retired = false, revision = 0;
+  const active = () => !retired && profile.isCurrent?.() !== false;
+  window.addEventListener?.('pagehide', () => { retired = true; });
+  window.addEventListener?.('pageshow', e => {
+    // Revalidate the role and session on restoration from back-forward cache.
+    if (e.persisted && retired) location.reload();
+  });
   const api = async url => {
+    if (!active()) return null;
     const response = await fetch(url, { cache: 'no-store' });
     return response.ok ? response.json() : null;
   };
@@ -84,6 +93,9 @@
       try { localStorage.setItem(catalogCache, JSON.stringify(record)); } catch {}
       return record;
     }
+    return cachedCatalog();
+  }
+  function cachedCatalog() {
     try { return JSON.parse(localStorage.getItem(catalogCache) || 'null'); }
     catch { return null; }
   }
@@ -140,7 +152,9 @@
   }
 
   async function student(me) {
+    const token = ++revision;
     const model = await api('/api/account/dashboard18').catch(() => null);
+    if (!active() || token !== revision) return;
     window.AGARTUU_DASHBOARD.render(root, me, model, { t, icon, escape, numeral, greeting, button }, Boolean(localState().draft));
     if (typeof location !== 'undefined' && location.hash === '#ranking') {
       const ranking = document.getElementById('ranking');
@@ -173,37 +187,44 @@
       root.innerHTML = `<div class="ag18-skeleton" aria-hidden="true"><div></div>${Array.from({length:4},()=>'<span></span>').join('')}</div>
         <span class="ag18-sr" role="status">${t('Кабинет жүктөлүүдө','Загружается кабинет')}</span>`;
     }
-    try {
-      const me = await home.account;
-      const expected = me.profileId || '';
-      if (profile.id !== expected) { profile.activate(expected); location.reload(); return; }
-      if (!me.email) {
-        guest(null);
-        const record = await latestCatalog();
-        if (record && guestView) {
-          guestView.catalog = record;
-          const counters = root.querySelector?.('.ag-welcome-stats');
-          if (counters) counters.innerHTML = bannerCounts(record);
-        }
-        return;
+    let me;
+    try { me = await home.account; }
+    catch {
+      // WebKit may reject a cancelled account GET before pagehide. The
+      // offline view must not issue a new fetch on the retiring document.
+      if (active()) guest(cachedCatalog(), true);
+      return;
+    }
+    if (!active()) return;
+    const expected = me.profileId || '';
+    if (profile.id !== expected) { profile.activate(expected); location.reload(); return; }
+    if (!me.email) {
+      guest(null);
+      const record = await latestCatalog();
+      if (active() && record && guestView) {
+        guestView.catalog = record;
+        const counters = root.querySelector?.('.ag-welcome-stats');
+        if (counters) counters.innerHTML = bannerCounts(record);
       }
-      const view = me.viewMode || me.role;
-      if (view === 'admin' && me.superAdmin && typeof location !== 'undefined') {
-        location.replace('admin16.html');
-        return;
-      }
-      const teaches = ['teacher', 'admin'].includes(view);
-      if (teaches) {
-        const classroom = await api('/api/account/classroom').catch(() => null);
-        teacher(me, classroom);
-        window.addEventListener?.('ag:language', () => teacher(me, classroom));
-      }
-      else {
-        window.addEventListener?.('ag18:refresh', () => student(me));
-        window.addEventListener?.('hashchange', () => student(me));
-        window.addEventListener?.('ag:language', () => student(me));
-        await student(me);
-      }
-    } catch { guest(await latestCatalog(), true); }
+      return;
+    }
+    const view = me.viewMode || me.role;
+    if (view === 'admin' && me.superAdmin && typeof location !== 'undefined') {
+      location.replace('admin16.html');
+      return;
+    }
+    const teaches = ['teacher', 'admin'].includes(view);
+    if (teaches) {
+      const classroom = await api('/api/account/classroom').catch(() => null);
+      if (!active()) return;
+      teacher(me, classroom);
+      window.addEventListener?.('ag:language', () => teacher(me, classroom));
+    }
+    else {
+      window.addEventListener?.('ag18:refresh', () => student(me));
+      window.addEventListener?.('hashchange', () => student(me));
+      window.addEventListener?.('ag:language', () => student(me));
+      await student(me);
+    }
   })();
 })();
