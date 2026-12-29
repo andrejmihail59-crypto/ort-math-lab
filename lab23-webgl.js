@@ -548,6 +548,10 @@ export function create(canvas,onPick,redraw) {
             const a=.15*(i/16-1);
             return [length*Math.sin(a),0,-length*Math.cos(a)];
           }),sky,.014);
+          // Graduated arc centred at the actual pivot, angles in radians.
+          const arc=(a,k)=>[k*length*Math.sin(a),.06,-k*length*Math.cos(a)];
+          line(Array.from({length:41},(_,i)=>arc(.01*(i-20),.68)),gold);
+          for(let i=-4;i<=4;i++)line([arc(i*.05,.65),arc(i*.05,Math.abs(i)===3?.73:.7)],Math.abs(i)===3?gold:ice,length*.004);
           text([-side*.53,0,-length*.5],'L');
         }else{
           for(const [z,label,col] of [[-2,'L₀',ice],[-length,'L₀ + mg/k',gold]]){
@@ -2058,6 +2062,9 @@ export function create(canvas,onPick,redraw) {
         }
         if(['meeting','trip','chase'].includes(id)){vehicle(o,i,id==='meeting'&&c==='#ffb450',exam);continue}
         const ball=oval(p[0],Array(3).fill(r),c,1,36);
+        if(id==='pendulum'&&r>.1){
+          ball.material.roughness=.27;ball.material.metalness=.42;
+        }
         if(model.drag&&c==='#fa7777')ball.userData.handle=true;
         if(model.subject==='chemistry'){
           ball.material.roughness=.23;ball.material.metalness=.07;
@@ -2107,12 +2114,19 @@ export function create(canvas,onPick,redraw) {
       for(const [obj,dx] of moving)obj.position.x=x+dx;
     });
   }
-  function carriage([force,mass],parts){
+  function carriage([force,mass],parts,state){
     section=parts[1];
-    mesh(new T.BoxGeometry(10,.13,1.45),0x316584,[2,0,-.58]);
-    for(const y of [-.53,.53])line([[-3,y,-.51],[7,y,-.51]],ice,.034);
-    for(let x=-2;x<=6;x++)line([[x,-.76,-.5],[x,-.76,-.67]],mint,.027);
+    mesh(new T.BoxGeometry(10,.24,1.45),0x224364,[2,0,-.635]);
+    mesh(new T.BoxGeometry(10,.31,.07),0x162c42,[2,-.74,-.675]);
+    for(const x of [-2.52,6.52])mesh(new T.BoxGeometry(.5,.16,1.25),0x7d96b3,[x,0,-.835],1,.55);
+    for(const y of [-.53,.53])line([[-3,y,-.524],[7,y,-.524]],ice,.034);
+    for(let metre=0;metre<=8;metre++){
+      const x=metre-2, major=metre%2===0;
+      line([[x,-.79,-.51],[x,-.79,major?-.82:-.68]],major?gold:ice,.035);
+      if(major)text([x,-.8,-1.2],metre===8?'8 m':String(metre));
+    }
     section=parts[0];
+    const wheels=new Set();
     const first=meshes.length;
     mesh(new T.BoxGeometry(1.56,.34,1.1),sky);
     const h=.18+.084*mass;
@@ -2122,16 +2136,26 @@ export function create(canvas,onPick,redraw) {
       wheel.rotation.x=Math.PI/2;
       const hub=mesh(new T.CylinderGeometry(.13,.13,.21,24),ice,[dx,dy,-.23]);
       hub.rotation.x=Math.PI/2;
+      // An off-centre pin makes rolling visible even when the wheel is smooth.
+      const pin=oval([dx,dy+Math.sign(dy)*.113,-.23],[.043,.023,.043],gold,1,10);
+      wheels.add(pin);
     }
     section=parts[2];
     const end=force*.18;
     line([[0,0,1.39],[end,0,1.39]],gold,.052);
     mesh(new T.ConeGeometry(.15,.29,18),gold,[end+.14,0,1.39]).rotation.z=-Math.PI/2;
-    text([end/2,0,1.96],'F');
-    for(const item of meshes.slice(first)){
-      const x=item.position.x;
-      animators.push(t=>{item.position.x=x-2+force*t*t/(2*mass)});
-    }
+    text([end/2,0,1.96],'F = '+force+' N');
+    const group=meshes.slice(first).map(item=>[item,item.position.x]);
+    animators.push(t=>{
+      const travel=state(t,force,mass).x;
+      for(const [item,x] of group){
+        item.position.x=x-2+travel;
+        if(wheels.has(item)){
+          item.position.x+=.083*Math.sin(travel/.26);
+          item.position.y=-.23+.083*Math.cos(travel/.26);
+        }
+      }
+    });
   }
   // Let the GPU finish the last animation frame before queueing another.
   // User input and the final resting frame always get through.
@@ -2177,7 +2201,7 @@ export function create(canvas,onPick,redraw) {
       if(id==='pendulum')bounds.expandByPoint(new T.Vector3(0,-values[0],0));
       if(id==='newton'){
         const max=Math.max(7,-2+values[0]/(2*values[1])+values[0]*.18+.4);
-        bounds.set(new T.Vector3(-3,-.7,-.8),new T.Vector3(max,2.4,.8));
+        bounds.set(new T.Vector3(-3,-1.48,-.85),new T.Vector3(max,2.4,.85));
       }
       if(id==='heart')bounds.set(new T.Vector3(-1.6,-1.75,-1),new T.Vector3(1.6,2.35,1));
       if(id==='lungs')bounds.set(new T.Vector3(-1.9,-1.8,-1),new T.Vector3(1.9,2.3,1));
@@ -2220,7 +2244,7 @@ export function create(canvas,onPick,redraw) {
       else if(id==='throw')launchBench(shapes,parts,exam);
       else if(id==='lever')balanceRig(values,parts,exam);
       else if(id==='friction')sliderRig(values,parts,exam);
-      else if(id==='newton')carriage(values,parts);
+      else if(id==='newton')carriage(values,parts,model.motion);
       else if(id==='earthLayers')layers(shapes,cut<1&&!exam);
       else if(id==='relief')terrain(values,parts);
       else {
@@ -2230,7 +2254,7 @@ export function create(canvas,onPick,redraw) {
       }
       if(!exam)partition(parts,id,values);
       const fit=(!exam&&['point','vector'].includes(id)?.91:['cube','ammonia','array25'].includes(id)?.79:['tank','frustum','globe','fraction'].includes(id)?.9:['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
-      const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.13:
+      const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.035:
         ['series','parallel'].includes(id)?Math.min(camera.aspect*1.04,1.29):
         id==='lever'?Math.min(camera.aspect*.91,1.08):
         id==='throw'&&values[1]<=60?Math.min(camera.aspect*.91,1.38):1;

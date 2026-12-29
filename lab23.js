@@ -30,11 +30,39 @@
   let model,values,yaw,tilt,zoom,time,playing=false,visible=true,last=0,frame=0,focus='',prediction;
   const dynamic=new Set(['newton','fall','slope','throw','series','parallel','field','pendulum','spring','reaction','plant','heart','lungs','circulation']);
   for(const m of models)if(m.moving)dynamic.add(m.id);
-  const play=button($('controls'),'',()=>{playing=!playing;animate();if(!playing)paint()});
+  const play=button($('controls'),'',()=>{if(model.id==='newton'&&time>=1)time=0;playing=!playing;animate();if(!playing)paint()});
   const scale=delta=>{zoom=Math.max(.45,Math.min(exam?2.5:model.id==='plant'&&cut<1?52:6,zoom+delta));paint()};
   for(const [sign,d] of [['−',-.15],['+',.15]])button($('controls'),sign,()=>scale(d));
   button($('controls'),t('Калыбына келтирүү','Сбросить'),()=>load(model));
   const stage=canvas.parentElement;
+  const gauge=document.createElement('div');
+  gauge.className='lab-measure28';gauge.hidden=true;
+  const diagram=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  diagram.setAttribute('viewBox','0 0 104 88');
+  diagram.setAttribute('aria-hidden','true');
+  diagram.innerHTML='<path fill="#ffbe62" d="M35 45h3v23h4l-5.5 10L31 68h4z"/><text x="48" y="74">mg</text>'+
+    '<g fill="#53e2cf"><path d="M35 43h3V18h4l-5.5-10L31 18h4z"/><text x="48" y="17"></text></g>'+
+    '<g fill="#86bcff"><path d="M37 43h41v-4l10 5-10 5v-4H37z"/><text x="74" y="36">F</text></g>'+
+    '<circle cx="36.5" cy="44" r="4" fill="#fff"/>';
+  const [up,right]=diagram.querySelectorAll('g');
+  const meters=Array.from({length:6},()=>document.createElement('span'));
+  const readings=document.createElement('div');readings.append(...meters);
+  gauge.append(diagram,readings);
+  $('controls').before(gauge);
+  let lastSample;
+  function sampleMotion(){
+    if(gauge.hidden||time===lastSample)return;
+    lastSample=time;
+    const state=model.motion(time,...values), cart=model.id==='newton';
+    const [n,m]=values;
+    const readouts=cart?
+      ['t = '+fmt(time)+' s','m = '+fmt(m)+' kg','F = '+fmt(n)+' N','a = '+fmt(state.a)+' m/s²',
+        'v = '+fmt(state.v)+' m/s','s = '+fmt(state.x)+' m']:
+      ['L = '+fmt(n)+' m','T ≈ '+fmt(cycleSeconds())+' s','θ = '+fmt(state.angle*180/Math.PI)+'°',
+        '|v| = '+fmt(Math.abs(state.v))+' m/s','g = 9.81 m/s²','Fₜ/m ≈ '+fmt(state.tensionPerMass)+' m/s²'];
+    readouts.forEach((value,i)=>{if(meters[i].textContent!==value)meters[i].textContent=value});
+    up.setAttribute('transform','rotate('+(cart?0:-state.angle*180/Math.PI)+' 36.5 44)');
+  }
   const status=document.createElement('div');
   status.className='atlasStatus26';status.hidden=true;status.setAttribute('role','status');stage.append(status);
   const loading=new MutationObserver(()=>{
@@ -51,6 +79,8 @@
     const front=['physics','biology'].includes(model.subject);
     yaw=model.id==='globe'?-2.8:front?-.19:-.57;
     tilt=model.id==='globe'?.58:front?.12:.36;
+    if(model.id==='newton'){yaw=-.12;tilt=.19}
+    if(model.id==='pendulum'){yaw=-.23;tilt=.15}
     if(model.id==='slope'){yaw=.35;tilt=.26}
     if(model.flat)yaw=tilt=0;
     if(model.id==='field'){yaw=-.43;tilt=.74}
@@ -100,7 +130,13 @@
       if(now-last>=32){
         const elapsed=last?Math.min(500,now-last):0;
         last=now;
-        if(dynamic.has(model.id))time=(time+elapsed*speed/(1000*cycleSeconds()))%1;
+        if(dynamic.has(model.id)){
+          time+=elapsed*speed/(1000*cycleSeconds());
+          if(model.id==='newton'&&time>=1){
+            time=1;playing=false;animate();paint();return;
+          }
+          time%=1;
+        }
         else yaw+=elapsed*speed/2600;
         paint(true);
       }
@@ -172,6 +208,7 @@
   function paint(motionFrame=false){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h||destroyed||!model)return;
+    sampleMotion();
     if(engine){
       showBeat?.();
       const result=engine.render({slice:{angle,gap,side,bisect},motionFrame:motionFrame===true,model,values,shapes:model.atlasParts?[]:scene().shapes,cut,alpha,hiddenParts,stepGroup,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
@@ -511,6 +548,13 @@
     hiddenParts.clear();stepGroup=-1;cut=alpha=speed=1;resetSlice();
     cancelAnimationFrame(tween);attempt=[];split=false;spread.clear();
     cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
+    gauge.hidden=Boolean(exam)||!m.motion;
+    if(!gauge.hidden){
+      up.querySelector('text').textContent=m.id==='newton'?'N':'Fₜ';
+      right.setAttribute('visibility',m.id==='newton'?'visible':'hidden');
+      gauge.setAttribute('aria-label',m.id==='newton'?t('Күчтөрдүн багыты жана өлчөөлөр','Направления сил и измерения'):t('Жиптин тартылуу күчү жана оордук күчү','Натяжение нити и сила тяжести'));
+    }
+    lastSample=null;
     resetCamera();time=0;playing=false;animate();
     canvas.setAttribute('aria-label',label(m)+t(' · Жебелер менен бургула',' · Вращайте стрелками'));
     if(exam){
@@ -536,12 +580,14 @@
     m.vars.forEach(({symbol,min,max,step,value},i)=>{
       const field=document.createElement('label'),input=document.createElement('input'),title=document.createElement('span');
       Object.assign(input,{type:'range',min,max,step,value});
-      input.oninput=()=>{values[i]=input.valueAsNumber;title.textContent=symbol+' = '+fmt(values[i]); update()};
+      input.oninput=()=>{lastSample=null;values[i]=input.valueAsNumber;title.textContent=symbol+' = '+fmt(values[i]); update()};
       title.textContent=symbol+' = '+fmt(value);field.append(title,input);$('variables').append(field);
     });
     const hint=t('Буруу үчүн сүйрөңүз. Жылдыруу үчүн Shift же эки манжаны колдонуңуз. ','Вращайте мышью или пальцем. Сдвиг — Shift или два пальца. ')+
       (m.subject==='biology'?t('Окуу схемасы. Бөлүгүн тандаңыз.','Учебная схема. Выберите часть.'):
       m.subject==='chemistry'?t('Түстөр шарттуу, масштаб сакталган эмес.','Условные цвета и размеры, без соблюдения масштаба.'):
+      m.id==='newton'?t('Күчтөрдүн багыттары. N = mg. Ар бир тажрыйба 1 секундага созулат.','Направления сил. N = mg. Длительность заезда 1 секунда.'):
+      m.id==='pendulum'?t('Fₜ жипти бойлой таянычка, mg ылдый багытталган. Шкаланын кадамы 0,05 рад.','Fₜ направлена вдоль нити к подвесу, mg вниз. Шаг шкалы 0,05 рад.'):
       dynamic.has(m.id)?t('Кыймыл жай көрсөтүлөт, убакыт шарттуу.','Движение показано в условном времени.'):'');
     $('parts').replaceChildren();$('explain').textContent=hint;
     partNames=m.atlasParts&&!ctx?m.atlasParts.map(pair=>t(...pair.split('|'))):[...scene().parts];currentHint=hint;tools(hint);

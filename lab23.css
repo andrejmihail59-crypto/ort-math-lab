@@ -100,3 +100,10 @@ main.lab23{max-width:1250px;margin:auto;padding:clamp(12px,3vw,34px)}
  #atlas27 main button{padding:4px 8px;font-size:13px}
  #atlas27 main .bar{padding:4px}
 }
+
+.lab23 .lab-measure28:not([hidden]){display:flex;align-items:center;gap:8px;background:#0a2034;color:#f1f7ff;border-block:1px solid #aaccef38;padding:6px 12px;font-size:clamp(12px,1.2vw,15px);font-variant-numeric:tabular-nums}
+.lab-measure28 svg{width:clamp(66px,19%,106px);flex:none}
+.lab-measure28 svg text{fill:#fff;font:600 14px sans-serif}
+.lab-measure28 div{display:grid;flex:1;gap:5px;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr))}
+.lab-measure28 span{overflow-wrap:anywhere}
+@media(max-width:510px){.lab23 .lab-measure28:not([hidden]){padding:6px;gap:3px}.lab-measure28 div{grid-template-columns:1fr 1.22fr}}

@@ -49,8 +49,18 @@
   const mass=param('m (kg)',2,1,8),force=param('F (N)',6,1,16),speed=param('v (m/s)',8,2,16),angle=param('α°',35,5,85,5);
   const bead=(s,p)=>s.ball(p,.18,gold);
   function track(s,fn){s.line(path(51,fn),mint);bead(s,fn(s.time));}
+  function carriageState(t,f,m){
+    const a=f/m;
+    return {a,v:a*t,x:a*t*t/2,weight:m*g};
+  }
+  function bobState(phase,l){
+    // Small-angle harmonic model. Tension is radial, speed is tangential.
+    const angle=.15*cos(2*pi*phase);
+    const v=-.15*sqrt(g*l)*sin(2*pi*phase);
+    return {angle,v,tensionPerMass:g*cos(angle)+v*v/l};
+  }
   add('newton','Ньютондун II мыйзамы|Второй закон Ньютона',[force,mass],'a = F/m (m/s²)',(f,m)=>[f/m],(s,f,m)=>{
-    const x=-2+f*s.time**2/(2*m);s.line([[-2,0,0],[6,0,0]],blue);s.ball([x,0,0],.23*Math.cbrt(m),mint);s.line([[x,0,0],[x+f/5,0,0]],gold);s.label([x+f/5,0,0],'F');
+    const x=-2+carriageState(s.time,f,m).x;s.line([[-2,0,0],[6,0,0]],blue);s.ball([x,0,0],.23*Math.cbrt(m),mint);s.line([[x,0,0],[x+f/5,0,0]],gold);s.label([x+f/5,0,0],'F');
   });
   add('gravity','Оордук күчү|Сила тяжести',[mass,param('g (m/s²)',9.8,1,25,.1)],'F = mg (N)',(m,g)=>[m*g],(s,m,g)=>{
     const r=.28*Math.cbrt(m),length=m*g/28;
@@ -112,7 +122,7 @@
     bead(s,[r*cos(2*pi*s.time),r*sin(2*pi*s.time),0]);
   });
   add('pendulum','Кичине термелүүлөр|Малые колебания маятника',[param('L (m)',2)],'T ≈ 2π√(L/g) (s) · g = 9.81 m/s²',l=>[2*pi*sqrt(l/g)],(s,l)=>{
-    const a=.15*cos(2*pi*s.time),p=[l*sin(a),0,-l*cos(a)];s.line([origin,p],mint);bead(s,p);s.ball(origin,.09,white);
+    const {angle:a}=bobState(s.time,l),p=[l*sin(a),0,-l*cos(a)];s.line([origin,p],mint);bead(s,p);s.ball(origin,.09,white);
   });
   add('spring','Пружинадагы жүк|Груз на пружине',[mass,param('k (N/m)',20,5,50,5)],'T = 2π√(m/k) (s)',(m,k)=>[2*pi*sqrt(m/k)],(s,m,k)=>{
     const length=2+m*g/k+.5*cos(2*pi*s.time);
@@ -316,7 +326,10 @@
   (typeof module==='object'?require('./interactive25'):w.AG_EXTEND25)(items);
   // The builder accepts phase in [0,1]. Physical time at playback speed 1
   // depends on the current settings, including the two launch components.
+  items.find(m=>m.id==='newton').motion=carriageState;
+  items.find(m=>m.id==='pendulum').motion=bobState;
   const seconds={
+    newton:()=>1,
     friction:(speed,mu)=>speed/(mu*g),
     fall:h=>sqrt(2*h/g),
     throw:(v,a)=>2*v*sin(a*rad)/g,

@@ -188,3 +188,38 @@ test('28 · concentric Earth radii and crust thickness in km',()=>{
   assert.deepEqual(radii.slice(0,4),[1221,3480,6336,6371]);
   assert.equal(radii[3]-radii[2],35);
 });
+
+test('28AV · the carriage scale measures one SI second and the bob follows its angular scale',()=>{
+  const cart=models.find(m=>m.id==='newton');
+  for(const f of [1,6,16])for(const m of [1,2,8]){
+    near(cart.duration(f,m),1);
+    for(const phase of [0,.125,.25,.5,.75,1]){
+      const {balls}=sample('newton',[f,m],phase);
+      near(balls[0].p[0]+2,(f/m)*phase**2/2);
+      assert(balls[0].p[0]>=-2&&balls[0].p[0]<=6);
+    }
+  }
+  for(const l of [1,2,6])for(const phase of [0,.25,.5,.75,1]){
+    const [x,y,z]=sample('pendulum',[l],phase).balls[0].p;
+    near(Math.hypot(x,y,z),l);
+    near(Math.atan2(x,-z),[.15,0,-.15,0,.15][phase*4]);
+  }
+});
+
+test('28AX · SI speed and radial force agree with each instrument',()=>{
+  const cart=models.find(m=>m.id==='newton'),bob=models.find(m=>m.id==='pendulum');
+  for(const mass of [1,2,8])for(const phase of [0,.125,.25,.5,.875,1]){
+    const {a,v,x,weight}=cart.motion(phase,16,mass);
+    near(weight,9.81*mass);
+    near(a*mass,16);
+    near(v,phase*a);
+    near(x,v*phase/2);
+    const {angle,v:speed,tensionPerMass}=bob.motion(phase,mass);
+    const [bx,,bz]=sample('pendulum',[mass],phase).balls[0].p;
+    near(Math.atan2(bx,-bz),angle);
+    near(tensionPerMass-9.81*Math.cos(angle),speed*speed/mass);
+    const dt=1e-5;
+    const theta=t=>bob.motion(t,mass).angle;
+    assert(Math.abs(speed-mass*(theta(phase+dt)-theta(phase-dt))/(2*dt*bob.duration(mass)))<1e-7);
+  }
+});

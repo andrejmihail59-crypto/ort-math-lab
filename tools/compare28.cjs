@@ -23,12 +23,14 @@ async function build(embed){
   for(const {id,subject} of models){
     const {title,note,status}=audit.get(id);
     assert(title&&note&&status,id);
-    const stage=/^28A[DHKQS]/u.test(status)?'changed':status.includes('В очереди')?'pending':'prior';
+    const stage=/^28A[DHKQSX]/u.test(status)?'changed':status.includes('В очереди')?'pending':'prior';
     const shots={};
     for(const w of sizes){
       const name=subject+'-'+id;
       const pair=[await picture('before/'+w+'/'+name+'.png'),await picture('after/'+w+'/'+name+'.png')];
       if(['pyramid','prism','cylinder','cone'].includes(id))for(const view of ['net','cut','normal'])
+        pair.push(await picture('after/'+w+'/'+name+'-'+view+'.png'));
+      if(id==='newton'||id==='pendulum')for(const view of ['instrument','running'])
         pair.push(await picture('after/'+w+'/'+name+'-'+view+'.png'));
       if(id==='net')for(const view of ['open','fold','closed'])pair.push(await picture('after/'+w+'/'+name+'-'+view+'.png'));
       if(id==='sphere'||id==='section')for(const view of ['radius','offset','cut','normal'])
