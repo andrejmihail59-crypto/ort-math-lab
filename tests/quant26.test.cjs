@@ -403,6 +403,22 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
       cmp(9-(-2)**3,5**2-9),cmp(60+21,60*1.35),cmp((sortSix(4)[2]+sortSix(4)[3])/2,5),
       cmp(90-36,36),cmp(rt(2)+rt(14),rt(6)+rt(10)),cmp(Math.abs(-2-3),2-3),varies(64,81,1/64,1/81),
       cmp(2*Math.PI-4*Math.PI/3,2*Math.PI/3),cmp(cycle(17),cycle(3)));
+    // 06-5 · different printed #48 on pages 7 and 8.
+    const repairs=[20,40,10,50,30];
+    const onlyInt=(fn)=>Array.from({length:100},(_,x)=>x+1).filter(fn);
+    assert.deepEqual(onlyInt(x=>x>(51-4*x)/7&&51>4*x&&(51-4*x)%7===0),[11]);
+    assert.deepEqual([7,8,9,12,15].filter(n=>90%n===0&&90/n>=8),[9]);
+    const cubeEnds=[[4,0,2],[0,4,2]];
+    keys.push(
+      7*(13-5)-36/(9-3),((2+3)**2-(2-3)**2)/(2*3),(7+11+4)/2,6*Math.sin(Math.PI/6),180-2*30,
+      3.2*.05/.008,9,Math.floor((3+1/3)/(3/8)),(3+1)/(2-1),
+      repairs.filter(x=>x>30).length,6*32-repairs.reduce((a,b)=>a+b),
+      (50+30)/(20+40)===4/3?'33⅓%':null,onlyInt(n=>8**(n+1)/4**(n-1)===128)[0],
+      (-2+4)/2+(-1+5)/2,'−2/3',4*12/(7-3),3*(12+16)-5*14,(14-2-3*2)/(3+1),
+      2*4-0-6,11,'1/'+(7*6/(3*2)),(2*onlyInt(n=>(3*n+2)%7===0)[0]+1)%7,(75-.6*75)+'%',
+      (24+36-40)/2,(13-12)+(4+12),onlyInt(n=>n/4>6.5&&n/4<7)[0],
+      cubeEnds.flat().reduce((a,b)=>a+b)/2,14*360/(2*(180-110)),((16+6+2)-(16-6+2))/2,
+      2*(38-6)-21-17,((Math.cbrt(27)+1)/2+1)**2);
     assert.equal(keys.length,rows.length);
     assert.equal(cmp(Math.abs(4/3-1),.3),keys[497]);
     for(let n=2;n<=12;n++){
@@ -455,7 +471,16 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
       }
     });
     const figures=rows.map(r=>r.figure).filter(Boolean);
-    assert.equal(new Set(figures).size,161+rows.slice(610).filter(r=>r.figure).length-3);
+    assert.equal(new Set(figures).size,161+rows.slice(610).filter(r=>r.figure).length-3-3);
+    for(const [first,end] of [[820,822],[826,829]]){
+      const family=rows.slice(first,end);
+      assert(family[0].figure&&family[0].skillFamilyId);
+      for(const row of family.slice(1)){
+        assert.equal(row.figure,family[0].figure);
+        assert.equal(row.skillFamilyId,family[0].skillFamilyId);
+        assert(selection.testConflicts(row,[family[0]]));
+      }
+    }
     assert.deepEqual(rows.slice(640,670).filter(r=>r.figure).map(r=>r.canonicalId),
       [642,648,649,650,651,652,656,670].map(n=>'ort26-quant-'+n));
     assert.equal(new Set(rows.slice(648,652).map(r=>r.figure)).size,1);
