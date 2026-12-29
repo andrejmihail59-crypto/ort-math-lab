@@ -223,3 +223,24 @@ test('28AX · SI speed and radial force agree with each instrument',()=>{
     assert(Math.abs(speed-mass*(theta(phase+dt)-theta(phase-dt))/(2*dt*bob.duration(mass)))<1e-7);
   }
 });
+
+test('28BB · hanging load stays attached, tension stays positive and energy is conserved',()=>{
+  const spring=models.find(m=>m.id==='spring');
+  for(let m=1;m<=8;m++)for(let k=5;k<=50;k+=5){
+    const amplitude=spring.motion(0,m,k).x;
+    const period=2*Math.PI*Math.sqrt(m/k);
+    for(const phase of [0,.125,.25,.375,.5,.75,1]){
+      const {length,x,v,force}=spring.motion(phase,m,k);
+      assert(force>0);
+      near(force,k*(length-2));
+      near(m*9.81-force,-k*x);
+      near(k*x*x+m*v*v,k*amplitude*amplitude);
+      near(v,-2*Math.PI/period*amplitude*Math.sin(phase*2*Math.PI));
+      const {lines:[wire],balls:[load]}=sample('spring',[m,k],phase);
+      near(Math.hypot(...wire[0]),0);
+      near(Math.hypot(...wire.at(-1).map((a,i)=>a-load.p[i])),load.r);
+      near(load.p[2],-length);
+      assert(wire.every(point=>point[2]>=load.p[2]+load.r-1e-9));
+    }
+  }
+});

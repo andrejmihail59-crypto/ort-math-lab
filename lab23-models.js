@@ -124,10 +124,22 @@
   add('pendulum','Кичине термелүүлөр|Малые колебания маятника',[param('L (m)',2)],'T ≈ 2π√(L/g) (s) · g = 9.81 m/s²',l=>[2*pi*sqrt(l/g)],(s,l)=>{
     const {angle:a}=bobState(s.time,l),p=[l*sin(a),0,-l*cos(a)];s.line([origin,p],mint);bead(s,p);s.ball(origin,.09,white);
   });
+  function springState(phase,m,k){
+    // Axis positive down. Keep the hanging spring under tension even for m=1, k=50.
+    const sag=m*g/k,amplitude=Math.min(.5,.8*sag);
+    const x=amplitude*cos(2*pi*phase);
+    return {length:2+sag+x,x,v:-amplitude*sqrt(k/m)*sin(2*pi*phase),force:k*(sag+x)};
+  }
   add('spring','Пружинадагы жүк|Груз на пружине',[mass,param('k (N/m)',20,5,50,5)],'T = 2π√(m/k) (s)',(m,k)=>[2*pi*sqrt(m/k)],(s,m,k)=>{
-    const length=2+m*g/k+.5*cos(2*pi*s.time);
-    s.line(path(141,t=>[.25*cos(18*pi*t),.25*sin(18*pi*t),-length*t]),mint);
-    s.ball([0,0,-length],.3*Math.cbrt(m),gold);
+    const {length}=springState(s.time,m,k);
+    const radius=.3*Math.cbrt(m);
+    // Taper to the suspension axis at both ends. Keep the last turn above the mass.
+    const coil=path(145,t=>{
+      const r=.27*Math.min(1,24*t,24*(1-t));
+      return [r*cos(18*pi*t),r*sin(18*pi*t),-(length-radius)*t];
+    });
+    s.line(coil,mint);
+    s.ball([0,0,-length],radius,gold);
   });
   add('mirror','Күзгүдөн чагылуу|Отражение от зеркала',[angle],'∠ = 2α (°) · α ⟂|∠ = 2α (°) · α от нормали',a=>[2*a],(s,a)=>{
     s.face([[-3,-1,0],[3,-1,0],[3,1,0],[-3,1,0]],blue);
@@ -328,6 +340,7 @@
   // depends on the current settings, including the two launch components.
   items.find(m=>m.id==='newton').motion=carriageState;
   items.find(m=>m.id==='pendulum').motion=bobState;
+  items.find(m=>m.id==='spring').motion=springState;
   const seconds={
     newton:()=>1,
     friction:(speed,mu)=>speed/(mu*g),

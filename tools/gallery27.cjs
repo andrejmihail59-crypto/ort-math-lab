@@ -43,8 +43,8 @@ async function run(){
           await scene.screenshot({path:name+'-'+view+'.png'});
         }
       }
-      if(process.env.DETAIL28==='1'&&['newton','pendulum'].includes(model.id)){
-        const cart=model.id==='newton';
+      if(process.env.DETAIL28==='1'&&['newton','pendulum','spring'].includes(model.id)){
+        const cart=model.id==='newton',spring=model.id==='spring';
         const panel=page.locator('.lab-measure28');
         const play=page.locator('#controls button').first();
         const reset=page.locator('#controls button').nth(3);
@@ -56,7 +56,12 @@ async function run(){
         await page.locator('.stage').screenshot({path:name+'-instrument.png'});
         await inputs.first().fill(cart?'16':'4');
         if(cart)await inputs.nth(1).fill('1');
-        assert.match(await read(),cart?/a = 16 m/:/T ≈ 4[,.]01 s/);
+        if(spring){
+          assert.match(await read(),/mg = 39[,.]24 N/);
+          await inputs.nth(1).fill('40');
+          assert.match(await read(),/Fₛ = 59[,.]24 N/);
+        }
+        assert.match(await read(),spring?/T = 1[,.]99 s/:cart?/a = 16 m/:/T ≈ 4[,.]01 s/);
         const changed=await read();
         await play.click();
         // Pause on the first changed frame, before a one-second run can finish
@@ -75,7 +80,7 @@ async function run(){
           await page.waitForFunction(()=>document.querySelector('.lab-measure28').innerText.includes('s = 8 m'));
           assert.match(await read(),/v = 16 m/);
         }else{
-          await page.waitForFunction(()=>document.querySelector('.lab-measure28').innerText.includes('θ = -'));
+          await page.waitForFunction(prefix=>document.querySelector('.lab-measure28').innerText.includes(prefix),spring?'x = -':'θ = -');
           await play.evaluate(b=>b.click());
         }
         await page.locator('.stage').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));

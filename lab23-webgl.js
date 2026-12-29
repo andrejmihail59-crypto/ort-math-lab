@@ -554,10 +554,14 @@ export function create(canvas,onPick,redraw) {
           for(let i=-4;i<=4;i++)line([arc(i*.05,.65),arc(i*.05,Math.abs(i)===3?.73:.7)],Math.abs(i)===3?gold:ice,length*.004);
           text([-side*.53,0,-length*.5],'L');
         }else{
-          for(const [z,label,col] of [[-2,'L₀',ice],[-length,'L₀ + mg/k',gold]]){
-            const x=z===-2?-side:side;
-            line([[x*.74,0,z],[x*1.16,0,z]],col,.022);
-            text([x*1.18,0,z+span*.13],label);
+          // Marks refer to the centre of the weight. The brass ring is equilibrium.
+          for(const [z,label,col,x] of [[-2,'L₀',ice,-side],[-length,'x = 0',gold,side]]){
+            line([[x*.78,.15,z],[x*1.14,.15,z]],col,.025);
+            mesh(new T.CylinderGeometry(.065,.065,.08,20),col,[x,.15,z],1,.4);
+            text([x*1.42,.15,z+.21],label);
+          }
+          for(let i=-5;i<=5;i++)if(i){
+            line([[side,.15,-length+i/10],[side+(Math.abs(i)===5?.17:.09),.15,-length+i/10]],ice,.012);
           }
         }
       }
@@ -2035,9 +2039,10 @@ export function create(canvas,onPick,redraw) {
           wire.userData.section=parts[0];continue;
         }
         const thickness=id==='dna'?({1:.014,4:.056,6:.079})[r]:model.subject==='chemistry'&&id!=='atom'?.051:span*r*.003;
-        const wire=line(p,id==='spring'?0xb6c5d0:c,thickness, p.length>2 && ['spring','field','circulation','throw','globe','parallelLength','day','atom','dna'].includes(id));
+        const wire=line(p,id==='spring'?0xcde4f7:c,id==='spring'?.034:thickness, p.length>2 && ['spring','field','circulation','throw','globe','parallelLength','day','atom','dna'].includes(id));
         if(!wire)continue;
         if(id==='spring'){
+          wire.material.metalness=.38;wire.material.roughness=.24;
           const initial=p.at(-1)[2];animators.push((_,next)=>{wire.scale.y=next[i].points.at(-1)[2]/initial});
         }else if(id==='pendulum'){
           animators.push((_,next)=>{
@@ -2062,7 +2067,7 @@ export function create(canvas,onPick,redraw) {
         }
         if(['meeting','trip','chase'].includes(id)){vehicle(o,i,id==='meeting'&&c==='#ffb450',exam);continue}
         const ball=oval(p[0],Array(3).fill(r),c,1,36);
-        if(id==='pendulum'&&r>.1){
+        if((id==='pendulum'||id==='spring')&&r>.1){
           ball.material.roughness=.27;ball.material.metalness=.42;
         }
         if(model.drag&&c==='#fa7777')ball.userData.handle=true;

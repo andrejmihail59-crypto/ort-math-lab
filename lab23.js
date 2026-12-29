@@ -55,13 +55,15 @@
     lastSample=time;
     const state=model.motion(time,...values), cart=model.id==='newton';
     const [n,m]=values;
-    const readouts=cart?
+    const readouts=model.id==='spring'?
+      ['x = '+fmt(state.x)+' m','T = '+fmt(cycleSeconds())+' s','v = '+fmt(state.v)+' m/s',
+        'L = '+fmt(state.length)+' m','mg = '+fmt(n*9.81)+' N','Fₛ = '+fmt(state.force)+' N']:cart?
       ['t = '+fmt(time)+' s','m = '+fmt(m)+' kg','F = '+fmt(n)+' N','a = '+fmt(state.a)+' m/s²',
         'v = '+fmt(state.v)+' m/s','s = '+fmt(state.x)+' m']:
       ['L = '+fmt(n)+' m','T ≈ '+fmt(cycleSeconds())+' s','θ = '+fmt(state.angle*180/Math.PI)+'°',
         '|v| = '+fmt(Math.abs(state.v))+' m/s','g = 9.81 m/s²','Fₜ/m ≈ '+fmt(state.tensionPerMass)+' m/s²'];
     readouts.forEach((value,i)=>{if(meters[i].textContent!==value)meters[i].textContent=value});
-    up.setAttribute('transform','rotate('+(cart?0:-state.angle*180/Math.PI)+' 36.5 44)');
+    up.setAttribute('transform','rotate('+(model.id==='pendulum'?-state.angle*180/Math.PI:0)+' 36.5 44)');
   }
   const status=document.createElement('div');
   status.className='atlasStatus26';status.hidden=true;status.setAttribute('role','status');stage.append(status);
@@ -550,9 +552,9 @@
     cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
     gauge.hidden=Boolean(exam)||!m.motion;
     if(!gauge.hidden){
-      up.querySelector('text').textContent=m.id==='newton'?'N':'Fₜ';
+      up.querySelector('text').textContent=m.id==='newton'?'N':m.id==='spring'?'Fₛ':'Fₜ';
       right.setAttribute('visibility',m.id==='newton'?'visible':'hidden');
-      gauge.setAttribute('aria-label',m.id==='newton'?t('Күчтөрдүн багыты жана өлчөөлөр','Направления сил и измерения'):t('Жиптин тартылуу күчү жана оордук күчү','Натяжение нити и сила тяжести'));
+      gauge.setAttribute('aria-label',m.id==='spring'?t('Серпилгич күч жана оордук күчү','Сила упругости и сила тяжести'):m.id==='newton'?t('Күчтөрдүн багыты жана өлчөөлөр','Направления сил и измерения'):t('Жиптин тартылуу күчү жана оордук күчү','Натяжение нити и сила тяжести'));
     }
     lastSample=null;
     resetCamera();time=0;playing=false;animate();
@@ -587,6 +589,7 @@
       (m.subject==='biology'?t('Окуу схемасы. Бөлүгүн тандаңыз.','Учебная схема. Выберите часть.'):
       m.subject==='chemistry'?t('Түстөр шарттуу, масштаб сакталган эмес.','Условные цвета и размеры, без соблюдения масштаба.'):
       m.id==='newton'?t('Күчтөрдүн багыттары. N = mg. Ар бир тажрыйба 1 секундага созулат.','Направления сил. N = mg. Длительность заезда 1 секунда.'):
+      m.id==='spring'?t('x тең салмактан ылдый карай өлчөнөт. Бөлүктүн баасы 0,1 м. Fₛ өйдө, mg ылдый багытталган.','Смещение x отсчитывается вниз от равновесия. Деление шкалы 0,1 м. Fₛ направлена вверх, mg вниз.'):
       m.id==='pendulum'?t('Fₜ жипти бойлой таянычка, mg ылдый багытталган. Шкаланын кадамы 0,05 рад.','Fₜ направлена вдоль нити к подвесу, mg вниз. Шаг шкалы 0,05 рад.'):
       dynamic.has(m.id)?t('Кыймыл жай көрсөтүлөт, убакыт шарттуу.','Движение показано в условном времени.'):'');
     $('parts').replaceChildren();$('explain').textContent=hint;
