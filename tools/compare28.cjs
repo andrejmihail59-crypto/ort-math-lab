@@ -20,24 +20,27 @@ async function build(embed){
     const thumb=await img.resize({width:760,withoutEnlargement:true}).webp({quality:85}).toBuffer();
     return 'data:image/webp;base64,'+thumb.toString('base64');
   }
-  for(const {id,subject} of models){
+  for(const {id,subject,sectionable,specimen} of models){
     const {title,note,status}=audit.get(id);
     assert(title&&note&&status,id);
-    const stage=/^28(?:A[DHKQSX]|BB)/u.test(status)?'changed':status.includes('В очереди')?'pending':'prior';
-    const shots={};
+    const stage=/^29/.test(status)||/^28(?:A[DHKQSX]|BB)/u.test(status)?'changed':status.includes('В очереди')?'pending':'prior';
+    const shots={},extra=[];
+    if(['pyramid','prism','cylinder','cone'].includes(id))extra.push(['net','Развёртка'],['cut','Равные объёмы'],['normal','Вид на срез']);
+    if(['newton','pendulum','spring'].includes(id))extra.push(['instrument','Приборы'],['running','Изменение параметров']);
+    if(id==='net')extra.push(['open','Развёртка'],['fold','Сгиб 65°'],['closed','Куб']);
+    if(id==='sphere'||id==='section')extra.push(['radius','Радиус 5'],['offset','Смещение'],['cut','Равные объёмы'],['normal','Вид на срез']);
+    if(['mirror','refraction'].includes(id))extra.push(['angle5','α = 5°'],['angle85','α = 85°']);
+    if(sectionable)for(const prefix of specimen?['','leaf-']:['']){
+      for(const [tag,label] of Object.entries({plane0:'0°',plane45:'45°',plane90:'90°',shift:'32° · смещение 0,15',split:'Обе части',second:'Вторая часть',inside:'Приближение',joined:'После сборки'}))
+        extra.push([prefix+tag,(prefix?'Клетка листа · ':'')+label]);
+    }
     for(const w of sizes){
       const name=subject+'-'+id;
       const pair=[await picture('before/'+w+'/'+name+'.png'),await picture('after/'+w+'/'+name+'.png')];
-      if(['pyramid','prism','cylinder','cone'].includes(id))for(const view of ['net','cut','normal'])
-        pair.push(await picture('after/'+w+'/'+name+'-'+view+'.png'));
-      if(['newton','pendulum','spring'].includes(id))for(const view of ['instrument','running'])
-        pair.push(await picture('after/'+w+'/'+name+'-'+view+'.png'));
-      if(id==='net')for(const view of ['open','fold','closed'])pair.push(await picture('after/'+w+'/'+name+'-'+view+'.png'));
-      if(id==='sphere'||id==='section')for(const view of ['radius','offset','cut','normal'])
-        pair.push(await picture('after/'+w+'/'+name+'-'+view+'.png'));
+      for(const [view] of extra)pair.push(await picture('after/'+w+'/'+name+'-'+view+'.png'));
       shots[w]=pair;
     }
-    entries.push({id,title,note,status,stage,shots});
+    entries.push({id,subject,title,note,status,stage,shots,captions:['До · 2428be2','После · 29',...extra.map(pair=>pair[1])]});
   }
   const html=fs.readFileSync(path.join(__dirname,'compare28.html'),'utf8')
     .replace('/* DATA */',()=>JSON.stringify(entries).replaceAll('<','\\u003c'));

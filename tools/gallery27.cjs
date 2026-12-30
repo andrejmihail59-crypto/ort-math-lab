@@ -88,6 +88,56 @@ async function run(){
         await reset.click();
         assert.equal(await read(),initial);
       }
+      if(process.env.DETAIL28==='1'&&['mirror','refraction'].includes(model.id)){
+        const parts=page.locator('#parts button');
+        assert.equal(await parts.count(),4);
+        for(const angle of [5,85]){
+          await page.locator('#variables input').first().fill(String(angle));
+          if(model.id==='refraction')await page.locator('#variables input').nth(1).fill(angle===5?'2':'1');
+          await scene.evaluate(c=>c.scrollIntoView({block:'center',behavior:'instant'}));
+          await scene.screenshot({path:name+'-angle'+angle+'.png'});
+        }
+        await parts.last().click();
+        assert.match(await page.locator('#explain').innerText(),/Чагылган нур|Сынган нур|Отражённый луч|Преломлённый луч/);
+      }
+      if(process.env.CUT29==='1'&&model.sectionable){
+        async function sections(prefix){
+          const panel=page.locator('.slice26'),buttons=panel.locator('button');
+          const frame=async view=>{
+            await scene.evaluate(c=>{c.blur();c.scrollIntoView({block:'center',behavior:'instant'})});
+            await scene.screenshot({path:prefix+'-'+view+'.png'});
+          };
+          const click=locator=>locator.evaluate(b=>b.click());
+          if(!await panel.evaluate(el=>el.open))await click(panel.locator('summary'));
+          const position=page.locator('.study26 input').first();
+          for(const [i,deg] of [[0,0],[2,45],[1,90]]){
+            await click(buttons.nth(i));
+            assert.equal(await panel.locator('input').first().inputValue(),String(deg));
+            await frame('plane'+deg);
+          }
+          await panel.locator('input').first().fill('32');
+          await position.fill('0.15');
+          await frame('shift');
+          await click(buttons.nth(3));
+          await frame('split');
+          await click(buttons.nth(5));
+          await frame('second');
+          await click(buttons.nth(4));
+          const front=panel.locator('[data-normal],[data-stem]');
+          if(await front.count())await click(front);
+          await scene.dispatchEvent('wheel',{ctrlKey:true,deltaY:-150});
+          await frame('inside');
+          await click(buttons.last());
+          assert.equal(await position.inputValue(),'1');
+          await click(page.locator('#controls button').nth(3));
+          await frame('joined');
+        }
+        await sections(name);
+        if(model.specimen){
+          await page.locator('[data-specimen=plantCell]').click();
+          await sections(name+'-leaf');
+        }
+      }
       const spherical=['sphere','section'].includes(model.id);
       if(process.env.DETAIL28==='1'&&(spherical||['prism','pyramid','cone','cylinder'].includes(model.id))){
         const frame=async view=>{

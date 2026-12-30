@@ -2,7 +2,7 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AGARTUU 28.0 · Сравнение моделей</title>
+<title>AGARTUU 29.0 · Сравнение моделей</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;max-width:1340px;padding:clamp(12px,3vw,48px);background:#edf3fa;color:#122d46;font:16px/1.48 system-ui,sans-serif}
 header{background:#0d263f;color:white;border-radius:20px;padding:clamp(18px,3vw,40px)}header b{color:#ffd483;letter-spacing:2px}h1,h2,p,figure{margin:.45em 0}h1{font-size:clamp(26px,4vw,44px);line-height:1.15}header p{color:#cee4fa;max-width:72ch}
@@ -10,9 +10,10 @@ nav{display:flex;flex-wrap:wrap;gap:10px;padding:18px 0;align-items:center}selec
 article p{color:#365576}small{color:#146452;font-weight:700}dialog{border:none;border-radius:14px;max-width:96vw}dialog::backdrop{background:#021629df}dialog img{max-height:78vh}dialog button{margin:0 0 8px}output{font-weight:bold}
 @media(max-width:760px){section{grid-template-columns:1fr}select{width:100%}h2{font-size:1.25rem}}
 </style>
-<header><b>AGARTUU 28.0</b><h1>Лаборатория · 76 сцен</h1>
-<p>Кадры WebGL в Chromium. Слева исходный вид 2428be2, справа версия после 28BB. На телефоне кадры расположены друг под другом. Угол камеры при открытии одинаковый. Нажмите на снимок, чтобы увеличить.</p></header>
+<header><b>AGARTUU 29.0</b><h1>Лаборатория · 76 сцен</h1>
+<p>Кадры WebGL в Chromium. Слева исходный вид 2428be2, справа рабочая версия 29. На телефоне кадры расположены друг под другом. Съёмка режима сечения не означает, что внутренние ткани модели уже готовы. Нажмите на снимок, чтобы увеличить.</p></header>
 <nav>
+<select aria-label="Предмет" id="subject"><option value="">Все предметы</option><option value="math">Математика</option><option value="physics">Физика</option><option value="chemistry">Химия</option><option value="biology">Биология</option><option value="geography">География</option></select>
 <select aria-label="Модель" id="model"><option value="">Все модели</option></select>
 <select aria-label="Статус" id="status"><option value="">Все статусы</option><option value="changed">Изменены с 2428be2</option><option value="prior">Предыдущие изменения</option><option value="pending">В очереди</option></select>
 <select aria-label="Ширина экрана" id="width"><option>390</option><option>820</option><option selected>1440</option></select>
@@ -22,23 +23,28 @@ article p{color:#365576}small{color:#146452;font-weight:700}dialog{border:none;b
 <dialog><button>Закрыть ×</button><img alt=""></dialog>
 <script>
 const entries=/* DATA */;
-const [model,stage,size]=document.querySelectorAll('select'),list=document.querySelector('main'),dialog=document.querySelector('dialog');
-const captions=['До · 2428be2','После · 28BB','Развёртка','Равные объёмы','Вид на срез'];
-for(const e of entries)model.add(new Option(e.title,e.id));
+const [subject,model,stage,size]=document.querySelectorAll('select'),list=document.querySelector('main'),dialog=document.querySelector('dialog');
+function updateModels(){
+ model.length=1;
+ for(const e of entries)if(!subject.value||subject.value===e.subject)model.add(new Option(e.title,e.id));
+ model.selectedIndex=0;
+}
+subject.onchange=()=>{updateModels();draw()};
+updateModels();
 function child(parent,type,text){
  const el=document.createElement(type);parent.append(el);if(text)el.textContent=text;return el;
 }
 function draw(){
  list.replaceChildren();
  for(const e of entries){
-  if(model.value&&model.value!==e.id||stage.value&&stage.value!==e.stage)continue;
+  if(subject.value&&subject.value!==e.subject||model.value&&model.value!==e.id||stage.value&&stage.value!==e.stage)continue;
   const block=child(list,'article');
   child(block,'small',e.id+' · '+size.value+' px');
   child(block,'h2',e.title);
   child(block,'p',e.status);
   const pair=child(block,'section');
   e.shots[size.value].forEach((url,i)=>{
-   const title=['newton','pendulum','spring'].includes(e.id)?[...captions.slice(0,2),'Приборы','Изменение параметров'][i]:e.id==='net'?[...captions.slice(0,2),'Плоскость · 0°','Сгиб · 65°','Куб · 90°'][i]:['sphere','section'].includes(e.id)?[...captions.slice(0,2),'Радиус 5','Смещение плоскости','Равные объёмы','Вид на срез'][i]:captions[i];
+   const title=e.captions[i];
    const f=child(pair,'figure');child(f,'figcaption',title);
    const btn=child(f,'button'),pic=child(btn,'img');pic.alt=e.title+' · '+title;pic.loading='lazy';pic.src=url;
    btn.onclick=()=>{const big=dialog.querySelector('img');big.alt=pic.alt;big.src=pic.src;dialog.showModal()};

@@ -456,8 +456,88 @@ export function create(canvas,onPick,redraw) {
     line([[0,0,0],[r,0,0]],ice,.03);
     if(!exam)text([r/2,0,.65],'r');
   }
+  // Optical bench in the xz plane, y goes away from the observer. The scale
+  // sits behind the glass. Only the ray through the centre of curvature exits
+  // without another angular deflection.
+  function opticalBench(id,[degrees,n],parts,exam){
+    const mirror=id==='mirror',rad=Math.PI/180,a=degrees*rad;
+    const b=mirror?a:Math.asin(Math.sin(a)/n);
+    const r=2.55,steel=0x5d798f;
+    section=parts[0];
+    if(mirror){
+      const layer=(w,h,d,y,z,c,metal)=>mesh(new T.BoxGeometry(w,h,d),c,[0,y,z],1,metal);
+      layer(5.96,.055,.82,0,-.0275,0xd5edfa,.6).material.roughness=.12;
+      layer(6,.16,.88,0,-.135,steel,.46);
+      for(const sign of [-1,1]){
+        const x=2.64*sign;
+        mesh(new T.BoxGeometry(.39,.31,1.04),0x213952,[x,0,-.25],1,.43);
+        mesh(new T.BoxGeometry(.67,.09,1.34),steel,[x,0,-.44],1,.4);
+        const screw=mesh(new T.CylinderGeometry(.095,.095,.04,16),ice,[x,-.54,-.25],1,.55);
+        screw.rotation.x=Math.PI/2;
+        line([[x-.06,-.565,-.25],[x+.06,-.565,-.25]],0x0c1929,.014);
+      }
+    }else{
+      const profile=new T.Shape();
+      profile.moveTo(-r,0);profile.absarc(0,0,r,Math.PI,2*Math.PI,false);
+      profile.closePath();
+      const prism=new T.ExtrudeGeometry(profile,{depth:.66,bevelEnabled:false,curveSegments:coarse?48:96});
+      prism.translate(0,0,-.33);
+      const glass=mesh(prism,0x299ec9,[0,0,0],n===1?.06:.19,0);
+      glass.material.side=T.DoubleSide;glass.material.roughness=.16;
+      for(const y of [-.33,.33]){
+        line([[-r,y,0],[r,y,0]],ice,.016);
+        line(Array.from({length:65},(_,i)=>[r*Math.cos(i*Math.PI/64),y,-r*Math.sin(i*Math.PI/64)]),sky,.019,true);
+      }
+      for(const x of [-r,r])line([[x,-.33,0],[x,.33,0]],ice);
+    }
+    section=parts[1];
+    const signs=mirror?[1]:[1,-1];
+    for(const sign of signs){
+      for(let i=0;i<12;i++)line([[0,0,sign*(i*.23+.04)],[0,0,sign*(i*.23+.17)]],ice,.013);
+      if(exam)continue;
+      const track=new T.Shape();
+      track.absarc(0,0,2.18,0,Math.PI,false);
+      track.absarc(0,0,1.76,Math.PI,0,true);track.closePath();
+      const rim=mesh(new T.ExtrudeGeometry(track,{depth:.07,bevelEnabled:false,curveSegments:48}),0x25465f,[0,.54,0],1,.18);
+      if(sign<0)rim.rotation.z=Math.PI;
+      const ticks=[];
+      for(let i=-90;i<=90;i+=5){
+        for(const length of [1.78,i%15===0?2.12:1.93])ticks.push(vec([length*Math.sin(i*rad),.46,sign*length*Math.cos(i*rad)]));
+      }
+      put(new T.LineSegments(use(new T.BufferGeometry().setFromPoints(ticks)),use(new T.LineBasicMaterial({color:ice}))),[0,0,0]);
+    }
+    for(const side of [-1,1]){
+      const angle=side<0?a:b,sign=side>0&&!mirror?-1:1;
+      const pt=(radius,t=angle)=>[side*radius*Math.sin(t),0,sign*radius*Math.cos(t)];
+      const axis=vec(pt(1)),tint=side<0?gold:mint;
+      section=parts[side<0?2:3];
+      // Collimator with a recessed aperture and two knurled collars.
+      if(side<0&&!exam){
+        for(const [from,to,width,c] of [[2.49,2.63,.09,steel],[2.63,3.05,.155,0x19334b],[2.65,2.7,.17,gold],[2.94,2.99,.17,steel],[3.05,3.13,.12,steel]]){
+          const sleeve=mesh(new T.CylinderGeometry(width,width,to-from,24),c,pt((from+to)/2),1,.46);
+          sleeve.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis);
+        }
+      }
+      const end=side<0&&!exam?2.49:3;
+      const beam=line([[0,0,0],pt(end)],tint,.026);
+      beam.userData.light=tint;beam.material.emissiveIntensity=.73;
+      const arrow=mesh(new T.ConeGeometry(.095,.26,20),tint,pt(1.5));
+      arrow.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.multiplyScalar(side));
+      if(!exam){
+        line(Array.from({length:25},(_,i)=>pt(.82,i*angle/24)),tint,.024,true);
+        // Keep the symbol inside its measured sector. Very narrow
+        // wedges use a leader from the midpoint of the measured arc.
+        const narrow=angle<.48;
+        const q=pt(1.19,narrow?(angle+Math.PI/2)/2:angle/2);
+        if(narrow)line([pt(.82,angle/2),q],tint,.009);
+        const label=text(q,side<0||mirror?'α':'β');
+        label.scale.multiplyScalar(1.3);
+      }
+    }
+  }
   function apparatus(id,values,parts,exam){
     section=parts.at(-1);
+    if(id==='mirror'||id==='refraction')return opticalBench(id,values,parts,exam);
     if(id==='field')return inductionRig(values,parts,exam);
     if(id==='slope')return rampRig(values,parts,exam);
     if(id==='fall')return dropRig(values,parts,exam);
@@ -481,50 +561,6 @@ export function create(canvas,onPick,redraw) {
           const tip=mesh(new T.ConeGeometry(.074,.18,14),gold,pt(.382));
           tip.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vec([ -Math.cos(a),-Math.sin(a),0]));
         }
-      }
-    }else if(id==='mirror'||id==='refraction'){
-      const a=values[0]*Math.PI/180;
-      const b=id==='mirror'?a:Math.asin(Math.sin(a)/values[1]);
-      if(id==='mirror'){
-        mesh(new T.BoxGeometry(6,.09,2),0xb4c8da,[0,0,-.055],1,.76);
-        for(let i=-14;i<=14;i++)line([[i/5,-1,-.04],[i/5+.09,-1,-.16]],0xb4c8da,.014);
-      }else{
-        // Centre the flat face on the incident point. Every transmitted ray
-        // meets the semicircular boundary normally, including grazing inputs.
-        const r=2.55;
-        const profile=new T.Shape();
-        profile.moveTo(-r,0);profile.absarc(0,0,r,Math.PI,2*Math.PI,false);
-        profile.closePath();
-        const prism=new T.ExtrudeGeometry(profile,{depth:.72,bevelEnabled:false,curveSegments:coarse?36:96});
-        prism.translate(0,0,-.36);
-        const glass=mesh(prism,0x32add5,[0,0,0],.23,0);
-        glass.material.side=T.DoubleSide;
-        for(const y of [-.36,.36]){
-          line([[-r,y,0],[r,y,0]],ice,.014);
-          line(Array.from({length:81},(_,i)=>[r*Math.cos(i*Math.PI/80),y,-r*Math.sin(i*Math.PI/80)]),sky);
-        }
-      }
-      if(!exam){
-        const ticks=[];
-        for(const sign of (id==='mirror'?[1]:[1,-1]))for(let i=-85;i<=85;i+=5){
-          const t=i*Math.PI/180;
-          for(const r of [1.57,i%15===0?1.74:1.64])ticks.push(vec([r*Math.sin(t),.055,sign*r*Math.cos(t)]));
-        }
-        put(new T.LineSegments(use(new T.BufferGeometry().setFromPoints(ticks)),use(new T.LineBasicMaterial({color:ice}))),[0,0,0]);
-        // Keep labels on opposite sides of the normal even for small angles.
-        if(a>.25){
-          text([-1.12*Math.sin(a/2),0,1.12*Math.cos(a/2)],'α');
-          if(b>.25||id==='refraction')text([1.12*Math.sin(b/2),0,(id==='mirror'?1:-1)*1.12*Math.cos(b/2)],id==='mirror'?'α':'β');
-        }
-      }
-      for(const side of [-1,1]){
-        const angle=side<0?a:b,sign=side>0&&id==='refraction'?-1:1;
-        const pt=(r,t)=>[side*r*Math.sin(t),0,sign*r*Math.cos(t)];
-        const tint=side<0?gold:mint;
-        line(Array.from({length:31},(_,i)=>pt(.78,i*angle/30)),tint,.018,true);
-        line([[0,0,0],pt(3,angle)],tint,.016);
-        const arrow=mesh(new T.ConeGeometry(.085,.24,20),tint,pt(2,angle));
-        arrow.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vec(pt(side,angle)));
       }
     }else if(id==='buoyancy'){
       const submerged=2*values[0]/1000;
@@ -2001,6 +2037,7 @@ export function create(canvas,onPick,redraw) {
     }
   }
   function convert(shapes,model,parts,exam,values){
+    if(model.id==='mirror'||model.id==='refraction')return;
     if(!exam&&['water','methane','ammonia','co2'].includes(model.id))bondAngles(model.id,shapes,parts);
     const id=model.id;
     if(id==='salt'){
@@ -2024,14 +2061,13 @@ export function create(canvas,onPick,redraw) {
         if(id==='series'||id==='parallel')continue;
         if(!exam)text(p[0],o.text);
       }else if(o.kind==='face'){
-        if(id==='slope'||id==='fall'||id==='refraction'||id==='buoyancy'&&i>0)continue;
+        if(id==='slope'||id==='fall'||id==='buoyancy'&&i>0)continue;
         face(p,c,model.interactive&&!model.flat?1:.48);
 
         if(id==='net')line([...p,p[0]],ice);
       }else if(o.kind==='line'){
         if(id==='slope'||id==='fall'&&p.length===51)continue;
         if(id==='series'||id==='parallel')continue;
-        if((id==='mirror'||id==='refraction')&&p.length===3)continue;
         const graticule=model.subject==='geography'&&r===1;
         if(graticule){
           const wire=put(new T.Line(use(new T.BufferGeometry().setFromPoints(p.map(vec))),
@@ -2214,8 +2250,8 @@ export function create(canvas,onPick,redraw) {
       if(id==='tank')bounds.set(vec([-.1,2.5,-.1]),vec([3.1,0,values[0]/50+1.4]));
       if(id==='pressure'){
         bounds.expandByPoint(vec([0,0,-7.15]));
-      }else if(id==='refraction'){
-        bounds.expandByPoint(vec([0,0,-3]));
+      }else if(id==='mirror'||id==='refraction'){
+        bounds.set(vec([-3.2,.7,id==='mirror'?-.6:-3.2]),vec([3.2,-.7,3.2]));
       }else if(id==='buoyancy'){
         bounds.expandByPoint(vec([0,0,-2.44]));
       }else if(id==='spring'||id==='pendulum'){
@@ -2259,7 +2295,7 @@ export function create(canvas,onPick,redraw) {
       }
       if(!exam)partition(parts,id,values);
       const fit=(!exam&&['point','vector'].includes(id)?.91:['cube','ammonia','array25'].includes(id)?.79:['tank','frustum','globe','fraction'].includes(id)?.9:['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
-      const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.035:
+      const factor=id==='mirror'?Math.min(camera.aspect*1.02,1.46):id==='refraction'?1.06:id==='newton'?Math.min(camera.aspect,2.2)*1.035:
         ['series','parallel'].includes(id)?Math.min(camera.aspect*1.04,1.29):
         id==='lever'?Math.min(camera.aspect*.91,1.08):
         id==='throw'&&values[1]<=60?Math.min(camera.aspect*.91,1.38):1;
@@ -2279,7 +2315,7 @@ export function create(canvas,onPick,redraw) {
         o.material.opacity=faded?.055:active?1:o.userData.opacity*alpha;
         o.material.transparent=o.material.opacity<1||o.isSprite===true||!!o.userData.flow;
         o.material.depthWrite=!o.material.transparent;
-        o.material.emissive?.setHex(active?0x254d54:0);
+        o.material.emissive?.setHex(active?0x254d54:o.userData.light||0);
         o.material.needsUpdate=true;
       }
       lastFocus=visual;
