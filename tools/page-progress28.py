@@ -28,6 +28,7 @@ def reconcile(folder):
     done.add(('06-1', 15))
     done.add(('06-1', 17))
     done.add(('06-1', 21))
+    done.add(('04-2', 5))  # First passage starts here. Page 8 also starts a second text.
     for table in ['registry27', 'aliases27', 'registry28', 'aliases28']:
         for row in records(docs / (table + '.csv')):
             doc, page = row['pdf'], int(row['page'])
@@ -38,7 +39,7 @@ def reconcile(folder):
                 (doc == '03-1' and (1 <= page <= 14 or 25 <= page <= 29)) or
                 (doc == '03-3' and 1 <= page <= 24) or
                 (doc == '03-4' and 1 <= page <= 6) or
-                (doc == '04-2' and 1 <= page <= 4) or
+                (doc == '04-2' and 1 <= page <= 7) or
                 (doc == '06-1' and 1 <= page <= 28) or
                 (doc == '06-2' and 1 <= page <= 8) or
                 (doc == '06-3' and 1 <= page <= 10) or
