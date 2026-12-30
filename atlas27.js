@@ -1,3 +1,4 @@
+import {tracePlane,tissueRegions} from '/lab23-webgl.js';
 import * as T from '/assets/three-r180/three.module.min.js';
 const slugs='bones muscle heart lung gut nerve renal hormone lymph sense'.split(' ');
 const systems=['Скелет|Скелет','Булчуңдар|Мышцы','Жүрөк жана кан тамырлар|Сердце и сосуды','Дем алуу|Дыхание','Тамак сиңирүү|Пищеварение','Нерв системасы|Нервная система','Заара бөлүп чыгаруу|Мочевыделение','Ички секреция|Эндокринная система','Лимфа системасы|Лимфатическая система','Сезүү органдары|Органы чувств'];
@@ -84,7 +85,7 @@ export function showAtlas(stamp){
   const q=id=>dialog.querySelector('#a'+id),canvas=dialog.querySelector('canvas');
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.00001,20);
   let renderer;
-  try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))}
+  try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.2:1.65))}
   catch{q('Status').textContent=t('3D үчүн WebGL 2 керек. Тизмеден тандаңыз.|Для 3D нужен WebGL 2. Доступен справочник.')}
   const keyLight=new T.DirectionalLight(0xffefda,2.25),rim=new T.DirectionalLight(0xb5dfff,2.1);
   keyLight.position.set(3,5,4);rim.position.set(-2,2,-4);
@@ -149,10 +150,45 @@ export function showAtlas(stamp){
     control.type='range';control.min=0;control.max=100;control.value=0;control.style.width='112px';
     control.setAttribute('aria-label',control===cut?t('Кесилиш|Сечение'):t('Аралык|Зазор'));
   }
-  let halves=[],pending=0;
+  const degrees=document.createElement('input');
+  degrees.type='range';degrees.min=0;degrees.max=180;degrees.value=45;
+  degrees.setAttribute('aria-label',t('Бурч|Угол среза'));
+  const half=document.createElement('select');
+  half.setAttribute('aria-label',t('Бөлүктөр|Половины'));
+  for(const title of ['Эки бөлүк|Обе части','Биринчи|Первая','Экинчи|Вторая'])half.add(new Option(t(title)));
+  let halves=[],pending=0,signature='',faces=[],axis;
+  function discard(){
+    for(const [mesh,copy] of faces){copy.removeFromParent();mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose()}
+    faces=[];signature='';delete canvas.dataset.sections;
+  }
+  // Mesh coordinates are already in metres in the atlas frame. Cache the
+  // topology while the halves travel, recompute when the plane moves.
+  function sections(normal,mid,radius){
+    const stamp=[...normal.toArray(),mid].join();
+    if(stamp===signature)return;
+    discard();signature=stamp;
+    const u=new T.Vector3(-normal.y,normal.x,0),identity=new T.Matrix4();
+    for(const [original] of halves){
+      const g=original.geometry;
+      const loops=tracePlane(g.attributes.position,g.index,identity,normal,mid,radius*1e-6,true);
+      for(const {ring,holes} of tissueRegions(loops)){
+        const cells=T.ShapeUtils.triangulateShape(ring,holes);
+        if(!cells.length)continue;
+        const path=[ring,...holes].flat().map(({x,y})=>normal.clone().multiplyScalar(mid).addScaledVector(u,x).setZ(y));
+        const geometry=new T.BufferGeometry().setFromPoints(path);
+        geometry.setIndex(cells.flat());geometry.computeVertexNormals();
+        const color=original.material.color.clone().lerp(new T.Color(0xffc69b),.27);
+        const cap=new T.Mesh(geometry,new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.88}));
+        const other=cap.clone();scene.add(cap,other);faces.push([cap,other]);
+      }
+    }
+    canvas.dataset.sections=String(faces.length);
+  }
   function whole(){
     cancelAnimationFrame(pending);pending=0;
+    discard();half.selectedIndex=0;
     for(const [original,copy] of halves){
+      original.visible=true;
       original.position.set(0,0,0);original.material.clippingPlanes=null;
       scene.remove(copy);copy.material.dispose();
     }
@@ -167,17 +203,24 @@ export function showAtlas(stamp){
       const copy=new T.Mesh(obj.geometry,obj.material.clone());
       scene.add(copy);halves.push([obj,copy]);
     }
-    const normal=[new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(1,1,.45).normalize()][direction.selectedIndex];
+    const theta=(direction.selectedIndex===2?Number(degrees.value):90*direction.selectedIndex)*Math.PI/180;
+    const normal=axis=new T.Vector3(Math.cos(theta),Math.sin(theta),0);
     const bounds=new T.Box3();
     for(const [o] of halves){
       if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
       bounds.union(o.geometry.boundingBox);
     }
     if(bounds.isEmpty())return;
-    const radius=bounds.getSize(new T.Vector3()).dot(normal)*.5;
+    const radius=bounds.getSize(new T.Vector3()).dot(normal.clone().setX(Math.abs(normal.x)))*.5;
     const mid=bounds.getCenter(new T.Vector3()).dot(normal)+(Number(cut.value)/50-1)*radius;
     const distance=Number(gap.value)*radius*.0035;
+    sections(normal,mid,radius);
+    for(const pair of faces)for(const [i,o] of pair.entries()){
+      o.visible=!half.selectedIndex||half.selectedIndex===i+1;
+      o.position.copy(normal).multiplyScalar((i?-1:1)*(distance-radius*.00002));
+    }
     for(const pair of halves)for(const [i,o] of pair.entries()){
+      o.visible=!half.selectedIndex||half.selectedIndex===i+1;
       const sign=i?-1:1;
       o.position.copy(normal).multiplyScalar(sign*distance);
       o.material.clippingPlanes=[new T.Plane(normal.clone().multiplyScalar(sign),-sign*mid-distance)];
@@ -198,6 +241,8 @@ export function showAtlas(stamp){
     }
     pending=requestAnimationFrame(tick);
   }
+  degrees.oninput=()=>{direction.selectedIndex=2;if(!+cut.value)cut.value=50;slice()};
+  half.onchange=()=>{if(!+cut.value)cut.value=50;slice()};
   cut.oninput=gap.oninput=direction.onchange=()=>{
     cancelAnimationFrame(pending);
     if(!+cut.value&&+gap.value&&document.activeElement!==cut)cut.value=50;
@@ -269,8 +314,17 @@ export function showAtlas(stamp){
       if(isolated&&!companion&&sectionKeys.has(current.key)&&children.length){
         const label=document.createElement('label');label.textContent=t('Кесилиш |Сечение ');label.append(cut);
         const note=document.createElement('small');
-        note.textContent=t('Беттик модель. Кесилген жердеги ткандар көрсөтүлгөн эмес.|Модель поверхности. Ткани на срезе не показаны.');
-        q('Actions').append(direction,label,gap);
+        note.textContent=t('Жабык контурлар гана толтурулат. Түстөр шарттуу.|Заполнены только замкнутые контуры. Цвета условные.');
+        q('Actions').append(direction,label,degrees,gap,half);
+        button('Actions',t('Кесилишке тик кароо|Вид на срез'),()=>{
+          if(!+cut.value||+cut.value===100)cut.value=50;
+          if(!half.selectedIndex)half.selectedIndex=2;
+          slice();
+          if(!axis)return;
+          const look=axis.clone().multiplyScalar(half.selectedIndex===1?-1:1);
+          pitch=Math.asin(look.y);yaw=Math.atan2(look.x,look.z);
+          view();
+        });
         button('Actions',t('Ажыратуу|Раздвинуть'),()=>travel(90));
         button('Actions',t('Бириктирүү|Собрать'),()=>travel(0));
         q('Actions').append(note);

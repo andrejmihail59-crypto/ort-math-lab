@@ -8,7 +8,8 @@ const solids=['cube','box','cylinder','pyramid','prism','cone','sphere','section
 // One sweep per distinct cut, in model coordinates. Merge vertices at UV
 // seams before walking contours. An open mesh may supply an outline, never
 // an invented disk across a missing boundary.
-function tracePlane(position,index,matrix,normal,offset,epsilon,byEdge=false){
+function tracePlane(position,index,matrix,normal,offset,epsilon,byEdge=false,phi=0){
+  const c=Math.cos(phi),s=Math.sin(phi);
   const count=position.count,xyz=new Float64Array(count*3);
   let min=Infinity,max=-Infinity;
   const p=new T.Vector3();
@@ -22,12 +23,12 @@ function tracePlane(position,index,matrix,normal,offset,epsilon,byEdge=false){
   // Sample infinitesimally beside a coplanar edge. Project the result back
   // onto the requested plane to avoid cracks at exact poles and equators.
   const signed=new Float64Array(count);
-  for(let i=0;i<count;i++)signed[i]=normal.x*xyz[3*i]+normal.y*xyz[3*i+1]-offset-epsilon*4;
+  for(let i=0;i<count;i++)signed[i]=normal.x*xyz[3*i]+normal.y*xyz[3*i+1]+normal.z*xyz[3*i+2]-offset-epsilon*4;
   const graph=new Map();
   function cross(i,j){
     const t=signed[i]/(signed[i]-signed[j]);
     const at=k=>xyz[3*i+k]+t*(xyz[3*j+k]-xyz[3*i+k]);
-    const u=normal.x*at(1)-normal.y*at(0),v=at(2);
+    const u=(c*normal.x+s*normal.z)*at(1)-normal.y*(c*at(0)+s*at(2)),v=c*at(2)-s*at(0);
     // Two sides of a thin wall can fall into the same quantisation bin.
     // For high-density GLBs use endpoints of the actual shared edge as
     // the key, including duplicated vertices at texture/normal seams.
@@ -200,7 +201,31 @@ export function create(canvas,onPick,redraw) {
       colors.push(...gradient[k].clone().lerp(gradient[k+1],f*4-k).toArray());
     }
     ground.setAttribute('color',new T.Float32BufferAttribute(colors,3));ground.computeVertexNormals();
+    // A relief model needs a closed lower boundary even when a transect
+    // meets the edge of the grid. Reuse the actual surveyed edge vertices.
+    const xyz=Array.from(pos.array),indices=Array.from(ground.index.array);
+    const border=[];
+    for(let j=0;j<n;j++)border.push(j);
+    for(let j=0;j<n;j++)border.push(j*(n+1)+n);
+    for(let j=0;j<n;j++)border.push((n+1)**2-1-j);
+    for(let j=0;j<n;j++)border.push((n-j)*(n+1));
+    const base=pos.count;
+    for(const k of border){
+      xyz.push(pos.getX(k),pos.getY(k),-length*.14);
+      colors.push(.22,.12,.065);
+    }
+    const center=xyz.length/3;
+    xyz.push(0,0,-length*.14);colors.push(.22,.12,.065);
+    border.forEach((a,i)=>{
+      const j=(i+1)%border.length,b=border[j];
+      indices.push(a,b,base+i,b,base+j,base+i,center,base+i,base+j);
+    });
+    ground.deleteAttribute('uv');
+    ground.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+    ground.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    ground.setIndex(indices);ground.computeVertexNormals();
     const mountain=mesh(ground,0xffffff);mountain.rotation.x=-Math.PI/2;
+    mountain.userData.cutLayer={order:0,color:0xb58351,edge:0xffdb9c};
     mountain.material.vertexColors=true;mountain.material.roughness=.91;
     section=parts[1];
     line([[0,0,height/1000+.01],[length,0,.01]],gold,.012*length);
@@ -1103,7 +1128,25 @@ export function create(canvas,onPick,redraw) {
     section=parts[5];
     const nucleus=oval([4.55-w,-1,.8],[3.11,4,3.9],0x9d699b,.82,40);
     nucleus.userData.cutLayer={order:5,color:0xc385bd,edge:0x522549};
-    oval([4.3-w,-2,1.3],[1.25,1.3,1.28],0xeabcb4);
+    const nucleolus=oval([4.3-w,-2,1.3],[1.25,1.3,1.28],0xeabcb4);
+    nucleolus.userData.cutLayer={order:7,color:0xde7b89,edge:0x863d55};
+    // Cortical ER and a separate Golgi stack flanking the displaced nucleus.
+    const ribosomes=[],buds=[];
+    section=parts[2];
+    for(let i=0;i<4;i++){
+      const x=4.4-w,z=5.5+i*.46;
+      const sheet=oval([x,0,z],[2.55,3.45,.16],0x479dbd,.84);
+      sheet.userData.cutLayer={order:8,color:0x479dbd,edge:0xc7eafe};
+      const sac=oval([x,5.7,-1+i*.46],[2.25,.95,.18],0xdf7f86);
+      sac.userData.cutLayer={order:8,color:0xdf7f86,edge:0xffdc9b};
+      buds.push([x+(i%2?1:-1)*2.52,5.7,-1+i*.46]);
+      for(let j=0;j<14;j++){
+        const a=j*2*Math.PI/14;
+        ribosomes.push([x+2*Math.cos(a),2.7*Math.sin(a),z+.195]);
+      }
+    }
+    cluster(buds,[.23,.22,.23],0xe79991).userData.cutLayer={order:9,color:0xda7883,edge:0xffdcad};
+    cluster(ribosomes,[.104,.104,.104],0xffe7af,8).userData.cutLayer={order:9,color:0xffdf9d,edge:0xbf8440};
     // Lenticular chloroplasts in the peripheral cytoplasm. Link individual
     // grana by stroma lamellae and instance the many thylakoids.
     const stacks=[];
@@ -1132,16 +1175,23 @@ export function create(canvas,onPick,redraw) {
       }
     }
     section=parts[7];
-    cluster(stacks.slice(0,60),[.68,.62,.114],0x28741e,10);
-    cluster(stacks.slice(60,90),[.69,.113,.66],0x307610,10);
-    cluster(stacks.slice(90,150),[.68,.62,.114],0x28741e,10);
-    cluster(stacks.slice(150),[.69,.113,.66],0x307610,10);
+    cluster(stacks.slice(0,60),[.68,.62,.114],0x28741e,10).userData.cutLayer={order:10,color:0x28741e,edge:0xd7f3be};
+    cluster(stacks.slice(60,90),[.69,.113,.66],0x307610,10).userData.cutLayer={order:10,color:0x307610,edge:0xd7f3be};
+    cluster(stacks.slice(90,150),[.68,.62,.114],0x28741e,10).userData.cutLayer={order:10,color:0x28741e,edge:0xd7f3be};
+    cluster(stacks.slice(150),[.69,.113,.66],0x307610,10).userData.cutLayer={order:10,color:0x307610,edge:0xd7f3be};
     section=parts[8];
     for(const sign of [-1,1]){
       const x=w-2.44,y=sign*4,z=sign*3;
       const mito=oval([x,y,z],[1.12,1.15,2.82],0xed8949,.69,28);
       mito.userData.cutLayer={order:7,color:0xd78339,edge:0xffc57a};
-      line(Array.from({length:32},(_,i)=>[x+.52*Math.sin(i*.91),y,z-2+i*4/31]),0xffde81,.144,true);
+      // Lamellar cristae are attached on alternating flanks of the inner membrane.
+      const inner=oval([x,y,z],[.92,.94,2.51],0xf4af5b,.43);
+      inner.userData.cutLayer={order:8,color:0xffd48a,edge:0xa25222};
+      for(let i=-3;i<=3;i++){
+        const r=Math.sqrt(1-(i*.55/2.51)**2);
+        const fold=oval([x+.24*r*(i%2?1:-1),y,z+i*.55],[.67*r,.68*r,.09],0xfde495);
+        fold.userData.cutLayer={order:9,color:0xffecb1,edge:0xb76422};
+      }
     }
   }
   function waterTransport([height],parts){
@@ -1194,6 +1244,30 @@ export function create(canvas,onPick,redraw) {
       }
     }
     tissue(roots);
+    // Primary root, four xylem poles. Conducting tissues follow the
+    // curved taproot and taper with the cortex rather than crossing it.
+    const rootAxis=new T.CatmullRomCurve3([[0,0,.04],[.02,.02,-.28],[-.04,.01,-.73],[.08,.06,-1.25]].map(p=>new T.Vector3(...p)));
+    const rootFrames=rootAxis.computeFrenetFrames(32,false);
+    function rootLayer(x,y,r,color,order){
+      const layer={points:[],colors:[],faces:[]};
+      patch(layer,32,16,(u,v)=>{
+        const k=Math.round(u*32),f=1-.93*u,rr=k===0||k===32?0:r;
+        const p=rootAxis.getPointAt(u).addScaledVector(rootFrames.normals[k],f*(x+rr*Math.cos(tau*v)))
+          .addScaledVector(rootFrames.binormals[k],f*(y+rr*Math.sin(tau*v)));
+        return [p.toArray(),new T.Color(color)];
+      });
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(layer.points,3));geo.setIndex(layer.faces);geo.computeVertexNormals();
+      const core=mesh(geo,color,[0,0,0],.16,0);
+      core.userData.cutLayer={order,color,edge:0x593f26};
+    }
+    rootLayer(0,0,.108,0xd79b58,0);
+    rootLayer(0,0,.061,0xf2cd78,1);
+    rootLayer(0,0,.019,0x72bfea,2);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      rootLayer(.036*Math.cos(a),.036*Math.sin(a),i%2?.009:.017,i%2?0xda7741:0x72bfea,3);
+    }
     section=parts[1];
     const stem=mesh(new T.CylinderGeometry(.06,.115,h,32),0x83ab43,[0,0,h/2],.22,0);
     stem.material.side=T.DoubleSide;
@@ -1236,6 +1310,20 @@ export function create(canvas,onPick,redraw) {
         const k=2*v-1,shadow=.26+.36*Math.abs(k)+.09*Math.sin(39*u-7*Math.abs(k));
         return [point(u,k),green.clone().lerp(dark,shadow)];
       });
+      // Closed mesophyll inside each blade. Join upper and lower epidermis
+      // along the margins. Smooth thickness falls to zero at tip and base.
+      for(const [layer,dz,depth,col] of [[0,0,.021,0x9aca52],[1,.009,.009,0x4c922e],[2,-.009,.009,0xd1df87]]){
+        const band={points:[],colors:[],faces:[]};
+        patch(band,coarse?20:32,16,(u,q)=>{
+          const at=point(u,Math.cos(tau*q));
+          at[2]+=(dz+depth*Math.sin(tau*q))*Math.sin(Math.PI*u);
+          return [at,green];
+        });
+        const geo=new T.BufferGeometry();
+        geo.setAttribute('position',new T.Float32BufferAttribute(band.points,3));geo.setIndex(band.faces);geo.computeVertexNormals();
+        const tissue=mesh(geo,col,[0,0,0],layer?.08:.35,0);
+        tissue.userData.cutLayer={order:layer,color:col,edge:0x34462a};
+      }
       branch(blades,Array.from({length:13},(_,j)=>point(j/12,0)),.016,vein,20);
       for(let m=1;m<=7;m++)for(const side of [-1,1]){
         const u=m/9;
@@ -1398,7 +1486,7 @@ export function create(canvas,onPick,redraw) {
         const point=[.4*rate*r*Math.cos(theta),.36*rate*r*Math.sin(theta),.08*rate+.4*rate*q];
         porePoints.push(point);
       }
-      cluster(porePoints,Array(3).fill(rate*.018),0xcea5d7);
+      cluster(porePoints,Array(3).fill(rate*.018),0xcea5d7).userData.cutLayer={order:10,color:0xcea5d7,edge:0xd7f3be};
       // Parametric membranes share the unit cell scale. Separate by section,
       // not by triangle. Flattened closed tubes represent individual cisternae.
       function surface(rows,cols,at,color,opacity=1){
@@ -1460,14 +1548,14 @@ export function create(canvas,onPick,redraw) {
         surface(coarse?20:42,14,cisterna,0xcc6685);
         const end=cisterna(i%2,0);end[1]+=.055;vesicles.push(end.map(x=>x*rate));
       }
-      cluster(vesicles,Array(3).fill(.031*rate),0xea96aa);
+      cluster(vesicles,Array(3).fill(.031*rate),0xea96aa).userData.cutLayer={order:10,color:0xea96aa,edge:0xd7f3be};
       section=parts[5];
-      cluster(attached,Array(3).fill(.012*rate),0xffebbc,8);
+      cluster(attached,Array(3).fill(.012*rate),0xffebbc,8).userData.cutLayer={order:10,color:0xffebbc,edge:0xd7f3be};
       const free=Array.from({length:32},(_,i)=>{
         const a=i*2.39996;
         return [rate*.8*Math.cos(a),rate*.8*Math.sin(a),rate*.32*Math.sin(i*1.8)];
       });
-      cluster(free,Array(3).fill(.013*rate),0xece0cc,8);
+      cluster(free,Array(3).fill(.013*rate),0xece0cc,8).userData.cutLayer={order:10,color:0xece0cc,edge:0xd7f3be};
     }
   }
   // Indexed, untransformed, single-buffer lessons produced by tools/atlas26.py.
@@ -1484,14 +1572,15 @@ export function create(canvas,onPick,redraw) {
     }
     cutGroup=null;cutSignature='';delete canvas.dataset.cutFaces;
   }
-  function materialSection(id,normal,point,key){
+  function materialSection(id,normal,point,key,phi){
     const signature=key+'|'+lastFocus;
     if(cutSignature===signature)return;
     releaseCut();
     cutSignature=signature;
     cutGroup=new T.Group();body.add(cutGroup);
-    const offset=point.dot(normal),u=new T.Vector3(-normal.y,normal.x,0);
-    const worldPoint=({x,y})=>normal.clone().multiplyScalar(offset).addScaledVector(u,x).setZ(y);
+    const offset=point.dot(normal),v=new T.Vector3(-Math.sin(phi),0,Math.cos(phi));
+    const u=v.clone().cross(normal);
+    const worldPoint=({x,y})=>normal.clone().multiplyScalar(offset).addScaledVector(u,x).addScaledVector(v,y);
     const relative=new T.Matrix4();
     body.updateWorldMatrix(true,true);
     const inverse=body.matrixWorld.clone().invert();
@@ -1502,8 +1591,18 @@ export function create(canvas,onPick,redraw) {
       const {color,edge,order}=layer;
       relative.multiplyMatrices(inverse,object.matrixWorld);
       const geo=object.geometry;
-      const contours=tracePlane(geo.attributes.position,geo.index,relative,normal,offset,span*1e-6,id==='heart');
-      const regions=id==='heart'?tissueRegions(contours):contours.map(ring=>({ring,holes:[]}));
+      const regions=[];
+      const world=new T.Matrix4(),sphere=new T.Sphere();
+      if(!geo.boundingSphere)geo.computeBoundingSphere();
+      // Grana, ribosomes and pores share geometry, but each has its own transform.
+      for(let j=0;j<(object.isInstancedMesh?object.count:1);j++){
+        if(object.isInstancedMesh){object.getMatrixAt(j,world);world.premultiply(relative)}
+        else world.copy(relative);
+        sphere.copy(geo.boundingSphere).applyMatrix4(world);
+        if(Math.abs(sphere.center.dot(normal)-offset)>sphere.radius)continue;
+        const contours=tracePlane(geo.attributes.position,geo.index,world,normal,offset,span*1e-6,layer.indexed===true||id==='heart',phi);
+        regions.push(...tissueRegions(contours));
+      }
       for(const {ring,holes} of regions){
         const cells=T.ShapeUtils.triangulateShape(ring,holes);
         if(!cells.length)continue;
@@ -1527,12 +1626,13 @@ export function create(canvas,onPick,redraw) {
     }
     canvas.dataset.cutFaces=String(faces);
   }
-  function drawSection(id,values,cut,{angle,gap,side,bisect},exploded,time){
-    const localAngle=angle*Math.PI/180,normal=new T.Vector3(Math.cos(localAngle),Math.sin(localAngle),0);
-    const key=[id,...values,cut,angle,bisect,Boolean(exploded)].join();
+  function drawSection(id,values,cut,{angle,azimuth=0,gap,side,bisect},exploded,time){
+    const localAngle=angle*Math.PI/180,phi=azimuth*Math.PI/180;
+    const normal=new T.Vector3(Math.cos(localAngle)*Math.cos(phi),Math.sin(localAngle),Math.cos(localAngle)*Math.sin(phi));
+    const key=[id,...values,cut,angle,azimuth,bisect,Boolean(exploded)].join();
     if(sectionKey!==key){
       sectionKey=key;
-      sectionResult=exploded?null:globalThis.AG_GEOMETRY.sectionData(id,values,angle,cut,bisect);
+      sectionResult=exploded?null:globalThis.AG_GEOMETRY.sectionData(id,values,angle,cut,bisect,azimuth);
       disposeCap();
       if(sectionResult?.cap.length>=3){
         const points=sectionResult.cap.map(p=>new T.Vector3(...p));
@@ -1549,7 +1649,7 @@ export function create(canvas,onPick,redraw) {
         if(sectionResult.radius>0){
           // In-plane construction. The same clipped cap serves both halves.
           const center=normal.clone().multiplyScalar(sectionResult.d);
-          const end=center.clone().addScaledVector(new T.Vector3(-normal.y,normal.x,0),sectionResult.radius);
+          const end=center.clone().addScaledVector(new T.Vector3(-Math.sin(phi),0,Math.cos(phi)).cross(normal),sectionResult.radius);
           capMesh.material.polygonOffset=true;capMesh.material.polygonOffsetFactor=1;
           capMesh.material.polygonOffsetUnits=2;
           const ink=()=>new T.LineBasicMaterial({color:0x552700});
@@ -1566,8 +1666,9 @@ export function create(canvas,onPick,redraw) {
     if(id==='cubeSum'||id==='frustum')origin.copy(modelCenter);
     const constant=sectionResult?.d??cut*span;
     const point=origin.clone().addScaledVector(normal,constant);
-    if(!exploded&&(id==='cell'||id==='plantCell'||id==='earthLayers'||id==='plant'||id==='heart')){
-      materialSection(id,normal,point,id==='heart'?key+'|'+time:key);
+    if(!exploded&&meshes.some(o=>o.userData.cutLayer)){
+      const moving=id==='heart'||id==='lungs'||id==='circulation';
+      materialSection(id,normal,point,moving?key+'|'+time:key,phi);
       cutGroup.visible=true;canvas.dataset.cutFaces=String(cutGroup.children.length/2);
     }else if(cutGroup)cutGroup.visible=false;
     const saved=pivot.position.clone(),direction=normal.clone().applyQuaternion(pivot.quaternion);
@@ -1675,7 +1776,9 @@ export function create(canvas,onPick,redraw) {
       const opacity=lobe?.27:id==='visualPath'&&p.part===6?.18:1;
       const obj=skin(mesh(g,0xffffff,[0,0,0],opacity),id==='lungs'||lobe?'lung':blood?'heart':id);
       obj.material.color.fromArray(p.color);
-      if(id==='heart')obj.userData.cutLayer=heartSection(p.part,p.color);
+      if(id==='heart'||blood&&p.part<14)obj.userData.cutLayer=heartSection(p.part,p.color);
+      else obj.userData.cutLayer={order:p.part,color:obj.material.color.clone().lerp(new T.Color(0xffddbb),.18),
+        edge:0x723a34,indexed:true,opacity:1};
       obj.material.roughness={brain:.54,heart:.42,lungs:.61,skeleton:.78}[id]??(lobe?.64:.46);
       if(id==='heart'||blood&&p.part<14){
 
@@ -2173,7 +2276,7 @@ export function create(canvas,onPick,redraw) {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const id=model.id;
     if(!model.atlasParts&&atlasId){request?.abort();atlasId=null;asset=null}
-    const optical=model.atlasParts||id==='cubeSum'||id==='plant'?zoom:1;
+    const optical=model.atlasParts||id==='cubeSum'||id==='plant'||cut<1?zoom:1;
     if(camera.zoom!==optical){camera.zoom=optical;camera.updateProjectionMatrix()}
     renderer.clippingPlanes=[];views=[];
     const moving=motionFrame&&model.atlasParts;
@@ -2364,6 +2467,8 @@ export function create(canvas,onPick,redraw) {
       slow=performance.now()-start>42?slow+1:Math.max(0,slow-1);
       if(slow>=5){coarse=true;renderer.shadowMap.enabled=false;world.environment=null}
     }
+    canvas.dataset.triangles=String(renderer.info.render.triangles);
+    canvas.dataset.calls=String(renderer.info.render.calls);
     return measured;
   }
   function pointer(event){
@@ -2391,3 +2496,5 @@ export function create(canvas,onPick,redraw) {
   }
   return {render,pick,vertex,retry(){previous='';redraw()},dispose(){disposed=true;if(fence)gl.deleteSync(fence);request?.abort();earth?.dispose();env.dispose();for(const {color,bump} of tissueMaps.values()){color.dispose();bump.dispose()}tissueMaps.clear();keyLight.shadow.dispose();reset();renderer.dispose();renderer.forceContextLoss()}};
 }
+
+export {tracePlane,tissueRegions};

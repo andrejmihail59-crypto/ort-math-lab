@@ -213,10 +213,10 @@
     sampleMotion();
     if(engine){
       showBeat?.();
-      const result=engine.render({slice:{angle,gap,side,bisect},motionFrame:motionFrame===true,model,values,shapes:model.atlasParts?[]:scene().shapes,cut,alpha,hiddenParts,stepGroup,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
+      const result=engine.render({slice:{angle,azimuth,gap,side,bisect},motionFrame:motionFrame===true,model,values,shapes:model.atlasParts?[]:scene().shapes,cut,alpha,hiddenParts,stepGroup,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
       if(result&&readout){
         const measure=result.radius==null?'':' · d ≈ '+fmt(Math.abs(result.d))+' · ρ ≈ '+fmt(result.radius);
-        const label=angle+'°'+measure+' · S ≈ '+fmt(result.area)+' · V₁ ≈ '+fmt(result.left)+' · V₂ ≈ '+fmt(result.right);
+        const label=angle+'°'+(azimuth?' · φ '+azimuth+'°':'')+measure+' · S ≈ '+fmt(result.area)+' · V₁ ≈ '+fmt(result.left)+' · V₂ ≈ '+fmt(result.right);
         if(label!==readout.textContent)readout.textContent=label;
       }
       return;
@@ -306,7 +306,7 @@
   // in an exam and operate on the current object, independent of the camera.
   const sliceBox=document.createElement('details');
   sliceBox.className='slice26';
-  let angle=0,gap=0,side='low',bisect=false,updateSlice=()=>{},readout;
+  let angle=0,azimuth=0,gap=0,side='low',bisect=false,updateSlice=()=>{},readout;
   function sliceControls(){
     sliceBox.replaceChildren();sliceBox.open=false;
     updateSlice=()=>{};readout=null;
@@ -337,6 +337,8 @@
     };
     const degrees=field(t('Бурч','Угол'),0,180,1,v=>angle=v);
     const distance=field(t('Аралык','Зазор'),0,1,.02,v=>{gap=v;side='both'});
+    const bearing=field(t('Азимут','Азимут'),0,180,1,v=>azimuth=v);
+    bearing.dataset.azimuth='true';
     const actions=document.createElement('div');sliceBox.append(actions);
     const both=button(actions,t('Эки бөлүк','Обе части'),()=>change(()=>{side='both';gap=.55}));
     const low=button(actions,'Ⅰ',()=>change(()=>side='low'));
@@ -345,7 +347,7 @@
     const half=measurable&&button(actions,t('Тең көлөм','Равные объёмы'),()=>change(()=>{bisect=!bisect;side='both';gap=.55}));
     if(model.id==='plant'){
       const inspect=button(actions,t('Сабактын кесилиши','Срез стебля'),()=>change(()=>{
-        angle=90;side='low';gap=cut=0;
+        azimuth=0;angle=90;side='low';gap=cut=0;
         cancelAnimationFrame(motion);yaw=0;tilt=Math.PI/2;pan.x=pan.y=0;
         // Frame the section, not the entire plant. Optical zoom keeps the eye
         // outside the geometry and leaves the projection and pick ray aligned.
@@ -355,15 +357,19 @@
       }));
       inspect.dataset.stem='true';
     }
-    if(measurable||['earthLayers','cell','plantCell','heart'].includes(model.id)){
+    if(model.sectionable){
       const front=button(actions,t('Кесилишке тик кароо','Вид на срез'),()=>change(()=>{
         // Rotate the section normal to the viewing axis in the renderer's XYZ order.
         if(side==='both')side='low';
         cancelAnimationFrame(motion);
-        yaw=-Math.PI/2;tilt=angle*Math.PI/180+(side==='high'?Math.PI:0);
+        yaw=azimuth*Math.PI/180-Math.PI/2;tilt=angle*Math.PI/180+(side==='high'?Math.PI:0);
         pan.x=pan.y=0;
       }));
       front.dataset.normal='true';
+      const macro=button(actions,t('Чоңойтуу ×3','Макро ×3'),()=>change(()=>{
+        zoom=zoom===3?1:3;pan.x=pan.y=0;
+      }));
+      macro.dataset.macro='true';
     }
     button(actions,t('Бириктирүү','Соединить'),()=>{resetSlice();paint()});
     if(model.id==='sphere'||model.id==='section'){
@@ -373,11 +379,12 @@
     }
     readout=document.createElement('output');sliceBox.append(readout);
     updateSlice=()=>{
-      degrees.value=angle;distance.value=side==='both'?gap:0;
+      degrees.value=angle;bearing.value=azimuth;distance.value=side==='both'?gap:0;
       if(half)half.setAttribute('aria-pressed',String(bisect));
       for(const [b,s] of [[low,'low'],[both,'both'],[high,'high']])b.setAttribute('aria-pressed',String(cut<1&&side===s));
       const position=study.querySelector('input');if(position)position.value=cut;
-      readout.textContent=cut===1?'':angle+'°';
+      readout.textContent=cut===1?'':angle+'°'+(azimuth?' · φ '+azimuth+'°':'');
+      if(model.atlasParts&&cut<1&&playing){playing=false;animate()}
       if(model.id==='heart'&&cut<1){
         if(playing){playing=false;animate()}
         readout.textContent+=' · '+t('Кызгылтым — булчуң, ачык сары — клапандар. Кан кычкылтекке каныгышына жараша шарттуу түрдө кызыл же көк менен көрсөтүлгөн.',
@@ -391,7 +398,8 @@
   }
   function resetSlice(){
     if(model?.id==='plant'&&zoom>6)resetCamera();
-    cut=1;angle=gap=0;side='low';bisect=false;updateSlice();
+    if(cut<1&&zoom>=3){zoom=1;pan.x=pan.y=0}
+    cut=1;angle=azimuth=gap=0;side='low';bisect=false;updateSlice();
   }
   let tween,attempt=[],split=false,grip=false;
   const modes=document.createElement('div');
@@ -695,7 +703,7 @@
     destroyed=true;cancelAnimationFrame(tween);events.abort();cancelAnimationFrame(frame);cancelAnimationFrame(motion);
     observer.disconnect();loading.disconnect();resize.disconnect();engine?.dispose();root.replaceChildren();
   };
-  dispose.snapshot=()=>({id:model.id,values:values.slice(),yaw,tilt,zoom,time,playing,cut,angle,gap,side,bisect,alpha,speed,stepGroup,hidden:[...hiddenParts].map(name=>partNames.indexOf(name)),part:partNames.indexOf(focus),split,pan:[pan.x/canvas.clientWidth||0,pan.y/canvas.clientHeight||0]});
+  dispose.snapshot=()=>({id:model.id,values:values.slice(),yaw,tilt,zoom,time,playing,cut,angle,azimuth,gap,side,bisect,alpha,speed,stepGroup,hidden:[...hiddenParts].map(name=>partNames.indexOf(name)),part:partNames.indexOf(focus),split,pan:[pan.x/canvas.clientWidth||0,pan.y/canvas.clientHeight||0]});
   dispose.restore=state=>{
     if(state?.id==='plantCell'&&model.id==='cell'&&model.specimen&&!exam)load(model.specimen);
     if(!state||state.id!==model.id)return;
@@ -704,7 +712,7 @@
       input.value=state.values[i];if(values[i]!==input.valueAsNumber)input.oninput();
     }
     cancelAnimationFrame(tween);
-    ({yaw,tilt,zoom,time,playing,split,cut=1,angle=0,gap=0,side='low',bisect=false,alpha=1,speed=1,stepGroup=-1}=state);
+    ({yaw,tilt,zoom,time,playing,split,cut=1,angle=0,azimuth=0,gap=0,side='low',bisect=false,alpha=1,speed=1,stepGroup=-1}=state);
     if(sliceBox.hidden)resetSlice();
     updateSlice();
     const controls=sliceBox.hidden?[alpha,speed]:[cut,alpha,speed];
