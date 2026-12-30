@@ -465,6 +465,23 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
         }
       }
     }
+    {
+      const days=(Date.UTC(2024,2,4)-Date.UTC(2024,1,26))/86400000+1;
+      const values=[-7,-3,1,5].filter(x=>(x+7)/2%2===0);
+      const options=[[-3,-2],[-2,-1],[0,3],[2,5],[-1,0]].filter(([m,n])=>2*m-n<-3);
+      assert.deepEqual(options,[[-3,-2]]);
+      const mode=new Map([[20,2],[25,4+3],[30,6],[35,3],[40,1]]);
+      const perimeter=[8.4,8.8,9,9.2,9.6].filter(n=>n>2*(3+1.2)&&n<2*(3+1.5));
+      assert.deepEqual(perimeter,[8.8]);
+      const finish=['C','A','D','B','E'];
+      const exp=1+Math.log(5)/Math.log(3);
+      keys.push(days-1,Math.floor((430-95)/45),'x−5',60-36/3*4+2,finish[2],
+        15*3.7,(125-8)/3,11+2,'(−3,−2)',values.length,
+        [...mode.keys()].find(h=>mode.get(h)===Math.max(...mode.values())),4-6/((5+10)/(7-2)),100-20-30,18*60/45,3**(2*exp-1),
+        '1/'+(360/(180-60)),perimeter[0],'3/2',(6**2+6**2)/2);
+      for(const x of [-3,0,.5,4])assert.equal(2*x-(3-(x-4))+2*(1-x),x-5);
+      near11((4-(-2))/(2-(-2)),3/2);
+    }
     assert.equal(keys.length,rows.length);
     assert.equal(cmp(Math.abs(4/3-1),.3),keys[497]);
     for(let n=2;n<=12;n++){

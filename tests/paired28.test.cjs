@@ -132,3 +132,29 @@ test('29 · verify coordinates embedded in the eight 04-3 comparison drawings',(
   near(Math.hypot(qx-cx,qy-py),px-cx);
   near((qx-cx)/(px-cx),Math.cos(Math.PI/3));
 });
+
+test('29 · table readings, pie sectors and coordinate scales of 04-3 problems',()=>{
+  const svg=n=>ky.get('ort26-quant-'+(n+878)).figure;
+  const values=n=>Array.from(svg(n).matchAll(/<text [^>]*>([^<]*)<\/text>/g),m=>m[1]);
+  const planets=values(36);
+  assert.equal(planets[planets.indexOf('Марс')+6],'3,7');
+  assert.deepEqual(values(41),['h','20','25','30','35','40','n','2','4','6','3','1']);
+  const percentages=values(43).filter(t=>t.endsWith('%')).map(parseFloat);
+  let angle=0;
+  const arcs=[...svg(43).matchAll(/A62 62 0 0 1 ([\d.]+) ([\d.]+)Z/g)];
+  assert.equal(arcs.length,4);
+  for(const [i,[,x,y]] of arcs.entries()){
+    angle+=percentages[i]*Math.PI/50;
+    assert(Math.hypot(x-78-62*Math.sin(angle),y-79+62*Math.cos(angle))<.001);
+  }
+  assert(Math.abs(angle-2*Math.PI)<1e-8);
+  const [,sx,sy]=svg(46).match(/M135 79L([\d.]+) ([\d.]+)/);
+  assert(Math.abs(Math.atan2(79-sy,sx-135)-Math.PI/3)<1e-5);
+  assert(Math.abs(Math.hypot(79-sy,sx-135)-58)<.001);
+  const pts=[...svg(48).matchAll(/<circle cx="(\d+)" cy="(\d+)"/g)];
+  assert.deepEqual(pts.map(([,x,y])=>[(x-130)/18,(95-y)/18]),[[-2,-2],[2,4]]);
+  assert.match(svg(48),/M86 143L172 14/);
+  for(const [x,y] of [[86,143],[172,14]])assert.equal((95-y)/18,1.5*(x-130)/18+1);
+  const [,x0,y0,x1,y1]=svg(49).match(/M(\d+) (\d+)L(\d+) (\d+)"/);
+  assert.deepEqual([(x0-135)/17,(111-y0)/17,(x1-135)/17,(111-y1)/17],[-3,-1,3,5]);
+});
