@@ -40,7 +40,7 @@ def reconcile(folder):
                 (doc == '03-3' and 1 <= page <= 24) or
                 (doc == '03-4' and 1 <= page <= 6) or
                 (doc == '04-2' and (1 <= page <= 16 or page == 19)) or
-                (doc == '04-3' and 1 <= page <= 8) or
+                (doc == '04-3' and 1 <= page <= 12) or
                 (doc == '06-1' and 1 <= page <= 28) or
                 (doc == '06-2' and 1 <= page <= 8) or
                 (doc == '06-3' and 1 <= page <= 10) or
