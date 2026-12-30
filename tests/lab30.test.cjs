@@ -35,7 +35,7 @@ test('independent plane coordinates, monotone sweeps and equal halves at arbitra
 const read=(id,u,...args)=>Object.fromEntries(models.find(m=>m.id===id).instrument(u,...args));
 test('all new instruments have finite readings at both limits and throughout a run',()=>{
   const setups=models.filter(m=>m.instrument);
-  assert.ok(setups.length>=27);
+  assert.equal(setups.length,73);
   for(const m of setups)for(const key of ['min','max','value'])for(const u of [0,.25,.5,.75,1]){
     const data=m.instrument(u,...m.vars.map(v=>v[key]));
     assert.ok(data.length&&data.length<=6,m.id);
@@ -67,5 +67,51 @@ test('oxygen and hydrogen are conserved for every allowed initial mixture',()=>{
     const row=read('reaction',1,a,b);
     near(row['H₂']+row['H₂O'],a);near(2*row['O₂']+row['H₂O'],2*b);
     assert.ok(row['H₂']<2||!row['O₂']);
+  }
+});
+test('sums, bounds, diagonals and orbital counts agree with independent constructions',()=>{
+  for(let n=1;n<=18;n++){
+    const row=read('integral',0,n);
+    const xs=Array.from({length:n},(_,i)=>i/n);
+    near(row['Lₙ'],xs.reduce((s,x)=>s+x*x/n,0));
+    near(row['Rₙ'],xs.reduce((s,x)=>s+(x+1/n)**2/n,0));
+    assert.ok(row['Lₙ']<1/3&&1/3<row['Rₙ']);
+    const atom=read('atom',0,n);
+    near(atom.K+atom.L+atom.M,n);
+    for(const q of [1,1.25,2]){
+      let sum=0,term=3;
+      for(let i=0;i<n;i++){sum+=term;term*=q}
+      near(read('geomSeq',0,3,q,n)['Sₙ'],sum);
+    }
+  }
+  near(read('box',0,2,3,6).D,7);
+  near(read('frustum',0,5,2,4)['ℓ'],5);
+  near(read('parallelLength',0,90,180).L,0);
+  near(read('dna',0,17,50).H,42);
+});
+test('both localisations of every atlas submesh can be resolved',()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+  const {AG_ATLAS27:catalog}=requireCatalog();
+  function requireCatalog(){
+    const context={};
+    vm.runInNewContext(fs.readFileSync(require.resolve('../atlas27-catalog.js'),'utf8'),context);
+    return context;
+  }
+  const js=fs.readFileSync(require.resolve('../atlas27.js'),'utf8');
+  const translate=new Function(js.slice(js.indexOf('const subdivisions='),js.indexOf('export function showAtlas'))+';return componentLabel')();
+  const folder=path.resolve(__dirname,'../artwork');
+  for(const file of fs.readdirSync(folder).filter(f=>/^atlas27-.*glb$/.test(f))){
+    const glb=fs.readFileSync(path.join(folder,file));
+    const {nodes}=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)));
+    for(const {name,extras:{key}} of nodes){
+      const entry=catalog.find(r=>r.key===key);
+      assert.ok(entry,key);
+      for(const lang of [0,1]){
+        const t=s=>s.split('|')[lang];
+        const label=translate(name,t(entry.label),t);
+        assert.match(label,/[А-Яа-яӨҮҢөңү]/,name);
+        assert.doesNotMatch(label,/undefined|NaN|\|/);
+      }
+    }
   }
 });

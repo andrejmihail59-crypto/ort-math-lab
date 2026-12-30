@@ -11,6 +11,7 @@ process.env.ORT_DATA_DIR=dir;
 const {server,io}=require('../server');
 const models=require('../lab23-models');
 const ids=process.env.IDS?.split(',');
+const explore=process.argv.includes('--explore');
 const experiments=process.argv.includes('--experiments');
 const cuts=process.argv.includes('--cuts');
 async function run(){
@@ -41,6 +42,25 @@ async function run(){
     assert(info.alive&&info.calls>0&&info.triangles>0&&info.overflow<=1,JSON.stringify({id,view,info}));
     stats.push({id,view,...info});assert.deepEqual(errors,[]);
    };
+   if(explore){
+     const modes=page.locator('.modes25 button');
+     const disassemble=modes.filter({hasText:/^(Бөлүү|Разобрать)$/});
+     if(!await disassemble.count())continue;
+     await disassemble.evaluate(b=>b.click());
+     await page.waitForTimeout(650);
+     await shot(m.id,'-pieces');
+     await modes.nth(4).evaluate(b=>b.click());
+     await page.waitForTimeout(650);
+     await shot(m.id,'-built');
+     if(m.atlasParts){
+       const trail=page.locator('.lab-trail30');
+       await trail.locator('button').last().click();
+       assert.match(await trail.innerText(),/1 \//);
+       assert.equal(await page.locator('#parts [aria-pressed=true]').count(),1);
+       await shot(m.id,'-detail');
+     }
+     continue;
+   }
    if(experiments){
      const input=page.locator('.lab-time30 input');
      const visible=await input.isVisible();
@@ -94,10 +114,13 @@ async function run(){
     await click(2);
     await panel.locator('[data-azimuth]').fill('32');
     await page.locator('.study26 input').first().fill('0.1');
-    await click(5);await click(4);
+    await click(5);await panel.locator('[data-normal]').evaluate(b=>b.click());
+    await shot(id,'-second');
+    await click(4);await panel.locator('[data-normal]').evaluate(b=>b.click());
     await click(3);
     await page.locator('#controls button').nth(2).evaluate(b=>b.click());
     await shot(id,'-apart');
+    await click(4);await panel.locator('[data-normal]').evaluate(b=>b.click());
     await panel.locator('[data-macro]').evaluate(b=>b.click());
     await shot(id,'-macro');
     await buttons.last().evaluate(b=>b.click());

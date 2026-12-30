@@ -203,8 +203,8 @@
   add('reaction','Суунун пайда болушу|Образование воды',[param('H₂',4,1,6),param('O₂',2,1,4)],'N(H₂O) = 2 min(⌊H₂/2⌋, O₂) · 2H₂ + O₂ → 2H₂O',(a,b)=>[2*Math.min(Math.floor(a/2),b)],(s,a,b)=>{
     const made=s.time>.5?Math.min(Math.floor(a/2),b):0;
     for(let j=0;j<2*made;j++)molecule(s,'O',bent(104.5),'H',3*(j-made+.5));
-    for(let i=0;i<a-2*made;i++){const x=1.8*(i-(a-2*made-1)/2);s.ball([x,0,2],.3,white);s.ball([x+.6,0,2],.3,white)}
-    for(let i=0;i<b-made;i++){const x=2*(i-(b-made-1)/2);s.ball([x,0,-2],.44,red);s.ball([x+.88,0,-2],.44,red)}
+    for(let i=0;i<a-2*made;i++){const x=1.8*(i-(a-2*made-1)/2);s.ball([x,0,2],.26,white);s.ball([x+.82,0,2],.26,white);s.line([[x,0,2],[x+.82,0,2]],white,4)}
+    for(let i=0;i<b-made;i++){const x=2*(i-(b-made-1)/2);s.ball([x,0,-2],.4,red);s.ball([x+1.18,0,-2],.4,red);for(const y of [-.078,.078])s.line([[x,y,-2],[x+1.18,y,-2]],red,4)}
   });
   subject='biology';
   function part(s,ky,ru,draw){s.part(ky,ru);draw();s.part();}
@@ -232,6 +232,7 @@
     id:'plantCell',subject:'biology',title:['Жалбырактын клеткасы','Клетка листа'],
     vars:[param('a (µm)',40,30,60,5)],sectionable:true,
     rule:['Vₘₐₓ = a × 28 × 24 (µm³)'],value:a=>[a*28*24],
+    instrument:(_,a)=>[['a',a,'µm'],['b',24,'µm'],['h',28,'µm'],['Vₘₐₓ',a*28*24,'µm³']],
     note:['Жалбырактын клеткасында чоң вакуоль ядрону четке сүрөт. Хлоропласттар цитоплазмада жайгашат. Клетканын узундугу a, бийиктиги 28 мкм, туурасы 24 мкм. Бурчтары жумуру болгондуктан, көлөмү аны сыртынан камтыган тик бурчтуу параллелепипеддин көлөмүнөн кичине.',
       'В клетке мякоти листа крупная вакуоль смещает ядро к краю. Хлоропласты лежат в цитоплазме. Длина клетки a, высота 28 мкм, ширина 24 мкм. Из-за скруглений её объём меньше объёма описанного прямоугольного параллелепипеда.'],
     build(s,a){
@@ -344,6 +345,61 @@
   // Quantities in SI unless the symbol explicitly carries a classroom unit.
   // Never use the screen coordinates (several apparatuses have compressed scales).
   const instruments={
+    cube:(_,a)=>[['a',a],['dₓᵧ',a*Math.SQRT2],['D',a*sqrt(3)]],
+    box:(_,a,b,h)=>[['dₓᵧ',hypot(a,b)],['D',hypot(a,b,h)],['Sₓᵧ',a*b],['Sₓ𝓏',a*h],['Sᵧ𝓏',b*h]],
+    pyramid:(_,a,h)=>[['ℓ',hypot(a/2,h)],['SA',hypot(a/Math.SQRT2,h)],['dₓᵧ',a*Math.SQRT2]],
+    prism:(_,a,h)=>[['h△',a*sqrt(3)/2],['S△',a*a*sqrt(3)/4],['d▯',hypot(a,h)]],
+    cylinder:(_,r,h)=>[['D',2*r],['C',2*pi*r],['S▯',2*r*h],['d▯',hypot(2*r,h)]],
+    cone:(_,r,h)=>[['D',2*r],['ℓ',hypot(r,h)],['α',360*r/hypot(r,h),'°'],['S△',r*h]],
+    sphere:(_,r)=>[['D',2*r],['C',2*pi*r],['S○',pi*r*r]],
+    section:(_,r,p)=>[['d',r*p/100],['ρ',r*sqrt(1-(p/100)**2)],['h',r*(1-p/100)]],
+    frustum:(_,R,r,h)=>[['R−r',R-r],['ℓ',hypot(R-r,h)],['S₁',pi*R*R],['S₂',pi*r*r],['S₃',pi*(R+r)*hypot(R-r,h)]],
+    point:(_,x,y,z)=>[['dₓᵧ',hypot(x,y)],['dₓ𝓏',hypot(x,z)],['dᵧ𝓏',hypot(y,z)]],
+    vector:(_,x,y,z)=>[['‖v‖',hypot(x,y,z)],['v·u',x+2*y],['Σx',x+1],['Σy',y+2],['Σz',z]],
+    net:(_,a,p)=>[['φ',p,'°'],['h₁',a*sin(rad*p)],['S₁',a*a],['Σℓ',12*a]],
+    numberLine:(u,a,b)=>[['x₀',a],['Δx',u*b],['x',a+u*b],['|Δx|',Math.abs(u*b)]],
+    fraction:(_,p,q)=>[['⌊p/q⌋',Math.floor(p/q)],['p mod q',p%q],['1/q',100/q,'%']],
+    array25:(_,a,b)=>[['a',a],['b',b],['P',2*(a+b)],['S',a*b]],
+    ratio25:(_,a,b,k)=>[['a/b',a/b],['k',k],['ka',k*a],['kb',k*b],['ka/kb',k*a/(k*b)]],
+    balance:(_,a,b,c,x)=>[['ax+b',a*x+b],['c',c],['Δ',a*x+b-c],['x₀−x',(c-b)/a-x]],
+    cubeSum:(_,a,b)=>[['a³',a**3],['3a²b',3*a*a*b],['3ab²',3*a*b*b],['b³',b**3]],
+    squareSum:(_,a,b)=>[['a²',a*a],['ab',a*b],['2ab',2*a*b],['b²',b*b]],
+    parabola:(_,p,q)=>[['x₁',p],['x₂',q],['f(0)',p*q],['Δ',(p-q)**2]],
+    system25:(_,a,b)=>[['2x',b-a],['2y',a+b],['y−x',a],['y+x',b]],
+    unitCircle:(_,d)=>[['α/π',d/180],['cos²α',cos(rad*d)**2],['sin²α',sin(rad*d)**2]],
+    triangle25:(_,a,x,h)=>[['AC',hypot(x,h)],['BC',hypot(a-x,h)],['β',Math.atan2(h,a-x)/rad,'°']],
+    pythagoras:(_,a,b)=>[['a²',a*a],['b²',b*b],['c²',a*a+b*b],['α',Math.atan2(b,a)/rad,'°']],
+    polygon:(_,n,a)=>[['α',360/n,'°'],['R',a/(2*sin(pi/n))],['r',a/(2*Math.tan(pi/n))],['S△',a*a/(4*Math.tan(pi/n))]],
+    arithSeq:(_,a,d,n)=>[['a₁',a],['d',d],['Sₙ',n*(2*a+(n-1)*d)/2]],
+    geomSeq:(_,a,q,n)=>[['a₁',a],['q',q],['Sₙ',q===1?a*n:a*(q**n-1)/(q-1)]],
+    log25:(_,a,n)=>[['a⁰',1],['aⁿ⁻¹',a**(n-1)],['aⁿ',a**n]],
+    mean25:(_,a,b,c)=>{
+      const avg=(a+b+c)/3;
+      return [['Σ',3*avg],['a−μ',a-avg],['b−μ',b-avg],['c−μ',c-avg]];
+    },
+    prob25:(_,a,b)=>[['P(A₁)',a/(a+b)],['P(A₂|A₁)',(a-1)/(a+b-1)],['C(A,2)',a*(a-1)/2]],
+    tangent:(_,x)=>[['Δx',1],['Δy',2*x],['k',2*x],['b',-x*x]],
+    integral:(_,n)=>{
+      const lo=(n-1)*(2*n-1)/(6*n*n),hi=lo+1/n;
+      return [['Δx',1/n],['Lₙ',lo],['I',1/3],['Rₙ',hi],['Rₙ−I',hi-1/3]];
+    },
+    sale:(_,p,d)=>[['P',p],['Δ',p*d/100],['P′',p-p*d/100],['P′/P',100-d,'%']],
+    water:(_,n)=>[['∠HOH',104.5,'°'],['O',n],['H',2*n],['σ',2*n]],
+    co2:(_,n)=>[['∠OCO',180,'°'],['C',n],['O',2*n],['σ',2*n],['π',2*n]],
+    ammonia:(_,n)=>[['∠HNH',107,'°'],['N',n],['H',3*n],['σ',3*n]],
+    methane:(_,n)=>[['∠HCH',Math.acos(-1/3)/rad,'°'],['C',n],['H',4*n],['σ',4*n]],
+    earthLayers:(_,d)=>[['d',d,'km'],['r',6371-d,'km'],['r/R',100*(1-d/6371),'%']],
+    cell:(_,r)=>[['D',2*r,'μm'],['S',4*pi*r*r,'μm²'],['S/V',3/r,'μm⁻¹']],
+    plant:(u,h,v)=>[['t',u*h/v,'h'],['h',h,'cm'],['v',v,'cm/h']],
+    circulation:(u,v,q)=>[['V',v,'L'],['Q',q,'L/min'],['t',60*u*v/q,'s'],['Qt',v*u,'L']],
+    brain:(_,v,t)=>[['v',v,'m/s'],['Δt',t,'ms'],['s',v*t,'mm']],
+    skeleton:(_,h,k)=>[['H',h,'cm'],['k',k],['h',10*h/k,'mm']],
+    digestion:(_,l,v)=>[['L',l,'cm'],['v',v,'cm/s'],['t',l/v,'s']],
+    visualPath:(_,l,v)=>[['L',l*10,'mm'],['v',v,'m/s'],['t',10000*l/v,'µs']],
+    dna:(_,n,p)=>{
+      const at=Math.round(n*p/100);
+      return [['A–T',at],['G–C',n-at],['H',3*n-at],['Δz',.34,'nm'],['Δφ',(n-1)*360/10.5,'°']];
+    },
     fall:(u,h)=>{
       const t=u*sqrt(2*h/g);
       return [['t',t,'s'],['v↓',g*t,'m/s'],['h',h*(1-u*u),'m'],['s',h*u*u,'m']];

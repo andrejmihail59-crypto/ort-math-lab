@@ -98,8 +98,8 @@
   function resetCamera(){
     cancelAnimationFrame(motion);
     const front=['physics','biology'].includes(model.subject);
-    yaw=model.id==='globe'?-2.8:front?-.19:-.57;
-    tilt=model.id==='globe'?.58:front?.12:.36;
+    yaw=model.id==='globe'?-Math.PI/2-values[1]*Math.PI/180:front?-.19:-.57;
+    tilt=model.id==='globe'?values[0]*Math.PI/180:front?.12:.36;
     if(model.id==='newton'){yaw=-.12;tilt=.19}
     if(model.id==='pendulum'){yaw=-.23;tilt=.15}
     if(model.id==='slope'){yaw=.35;tilt=.26}
@@ -209,12 +209,16 @@
       parts.add(t('Беттери','Грани и поверхность'));parts.add(t('Бийиктик','Высота'));
       parts.add(t('Кыры','Ребро'));
       for(const name of [t('Оң бет','Правая грань'),t('Сол бет','Левая грань'),t('Үстү','Верхняя грань'),t('Асты','Нижняя грань'),t('Алды','Передняя грань'),t('Арты','Задняя грань')])parts.add(name);
+    }else if(model.id==='isotope'){
+      parts.add(t('Протондор · p⁺','Протоны · p⁺'));
+      parts.add(t('Нейтрондор · n⁰','Нейтроны · n⁰'));
     }else if(model.id==='salt'){
       parts.add(t('Натрий иондору · Na⁺','Ионы натрия · Na⁺'));
       parts.add(t('Хлорид иондору · Cl⁻','Хлорид-ионы · Cl⁻'));
     }else if(model.subject==='chemistry'){
       parts.add(t('Бөлүкчөлөр','Частицы'));
       if(shapes.some(o=>o.kind==='line'))parts.add(model.id==='atom'?t('Катмарлар','Оболочки'):t('Байланыштар','Связи'));
+      if(['water','ammonia'].includes(model.id))parts.add(t('Бөлүшүлбөгөн электрон жуптары','Неподелённые электронные пары'));
     }else if(model.subject==='geography'){
       parts.add(model.id==='relief'?t('Рельеф','Рельеф'):t('Жер','Земля'));
       parts.add(t('Өлчөө','Измерение'));
@@ -370,7 +374,13 @@
     const bearing=field(t('Азимут','Азимут'),0,180,1,v=>azimuth=v);
     bearing.dataset.azimuth='true';
     const actions=document.createElement('div');sliceBox.append(actions);
-    const both=button(actions,t('Эки бөлүк','Обе части'),()=>change(()=>{side='both';gap=.55}));
+    const both=button(actions,t('Эки бөлүк','Обе части'),()=>change(()=>{
+      side='both';gap=.82;
+      // Avoid stacking both halves down the line of sight in normal view.
+      const a=angle*Math.PI/180,b=azimuth*Math.PI/180;
+      const facing=Math.sin(a)*Math.sin(tilt)+Math.cos(a)*Math.cos(tilt)*Math.sin(b-yaw);
+      if(Math.abs(facing)>.72){yaw=b-.37;tilt=.17}
+    }));
     const low=button(actions,'Ⅰ',()=>change(()=>side='low'));
     const high=button(actions,'Ⅱ',()=>change(()=>side='high'));
     low.title=t('Биринчи бөлүк','Первая часть');high.title=t('Экинчи бөлүк','Вторая часть');
@@ -520,6 +530,36 @@
         paint();
       });
       button(study,t('Баарын көрсөтүү','Показать всё'),()=>{reset();paint()});
+      if(model.atlasParts){
+        // Follow named regions in anatomical order. A step selects the
+        // existing mesh, without drawing fictitious straight-line fibres.
+        const series={
+          heart:[12,0,5,1,8,10,11,2,6,3,7,9],
+          circulation:[14,0,5,1,8,10,20,11,2,6,3,7,9,15],
+          lungs:[0,1,2,3,4,5,6],brain:[0,3,4,5,6,7,1,2],
+          skeleton:[0,1,2,4,5,6,3,7,8],digestion:[0,1,2,3,4,5,6],
+          visualPath:[0,1,2,3,4,5]
+        }[model.id];
+        if(series){
+          const trail=document.createElement('div'),counter=document.createElement('span');
+          trail.className='lab-trail30';
+          counter.textContent=t('Түзүлүштөрдү ирети менен изилдөө','Структуры по порядку');
+          counter.setAttribute('aria-live','polite');
+          let n=-1;
+          const move=by=>{
+            if(attempt.length)return;
+            if(split){reset();split=false;separate([])}
+            n=n<0?(by>0?0:series.length-1):(n+by+series.length)%series.length;
+            const target=$('parts').children[series[n]];
+            if(focus!==partNames[series[n]])target.click();
+            counter.textContent=(n+1)+' / '+series.length+' · '+target.textContent;
+          };
+          button(trail,t('← Артка','← Назад'),()=>move(-1));
+          trail.append(counter);
+          button(trail,t('Кийинки →','Далее →'),()=>move(1));
+          study.append(trail);
+        }
+      }
       if(!exam&&model.id==='heart'&&model.cycle){
         const steps=[.095,.185,.37,.565,.765];
         const lines=[
