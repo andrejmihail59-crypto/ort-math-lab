@@ -11,6 +11,7 @@ process.env.ORT_DATA_DIR=dir;
 const {server,io}=require('../server');
 const models=require('../lab23-models');
 const ids=process.env.IDS?.split(',');
+const experiments=process.argv.includes('--experiments');
 const cuts=process.argv.includes('--cuts');
 async function run(){
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']});
@@ -40,6 +41,45 @@ async function run(){
     assert(info.alive&&info.calls>0&&info.triangles>0&&info.overflow<=1,JSON.stringify({id,view,info}));
     stats.push({id,view,...info});assert.deepEqual(errors,[]);
    };
+   if(experiments){
+     const input=page.locator('.lab-time30 input');
+     const visible=await input.isVisible();
+     if(m.oneShot)assert.ok(visible,m.id);
+     if(visible){
+       await input.fill('350');
+       assert.equal(await page.locator('.lab-time30 span').textContent(),'35%');
+       await shot(m.id,'-motion');
+       const run=await input.evaluate(el=>{
+         const gl=document.querySelector('#scene').getContext('webgl2'),cost=[];
+         for(let k=1;k<=6;k++){
+           const start=performance.now();
+           el.value=String(k*150);
+           el.dispatchEvent(new Event('input',{bubbles:true}));
+           const end=performance.now();cost.push(end-start);
+         }
+         return {submitMs:cost,glError:gl.getError()};
+       });
+       assert.equal(run.glError,0);
+       Object.assign(stats.at(-1),run);
+       if(m.oneShot){
+         await input.fill('999');
+         await page.locator('#controls button').first().click();
+         await page.waitForFunction(()=>document.querySelector('.lab-time30 input').value==='1000',null,{timeout:12000});
+         await shot(m.id,'-end');
+       }
+     }
+     if(m.instrument||m.motion){
+       assert.ok(await page.locator('.lab-measure28').isVisible());
+       assert.doesNotMatch(await page.locator('.lab-measure28').textContent(),/NaN|Infinity|undefined/);
+       await page.locator('.stage').screenshot({path:path.join(folder,m.subject+'-'+m.id+'-gauge.png')});
+     }
+     if(m.id==='plant'){
+       await panel.locator('summary').click();
+       await panel.locator('[data-stem]').evaluate(b=>b.click());
+       await shot(m.id,'-stem');
+     }
+     continue;
+   }
    if(!cuts){await shot(m.id);continue}
    for(const id of m.id==='cell'?['cell','plantCell']:[m.id]){
     if(id==='plantCell'){await page.locator('[data-specimen="plantCell"]').click();await shot(id)}

@@ -341,6 +341,61 @@
   items.find(m=>m.id==='newton').motion=carriageState;
   items.find(m=>m.id==='pendulum').motion=bobState;
   items.find(m=>m.id==='spring').motion=springState;
+  // Quantities in SI unless the symbol explicitly carries a classroom unit.
+  // Never use the screen coordinates (several apparatuses have compressed scales).
+  const instruments={
+    fall:(u,h)=>{
+      const t=u*sqrt(2*h/g);
+      return [['t',t,'s'],['v↓',g*t,'m/s'],['h',h*(1-u*u),'m'],['s',h*u*u,'m']];
+    },
+    throw:(u,v,a)=>{
+      const vx=v*cos(a*rad),vy=v*sin(a*rad),t=2*vy/g*u;
+      return [['t',t,'s'],['x',vx*t,'m'],['h',vy*t-g*t*t/2,'m'],['vₓ',vx,'m/s'],['vᵧ',vy-g*t,'m/s'],['H',vy*vy/(2*g),'m']];
+    },
+    slope:(u,a)=>{
+      const acc=g*sin(rad*a),t=u*sqrt(8/acc);
+      return [['t',t,'s'],['s',4*u*u,'m'],['v',acc*t,'m/s'],['a',acc,'m/s²'],['N/m',g*cos(a*rad),'N/kg']];
+    },
+    friction:(u,v,k)=>[['t',u*v/(k*g),'s'],['s',v*v*u*(2-u)/(2*g*k),'m'],['v',v*(1-u),'m/s'],['a',u===1?0:-k*g,'m/s²']],
+    gravity:(_,m,a)=>[['m',m,'kg'],['g',a,'m/s²'],['F↓',m*a,'N']],
+    pressure:(_,h)=>[['h',h,'m'],['ρ',1000,'kg/m³'],['Δp',g*h,'kPa']],
+    buoyancy:(_,d)=>[['ρ',d,'kg/m³'],['V↓/V',d/10,'%'],['Fₐ/V',d*g,'N/m³']],
+    lever:(_,f,l,r)=>[['F₁',f,'N'],['F₂',f*l/r,'N'],['M₁',f*l,'N·m'],['M₂',-f*l,'N·m'],['ΣM',0,'N·m']],
+    series:(_,v,a,b)=>{
+      const i=v/(a+b);
+      return [['R',a+b,'Ω'],['I₁ = I₂',i,'A'],['U₁',a*i,'V'],['U₂',b*i,'V'],['P',i*v,'W']];
+    },
+    parallel:(_,v,a,b)=>[['I₁',v/a,'A'],['I₂',v/b,'A'],['I',v/a+v/b,'A'],['R',a*b/(a+b),'Ω'],['P',v*v*(1/a+1/b),'W']],
+    field:(_,i,r)=>[['I',i,'A'],['r',r,'cm'],['B',20*i/r,'µT']],
+    mirror:(_,a)=>[['α',a,'°'],['α′',a,'°'],['2α',2*a,'°']],
+    refraction:(_,a,n)=>[['α',a,'°'],['β',Math.asin(sin(a*rad)/n)/rad,'°'],['n₂/n₁',n,''],['v₂/c',1/n,'']],
+    tank:(u,v,a,b)=>[['t',u*v/(a+b),'min'],['V',v*u,'L'],['Q',a+b,'L/min'],['V₁',a*u*v/(a+b),'L'],['V₂',b*u*v/(a+b),'L']],
+    reaction:(u,a,b)=>{
+      const extent=u>.5?Math.min(Math.floor(a/2),b):0;
+      return [['H₂',a-2*extent,''],['O₂',b-extent,''],['H₂O',2*extent,''],['ΣH',a*2,''],['ΣO',b*2,'']];
+    },
+    atom:(_,z)=>[['Z',z,''],['K',Math.min(z,2),''],['L',Math.min(8,Math.max(0,z-2)),''],['M',Math.max(0,z-10),'']],
+    isotope:(_,a)=>[['A',a,''],['p⁺',6,''],['n⁰',a-6,'']],
+    salt:(_,n)=>[['Na⁺',4*n**3,''],['Cl⁻',4*n**3,''],['Σq',0,'e']],
+    relief:(_,h,l)=>[['H',h,'m'],['L',l,'km'],['i',h/(10*l),'%'],['α',Math.atan(h/(1000*l))/rad,'°']],
+    parallelLength:(_,a,d)=>[['R∥',6371*cos(a*rad),'km'],['Δλ',d,'°'],['L',6371*cos(a*rad)*d*rad,'km']],
+    day:(_,t)=>[['t',t,'h'],['ω',15,'°/h'],['α',t*15,'°']],
+    globe:(_,a,b)=>[['φ',a,'°'],['λ',b,'°'],['R∥',6371*cos(a*rad),'km']],
+    heart:(u,rate,v)=>[['T',60/rate,'s'],['t',60*u/rate,'s'],['SV',v,'mL'],['Q',rate*v/1000,'L/min']],
+    lungs:(u,rate,v)=>[['T',60/rate,'s'],['ΔV',v*(1-cos(2*pi*u))/2,'mL'],['V̇',rate*v/1000,'L/min']]
+  };
+  for(const name of ['meeting','chase','trip']){
+    instruments[name]=(u,d,x,y=0)=>{
+      const rel=name==='chase'?x-y:x+y,t=u*d/rel;
+      const rows=[['t',t,'h'],['s₁',x*t,'km'],['Δs',d*(1-u),'km']];
+      if(y)rows.push(['s₂',y*t,'km'],['vᵣ',rel,'km/h']);
+      return rows;
+    };
+  }
+  for(const m of items){
+    if(instruments[m.id])m.instrument=instruments[m.id];
+    m.oneShot=['newton','fall','throw','slope','friction','meeting','chase','trip','tank','reaction'].includes(m.id);
+  }
   const seconds={
     newton:()=>1,
     friction:(speed,mu)=>speed/(mu*g),

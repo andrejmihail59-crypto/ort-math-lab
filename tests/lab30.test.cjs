@@ -32,3 +32,40 @@ test('independent plane coordinates, monotone sweeps and equal halves at arbitra
     }
   }
 });
+const read=(id,u,...args)=>Object.fromEntries(models.find(m=>m.id===id).instrument(u,...args));
+test('all new instruments have finite readings at both limits and throughout a run',()=>{
+  const setups=models.filter(m=>m.instrument);
+  assert.ok(setups.length>=27);
+  for(const m of setups)for(const key of ['min','max','value'])for(const u of [0,.25,.5,.75,1]){
+    const data=m.instrument(u,...m.vars.map(v=>v[key]));
+    assert.ok(data.length&&data.length<=6,m.id);
+    for(const [name,value] of data)assert.ok(Number.isFinite(value),m.id+' '+key+' '+name);
+  }
+});
+test('energy, net displacement, branch currents, moments and Snell law',()=>{
+  for(const u of [0,.15,.5,.85,1]){
+    const a=read('throw',u,10,60),b=read('fall',u,4);
+    near(a['vₓ']**2+a['vᵧ']**2+19.62*a.h,100);
+    near(b['v↓']**2,19.62*(4-b.h));
+    const f=read('friction',u,6,.3);
+    near(f.v**2+19.62*.3*f.s,36);
+    const move=read('meeting',u,160,70,90);
+    near(move['s₁']+move['s₂']+move['Δs'],160);
+    const chase=read('chase',u,60,70,40);
+    near(chase['s₁']-chase['s₂']+chase['Δs'],60);
+    const tank=read('tank',u,120,4,3);
+    near(tank['V₁']+tank['V₂'],tank.V);
+  }
+  near(read('parallel',0,12,4,6).I,5);
+  const s=read('series',0,12,4,6);
+  near(s['U₁']+s['U₂'],12);
+  near(read('lever',0,15,4,3)['F₂'],20);
+  near(Math.sin(read('refraction',0,30,1.5).β*Math.PI/180),1/3);
+});
+test('oxygen and hydrogen are conserved for every allowed initial mixture',()=>{
+  for(let a=1;a<=6;a++)for(let b=1;b<=4;b++){
+    const row=read('reaction',1,a,b);
+    near(row['H₂']+row['H₂O'],a);near(2*row['O₂']+row['H₂O'],2*b);
+    assert.ok(row['H₂']<2||!row['O₂']);
+  }
+});

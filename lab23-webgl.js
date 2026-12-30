@@ -488,6 +488,8 @@ export function create(canvas,onPick,redraw) {
     if(id==='fall')return dropRig(values,parts,exam);
     if(id==='pressure'){
       mesh(new T.CylinderGeometry(1,1,7,48,1,true),0x189bdd,[0,0,-3.5],.26);
+      mesh(new T.TorusGeometry(1.015,.047,10,64),0x85cdea).rotation.x=Math.PI/2;
+      line([[1.19,0,0],[1.19,0,-7]],0xcce2f2,.024);
       for(let i=1;i<=7;i++){
         const rim=mesh(new T.TorusGeometry(1,.012,6,48),0x70cbeb,[0,0,-i],.65);
         rim.rotation.x=Math.PI/2;
@@ -510,6 +512,12 @@ export function create(canvas,onPick,redraw) {
     }else if(id==='mirror'||id==='refraction'){
       const a=values[0]*Math.PI/180;
       const b=id==='mirror'?a:Math.asin(Math.sin(a)/values[1]);
+      const axis=d=>[-d*Math.sin(a),0,d*Math.cos(a)];
+      // Coaxial laser body, aperture and a dashed normal at the interface.
+      for(const [d,e,r,c] of [[2.58,3,.117,0x4d7898],[2.55,2.63,.14,0xc0d1e0],[2.51,2.56,.075,gold],[2.91,2.95,.122,0x172b38]])
+        line([axis(d),axis(e)],c,r).material.metalness=.55;
+      for(let i=id==='mirror'?0:-12;i<12;i++)
+        line([[0,0,.25*i],[0,0,.25*i+.14]],ice,.013);
       if(id==='mirror'){
         mesh(new T.BoxGeometry(6,.09,2),0xb4c8da,[0,0,-.055],1,.76);
         for(let i=-14;i<=14;i++)line([[i/5,-1,-.04],[i/5+.09,-1,-.16]],0xb4c8da,.014);
@@ -547,7 +555,8 @@ export function create(canvas,onPick,redraw) {
         const pt=(r,t)=>[side*r*Math.sin(t),0,sign*r*Math.cos(t)];
         const tint=side<0?gold:mint;
         line(Array.from({length:31},(_,i)=>pt(.78,i*angle/30)),tint,.018,true);
-        line([[0,0,0],pt(3,angle)],tint,.016);
+        const beam=line([[0,0,0],pt(side<0?2.55:3,angle)],tint,.024);
+        beam.material.emissive.set(tint);beam.material.emissiveIntensity=.56;
         const arrow=mesh(new T.ConeGeometry(.085,.24,20),tint,pt(2,angle));
         arrow.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vec(pt(side,angle)));
       }
@@ -1934,6 +1943,19 @@ export function create(canvas,onPick,redraw) {
       }
     });
   }
+  function road(id,[,x,y],parts){
+    section=parts.at(-1);
+    const end=id==='meeting'?-4.55+9.1*x/(x+y):4.55;
+    for(const side of [-1,1]){
+      const p=side*1.01;
+      line([[-5,p,.115],[5,p,.115]],0xb3c5d7,.026);
+      for(let i=-5;i<=5;i+=2)line([[i,p,-.1],[i,p,.16]],0x819bb3,.034);
+      line([[end,p,0],[end,p,1.02]],0xe0b05b,.05);
+    }
+    line([[end,-1.01,1.02],[end,1.01,1.02]],ice,.047);
+    for(let i=0;i<10;i++)mesh(new T.BoxGeometry(.105,.14,.19),i%2?0x12263d:ice,[end,.19*i-.855,.943]);
+    line([[end,-.94,.014],[end,.94,.014]],gold,.023);
+  }
   function vehicle(o,i,reverse,exam){
     const pieces=[];
     const add=(geo,c,p)=>pieces.push([mesh(geo,c),vec(p)]);
@@ -2134,7 +2156,8 @@ export function create(canvas,onPick,redraw) {
       }else if(o.kind==='line'){
         if(id==='slope'||id==='fall'&&p.length===51)continue;
         if(id==='series'||id==='parallel')continue;
-        if((id==='mirror'||id==='refraction')&&p.length===3)continue;
+        if(id==='mirror'||id==='refraction')continue;
+        if(id==='pressure'&&r===1&&p[1][2]===-7)continue;
         const graticule=model.subject==='geography'&&r===1;
         if(graticule){
           const wire=put(new T.Line(use(new T.BufferGeometry().setFromPoints(p.map(vec))),
@@ -2211,10 +2234,13 @@ export function create(canvas,onPick,redraw) {
       mesh(new T.CylinderGeometry(.055,.058,.041,6),0x637788,[x,y,.58],1,.72);
     }
     if(!exam){
+      const beforeArrow=meshes.length;
       const length=.5+.94*mu;
       line([[0,0,.59],[0,0,1]],gold,.022);
       line([[0,0,1],[-length,0,1]],gold,.037);
       mesh(new T.ConeGeometry(.105,.25,18),gold,[-length-.125,0,1]).rotation.z=Math.PI/2;
+      const arrow=meshes.slice(beforeArrow);
+      animators.push(u=>{for(const o of arrow)o.scale.setScalar(u<1?1:0)});
     }
     const moving=meshes.slice(first).map(o=>[o,o.position.x]);
     animators.push(time=>{
@@ -2358,11 +2384,13 @@ export function create(canvas,onPick,redraw) {
       else {
         if(model.subject==='geography')globe(parts,id,values[0],exam);
         if(model.subject==='physics')apparatus(id,values,parts,exam);
+        if(!exam&&['meeting','chase','trip'].includes(id))road(id,values,parts);
         convert(shapes,model,parts,exam,values);
       }
       if(!exam)partition(parts,id,values);
       const fit=(!exam&&['point','vector'].includes(id)?.91:['cube','ammonia','array25'].includes(id)?.79:['tank','frustum','globe','fraction'].includes(id)?.9:['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
-      const factor=id==='newton'?Math.min(camera.aspect,2.2)*1.035:
+      const factor=['meeting','trip','chase','friction'].includes(id)?Math.min(1.58,Math.max(1,camera.aspect*.97)):
+        id==='newton'?Math.min(camera.aspect,2.2)*1.035:
         ['series','parallel'].includes(id)?Math.min(camera.aspect*1.04,1.29):
         id==='lever'?Math.min(camera.aspect*.91,1.08):
         id==='throw'&&values[1]<=60?Math.min(camera.aspect*.91,1.38):1;
