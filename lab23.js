@@ -86,6 +86,7 @@
     if(model.id==='slope'){yaw=.35;tilt=.26}
     if(model.flat)yaw=tilt=0;
     if(['mirror','refraction'].includes(model.id))yaw=tilt=0;
+    if(model.id==='atom'){yaw=-.21;tilt=.22}
     if(model.id==='pressure'){yaw=-.075;tilt=.08}
     if(model.id==='buoyancy'){yaw=.22;tilt=.24}
     if(model.id==='field'){yaw=-.43;tilt=.74}
@@ -209,6 +210,12 @@
       parts.add(t('Түшкөн нур — α бурчу нур менен нормалдын ортосунда өлчөнөт.','Падающий луч — Угол α отсчитывают от нормали, а не от поверхности.'));
       parts.add(reflects?t('Чагылган нур — Чагылуу бурчу түшүү бурчуна барабар.','Отражённый луч — Угол отражения равен углу падения.'):
         t('Сынган нур — Чөйрөдө жарыктын ылдамдыгы азайса, нур нормалга жакындайт.','Преломлённый луч — Если свет в среде идёт медленнее, луч отклоняется к нормали.'));
+    }else if(model.id==='atom'){
+      parts.add(t('Ядро — Кызыл бөлүкчөлөр протондор, көктөрү нейтрондор. Ар бир элементтин бирден изотобу мисал катары көрсөтүлдү.','Ядро — Красным показаны протоны, синим нейтроны. Для каждого элемента выбран один изотоп для примера.'));
+      parts.add(t('Электрондор — Тегеректер кыймылдын жолу эмес, катмарлардын шарттуу белгиси. Бөлгөндө ар бир кутуча бир орбиталды, жебелер спиндин эки багытын көрсөтөт.','Электроны — Кольца условно обозначают оболочки. У электронов нет заданных траекторий. При разборке каждая ячейка означает орбиталь, стрелки показывают проекции спина.'));
+    }else if(model.id==='isotope'){
+      parts.add(t('Протондор — Ядронун зарядын аныктайт. Көмүртектин бардык изотопторунда алтыдан протон бар.','Протоны — Определяют заряд ядра. В каждом изотопе углерода шесть протонов.'));
+      parts.add(t('Нейтрондор — Электр заряды жок. Нейтрондордун саны өзгөрсө, элемент ошол бойдон калат, бирок массалык саны өзгөрөт.','Нейтроны — Не имеют электрического заряда. Изменение их числа меняет массовое число, но сохраняет элемент.'));
     }else if(model.id==='salt'){
       parts.add(t('Натрий иондору · Na⁺','Ионы натрия · Na⁺'));
       parts.add(t('Хлорид иондору · Cl⁻','Хлорид-ионы · Cl⁻'));
@@ -428,7 +435,7 @@
     cancelAnimationFrame(tween);
     const before=new Map(spread),start=performance.now();
     const folding=hinged()&&names.length===0&&[...before.values()].includes(1);
-    const align=Boolean(folding||(model.atlasParts||model.id==='cubeSum'||hasNet())&&names.length===partNames.length);
+    const align=Boolean(folding||(model.atlasParts||['atom','isotope','cubeSum'].includes(model.id)||hasNet())&&names.length===partNames.length);
     const fromYaw=yaw,fromTilt=tilt;
     if(align)cancelAnimationFrame(motion);
     function step(now){

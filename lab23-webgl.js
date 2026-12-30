@@ -2058,6 +2058,7 @@ export function create(canvas,onPick,redraw) {
       // of detail or specimen the pivot still holds the previous view.
       for(const o of meshes)if(o.userData.section===name)group.add(o);
       const dir=new T.Vector3(Math.cos(angle),Math.sin(angle),0);
+      if(id==='atom'||id==='isotope')dir.set(0,0,0);
       if(id==='cylinder'||id==='cone'){
         const [r,h]=values;
         const extent=id==='cone'?Math.hypot(r,h)*Math.sin(Math.min(Math.PI/2,Math.PI*r/Math.hypot(r,h))):Math.PI*r;
@@ -2191,10 +2192,113 @@ export function create(canvas,onPick,redraw) {
       for(const t of [.12,.68])line([at(t),at(t+.2)],0xffda83,a*.025);
     }
   }
+  // Counting models only. Nucleon packing, shell radii and electron
+  // directions are schematic, not positions or trajectories to scale.
+  function particles(model,v,shapes,parts,exam){
+    const carbon=model.id==='isotope';
+    const move=(o,target,scale=1)=>{
+      if(exam)return;
+      const initial=o.position.clone(),size=o.scale.clone(),end=vec(target),part=section;
+      animators.push((_,__,spread)=>{
+        const k=spread.get(part)||0;
+        o.position.copy(initial).lerp(end,k);
+        o.scale.copy(size).multiplyScalar(1+k*(scale-1));
+      });
+    };
+    const legend=(p,s,w)=>{
+      const tag=text(p,s);tag.scale.set(w,w/4,1);return tag;
+    };
+    function badge(p,s,w){
+      const o=legend(p,s,w),part=section;
+      animators.push((_,__,spread)=>{o.visible=!o.userData.studyHidden&&spread.get(part)>.86});
+    }
+    if(carbon){
+      const balls=shapes.filter(s=>s.kind==='ball');
+      for(const [i,o] of balls.entries()){
+        const proton=i<6,j=proton?i:i-6;
+        section=parts[proton?0:1];
+        const particle=oval(o.points[0],[.42,.42,.42],o.color,1,36);
+        particle.material.roughness=.42;
+        const dest=[(j%4-1.5)*.88,0,(proton?1:-1)*(.48+.87*Math.floor(j/4))];
+        move(particle,dest,.93);
+        if(!exam)badge([dest[0],-.45,dest[2]],proton?'p⁺':'n⁰',1.76);
+      }
+      if(!exam){
+        section=parts[0];
+        const tag=legend([0,0,1.55],shapes.find(o=>o.kind==='label').text,1.76);
+        animators.push((_,__,spread)=>{tag.visible=!tag.userData.studyHidden&&!(spread.get(parts[0])>.06)});
+        for(let i=0;i<2;i++){
+          section=parts[i];
+          badge([0,0,i?-2.06:2.06],i?'N = '+(v-6):'Z = 6',2.7);
+        }
+      }
+      return;
+    }
+    const {mass,symbol,orbitals}=model.config(v);
+    // Compact, non-overlapping face-centred lattice, one representative
+    // isotope per element. No fixed isotope is implied by the value of Z.
+    const sites=[];
+    for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)for(let k=-3;k<=3;k++)
+      if(!((i+j+k)%2))sites.push([i,j,k]);
+    sites.sort((p,q)=>Math.hypot(...p)-Math.hypot(...q));
+    const points=sites.slice(0,mass);
+    const centroid=[0,1,2].map(axis=>points.reduce((sum,p)=>sum+p[axis],0)/mass);
+    const r=.34/Math.cbrt(mass);
+    section=parts[0];
+    for(const [i,p] of points.entries()){
+      const proton=Math.floor((i+1)*v/mass)>Math.floor(i*v/mass);
+      const xyz=p.map((x,j)=>(x-centroid[j])*1.42*r);
+      const particle=oval(xyz,[r,r,r],proton?0xf85f59:0x5889cf,1,24);
+      move(particle,xyz.map((x,j)=>x*2.65+(j===0?-2.7:0)),2.65);
+    }
+    if(!exam){
+      const tag=legend([0,0,3.27],symbol+'-'+mass,2.86);
+      move(tag,[-2.7,0,2.46],1.36);
+      badge([-2.7,0,-2.42],v+' p⁺  '+(mass-v)+' n⁰',4.55);
+    }
+    const count=[0,0,0];
+    for(const {level} of orbitals)count[level-1]++;
+    const row=n=>(n-(orbitals.at(-1).row/2))*1.45;
+    section=parts[1];
+    const radii=[1.17,2.04,2.88];
+    for(const [i,n] of count.entries()){
+      if(!n)continue;
+      const rim=mesh(new T.TorusGeometry(radii[i],.014,8,96),0x77c9e5,[0,0,0],.66);
+      const tint=oval([0,0,0],Array(3).fill(radii[i]),0x529fc4,.045);
+      if(!exam){
+        const part=section;
+        animators.push((_,__,spread)=>{
+          for(const o of [rim,tint])o.visible=!o.userData.studyHidden&&!(spread.get(part)>.08);
+        });
+      }
+    }
+    const ord=[0,0,0];
+    for(const [i,e] of orbitals.entries()){
+      const shell=e.level-1,a=2*Math.PI*ord[shell]++/count[shell]+.27*shell;
+      const position=[radii[shell]*Math.cos(a),0,radii[shell]*Math.sin(a)];
+      const target=[1.22+e.box*1.55+(e.up?-.31:.31),0,row(e.row)];
+      const bead=oval(position,[.158,.158,.158],mint,1,24);
+      bead.userData.light=0x065b50;
+      move(bead,target,1.46);
+      if(!exam){
+        badge([target[0],-.42,target[2]],e.up?'↑':'↓',3.55);
+        if(!i||orbitals[i-1].row!==e.row){
+          badge([-.03,0,target[2]],e.level+e.sub,3.44);
+          for(let k=0;k<(e.sub==='s'?1:3);k++){
+            const x=1.22+1.55*k,z=target[2],w=.71,h=.56;
+            const frame=line([[x-w,0,z-h],[x+w,0,z-h],[x+w,0,z+h],[x-w,0,z+h],[x-w,0,z-h]],ice);
+            const part=section;
+            animators.push((_,__,spread)=>{frame.visible=!frame.userData.studyHidden&&spread.get(part)>.86});
+          }
+        }
+      }
+    }
+  }
   function convert(shapes,model,parts,exam,values){
     if(['mirror','refraction','pressure','buoyancy'].includes(model.id))return;
     if(!exam&&['water','methane','ammonia','co2'].includes(model.id))bondAngles(model.id,shapes,parts);
     const id=model.id;
+    if(id==='atom'||id==='isotope')return particles(model,values[0],shapes,parts,exam);
     if(id==='salt'){
       // The two ionic species share geometry within their own sublattice.
       for(const [j,r] of [.27,.48].entries()){
@@ -2229,7 +2333,7 @@ export function create(canvas,onPick,redraw) {
             use(new T.LineBasicMaterial({color:ice,transparent:true,opacity:.26}))),[0,0,0]);
           wire.userData.section=parts[0];continue;
         }
-        const thickness=id==='dna'?({1:.014,4:.056,6:.079})[r]:model.subject==='chemistry'&&id!=='atom'?.051:span*r*.003;
+        const thickness=id==='dna'?({1:.014,4:.056,6:.079})[r]:model.subject==='chemistry'?.051:span*r*.003;
         const wire=line(p,id==='spring'?0xcde4f7:c,id==='spring'?.034:thickness, p.length>2 && ['spring','field','circulation','throw','globe','parallelLength','day','atom','dna'].includes(id));
         if(!wire)continue;
         if(id==='spring'){
@@ -2263,10 +2367,6 @@ export function create(canvas,onPick,redraw) {
         if(model.drag&&c==='#fa7777')ball.userData.handle=true;
         if(model.subject==='chemistry'){
           ball.material.roughness=.23;ball.material.metalness=.07;
-          if(id==='atom' && r>.4){
-            for(const radius of [...new Set(shapes.filter(x=>x.kind==='line').map(x=>x.points[0][0]))])
-              oval([0,0,0],Array(3).fill(radius),0x579ddd,.075);
-          }
         }
         animators.push((_,next)=>ball.position.copy(vec(next[i].points[0])));
       }
@@ -2399,6 +2499,8 @@ export function create(canvas,onPick,redraw) {
         const max=Math.max(7,-2+values[0]/(2*values[1])+values[0]*.18+.4);
         bounds.set(new T.Vector3(-3,-1.48,-.85),new T.Vector3(max,2.4,.85));
       }
+      if(id==='atom')bounds.set(new T.Vector3(-3.55,-3.55,-3.55),new T.Vector3(3.55,3.55,3.55));
+      if(id==='isotope')bounds.set(new T.Vector3(-1.88,-1.88,-1.88),new T.Vector3(1.88,1.88,1.88));
       if(id==='heart')bounds.set(new T.Vector3(-1.6,-1.75,-1),new T.Vector3(1.6,2.35,1));
       if(id==='lungs')bounds.set(new T.Vector3(-1.9,-1.8,-1),new T.Vector3(1.9,2.3,1));
       // Only compute framing here. The rig is created once by apparatus().
@@ -2461,6 +2563,7 @@ export function create(canvas,onPick,redraw) {
     if(visual!==lastFocus){
       for(const o of meshes){
         if(o.userData.envelope)o.visible=!focus;
+        o.userData.studyHidden=hiddenParts?.has(o.userData.section);
         const active=focus && o.userData.section===focus;
         if(!o.userData.envelope)o.visible=!hiddenParts?.has(o.userData.section);
         const k=parts.indexOf(o.userData.section);
@@ -2468,7 +2571,7 @@ export function create(canvas,onPick,redraw) {
 
         const faded=stepGroup>=0?[0,1,1,2,1,2,2,3][k]!==stepGroup:focus&&!active;
         if(model.atlasParts||id==='cubeSum')o.castShadow=!o.userData.flow&&!faded&&alpha===1&&(active||o.userData.opacity===1);
-        o.material.opacity=faded?.055:active?1:o.userData.opacity*alpha;
+        o.material.opacity=faded?.055:active&&!(id==='atom'&&o.userData.opacity<.1)?1:o.userData.opacity*alpha;
         o.material.transparent=o.material.opacity<1||o.isSprite===true||!!o.userData.flow;
         o.material.depthWrite=!o.material.transparent;
         o.material.emissive?.setHex(active?0x254d54:o.userData.light||0);
@@ -2491,6 +2594,8 @@ export function create(canvas,onPick,redraw) {
     pivot.rotation.set(tilt+(centrosome?.51:0),yaw-(centrosome?.52:0),0,'XYZ');
     const scale=solids.includes(id)&&!exam?Math.pow(values[0]/model.vars[0].value,.27):1;
     let factor=Math.min(1,camera.aspect)*Math.min((id==='sphere'||id==='section')?1.075:1.16,scale)/(1+exploded*(id==='cubeSum'?1.02:.85));
+    if(id==='atom')factor=Math.min(1,camera.aspect)*1.045/(1+exploded*.22);
+    if(id==='isotope')factor=Math.min(1,camera.aspect)*.98/(1+exploded*.24);
     if(!exam && (id==='cone'||id==='cylinder')){
       const [r,h]=values,L=Math.hypot(r,h);
       const extent=id==='cone'?L*Math.sin(Math.min(Math.PI/2,Math.PI*r/L)):Math.PI*r;

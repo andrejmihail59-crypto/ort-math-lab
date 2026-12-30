@@ -34,6 +34,17 @@ async function run(){
       await scene.evaluate(el=>{el.blur();el.scrollIntoView({block:'center',behavior:'instant'})});
       await page.waitForTimeout(260);
       await scene.screenshot({path:name+'.png'});
+      if(process.env.DETAIL28==='1'&&['atom','isotope'].includes(model.id)){
+        const modes=page.locator('.modes25');
+        const input=page.locator('#variables input').first();
+        await modes.getByRole('button',{name:/^(Бөлүү|Разобрать)$/}).click();
+        await page.locator('#scene[data-spread="1"]').waitFor();
+        for(const value of model.id==='atom'?[8,1,11,18]:[12,13,14]){
+          await input.fill(String(value));
+          await scene.evaluate(c=>c.scrollIntoView({block:'center',behavior:'instant'}));
+          await scene.screenshot({path:name+'-slots'+value+'.png'});
+        }
+      }
       if(process.env.DETAIL28==='1'&&model.id==='net'){
         for(const [angle,view] of [[0,'open'],[65,'fold'],[90,'closed']]){
           const hinge=page.locator('#variables input').nth(1);

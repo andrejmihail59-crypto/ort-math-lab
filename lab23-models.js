@@ -180,6 +180,17 @@
       for(let k=0;k<n;k++)s.ball([(j+1)*cos(2*pi*k/n),(j+1)*sin(2*pi*k/n),0],.12,mint);
     });
   });
+  items.at(-1).config=z=>{
+    const mass=[0,1,4,7,9,11,12,14,16,19,20,23,24,27,28,31,32,35,40][z];
+    const orbitals=[];
+    for(const [row,name] of ['1s','2s','2p','3s','3p'].entries()){
+      const [level,sub]=name,boxes=sub==='s'?1:3;
+      // Fill equal-energy orbitals singly before pairing.
+      for(let j=0;j<2*boxes&&orbitals.length<z;j++)
+        orbitals.push({level:Number(level),sub,row,box:j%boxes,up:j<boxes});
+    }
+    return {mass,symbol:symbols[z],orbitals};
+  };
   add('isotope','Көмүртектин изотоптору|Изотопы углерода',[param('A',12,12,14)],'N = A − Z · Z = 6',a=>[a-6],(s,a)=>{
     // Schematic packing. Keep the six protons fixed when A changes.
     const points=[[0,0,0],[1,1,0],[-1,0,1],[0,-1,-1],[-1,1,0],[1,0,1],

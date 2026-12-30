@@ -269,3 +269,24 @@ test('29 · uniform floating cube balances weight at all 19 density settings',()
     assert(lift<=center && depth<=2 && depth>0);
   }
 });
+
+test('29 · electron boxes agree with shell populations and Hund filling from H to Ar',()=>{
+  const model=models.find(m=>m.id==='atom');
+  for(let z=1;z<=18;z++){
+    const {orbitals,mass,symbol}=model.config(z);
+    assert.equal(orbitals.length,z);
+    assert(mass>=z);
+    assert.equal(symbol,'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar'.split(' ')[z-1]);
+    const levels=[1,2,3].map(n=>orbitals.filter(x=>x.level===n).length);
+    assert.deepEqual(levels,[Math.min(2,z),Math.max(0,Math.min(z,10)-2),Math.max(0,z-10)]);
+    const unique=new Set(orbitals.map(o=>[o.row,o.box,o.up].join('-')));
+    assert.equal(unique.size,z);
+    const boxes=orbitals.filter(o=>o.sub==='p');
+    for(const e of boxes.filter(o=>!o.up)){
+      const same=boxes.filter(x=>x.level===e.level&&x.up);
+      assert.deepEqual(same.map(x=>x.box),[0,1,2]);
+    }
+    assert.equal(orbitals.filter(o=>o.up).length-orbitals.filter(o=>!o.up).length,
+      [1,0,1,0,1,2,3,2,1,0,1,0,1,2,3,2,1,0][z-1]);
+  }
+});
