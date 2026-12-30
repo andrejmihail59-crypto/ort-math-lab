@@ -434,6 +434,37 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
       cmp(60,60),cmp(125-27,64),varies(4,2,-1,2),cmp(23*38,35*25),cmp(180-2*38,100),
       cmp(6**7*5**5,30**6*2),cmp((18/.12)/(12/.18),9/4),cmp(.75**2,.75**3),
       cmp(1.4*60-12,60+15),cmp(-2,0));
+    // 04-3. Evaluate independently, including all integer factors and both signs.
+    {
+      const interval=Array.from({length:16},(_,i)=>i-9);
+      const lattice=[2,-2,1]; // f(-2), f(1), f(2) from the plotted vertices
+      const op=(x,y)=>x*y-y;
+      const divisors=Array.from({length:18},(_,i)=>i+1).filter(i=>18%i===0&&i<18/i);
+      const multiples=Array.from({length:24},(_,i)=>i+1).filter(x=>!(x%3)||!(x%4));
+      const f29=x=>1-x*x,g29=x=>Math.abs(x+2);
+      const last29=n=>Number(7n**BigInt(n)%10n);
+      const fact29=n=>n?n*fact29(n-1):1;
+      const x29=Math.log(49)/Math.log(36);
+      keys.push(
+        cmp(7*24/12,24*(7/8-1/4)),cmp(9*((5/3+1)/2)-4,8),cmp(Math.abs(-62+90),152),cmp(37*6/25,37*.23),
+        cmp(interval.filter(i=>!(i%2)).length,interval.filter(i=>i%2).length),cmp(lattice[0]*lattice[1],lattice[2]-3),
+        cmp(4-3*(2-2)**2,(4-3)*2-2**2),cmp(op(op(3,2),1),op(3,op(2,3))),cmp((-3)**17/(-3)**14,-81),
+        cmp(1.5*rt(40/9),rt(10)),cmp(Math.hypot(48*rt(3),48)+96,96*rt(3)),cmp(Math.min(...divisors.map(i=>18/i-i)),4),
+        cmp(rt(7**2-4**2),7-4),cmp((10-3)/(3+5),.875),cmp(-2*(-4),-2*5),cmp(6**(x29+1),42),
+        cmp(120*52/2,120*52/2),cmp((8-2)/4,(14-4)/7),varies(.45*2,.2*3,.45*(-2),.2*(-3)),
+        cmp((fact29(8)-fact29(7))/fact29(6),(fact29(3)+1)**2),cmp(180/Math.PI*Math.atan2(46,65.054-46),70),
+        cmp(2*1.01-1,1),cmp(multiples.length/24,1/2),cmp(f29(g29(-4)),g29(f29(-4))),
+        cmp(180/Math.PI*Math.atan(rt(3)),60),cmp(3**2,2**2*2),varies(2-(-1),0,-2-1,0),
+        cmp(-1+rt(2),3-rt(3)),cmp(last29(2026),last29(2027)),cmp(2*(58**2-Math.PI*58**2/4),Math.PI*58**2/6));
+      for(const k of [-5,-2,-1,1,2,5]){
+        assert.equal(cmp((4*k-2)/4,(7*k-4)/7),keys[895]);
+        assert.equal(cmp((10*k-3*k)/(8*k),.875),keys[891]);
+        for(const t of [1,2,7]){
+          assert.equal(cmp(Math.abs(-Math.abs(k)+t),t+Math.abs(k)),keys[880]);
+          assert.equal(cmp(rt((Math.abs(k)+t)**2-t**2),Math.abs(k)),keys[890]);
+        }
+      }
+    }
     assert.equal(keys.length,rows.length);
     assert.equal(cmp(Math.abs(4/3-1),.3),keys[497]);
     for(let n=2;n<=12;n++){
@@ -451,7 +482,7 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
       for(const key of [templateKey(row),selection.signature(row)])if(key)assert.equal(counts.get(key),1,id);
       assert(row.topicId&&!row.topicId.startsWith('section-')&&row.explanation.length>=55&&!row.practiceOnly,id);
       const expected=Array.isArray(keys[i])?keys[i][edition]:keys[i];
-      if(i<30||i>=57&&i<87||i>=117&&i<126||i>=129&&i<150||i>=177&&i<237||i>=264&&i<294||i>=324&&i<354||i>=384&&i<414||i>=434&&i<444||i>=480&&i<520||i>=550&&i<580||i>=610&&i<640||i>=670&&i<700||i>=728&&i<760||i>=788&&i<817||i>=848&&i<878){
+      if(i<30||i>=57&&i<87||i>=117&&i<126||i>=129&&i<150||i>=177&&i<237||i>=264&&i<294||i>=324&&i<354||i>=384&&i<414||i>=434&&i<444||i>=480&&i<520||i>=550&&i<580||i>=610&&i<640||i>=670&&i<700||i>=728&&i<760||i>=788&&i<817||i>=848&&i<908){
         assert.equal(row.sec,'A');
         assert.equal(row.columns.length,2);
         assert.equal(row.options.length,4);
@@ -472,7 +503,7 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
           assert.equal(shape(row.figure),shape(twins[i].figure),id);
           if(i===358)assert.equal(row.question,'\\(f(t)=|t^2-6|,\\) \\(f(f(-2)-1)-4=?\\)');
         }
-        if(i>=177&&i<237||i>=264&&i<294||i>=324&&i<354||i>=384&&i<414||i>=434&&i<444||i>=480&&i<520||i>=550&&i<580||i>=610&&i<640||i>=670&&i<700||i>=728&&i<760||i>=788&&i<817||i>=848&&i<878){
+        if(i>=177&&i<237||i>=264&&i<294||i>=324&&i<354||i>=384&&i<414||i>=434&&i<444||i>=480&&i<520||i>=550&&i<580||i>=610&&i<640||i>=670&&i<700||i>=728&&i<760||i>=788&&i<817||i>=848&&i<908){
           const paths=x=>x.figure?.replace(/aria-label="[^"]*"/u,'');
           assert.equal(paths(row),paths(twins[i]));
           // KY gives the base first, Russian names the percentage first.

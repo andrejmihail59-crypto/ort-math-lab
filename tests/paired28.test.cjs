@@ -102,3 +102,33 @@ test('28 · inscribed angle and cube at z = 2 use a consistent projection in bot
     assert.equal(cube.options[cube.answer],'(−3;3;8)');
   }
 });
+
+test('29 · verify coordinates embedded in the eight 04-3 comparison drawings',()=>{
+  function pathFor(n){
+    const svg=ky.get('ort26-quant-'+(n+878)).figure;
+    return [...svg.matchAll(/<path d="([^"]+)"/g)].at(-1)[1];
+  }
+  function numbers(d){return d.match(/-?\d+(?:\.\d+)?/g).map(Number)}
+  const near=(x,y,eps=.001)=>assert(Math.abs(x-y)<eps,[x,y].join(' vs '));
+  const ticks=[...pathFor(3).matchAll(/M(\d+) 73v12/g)].map(m=>Number(m[1]));
+  assert(ticks[0]<ticks[1]&&ticks[1]<ticks[2]);
+  const vertices=numbers(pathFor(6).split('M55 100L')[1]);
+  assert.deepEqual(vertices.map((v,i)=>i%2?(80-v)/20:(v-135)/20),[-2,2,0,-1,1,-2,2,1,4,-1]);
+  const [ax,ay,bx,by,,,mx,my]=numbers(pathFor(11));
+  near((ax+bx)/2,mx);near((ay+by)/2,my);
+  near((bx-ax)/(ay-by),Math.sqrt(3));
+  assert.match(pathFor(15),/M211 19L44 135.9/);
+  near(19+(211-131)*.7,75);
+  const [x,y,u,v,,w,,j,k,l]=numbers(pathFor(17));
+  near((x+u)/2,k);near((y+v)/2,l);near(w,l);near(j,y);
+  const [left,bottom,top,right,lower,a,b,fx,fy,ex,ey]=numbers(pathFor(21));
+  near(lower,bottom);near(bottom-top,right-left);near(a,left);near(b,top);
+  near(fx-right,fy-bottom);near(ey,bottom);near(Math.hypot(fx-right,fy-bottom),ex-right);
+  const [x0,y0,x1,y1]=numbers(pathFor(25));
+  near((x1-x0)/(y1-y0),Math.sqrt(3));
+  const d=pathFor(30);
+  const [x2,y2,x3,y3,,px,py,cx,qx,qy]=numbers(d);
+  near(x3-x2,y3-y2);near((x2+x3)/2,cx);near((y2+y3)/2,py);
+  near(Math.hypot(qx-cx,qy-py),px-cx);
+  near((qx-cx)/(px-cx),Math.cos(Math.PI/3));
+});
