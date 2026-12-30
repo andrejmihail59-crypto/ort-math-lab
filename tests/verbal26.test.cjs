@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {inspect}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const keys={chill:'2031231021',square:'1302103210',trace:'2031210312',bank:'1302123021',dual:'1032210312',pulse:'2031230130',album:'3120231012',signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'21031230122130213012032203102130213221302130211302021321130222103210312203120310213021320122031130230203113023120312310231302130213',sound:'2130203121',grammar:'213021031213022031200312012301120321301230213012032102310213132021230130130203121302120312031203102130210321021302103202131202130213201301232031021320311203120320132102312031210302312020131221301231021302312021301203120320131302120313021023102301320113022031023110230213203120132031213032101230202130201310232031032120310213023102130213201203210312103102130213020131021',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
+const keys={marsh:'3102130212',chill:'2031231021',square:'1302103210',trace:'2031210312',bank:'1302123021',dual:'1032210312',pulse:'2031230130',album:'3120231012',signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'21031230122130213012032203102130213221302130211302021321130222103210312203120310213021320122031130230203113023120312310231302130213',sound:'2130203121',grammar:'213021031213022031200312012301120321301230213012032102310213132021230130130203121302120312031203102130210321021302103202131202130213201301232031021320311203120320132102312031210302312020131221301231021302312021301203120320131302120313021023102301320113022031023110230213203120132031213032101230202130201310232031032120310213023102130213201203210312103102130213020131021',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
 test('26 · sentence, grammar and reading editions preserve keys, topics, block order and formatting',()=>{
   const pairs=new Map();
   for(const language of ['ky','ru']){
@@ -72,7 +72,8 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
       if(r.canonicalId.endsWith('001')){
         const words=lines.map(l=>l.text);
         assert.deepEqual(format.readingLines(r.passage).flat().map(l=>l.text),words);
-        if(id==='chill')assert.deepEqual(words,require('./chill29.json')[lang]);
+        if(id==='marsh')assert.deepEqual(words,require('./marsh29.json')[lang]);
+        else if(id==='chill')assert.deepEqual(words,require('./chill29.json')[lang]);
         else if(id==='bank')assert.deepEqual(words,require('./bank28.json')[lang]);
         else if(id==='trace')assert.deepEqual(words,require('./trace28.json')[lang]);
         else if(id==='square')assert.deepEqual(words,require('./square28.json')[lang]);
@@ -88,6 +89,18 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         else assert.equal(require('node:crypto').createHash('sha256').update(words.join('\n')).digest('hex').slice(0,20),digests[lang][id]);
       }
       if(!ref.length){
+        if(id==='marsh' && ['001','009'].includes(r.canonicalId.slice(-3))){
+          const options=r.options.map(option=>{
+            const spans=format.readingReferences('('+option+')',lines.length);
+            assert.equal(spans.length,1,option);
+            const {first,last}=spans[0];
+            return lines.slice(first-1,last).map(l=>l.text).join(' ');
+          });
+          const target=r.canonicalId.endsWith('001')?/шаарга|города/u:/Түшкө маал|К полудню/u;
+          assert.deepEqual(Array.from(options,(text,i)=>target.test(text)?i:null).filter(i=>i!==null),[r.answer]);
+          cited++;
+          continue;
+        }
         if(['ort26-signal-005','ort26-signal-007'].includes(r.canonicalId)){
           const ranges=r.options.map(x=>format.readingReferences('('+x+')',lines.length));
           assert(ranges.every(group=>group.length===1));
