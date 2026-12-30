@@ -549,45 +549,137 @@ export function create(canvas,onPick,redraw) {
       }
     }
   }
-  function apparatus(id,values,parts,exam){
+  // Metres, positive z up. The pressure readout is a remote transducer,
+  // not a standpipe (the height of the readout does not enter p).
+  function hydrostatics(model,v,parts,exam){
+    const pressure=model.id==='pressure',state=model.instrument(v);
+    const R=pressure?1:2.5,H=pressure?7:2.32;
+    const steel=0x8598a9,ink=0x152d43;
+    const label=(p,s,k=1)=>text(p,s).scale.set(2*k,.5*k,1);
+    const ring=(r,z,w,c)=>{
+      const o=mesh(new T.TorusGeometry(r,w,8,64),c,[0,0,z],1,.52);
+      o.rotation.x=Math.PI/2;
+    };
+    section=parts[0];
+    mesh(new T.CylinderGeometry(R,R,H,64,1,true),0x0b97d6,[0,0,-H/2],.19);
+    const surface=new T.Shape();
+    surface.absarc(0,0,R,0,2*Math.PI,false);
+    if(!pressure){
+      const hole=new T.Path();
+      hole.moveTo(-1,-1);hole.lineTo(-1,1);hole.lineTo(1,1);hole.lineTo(1,-1);hole.closePath();
+      surface.holes.push(hole);
+    }
+    const water=mesh(new T.ShapeGeometry(surface,32),0x44cde6,[0,0,0],.33);
+    water.rotation.x=-Math.PI/2;water.material.side=T.DoubleSide;
+    mesh(new T.CylinderGeometry(R+.06,R+.13,.15,64),steel,[0,0,-H-.075],1,.65);
+    ring(R+.025,-H+.03,.045,ink);ring(R+.01,.04,.035,ice);
+    for(const x of [-1,1])for(const y of [-1,1])
+      mesh(new T.CylinderGeometry(.12,.14,.095,16),ink,[x*R*.61,y*R*.61,-H-.19]);
+    if(pressure){
+      section=parts[1];
+      const z=-v;
+      line([[0,0,.22],[0,0,z]],ink,.041);
+      mesh(new T.CylinderGeometry(.27,.27,.54,40),steel,[0,0,z],1,.58);
+      mesh(new T.CylinderGeometry(.11,.23,.18,24),ink,[0,0,z+.36]);
+      for(const dz of [-.2,.2])ring(.27,z+dz,.03,gold);
+      for(let i=0;i<4;i++){
+        const a=i*Math.PI/2,pt=r=>[r*Math.cos(a),r*Math.sin(a),z];
+        line([pt(.258),pt(.287)],ink,.079);
+        if(exam)continue;
+        const tip=mesh(new T.ConeGeometry(.063,.14,16),gold,pt(.39));
+        tip.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vec([-Math.cos(a),-Math.sin(a),0]));
+        line([pt(.46),pt(.5+v*.066)],gold,.023);
+      }
+      section=parts[2];
+      mesh(new T.BoxGeometry(.09,7.08,.08),steel,[-1.12,0,-3.5],1,.54);
+      for(let i=0;i<=35;i++){
+        line([[-1.15,-.06,-i/5],[i%5?-1.25:-1.42,-.06,-i/5]],ice,.015);
+        if(!exam&&i%5===0)label([-1.78,-.06,-i/5],String(i/5),.9);
+      }
+      line([[-1.45,-.08,z],[-.32,-.08,z]],gold,.028);
+      if(!exam)label([-2.27,0,0],'m');
+      section=parts[3];
+      // The signal cable leaves the column over the rim.
+      line([[0,0,.22],[.56,0,.42],[1.51,0,.27],[2.47,.18,-.67],[3,.18,-1.52]],steel,.046,true);
+      const dial=(r,len,y,col,metal=.35)=>{
+        mesh(new T.CylinderGeometry(r,r,len,64),col,[3,y,-2.5],1,metal).rotation.x=Math.PI/2;
+      };
+      dial(1.58,.32,0,steel);dial(1.49,.04,-.174,ink,0);
+      mesh(new T.TorusGeometry(1.53,.055,10,64),ice,[3,-.19,-2.5],1,.64);
+      if(exam)return;
+      const polar=(a,r,y=-.23)=>[3+r*Math.sin(a),y,-2.5+r*Math.cos(a)];
+      for(let i=0;i<=35;i++){
+        const a=state.angleAt(2*i);
+        line([polar(a,1.04),polar(a,i%5?.96:.85)],i>30?gold:ice,.018);
+        if(i%5===0)label(polar(a,1.233,-.27),String(2*i),.92);
+      }
+      line([polar(state.angle,-.21,-.26),polar(state.angle,.95,-.26)],0xff6745,.042);
+      dial(.119,.097,-.29,gold);label([3,-.28,-3.55],'kPa',1.15);
+      label([3,0,-4.87],state.kPa.toFixed(2)+' kPa',1.42);
+      return;
+    }
+    const {depth,center,lift,ratio}=state;
+    // Corresponding layers keep the same grain when the waterline moves.
+    const board=document.createElement('canvas');board.width=512;board.height=512;
+    const ctx=board.getContext('2d');
+    ctx.fillStyle='#e7ac68';ctx.fillRect(0,0,512,512);
+    for(let j=-8;j<=140;j++){
+      ctx.beginPath();
+      for(let x=0;x<=512;x+=2){
+        const d=(x-310)**2/2500+(4*j-226)**2/600;
+        ctx.lineTo(x,j*4+5*Math.sin(.02*x+.09*j)+1.4*Math.sin(x*.008+j)+
+          18*Math.tanh(.25*(j-56))*Math.exp(-d*.28));
+      }
+      ctx.strokeStyle=j%6?'#8a3b213d':'#64371966';ctx.stroke();
+    }
+    const texture=use(new T.CanvasTexture(board));texture.colorSpace=T.SRGBColorSpace;
+    for(const [i,low,high,tint] of [[1,-depth,0,0x70cde7],[2,0,2-depth,0xffffff]]){
+      if(high<=low)continue;
+      section=parts[i];
+      const geom=new T.BoxGeometry(2,high-low,2);
+      const uv=geom.attributes.uv;
+      for(let j=0;j<uv.count;j++)if(j<8||j>=16)uv.setY(j,(low+depth+uv.getY(j)*(high-low))/2);
+      // A single exterior: remove the shared face of the two layers.
+      const indices=[];
+      for(const group of geom.groups){
+        if(depth<2&&group.materialIndex===(i===1?2:3))continue;
+        indices.push(...geom.index.array.slice(group.start,group.start+group.count));
+      }
+      geom.setIndex(indices);geom.clearGroups();
+      const block=mesh(geom,tint,[0,0,(high+low)/2],1,0);
+      block.material.map=texture;block.material.roughness=.75;
+    }
+    section=parts[1];
+    const edge=1.009;
+    line([[-edge,-edge,0],[edge,-edge,0],[edge,edge,0],[-edge,edge,0],[-edge,-edge,0]],ice);
+    if(exam)return;
+    section=parts[2];
+    for(let j=0;j<=10;j++){
+      const z=-depth+j/5;
+      line([[-.97,-1.01,z],[j%5?-.84:-.67,-1.01,z]],ink,.014);
+    }
+    label([-1.87,-1,-depth/2-.30],Math.round(100*ratio)+'%',.92);
+    // Offset the vector diagram for legibility. Both lines of action
+    // actually pass through the central axis of the homogeneous block.
+    section=parts[3];
+    for(const [sign,z,x,color,symbol] of [[1,lift,1.54,mint,'Fₐ'],[-1,center,2.23,gold,'mg']]){
+      const length=1.4*ratio,tip=Math.min(.18,.7*length);
+      for(let j=0;j<5;j++)line([[1.01+j*(x-1)/5,-1.04,z],[1.01+(j+.55)*(x-1)/5,-1.04,z]],color,.012);
+      line([[x,-1.04,z],[x,-1.04,z+sign*(length-tip)]],color,.031);
+      const cone=mesh(new T.ConeGeometry(.078,tip,16),color,[x,-1.04,z+sign*(length-tip/2)]);
+      if(sign<0)cone.rotation.x=Math.PI;
+      label([x,-1.04,z+sign*(length+.205)],symbol,.98);
+    }
+  }
+  function apparatus(model,values,parts,exam){
+    const id=model.id;
     section=parts.at(-1);
     if(id==='mirror'||id==='refraction')return opticalBench(id,values,parts,exam);
     if(id==='field')return inductionRig(values,parts,exam);
     if(id==='slope')return rampRig(values,parts,exam);
     if(id==='fall')return dropRig(values,parts,exam);
-    if(id==='pressure'){
-      mesh(new T.CylinderGeometry(1,1,7,48,1,true),0x189bdd,[0,0,-3.5],.26);
-      for(let i=1;i<=7;i++){
-        const rim=mesh(new T.TorusGeometry(1,.012,6,48),0x70cbeb,[0,0,-i],.65);
-        rim.rotation.x=Math.PI/2;
-      }
-      mesh(new T.CylinderGeometry(1.08,1.15,.13,48),0x597c92,[0,0,-7.08],1,.7);
-      // A probe with four radial ports. The centre of each opening is at
-      // the selected depth, independent of the level of the casing.
-      const z=-values[0];
-      mesh(new T.CylinderGeometry(.236,.236,.49,24),0x8d9ca4,[0,0,z],1,.68);
-      for(const dz of [-.18,.18])mesh(new T.TorusGeometry(.237,.021,8,24),0xe1a34b,[0,0,z+dz]).rotation.x=Math.PI/2;
-      for(const a of [0,Math.PI/2,Math.PI,1.5*Math.PI]){
-        const pt=r=>[r*Math.cos(a),r*Math.sin(a),z];
-        line([pt(.219),pt(.242)],0x152e40,.064);
-        if(!exam){
-          line([pt(.84),pt(.45)],gold,.017);
-          const tip=mesh(new T.ConeGeometry(.074,.18,14),gold,pt(.382));
-          tip.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vec([ -Math.cos(a),-Math.sin(a),0]));
-        }
-      }
-    }else if(id==='buoyancy'){
-      const submerged=2*values[0]/1000;
-      const depth=2.32;
-      mesh(new T.CylinderGeometry(2.5,2.5,depth,48,1,true),0x1288ce,[0,0,-depth/2],.22);
-      mesh(new T.CylinderGeometry(2.58,2.62,.1,48),0x456078,[0,0,-depth-.05],1,.54);
-      mesh(new T.BoxGeometry(2,submerged,2),0x168dd1,[0,0,-submerged/2],.85);
-      if(submerged<2)mesh(new T.BoxGeometry(2,2-submerged,2),0xd49652,[0,0,1-submerged/2],1,.02);
-      for(const z of [-submerged,0,2-submerged]){
-        line([[-1,-1,z],[1,-1,z],[1,1,z],[-1,1,z],[-1,-1,z]],ice);
-      }
-      if(!exam)text([1.58,-1,-submerged/2],values[0]/10+'%');
-    }else if(id==='spring'||id==='pendulum'){
+    if(id==='pressure'||id==='buoyancy')return hydrostatics(model,values[0],parts,exam);
+    if(id==='spring'||id==='pendulum'){
       const length=id==='spring'?2+values[0]*9.81/values[1]:values[0];
       const w=Math.max(id==='spring'?1.85:1.04,length*.58);
       if(!exam){
@@ -2100,7 +2192,7 @@ export function create(canvas,onPick,redraw) {
     }
   }
   function convert(shapes,model,parts,exam,values){
-    if(model.id==='mirror'||model.id==='refraction')return;
+    if(['mirror','refraction','pressure','buoyancy'].includes(model.id))return;
     if(!exam&&['water','methane','ammonia','co2'].includes(model.id))bondAngles(model.id,shapes,parts);
     const id=model.id;
     if(id==='salt'){
@@ -2124,7 +2216,7 @@ export function create(canvas,onPick,redraw) {
         if(id==='series'||id==='parallel')continue;
         if(!exam)text(p[0],o.text);
       }else if(o.kind==='face'){
-        if(id==='slope'||id==='fall'||id==='buoyancy'&&i>0)continue;
+        if(id==='slope'||id==='fall')continue;
         face(p,c,model.interactive&&!model.flat?1:.48);
 
         if(id==='net')line([...p,p[0]],ice);
@@ -2151,7 +2243,6 @@ export function create(canvas,onPick,redraw) {
         }
       }else{
         if(id==='slope'){glider(p[0],i,values[0]);continue}
-        if(id==='pressure')continue;
         if(['series','parallel'].includes(id)&&r>.2){
           const battery=p[0][2]===-1;
           const resistance=values[(id==='parallel'?p[0][2]===1:p[0][0]<0)?1:2];
@@ -2313,11 +2404,11 @@ export function create(canvas,onPick,redraw) {
       // Only compute framing here. The rig is created once by apparatus().
       if(id==='tank')bounds.set(vec([-.1,2.5,-.1]),vec([3.1,0,values[0]/50+1.4]));
       if(id==='pressure'){
-        bounds.expandByPoint(vec([0,0,-7.15]));
+        bounds.set(vec([-2.55,1.2,-7.28]),vec([4.65,-1.2,.52]));
       }else if(id==='mirror'||id==='refraction'){
         bounds.set(vec([-3.2,.7,id==='mirror'?-.6:-3.2]),vec([3.2,-.7,3.2]));
       }else if(id==='buoyancy'){
-        bounds.expandByPoint(vec([0,0,-2.44]));
+        bounds.set(vec([-2.64,2.64,-2.73]),vec([2.64,-2.64,2.1]));
       }else if(id==='spring'||id==='pendulum'){
         const depth=id==='spring'?2+values[0]*9.81/values[1]:values[0];
         bounds.expandByPoint(new T.Vector3(0,-depth-(id==='spring'?1.15:.7),0));bounds.expandByPoint(new T.Vector3(0,.15,0));
@@ -2354,12 +2445,12 @@ export function create(canvas,onPick,redraw) {
       else if(id==='relief')terrain(values,parts);
       else {
         if(model.subject==='geography')globe(parts,id,values[0],exam);
-        if(model.subject==='physics')apparatus(id,values,parts,exam);
+        if(model.subject==='physics')apparatus(model,values,parts,exam);
         convert(shapes,model,parts,exam,values);
       }
       if(!exam)partition(parts,id,values);
       const fit=(!exam&&['point','vector'].includes(id)?.91:['cube','ammonia','array25'].includes(id)?.79:['tank','frustum','globe','fraction'].includes(id)?.9:['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
-      const factor=id==='mirror'?Math.min(camera.aspect*1.02,1.46):id==='refraction'?1.06:id==='newton'?Math.min(camera.aspect,2.2)*1.035:
+      const factor=id==='pressure'||id==='buoyancy'?Math.min(.95,camera.aspect*.9):id==='mirror'?Math.min(camera.aspect*1.02,1.46):id==='refraction'?1.06:id==='newton'?Math.min(camera.aspect,2.2)*1.035:
         ['series','parallel'].includes(id)?Math.min(camera.aspect*1.04,1.29):
         id==='lever'?Math.min(camera.aspect*.91,1.08):
         id==='throw'&&values[1]<=60?Math.min(camera.aspect*.91,1.38):1;

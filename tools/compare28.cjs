@@ -30,6 +30,7 @@ async function build(embed){
     if(id==='net')extra.push(['open','Развёртка'],['fold','Сгиб 65°'],['closed','Куб']);
     if(id==='sphere'||id==='section')extra.push(['radius','Радиус 5'],['offset','Смещение'],['cut','Равные объёмы'],['normal','Вид на срез']);
     if(['mirror','refraction'].includes(id))extra.push(['angle5','α = 5°'],['angle85','α = 85°']);
+    if(id==='pressure'||id==='buoyancy')extra.push(['min',id==='pressure'?'1 m':'100 kg/m³'],['max',id==='pressure'?'6 m':'1000 kg/m³']);
     if(specimen)extra.push(['lysosomes','Лизосомы'],['centrioles','Центриоли'],['nucleus','Ядерная оболочка'],['organelles','Разбор клетки']);
     if(sectionable)for(const prefix of specimen?['','leaf-']:['']){
       for(const [tag,label] of Object.entries({plane0:'0°',plane45:'45°',plane90:'90°',shift:'32° · смещение 0,15',split:'Обе части',second:'Вторая часть',inside:'Приближение',joined:'После сборки'}))

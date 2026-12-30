@@ -88,6 +88,17 @@ async function run(){
         await reset.click();
         assert.equal(await read(),initial);
       }
+      if(process.env.DETAIL28==='1'&&['pressure','buoyancy'].includes(model.id)){
+        const parts=page.locator('#parts button');
+        assert.equal(await parts.count(),4);
+        for(const edge of ['min','max']){
+          await page.locator('#variables input').first().fill(String(model.vars[0][edge]));
+          await scene.evaluate(c=>c.scrollIntoView({block:'center',behavior:'instant'}));
+          await scene.screenshot({path:name+'-'+edge+'.png'});
+        }
+        await parts.last().click();
+        assert.match(await page.locator('#explain').innerText(),/Манометр|Тең салмак|Равновесие/);
+      }
       if(process.env.DETAIL28==='1'&&['mirror','refraction'].includes(model.id)){
         const parts=page.locator('#parts button');
         assert.equal(await parts.count(),4);

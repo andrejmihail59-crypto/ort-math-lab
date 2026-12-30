@@ -157,10 +157,19 @@
     for(let i=0;i<=7;i++)s.line([[1,0,-i],[1.19,0,-i]],white,2);
     s.label([1.42,0,-h],h+' m');bead(s,[0,0,-h]);s.line([[0,0,0],[0,0,-h]],gold);
   });
+  items.at(-1).instrument=depth=>{
+    // Dial centre is 35 kPa, 270° full scale, zero at lower left.
+    const kPa=g*depth,angleAt=p=>(p/70-.5)*1.5*pi;
+    return {kPa,angle:angleAt(kPa),angleAt};
+  };
   add('buoyancy','Сууда калкуу|Плавание в воде',[param('ρ (kg/m³)',700,100,1000,50)],'V↓ / V = ρ / 1000',d=>[d/1000],(s,d)=>{
     s.face(circle(2.5,0),blue);
     for(const f of studio.models.cube())s.face(f.map(([x,y,z])=>[x,y,z+1-2*d/1000]),mint);
   });
+  items.at(-1).instrument=d=>{
+    const ratio=d/1000,depth=2*ratio;
+    return {ratio,depth,center:1-depth,lift:-depth/2};
+  };
   subject='chemistry';
   const symbols=['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar'];
   add('atom','Нейтралдуу атом · катмарлар|Нейтральный атом · оболочки',[param('Z',8,1,18)],'e⁻ = Z · K ≤ 2, L ≤ 8, M ≤ 8 (Z ≤ 18)',z=>[z],(s,z)=>{

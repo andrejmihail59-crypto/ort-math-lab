@@ -244,3 +244,28 @@ test('28BB · hanging load stays attached, tension stays positive and energy is 
     }
   }
 });
+
+test('29 · the transducer scale and displayed pressure share the same SI reading',()=>{
+  const probe=models.find(m=>m.id==='pressure');
+  for(let depth=1;depth<=6;depth++){
+    const {angle,kPa,angleAt}=probe.instrument(depth);
+    near(kPa*1000,probe.value(depth)[0]);
+    near(angleAt(35),0);
+    near(angleAt(70)-angleAt(0),3*Math.PI/2);
+    near((angle-angleAt(0))/(angleAt(2)-angleAt(0)),9810*depth/2000);
+  }
+});
+
+test('29 · uniform floating cube balances weight at all 19 density settings',()=>{
+  const cube=models.find(m=>m.id==='buoyancy');
+  for(let d=100;d<=1000;d+=50){
+    const {depth,ratio,center,lift}=cube.instrument(d);
+    const limits=sample('buoyancy',[d]).faces.slice(1).flat().map(p=>p[2]);
+    near(depth,-Math.min(...limits));
+    near(center,(Math.min(...limits)+Math.max(...limits))/2);
+    near(lift,Math.min(...limits)/2);
+    near(depth*4*1000,8*d);
+    near(ratio,cube.value(d)[0]);
+    assert(lift<=center && depth<=2 && depth>0);
+  }
+});
