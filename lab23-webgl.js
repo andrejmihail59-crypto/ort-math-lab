@@ -113,6 +113,20 @@ function heartSection(part,[red,green,blue]){
   return {order:part>8?4:3,color:right?0x3b6598:0x941d32,edge:right?0x9cceef:0xff9783};
 }
 
+// Published atlas meshes are grouped by region. Open edges (notably the
+// pulmonary hilum) are never bridged to adjacent lobes. Keep nested loops.
+function atlasLayer(id,part,color){
+  if(id==='heart')return heartSection(part,color);
+  if(id==='brain'){
+    const palette=[0xd68e85,0xad6c64,0xe6b287,0xe4a493,0xc37872,0xcc8580,0xf5ddae,0xc27c66];
+    return {color:palette[part],edge:part===6?0xe4bb90:0x824845,order:part===6?2:part===7?3:1};
+  }
+  if(id==='lungs'){
+    if(part<2)return color[1]>.4?{order:4,color:0xffdeb4,edge:0xc0866d}:
+      {order:3,color:0xbd6956,edge:0xffc6aa};
+    return {order:1,color:[0xd98782,0xe6a091,0xc77071,0xe59a8a,0xc67172][part-2],edge:0xffc6ac};
+  }
+}
 export function create(canvas,onPick,redraw) {
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'default'});
   if(!gl)return null;
@@ -1410,10 +1424,11 @@ export function create(canvas,onPick,redraw) {
       const cytosol=mesh(g.clone(),0x73cbbe,[0,0,0],.075,0);
       cytosol.scale.setScalar(.977);
       cytosol.userData.cutLayer={order:1,color:0x75c2ba,edge:0x51bbad,opacity:.60};
-      section=parts[1];
+      section=parts[10];
       const nucleus=oval([0,0,.08*rate],[.40*rate,.36*rate,.40*rate],0x8265b8,.66,60);
       nucleus.material.roughness=.55;nucleus.material.metalness=0;
       nucleus.userData.cutLayer={order:2,color:0x663a95,edge:0xe6b3ff};
+      section=parts[1];
       const inner=oval([0,0,.08*rate],[.381*rate,.341*rate,.381*rate],0xd99bc9,.085,48);
       inner.userData.cutLayer={order:3,color:0xb89bce,edge:0xfbd6eb,opacity:.64};
       // Short chromatin domains, shown at an enlarged scale around the nucleolus.
@@ -1427,7 +1442,7 @@ export function create(canvas,onPick,redraw) {
       section=parts[6]||parts[1];
       const nucleolus=oval([0,-.102*rate,.105*rate],[.137*rate,.124*rate,.129*rate],0xe19daa,1,32);
       nucleolus.userData.cutLayer={order:4,color:0xd86577,edge:0xffc8ae};
-      section=parts[1];
+      section=parts[10];
       const pores=coarse?24:54, porePoints=[];
       for(let i=0;i<pores;i++){
         const q=2*(i+.5)/pores-1,theta=i*2.39996,r=Math.sqrt(1-q*q);
@@ -1504,6 +1519,50 @@ export function create(canvas,onPick,redraw) {
         return [rate*.8*Math.cos(a),rate*.8*Math.sin(a),rate*.32*Math.sin(i*1.8)];
       });
       cluster(free,Array(3).fill(.013*rate),0xece0cc,8);
+      // Schematic lysosomes at different depths. Each has a limiting
+      // membrane, acidic lumen and contents at an enlarged teaching scale.
+      section=parts[8];
+      for(const [x,y,z,r] of [[0,-.41,.53,.102],[-.39,.04,-.54,.092],[.35,.23,.55,.083],[.38,-.56,0,.093]]){
+        const p=[x,y,z].map(v=>v*rate);
+        const shell=oval(p,Array(3).fill(r*rate),0xce4770,.48,32);
+        shell.userData.cutLayer={order:5,color:0xb62354,edge:0xffc9cb};
+        const lumen=oval(p,Array(3).fill(r*.84*rate),0xf77d86,.26,28);
+        lumen.userData.cutLayer={order:6,color:0xfa8292,edge:0xffb7a0};
+        const contents=Array.from({length:14},(_,i)=>{
+          const t=i*2.4,w=(i-6.5)/13;
+          return [x+r*.42*Math.cos(t),y+r*.42*Math.sin(t),z+r*w].map(v=>rate*v);
+        });
+        cluster(contents,Array(3).fill(.012*rate),0xffd182,8);
+      }
+      section=parts[9];
+      // Two perpendicular barrels. Each blade has three linked tubules.
+      // Sew the two surfaces at both ends so a cut keeps every lumen open.
+      for(const [axis,c] of [[2,[.22,-.51,-.225]],[0,[.414,-.51,-.35]]]){
+        const xyz=[],indices=[],segments=coarse?8:12;
+        for(let j=0;j<9;j++)for(let k=0;k<3;k++){
+          const t=2*Math.PI*j/9,dx=.054+.010*k,dy=.014*k;
+          const x=dx*Math.cos(t)-dy*Math.sin(t),y=dx*Math.sin(t)+dy*Math.cos(t);
+          const start=xyz.length/3;
+          for(const [rr,l] of [[.0084,-.122],[.0084,.122],[.005,.122],[.005,-.122]]){
+            for(let p=0;p<segments;p++){
+              const angle=2*Math.PI*p/segments;
+              const u=x+rr*Math.cos(angle),v=y+rr*Math.sin(angle);
+              const pt=axis===2?[u,v,l]:[l,u,v];
+              xyz.push(rate*(c[0]+pt[0]),rate*(c[2]+pt[2]),-rate*(c[1]+pt[1]));
+            }
+          }
+          for(let i=0;i<4;i++)for(let j=0;j<segments;j++){
+            const at=(a,b)=>start+(a%4)*segments+(b%segments);
+            const a=at(i,j),b=at(i,j+1),d=at(i+1,j),e=at(i+1,j+1);
+            indices.push(a,b,d,b,e,d);
+          }
+        }
+        const tube=new T.BufferGeometry();
+        tube.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+        tube.setIndex(indices);tube.computeVertexNormals();
+        const barrel=mesh(tube,0x27c4cf,[0,0,0],1,0);
+        barrel.userData.cutLayer={order:7,color:0x17a8bd,edge:0x8aeaf8,hollow:true};
+      }
     }
   }
   // Indexed, untransformed, single-buffer lessons produced by tools/atlas26.py.
@@ -1538,8 +1597,8 @@ export function create(canvas,onPick,redraw) {
       const {color,edge,order}=layer;
       relative.multiplyMatrices(inverse,object.matrixWorld);
       const geo=object.geometry;
-      const contours=tracePlane(geo.attributes.position,geo.index,relative,normal,offset,span*1e-6,id==='heart');
-      const regions=id==='heart'?tissueRegions(contours):contours.map(ring=>({ring,holes:[]}));
+      const contours=tracePlane(geo.attributes.position,geo.index,relative,normal,offset,span*1e-6,Boolean(atlasId));
+      const regions=atlasId||layer.hollow?tissueRegions(contours):contours.map(ring=>({ring,holes:[]}));
       for(const {ring,holes} of regions){
         const cells=T.ShapeUtils.triangulateShape(ring,holes);
         if(!cells.length)continue;
@@ -1549,7 +1608,7 @@ export function create(canvas,onPick,redraw) {
         // Coplanar nested sections are composited in tissue order. Preserve
         // depth testing against the retained side without z fighting.
         const surface=new T.Mesh(cap,new T.MeshStandardMaterial({color,roughness:.81,
-          side:T.DoubleSide,transparent:true,opacity:layer.opacity??(id==='heart'?1:.97),depthWrite:false}));
+          side:T.DoubleSide,transparent:true,opacity:layer.opacity??(atlasId?1:.97),depthWrite:false}));
         surface.renderOrder=10+order*2;
         surface.userData.section=object.userData.section;
         cutGroup.add(surface);
@@ -1602,8 +1661,8 @@ export function create(canvas,onPick,redraw) {
     if(id==='cubeSum'||id==='frustum')origin.copy(modelCenter);
     const constant=sectionResult?.d??cut*span;
     const point=origin.clone().addScaledVector(normal,constant);
-    if(!exploded&&(id==='cell'||id==='plantCell'||id==='earthLayers'||id==='plant'||id==='heart')){
-      materialSection(id,normal,point,id==='heart'?key+'|'+time:key);
+    if(!exploded&&(id==='cell'||id==='plantCell'||id==='earthLayers'||id==='plant'||id==='heart'||id==='lungs'||id==='brain')){
+      materialSection(id,normal,point,id==='heart'||id==='lungs'?key+'|'+time:key);
       cutGroup.visible=true;canvas.dataset.cutFaces=String(cutGroup.children.length/2);
     }else if(cutGroup)cutGroup.visible=false;
     const saved=pivot.position.clone(),direction=normal.clone().applyQuaternion(pivot.quaternion);
@@ -1711,7 +1770,7 @@ export function create(canvas,onPick,redraw) {
       const opacity=lobe?.27:id==='visualPath'&&p.part===6?.18:1;
       const obj=skin(mesh(g,0xffffff,[0,0,0],opacity),id==='lungs'||lobe?'lung':blood?'heart':id);
       obj.material.color.fromArray(p.color);
-      if(id==='heart')obj.userData.cutLayer=heartSection(p.part,p.color);
+      obj.userData.cutLayer=atlasLayer(id,p.part,p.color);
       obj.material.roughness={brain:.54,heart:.42,lungs:.61,skeleton:.78}[id]??(lobe?.64:.46);
       if(id==='heart'||blood&&p.part<14){
 
@@ -1903,7 +1962,8 @@ export function create(canvas,onPick,redraw) {
   function partition(parts,id,values){
     for(const [i,name] of parts.entries()){
       const group=new T.Group(),angle=2*Math.PI*i/parts.length+.5;
-      body.add(group);
+      // Measure in model coordinates before parenting. After a change
+      // of detail or specimen the pivot still holds the previous view.
       for(const o of meshes)if(o.userData.section===name)group.add(o);
       const dir=new T.Vector3(Math.cos(angle),Math.sin(angle),0);
       if(id==='cylinder'||id==='cone'){
@@ -1921,8 +1981,10 @@ export function create(canvas,onPick,redraw) {
       if(id==='plantCell'||id==='cell'){
         const extent=new T.Box3().setFromObject(group);
         const center=extent.getCenter(new T.Vector3());
-        ratio=Math.min(2.5,span*.89/Math.max(.01,...extent.getSize(new T.Vector3()).toArray()));
-        const slot=new T.Vector3((i%3-1)*1.17,(1-Math.floor(i/3))*1.15,0);
+        const animal=id==='cell';
+        const cols=animal?4:3;
+        ratio=Math.min(i===9?4:2.5,span*(animal?.76:.89)/Math.max(.01,...extent.getSize(new T.Vector3()).toArray()));
+        const slot=new T.Vector3((i%cols-(cols-1)/2+(animal&&i>=8?.5:0))*(animal?.91:1.17),(1-Math.floor(i/cols))*1.15,0);
         dir.copy(slot.applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(.12,-.19,0)).invert())).addScaledVector(center,-ratio/span);
       }
       if(layouts[id]){
@@ -1943,6 +2005,7 @@ export function create(canvas,onPick,redraw) {
       }
       const hinge=group.children.find(o=>o.userData.hinge)?.userData.hinge;
       if(id==='pyramid'||id==='prism')dir.set(0,0,0);
+      body.add(group);
       groups.set(name,{group,dir,ratio,hinge});
     }
   }
@@ -2209,7 +2272,8 @@ export function create(canvas,onPick,redraw) {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     const id=model.id;
     if(!model.atlasParts&&atlasId){request?.abort();atlasId=null;asset=null}
-    const optical=model.atlasParts||id==='cubeSum'||id==='plant'?zoom:1;
+    const centrosome=id==='cell'&&!exam&&focus&&focus===parts[9]&&cut===1&&![...spread.values()].some(Boolean);
+    const optical=centrosome?Math.min(12,zoom*3.6):model.atlasParts||id==='cubeSum'||id==='plant'||id==='cell'||id==='plantCell'?zoom:1;
     if(camera.zoom!==optical){camera.zoom=optical;camera.updateProjectionMatrix()}
     renderer.clippingPlanes=[];views=[];
     const moving=motionFrame&&model.atlasParts;
@@ -2310,6 +2374,7 @@ export function create(canvas,onPick,redraw) {
         if(!o.userData.envelope)o.visible=!hiddenParts?.has(o.userData.section);
         const k=parts.indexOf(o.userData.section);
         if(inspectStem&&k!==1)o.visible=false;
+
         const faded=stepGroup>=0?[0,1,1,2,1,2,2,3][k]!==stepGroup:focus&&!active;
         if(model.atlasParts||id==='cubeSum')o.castShadow=!o.userData.flow&&!faded&&alpha===1&&(active||o.userData.opacity===1);
         o.material.opacity=faded?.055:active?1:o.userData.opacity*alpha;
@@ -2332,7 +2397,7 @@ export function create(canvas,onPick,redraw) {
       }
       group.scale.setScalar(1+(ratio-1)*u);
     }
-    pivot.rotation.set(tilt,yaw,0,'XYZ');
+    pivot.rotation.set(tilt+(centrosome?.51:0),yaw-(centrosome?.52:0),0,'XYZ');
     const scale=solids.includes(id)&&!exam?Math.pow(values[0]/model.vars[0].value,.27):1;
     let factor=Math.min(1,camera.aspect)*Math.min((id==='sphere'||id==='section')?1.075:1.16,scale)/(1+exploded*(id==='cubeSum'?1.02:.85));
     if(!exam && (id==='cone'||id==='cylinder')){
@@ -2374,9 +2439,14 @@ export function create(canvas,onPick,redraw) {
         o.scale.set(4*label,label,1);
       }
     }
-    pivot.scale.setScalar(zoom/optical*factor);
+    pivot.scale.setScalar(centrosome?factor:zoom/optical*factor);
     const px=2*camera.position.z*Math.tan(camera.fov*Math.PI/360)/h/optical;
     pivot.position.set(pan.x*px,-pan.y*px+(!exam&&(id==='cone'||id==='cylinder')?.105:0),0);
+    if(centrosome){
+      // Keep the centrosome centred while the student orbits the specimen.
+      const offset=vec([.34,-.51,-.28]).multiplyScalar(values[0]*body.scale.x);
+      pivot.position.sub(offset.add(body.position).applyQuaternion(pivot.quaternion).multiplyScalar(pivot.scale.x));
+    }
     if(!exam&&(id==='sphere'||id==='section')){
       // Keep the auxiliary construction out of the cut volume.
       for(const o of meshes)if(!o.userData.sphereShell&&!o.isSprite)
@@ -2393,6 +2463,7 @@ export function create(canvas,onPick,redraw) {
       if(capMesh)capMesh.visible=false;
       renderer.render(world,camera);
     }
+    canvas.dataset.spread=String(exploded);
     if(motionFrame){
       fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();
     }

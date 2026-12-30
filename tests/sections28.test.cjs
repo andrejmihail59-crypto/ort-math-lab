@@ -155,3 +155,43 @@ test('28 · round nets preserve generators, circumference and dimensions through
     }
   }
 });
+
+test('29 · animal cell keeps its original eight structures and adds three selectable organelles',()=>{
+  const model=require('../lab23-models').find(m=>m.id==='cell');
+  for(const r of [4,5,10]){
+    const parts=[],tubes=[];
+    model.build({part:(ky,ru)=>{if(ky)parts.push([ky,ru])},line:ps=>{if(parts.length===10)tubes.push(ps)},ball(){}},r);
+    assert.equal(parts.length,11);
+    assert.deepEqual(parts.slice(8).map(labels=>labels.map(x=>x.split(' — ')[0])),
+      [['Лизосомалар','Лизосомы'],['Центриолдор','Центриоли'],['Ядро кабыкчасы','Ядерная оболочка']]);
+    const [[a,b],[c,d]]=tubes;
+    assert.equal(a.reduce((dot,v,i)=>dot+(v-b[i])*(c[i]-d[i]),0),0);
+    for(const point of tubes.flat())assert(Math.hypot(...point)<r);
+  }
+});
+
+for(const id of ['brain','lungs'])test('29 · closed '+id+' contours through atlas anatomy',()=>{
+  const b=require('node:fs').readFileSync(require.resolve('../artwork/'+id+'26.glb'));
+  const length=b.readUInt32LE(12),data=JSON.parse(b.subarray(20,20+length));
+  function read(i,Type,size){
+    const a=data.accessors[i],v=data.bufferViews[a.bufferView];
+    return new Type(b.buffer,b.byteOffset+28+length+(v.byteOffset||0)+(a.byteOffset||0),a.count*size);
+  }
+  const parts=new Set();
+  for(const node of data.nodes){
+    const part=node.extras.section,p=data.meshes[node.mesh].primitives[0];
+    const position=read(p.attributes.POSITION,Float32Array,3),indices=read(p.indices,Uint16Array,1);
+    const count=position.length/3,rows=Array.from({length:count},(_,k)=>position.subarray(k*3,k*3+3));
+    for(const angle of [0,Math.PI/4,Math.PI/2]){
+      const normal={x:Math.cos(angle),y:Math.sin(angle),z:0};
+      const distances=rows.map(([x,y])=>x*normal.x+y*normal.y);
+      const min=Math.min(...distances),max=Math.max(...distances);
+      for(const f of [.35,.5,.65]){
+        const loops=trace({count,rows},{count:indices.length,getX:i=>indices[i]},{shift:0},normal,min+f*(max-min),1e-6,true);
+        if(loops.length)parts.add(part);
+        for(const ring of loops)assert(ring.length>=3&&ring.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
+      }
+    }
+  }
+  assert.deepEqual([...parts].sort(),require('../lab23-models').find(m=>m.id===id).atlasParts.map((_,i)=>i));
+});

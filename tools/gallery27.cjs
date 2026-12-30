@@ -113,6 +113,7 @@ async function run(){
           for(const [i,deg] of [[0,0],[2,45],[1,90]]){
             await click(buttons.nth(i));
             assert.equal(await panel.locator('input').first().inputValue(),String(deg));
+            if(['brain','lungs','cell','heart'].includes(model.id))console.log('CAPS',model.id,deg,await scene.getAttribute('data-cut-faces'));
             await frame('plane'+deg);
           }
           await panel.locator('input').first().fill('32');
@@ -134,6 +135,18 @@ async function run(){
         }
         await sections(name);
         if(model.specimen){
+          const parts=page.locator('#parts button');
+          assert.equal(await parts.count(),11);
+          for(const [index,tag] of [[8,'lysosomes'],[9,'centrioles'],[10,'nucleus']]){
+            await parts.nth(index).evaluate(b=>b.click());
+            await scene.screenshot({path:name+'-'+tag+'.png'});
+          }
+          await parts.nth(10).evaluate(b=>b.click());
+          const modes=page.locator('.modes25');
+          await modes.getByRole('button',{name:/^(Бөлүү|Разобрать)$/}).click();
+          await page.locator('#scene[data-spread="1"]').waitFor();
+          await scene.evaluate(c=>c.scrollIntoView({block:'center',behavior:'instant'}));
+          await scene.screenshot({path:name+'-organelles.png'});
           await page.locator('[data-specimen=plantCell]').click();
           await sections(name+'-leaf');
         }

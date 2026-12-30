@@ -237,7 +237,11 @@ async function gallery(browser,base,folder,errors){
           await page.locator('#parts button').nth(7).click();
           assert.match(await page.locator('#explain').innerText(),/тилакоид/i);
           await page.locator('[data-specimen="cell"]').click();
-          assert.equal(await page.locator('#parts button').count(),8);
+          assert.equal(await page.locator('#parts button').count(),11);
+          await page.locator('#parts button').nth(9).click();
+          assert.match(await page.locator('#explain').innerText(),/микро(трубоч|түтүкчө)/i);
+          await snapshot('centrioles');
+          await page.locator('#parts button').nth(9).click();
         }
       }
     }

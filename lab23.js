@@ -364,7 +364,7 @@
       }));
       inspect.dataset.stem='true';
     }
-    if(measurable||['earthLayers','cell','plantCell','heart'].includes(model.id)){
+    if(measurable||['earthLayers','cell','plantCell','heart','lungs','brain'].includes(model.id)){
       const front=button(actions,t('Кесилишке тик кароо','Вид на срез'),()=>change(()=>{
         // Rotate the section normal to the viewing axis in the renderer's XYZ order.
         if(side==='both')side='low';
@@ -392,6 +392,11 @@
         readout.textContent+=' · '+t('Кызгылтым — булчуң, ачык сары — клапандар. Кан кычкылтекке каныгышына жараша шарттуу түрдө кызыл же көк менен көрсөтүлгөн.',
           'Розовый — мышца, светло-жёлтый — клапаны. Красный и синий условно обозначают кровь с разным насыщением кислородом.');
       }
+      if(model.id==='lungs'&&cut<1){
+        if(playing){playing=false;animate()}
+        readout.textContent+=' · '+t('Өпкөнүн бөлүктөрү кызгылт түстө. Бронхтордун кемирчеги ачык түстө. Моделде айрым чектер толук эмес, альвеолалар көрсөтүлгөн жок.','Доли лёгких розовые, хрящ бронхов светлый. Некоторые границы модели неполны. Альвеолы не показаны.');
+      }
+      if(model.id==='brain'&&cut<1)readout.textContent+=' · '+t('Ачык түстө ак зат, кызгылт түстө мээнин бөлүктөрү көрсөтүлгөн. Түсү шарттуу.','Светлым выделено белое вещество, розовым — доли мозга. Цвета условны.');
       if(model.id==='plant'&&cut<1&&zoom>6){
         readout.textContent+=' · '+t('Ортодо өзөк, көк түстө ксилеманын түтүктөрү, сырт жагында кызгылт сары флоэма.','В центре сердцевина. Голубым обозначены сосуды ксилемы, снаружи оранжевым — флоэма.');
       }
