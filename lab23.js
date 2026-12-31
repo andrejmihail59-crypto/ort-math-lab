@@ -544,13 +544,13 @@
     }
     attempt.shift();
     if(assembling)separate(attempt);
-    else if(model.info31){
+    else if(partInfo){
       focus=name;
       for(const [i,b] of [...$('parts').children].entries())b.setAttribute('aria-pressed',String(partNames[i]===name));
       paint();
     }
     if(!attempt.length){split=false;$('parts').hidden=false}
-    $('explain').textContent=t('Туура! ','Верно! ')+(attempt.length?prompt():name);
+    $('explain').textContent=t('Туура! ','Верно! ')+(attempt.length?prompt():describePart(name));
     return true;
   }
   function tools(hint){
@@ -719,11 +719,18 @@
       $('parts').hidden=true;$('explain').textContent=prompt();
     }
   }
-  let currentHint;
+  let currentHint,partInfo;
+  function describePart(name){
+    const row=partInfo?.[partNames.indexOf(name)];
+    if(!row)return name;
+    const [ky,ru,latin,locKy,locRu,funKy,funRu]=row;
+    return ky+' · '+ru+(latin?' · '+latin:'')+' — '+t(locKy,locRu)+'. '+t(funKy,funRu)+'.';
+  }
   function load(m){
     if(ctx&&m.detail31)m=models.find(x=>x.id===m.parent31);
     hiddenParts.clear();stepGroup=-1;cut=alpha=speed=1;resetSlice();
     cancelAnimationFrame(tween);attempt=[];split=false;spread.clear();
+    partInfo=embedded||ctx?null:m.info31||window.AG31_LANDMARKS?.(m);
     cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
     netPanel.open=false;netPanel.hidden=Boolean(exam)||!['box','cube','frustum'].includes(m.id);
     timeline.hidden=Boolean(exam)||!dynamic.has(m.id);
@@ -794,11 +801,7 @@
         if(task(text))return;
         hiddenParts.delete(text);stepGroup=-1;focus=focus===text?'':text;
         for(const node of $('parts').children)node.setAttribute('aria-pressed',node===b&&Boolean(focus));
-        $('explain').textContent=focus||hint;
-        if(focus&&m.info31){
-          const [ky,ru,latin,locKy,locRu,funKy,funRu]=m.info31[partNames.indexOf(text)];
-          $('explain').textContent=ky+' · '+ru+(latin?' · '+latin:'')+' — '+t(locKy,locRu)+'. '+t(funKy,funRu)+'.';
-        }
+        $('explain').textContent=focus?describePart(focus):hint;
         if(model.id==='cubeSum'&&focus){
           const dims=focus.split(' — ')[0].split(' × ').map(letter=>values[letter==='a'?0:1]);
           $('explain').textContent+=' = '+dims.join(' × ')+' = '+dims.reduce((a,b)=>a*b);
@@ -851,19 +854,19 @@
       }
       return order;
     };
-    if(m.info31){
-      const functionText=i=>t(m.info31[i][5],m.info31[i][6]);
+    if(partInfo){
+      const functionText=i=>t(partInfo[i][5],partInfo[i][6]);
       button(actions,t('Кызматын аныкта','Определить функцию'),()=>{
         if(attempt.length)return;
         answers.replaceChildren();
-        const options=mix(m.info31.map((_,i)=>i)).slice(0,4),k=options[0];
+        const options=mix(partInfo.map((_,i)=>i)).slice(0,4),k=options[0];
         focus='';$('parts').children[k].click();
-        const name=t(...m.info31[k].slice(0,2));
+        const name=t(...partInfo[k].slice(0,2));
         $('explain').textContent=name;
         note.textContent=name+' — ?';
         for(const i of mix(options))button(answers,functionText(i),()=>{
           note.textContent=(i===k?t('Туура. ','Верно. '):t('Бул башка бөлүктүн кызматы. ','Это функция другой части. '))+name+' — '+functionText(k)+'.';
-          if(i!==k)note.textContent+='\n'+t(...m.info31[i].slice(0,2))+' — '+functionText(i)+'.';
+          if(i!==k)note.textContent+='\n'+t(...partInfo[i].slice(0,2))+' — '+functionText(i)+'.';
           answers.replaceChildren();
         });
       });
@@ -994,7 +997,7 @@
     hiddenParts.clear();
     for(const index of state.hidden||[])if(partNames[index])hiddenParts.add(partNames[index]);
     pan.x=state.pan[0]*canvas.clientWidth;pan.y=state.pan[1]*canvas.clientHeight;
-    focus=partNames[state.part]||'';$('explain').textContent=focus||currentHint;
+    focus=partNames[state.part]||'';$('explain').textContent=focus?describePart(focus):currentHint;
     for(const [i,b] of [...$('parts').children].entries())b.setAttribute('aria-pressed',i===state.part);
     for(const name of partNames)spread.set(name,split?1:0);
     animate();paint();

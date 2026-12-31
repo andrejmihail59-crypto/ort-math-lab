@@ -56,3 +56,25 @@ test('lunar phase fraction, inclination and alignment',()=>{
    assert.ok(Math.abs(meter(t,90)[2]-5.145)<1e-7);
  }
 });
+
+test('organ mesh picks keep their original bilingual functions and match a specific landmark',()=>{
+ const organs=base.filter(m=>m.atlasParts);
+ assert.equal(organs.length,7);
+ let count=0;
+ for(const m of organs){
+   const details=ctx.AG31_LANDMARKS(m);
+   assert.equal(details.length,m.atlasParts.length);
+   count+=details.length;
+   for(const [i,row] of details.entries()){
+     for(const language of [0,1]){
+       assert.ok(row[language+3]?.length>8,m.id+' '+i);
+       const name=row[language],explanation=row[language+5];
+       assert.equal(name+' — '+explanation,m.atlasParts[i].split('|')[language].replace(/\.$/,''));
+     }
+   }
+   for(const i of [0,1,5,6])assert.equal(new Set(details.map(row=>row[i])).size,details.length);
+ }
+ assert.equal(count,77);
+ const entries=ctx.AG31_LANDMARKS({atlasParts:organs[0].atlasParts.slice().reverse()});
+ assert.equal(entries.at(-1)[2],'Atrium dextrum');
+});

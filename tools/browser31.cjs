@@ -104,6 +104,19 @@ async function run(){
    await shot("lens");
    assert.match(await page.locator('#explain').textContent(),/Туура!|Верно!/);
    assert.equal(await page.locator('#parts button[aria-pressed=true]').count(),1);
+   await page.goto(base+'/lab23.html#heart');
+   await page.locator('#scene[data-anatomy=glb]').waitFor({timeout:45000});
+   await page.locator('#parts button').first().click();
+   const caption=page.locator('#explain');
+   assert.match(await caption.textContent(),/Оң дүлөйчө · Правое предсердие · Atrium dextrum/);
+   await caption.evaluate(el=>el.scrollIntoView({block:'center'}));
+   await shot('landmarks');
+   await panel.locator('summary').click();
+   await act.filter({hasText:'Кызматын аныкта'}).click();
+   const variants=panel.locator('div').last().locator('button');
+   assert.equal(await variants.count(),4);
+   await variants.first().click();
+   assert.match(await panel.locator('output').textContent(),/Туура|кызматы/);
    assert.deepEqual(errors,[]);
    return;
  }
