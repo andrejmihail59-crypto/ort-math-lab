@@ -32,12 +32,12 @@ test('independent plane coordinates, monotone sweeps and equal halves at arbitra
     }
   }
 });
-const read=(id,u,...args)=>Object.fromEntries(models.find(m=>m.id===id).instrument(u,...args));
+const read=(id,u,...args)=>Object.fromEntries(models.find(m=>m.id===id).readouts(u,...args));
 test('all new instruments have finite readings at both limits and throughout a run',()=>{
-  const setups=models.filter(m=>m.instrument);
+  const setups=models.filter(m=>m.readouts);
   assert.equal(setups.length,73);
   for(const m of setups)for(const key of ['min','max','value'])for(const u of [0,.25,.5,.75,1]){
-    const data=m.instrument(u,...m.vars.map(v=>v[key]));
+    const data=m.readouts(u,...m.vars.map(v=>v[key]));
     assert.ok(data.length&&data.length<=6,m.id);
     for(const [name,value] of data)assert.ok(Number.isFinite(value),m.id+' '+key+' '+name);
   }
@@ -174,5 +174,17 @@ test('dense anatomical cuts weld duplicated seams but keep sub-pixel wall layers
     assert.equal(rings.length,2);
     const areas=rings.map(r=>Math.abs(T.ShapeUtils.area(r)));
     assert.ok(areas[0]>areas[1]&&areas[0]-areas[1]<2e-6);
+  }
+});
+
+test('hydrostatic display rows are independent of single-value apparatus state',()=>{
+  for(const [id,param,channel,expected] of [['pressure',4,'Δp',39.24],['buoyancy',700,'V↓/V',70]]){
+    const model=models.find(m=>m.id===id);
+    const apparatus={...model,instrument:value=>({value})};
+    assert.deepEqual(apparatus.instrument(param),{value:param});
+    for(const phase of [0,.5,1]){
+      const values=Object.fromEntries(apparatus.readouts(phase,param));
+      near(values[channel],expected);
+    }
   }
 });

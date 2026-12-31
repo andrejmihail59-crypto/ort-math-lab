@@ -5,7 +5,7 @@ const {version}=require('../package.json');
 const expected='AGARTUU '+version.split('.').slice(0,2).join('.');
 async function check(base,commit){
   async function read(path,release){
-    const r=await fetch(base+path,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(30000)});
+    const r=await fetch(base+path,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(30000)}).catch(error=>{throw Error(path+' '+(error.cause?.code||error.cause?.message||error.name))});
     assert.equal(r.status,200,path);
     if(release)assert.equal(r.headers.get('x-agartuu-release'),release,path);
     return r;
@@ -39,6 +39,33 @@ async function check(base,commit){
     for(const f of ['premium31.js','premium31.css'])assert.ok(html.includes('/'+f+suffix),route);
     if(route==='/lab23.html')assert.ok(html.includes('/lab31.js'+suffix));
     if(route==='/')assert.ok(html.includes('/manifest.webmanifest'+suffix));
+  }
+  if(base.startsWith('http://127.0.0.1:')){
+    const files=require('node:fs').readdirSync(require('node:path').join(__dirname,'..')).filter(f=>f.endsWith('.html'));
+    let redirects=0;
+    for(const file of files){
+      const r=await fetch(base+'/'+file,{redirect:'manual',signal:AbortSignal.timeout(30000)});
+      if(r.status===302){
+        const next=new URL(r.headers.get('location'),base);
+        assert.equal(next.origin,base);
+        assert.ok(['/','/study-guide.html','/login14.html','/question-bank17.html'].includes(next.pathname),file);
+        if(next.pathname==='/login14.html')assert.equal(next.searchParams.get('next'),'/'+file);
+        redirects++;
+        await r.body?.cancel();
+        continue;
+      }
+      assert.equal(r.status,200,file);
+      assert.equal(r.headers.get('x-agartuu-release'),release,file);
+      const html=await r.text();
+      const title=html.match(/<title([^>]*)>([^<]*)<\/title>/i);
+      assert.ok(title?.[2].includes(expected),file);
+      for(const [,value] of title[1].matchAll(/data-(?:ky|ru)="([^"]*)"/g))assert.ok(value.includes(expected),file);
+      if(/http-equiv="refresh"/i.test(html))continue;
+      for(const key of ['application-name','apple-mobile-web-app-title']){
+        assert.equal(html.split('name="'+key+'" content="'+expected+'"').length,2,file+' '+key);
+      }
+    }
+    console.log('PASS local titles and app labels across',files.length-redirects,'pages and',redirects,'local redirects');
   }
   for(const file of ['premium31.js','premium31.css','navigation16.js','mobile181.js','lab31.js','managed-practice17.js','artwork/tian31.webp']){
     const path='/'+file;

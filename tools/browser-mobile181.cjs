@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 
-const widths = [320,360,375,390,393,414,430,480,768,1024,1366,1440,1920];
+const widths = [320,360,375,390,393,414,430,480,768,820,1024,1366,1440,1920];
 const report = process.env.AGARTUU181_SCREENSHOTS;
 const profiles = ['learner','teacher','owner','other'].map(name => name + '@example.invalid');
 const [learner, teacher, owner, other] = profiles;
@@ -165,6 +165,8 @@ async function run() {
       const response = await go(url);
       if (response) assert.equal(response.status(),200,url);
       await page.locator(ready).first().waitFor();
+      assert.match(await page.title(),/AGARTUU 31\.0/,url);
+      assert.equal(await page.locator('meta[name="application-name"]').getAttribute('content'),'AGARTUU 31.0',url);
       for (const width of widths) {
         await page.setViewportSize({width,height:844});
         await noOverflow(page,`${url} width ${width}`);

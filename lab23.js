@@ -61,8 +61,8 @@
   function sampleMotion(){
     if(gauge.hidden||time===lastSample)return;
     lastSample=time;
-    if(model.instrument){
-      const rows=model.instrument(time,...values);
+    if(model.readouts){
+      const rows=model.readouts(time,...values);
       for(const [i,meter] of meters.entries()){
         meter.hidden=i>=rows.length;
         if(meter.hidden)continue;
@@ -724,7 +724,8 @@
     const row=partInfo?.[partNames.indexOf(name)];
     if(!row)return name;
     const [ky,ru,latin,locKy,locRu,funKy,funRu]=row;
-    return ky+' · '+ru+(latin?' · '+latin:'')+' — '+t(locKy,locRu)+'. '+t(funKy,funRu)+'.';
+    const sentence=t(funKy,funRu).replace(/^./u,letter=>letter.toUpperCase());
+    return ky+' · '+ru+(latin?' · '+latin:'')+' — '+t(locKy,locRu)+'. '+sentence+'.';
   }
   function load(m){
     if(ctx&&m.detail31)m=models.find(x=>x.id===m.parent31);
@@ -734,13 +735,13 @@
     cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
     netPanel.open=false;netPanel.hidden=Boolean(exam)||!['box','cube','frustum'].includes(m.id);
     timeline.hidden=Boolean(exam)||!dynamic.has(m.id);
-    gauge.hidden=Boolean(exam)||(!m.motion&&!m.instrument);
+    gauge.hidden=Boolean(exam)||(!m.motion&&!m.readouts);
     diagram.style.display=m.motion?'':'none';
     for(const meter of meters)meter.hidden=false;
     if(!gauge.hidden){
       up.querySelector('text').textContent=m.id==='newton'?'N':m.id==='spring'?'Fₛ':'Fₜ';
       right.setAttribute('visibility',m.id==='newton'?'visible':'hidden');
-      gauge.setAttribute('aria-label',m.instrument?t('Өлчөөлөр','Измерения'):m.id==='spring'?t('Серпилгич күч жана оордук күчү','Сила упругости и сила тяжести'):m.id==='newton'?t('Күчтөрдүн багыты жана өлчөөлөр','Направления сил и измерения'):t('Жиптин тартылуу күчү жана оордук күчү','Натяжение нити и сила тяжести'));
+      gauge.setAttribute('aria-label',m.readouts?t('Өлчөөлөр','Измерения'):m.id==='spring'?t('Серпилгич күч жана оордук күчү','Сила упругости и сила тяжести'):m.id==='newton'?t('Күчтөрдүн багыты жана өлчөөлөр','Направления сил и измерения'):t('Жиптин тартылуу күчү жана оордук күчү','Натяжение нити и сила тяжести'));
     }
     lastSample=null;
     resetCamera();time=0;playing=false;animate();

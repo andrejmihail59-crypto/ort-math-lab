@@ -48,7 +48,7 @@ for(const m of extras)test(m.id+' · controls, animated geometry, selectable lay
 });
 test('lunar phase fraction, inclination and alignment',()=>{
  const m=extras.find(m=>m.id==='microLuna');
- const meter=(t,n)=>m.instrument(t,n).map(row=>row[1]);
+ const meter=(t,n)=>m.readouts(t,n).map(row=>row[1]);
  for(const [t,k] of [[0,0],[.25,50],[.5,100],[.75,50],[1,0]])assert.ok(Math.abs(meter(t,0)[1]-k)<1e-7);
  for(const t of [0,.5]){
    assert.equal(meter(t,0)[3],1);

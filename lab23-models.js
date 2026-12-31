@@ -457,7 +457,12 @@
     };
   }
   for(const m of items){
-    if(instruments[m.id])m.instrument=instruments[m.id];
+    if(instruments[m.id]){
+      // Readouts take time and variables. A bench may already own instrument(v)
+      // for physical geometry, which must never be overwritten by UI data.
+      m.readouts=instruments[m.id];
+      m.instrument??=m.readouts;
+    }
     m.oneShot=['newton','fall','throw','slope','friction','meeting','chase','trip','tank','reaction'].includes(m.id);
   }
   const seconds={

@@ -124,7 +124,7 @@ async function run(){
          await shot(m.id,'-end');
        }
      }
-     if(m.instrument||m.motion){
+     if(m.readouts||m.motion){
        assert.ok(await page.locator('.lab-measure28').isVisible());
        assert.doesNotMatch(await page.locator('.lab-measure28').textContent(),/NaN|Infinity|undefined/);
        await page.locator('.stage').screenshot({path:path.join(folder,m.subject+'-'+m.id+'-gauge.png')});

@@ -470,7 +470,7 @@
    for(const y of [-.47,0,.47])flow(2,0xffd468,[[1.59,y,0],[1.21,y,0]],3,.029,t=>t*6);
  },{...space,measure:['Ω (°)',0,0,180,5,'|β₀| = asin(|sin Ω sin i|)',n=>moon(0,n).separation],duration:()=>20});
  const lunar=lessons.at(-1);
- lunar.instrument=(t,n)=>{
+ lunar.readouts=lunar.instrument=(t,n)=>{
    const {x,fraction,separation}=moon(t,n);
    return [['t',29.53*t,'d'],['F',100*fraction,'%'],['δ',separation,'°'],[x>=0?'☉':'☾',separation<.45?1:0,'']];
  };
