@@ -129,3 +129,32 @@ test('30 · solve the remaining legacy math-series discrepancies from 031 throug
     }
   }
 });
+
+test('30 · quant 002–046: recompute comparisons and keys where the explanations use different steps',()=>{
+  const cmp=(a,b)=>Math.abs(a-b)<1e-10?2:a>b?0:1;
+  const columns={
+    2:[5-3*2,0],5:[2+3/8,2.38],9:[.8-.08,18/25],10:[Math.ceil(2*17/3+1)-1,11],
+    12:[(3+2)/2,(-1-6)/2],13:[6*15/20,22/5],14:[37*35,27*48],
+    16:[Math.sqrt(14**2-7**2),12],21:[60-6*(10-4)/2,40],23:[4*5/Math.sqrt(2),14],
+    25:[Math.sqrt(5**2-3**2),4],26:[7**(Math.log(3)/Math.log(7)),3],
+    28:[2*Math.PI/3,2],30:[Math.hypot(4,2),4.5]
+  };
+  for(const pool of [ky,ru]){
+    const row=n=>pool.get('ort26-quant-'+String(n).padStart(3,'0'));
+    for(const [n,[a,b]] of Object.entries(columns))assert.equal(row(n).answer,cmp(a,b),n);
+    assert.notEqual(cmp(7-4,3),cmp(14-8,3));
+    assert.equal(row(24).answer,3);
+    const results={
+      31:(.046*1000-.6).toString().replace('.',','),32:'−18a²b',
+      33:Math.floor(143/7),35:5*5,43:'K',44:(2*(5+2*3)-4)/6,
+      45:2*13+2*Math.sqrt(13**2-5**2),46:1000+999
+    };
+    for(const [n,value] of Object.entries(results))assert.equal(row(n).options[row(n).answer],String(value),n);
+    const fraction=row(37);
+    const valid=Array.from(fraction.options).flatMap((s,i)=>{
+      const [a,b=1]=s.split('/').map(Number);
+      return 3*b<7*a&&2*a<b?[i]:[];
+    });
+    assert.deepEqual(valid,[fraction.answer]);
+  }
+});

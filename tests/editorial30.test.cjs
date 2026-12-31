@@ -44,3 +44,27 @@ test('30 · retain the retired equal-fraction comparison and verify its independ
     assert(!require('../question-selection19').conflicts(row,[prior]));
   }
 });
+
+test('30 · the new arc uses a supplementary angle and exact diameter endpoints',()=>{
+  const {select,testConflicts}=require('../question-selection19');
+  for(const lang of ['ky','ru']){
+    const old=managed.view(null,lang,'ort26-quant-758-'+lang);
+    assert.equal(old.status,'archived');
+    const pool=managed.teacherRows(null,lang);
+    const a=pool.find(q=>q.canonicalId==='ort26-quant-028');
+    const b=pool.find(q=>q.canonicalId===old.editorial.replacement);
+    assert.equal(b.canonicalId,'ort26-repair-003');
+    assert(testConflicts(a,[b]));
+    assert.equal(select([a,b],2,{geometryLimit:2}).length,1);
+    assert.match(b.figure,/M75 80H195M135 80L116.459 22.937/);
+    assert.match(b.figure,/cx="135" cy="80" r="60"/);
+    assert.match(b.figure,/cx="173.567" cy="34.037"/);
+    const angle=(x,y)=>Math.atan2(80-y,x-135);
+    const theta=angle(116.459,22.937);
+    assert(Math.abs(180-theta*180/Math.PI-72)<.001);
+    assert(0<angle(173.567,34.037)&&angle(173.567,34.037)<theta);
+    for(const [x,y] of [[116.459,22.937],[173.567,34.037]])assert(Math.abs(Math.hypot(x-135,y-80)-60)<.001);
+    assert(theta*60<195-75);
+    assert.equal(b.answer,1);
+  }
+});

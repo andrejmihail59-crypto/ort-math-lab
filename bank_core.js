@@ -26,7 +26,8 @@ const decisions=[
   {id:'ort26-pair-240',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-180 in at least one edition',replacement:'ort26-pair-464'},
   {id:'ort26-pair-249',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-143 in at least one edition',replacement:'ort26-pair-465'},
   {id:'ort26-pair-257',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-234 in at least one edition',replacement:'ort26-pair-466'},
-  {id:'ort26-pair-292',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-244 in at least one edition',replacement:'ort26-pair-467'}
+  {id:'ort26-pair-292',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-244 in at least one edition',replacement:'ort26-pair-467'},
+  {id:'ort26-quant-758',status:'ARCHIVED',date:'2026-12-31',reason:'Same 120 degree arc as ort26-quant-028 with diameter expressed as a sum of radii',replacement:'ort26-repair-003'}
 ];
 const decision=editorialLedger(decisions);
 const editorialStatus=row=>decision(row)?.status||'ACTIVE';
@@ -68,7 +69,9 @@ function build(W){
     const key=JSON.stringify([q.question,q.options,q.columns,q.figure,q.passageId]);
     if(seen.has(key))return;seen.add(key);
     const cat=String(q.category||'').startsWith('Тема: ')?(byId[q.topic]?.title||q.category):q.category;
-    all.push({...q,category:cat,id:q.id,diagram:questionDiagram(q),sec:secOf(q),topicId:topicOf(q)});
+    const group=['ort26-quant-028','ort26-repair-003'].includes(q.canonicalId)
+      ? {skillFamilyId:'ort30-arc-diameter'} : {};
+    all.push({...q,...group,category:cat,id:q.id,diagram:questionDiagram(q),sec:secOf(q),topicId:topicOf(q)});
   });
   // «Логика» вариантына кошумча ой жүгүртүү суроолору
   const logic=all.filter(q=>q.topicId==='logic'||q.category==='Логика');
