@@ -77,8 +77,82 @@
     for (const action of actions.querySelectorAll('button')) action.disabled = !available;
   }
 
+  const topicRu={
+    "Катыш жана пропорция": "Отношение и пропорция",
+    "Функциялардын композициясы": "Композиция функций",
+    "Көп мүчөнү ажыратуу": "Разложение многочлена на множители",
+    "Теңдемелер системасы": "Система уравнений",
+    "Окшош үч бурчтуктар": "Подобные треугольники",
+    "Геометриялык прогрессия": "Геометрическая прогрессия",
+    "Орточо сан, медиана жана мода": "Среднее, медиана и мода",
+    "Логарифмдик теңдемелер": "Логарифмические уравнения",
+    "Түз сызыктын теңдемеси": "Уравнение прямой",
+    "Парабола жана квадраттык моделдер": "Парабола и квадратичные модели",
+    "Тең ылдамданган кыймыл": "Равноускоренное движение",
+    "Басым жана суюктуктун басымы": "Давление и давление жидкости",
+    "Архимед күчү": "Сила Архимеда",
+    "Резисторлордун туташуусу": "Соединение резисторов",
+    "Заттын абалы жана фазалык өтүү": "Агрегатные состояния и фазовые переходы",
+    "Жарыктын чагылышы жана жалпак күзгү": "Отражение света и плоское зеркало",
+    "Термелүү мезгили жана жыштык": "Период и частота колебаний",
+    "Гук мыйзамы жана серпилгичтик": "Закон Гука и упругость",
+    "Рычаг жана күч моменти": "Рычаг и момент силы",
+    "Кыймылдын графиктери жана орун которуу": "Графики движения и перемещение",
+    "Изотоптор жана массалык сан": "Изотопы и массовое число",
+    "Иондор жана заряд балансы": "Ионы и баланс зарядов",
+    "Химиялык байланыштар": "Химические связи",
+    "Реакцияларды теңдөө жана түрлөрү": "Типы и уравнивание реакций",
+    "Оксиддердин касиеттери": "Свойства оксидов",
+    "Эритмени суюлтуу": "Разбавление раствора",
+    "Углеводороддор жана гомологдук катарлар": "Углеводороды и гомологические ряды",
+    "pH, индикатор жана нейтралдашуу": "pH, индикаторы и нейтрализация",
+    "Кычкылдануу даражасы жана электрон балансы": "Степень окисления и электронный баланс",
+    "Реакциянын теңдемеси жана чектөөчү реагент": "Уравнение реакции и лимитирующий реагент",
+    "Клетка мембранасы жана осмос": "Клеточная мембрана и осмос",
+    "Митоз жана мейоз": "Митоз и мейоз",
+    "Фотосинтез жана клеткалык дем алуу": "Фотосинтез и клеточное дыхание",
+    "Менделдик белгилердин тукум куушу": "Наследование признаков по Менделю",
+    "Кан айлануунун чоң жана кичине айлампасы": "Большой и малый круги кровообращения",
+    "Өсүмдүктөгү зат ташуу": "Транспорт веществ у растений",
+    "Табигый тандалуу": "Естественный отбор",
+    "Азык тору жана энергия агымы": "Пищевая сеть и поток энергии",
+    "Фермент жана тамак сиңирүү": "Ферменты и пищеварение",
+    "Тукум куучулук жана ыктымалдык": "Наследственность и вероятность",
+    "Тарыхый хронология жана кылымдар": "Историческая хронология и века",
+    "Тарыхый булак жана далилди салыштыруу": "Сопоставление источников и свидетельств",
+    "Байыркы мамлекеттер жана жазма мыйзам": "Древние государства и писаные законы",
+    "Түрк жана Кыргыз каганаттары": "Тюркский и Кыргызский каганаты",
+    "Карахан мамлекети жана шаар маданияты": "Караханиды и городская культура",
+    "Кокон хандыгы жана XIX кылымдагы өзгөрүүлөр": "Кокандское ханство и перемены XIX века",
+    "XX кылымдагы кыргыз мамлекеттүүлүгү": "Кыргызская государственность в XX веке",
+    "Өнөр жай төңкөрүшү": "Промышленный переворот",
+    "Согуштан кийинки эл аралык уюмдар": "Послевоенные международные организации",
+    "Кербен жолдору, шаарлар жана тарыхый далил": "Караванные пути, города и исторические свидетельства",
+    "Кыргызстандын XX кылымдагы мамлекеттик макамы": "Государственный статус Кыргызстана в XX веке",
+    "Англис тилинде убакытты жана чакты салыштыруу": "Время действия и грамматическое время",
+    "Англис тилинде шарттуу сүйлөмдөр": "Условные предложения в английском языке",
+    "Үндүүлөрдүн жоон жана ичке түрлөрү": "Гласные заднего и переднего ряда",
+    "Муун жана ташымал": "Слог и перенос",
+    "Уңгу жана мүчөнүн кызматы": "Функции корня и аффикса",
+    "Зат атоочтун жөндөмөлөрү": "Падежи существительного",
+    "Этиштин чагы жана жак мүчөсү": "Время глагола и личные окончания",
+    "Төл сөз жана автордун сөзү": "Прямая речь и слова автора",
+    "Каратма сөз жана тыныш белгиси": "Знаки препинания при обращении",
+    "Эпос жана оозеки чыгармачылык": "Эпос и устное народное творчество",
+    "Көркөм сөз каражаттары": "Средства художественной выразительности",
+    "Кыргыз тилинде себеп, шарт жана каршылык": "Причина, условие и противопоставление в кыргызском языке",
+    "Кыргыз тилинде уңгу, сөз жасоо жана форма": "Корень, словообразование и форма слова в кыргызском языке",
+    "Орус тилинде согласование жана управление": "Согласование и управление в русском языке",
+    "Орус тилинде үтүр жана грамматикалык негиз": "Запятая и грамматическая основа в русском языке"
+  };
+  function topicLabel(topic){
+    const lesson=window.AGARTUU_SUBJECT_THEORY[selectedSubject].find(l=>l.topic===topic);
+    return t(topic,lesson?.translation?.topic || topicRu[topic] || topic);
+  }
+
   function content(tag,text){
     const node=el(tag,text);
+    if(text.includes('\n'))node.style.whiteSpace='pre-line';
     if(text.includes('\\('))window.AGARTUU_MATH.text(node,text);
     return node;
   }
@@ -177,7 +251,7 @@
   function refresh() {
     selectedSubject = subjects.value;
     const subject = bank[selectedSubject];
-    choices(topics, [['all', t("Бардык темалар","Все темы")], ...[...new Set(activeEntries(selectedSubject).map(({question}) => question[0]))].map(topic => [topic, topic])]);
+    choices(topics, [['all', t("Бардык темалар","Все темы")], ...[...new Set(activeEntries(selectedSubject).map(({question}) => question[0]))].map(topic => [topic, topicLabel(topic)])]);
     picks.forEach(([key, pick]) => pick.setAttribute('aria-pressed', String(selectedSubject === key)));
     const [officialCount, minutes] = testFormats[selectedSubject];
     const size = Math.min(officialCount, activeEntries(selectedSubject).length);
@@ -378,7 +452,7 @@
     if (totals.size) {
       const topicsList = el('ul', undefined, 'ag16-dashlist');
       for (const [name, result] of [...totals].sort((a, b) => a[1].correct / a[1].total - b[1].correct / b[1].total)) {
-        topicsList.append(el('li', `${name} · ${result.correct}/${result.total} ${t('туура','верных')} · ${result.total-result.correct} ${t('ката же жоопсуз','ошибок или пропусков')}`));
+        topicsList.append(el('li', `${topicLabel(name)} · ${result.correct}/${result.total} ${t('туура','верных')} · ${result.total-result.correct} ${t('ката же жоопсуз','ошибок или пропусков')}`));
       }
       history.append(el('h3', t("Темалар боюнча тактык","Точность по темам")), topicsList);
     }
@@ -455,8 +529,8 @@
     (timed ? mock : practice).append(quiz);
     selectTab(mode);
     quiz.hidden = false;
-    quiz.replaceChildren(el('h3', bank[selected].name + ' · ' + modes[mode]));
-    if(topic)quiz.append(el('p',t(topic,window.AGARTUU_SUBJECT_THEORY[selected].find(l=>l.topic===topic)?.translation?.topic||topic)));
+    quiz.replaceChildren(el('h3', t(bank[selected].name,subjectTitle[selected]) + ' · ' + modes[mode]));
+    if(topic)quiz.append(el('p',topicLabel(topic)));
     const timer = el('p', '', 'subject-deadline');
     if (timed) {
       timer.setAttribute('role', 'timer');
@@ -540,7 +614,7 @@
     quiz.replaceChildren(el('h2', `${score} / 150 · ${percent}%`), el('p', t("AGARTUU машыгуу баллы","Тренировочный балл AGARTUU")),
       el('p', t('Туура', 'Верно') + `: ${correct} · ` + t('Ката', 'Ошибок') + `: ${total - correct - unanswered} · ` + t('Жоопсуз', 'Без ответа') + `: ${unanswered} · ` + window.AGARTUU_EXAM21.clock(item.elapsed)));
     if (expired) quiz.append(el('p', t("Убакыт бүттү. Тест автоматтык түрдө аяктады.","Время вышло. Тест завершён автоматически.")));
-    for (const [topic, result] of byTopic) quiz.append(el('p', `${topic} · ${result.correct}/${result.total}`));
+    for (const [topic, result] of byTopic) quiz.append(el('p', `${topicLabel(topic)} · ${result.correct}/${result.total}`));
     const weak = [...byTopic].filter(([, grade]) => grade.correct < grade.total)
       .sort((a, b) => a[1].correct / a[1].total - b[1].correct / b[1].total).slice(0, 3);
     if (weak.length) {
@@ -548,7 +622,7 @@
       plan.append(el('h3', t('Кайталоо планы', 'План повторения')));
       for (const [topic] of weak) {
         const lesson = window.AGARTUU_SUBJECT_THEORY[selectedSubject].find(item => item.topic === topic);
-        const practiceTopic = button(t('Машыгуу: ', 'Практика: ') + t(topic,lesson?.translation?.topic || topic), () => {
+        const practiceTopic = button(t('Машыгуу: ', 'Практика: ') + topicLabel(topic), () => {
           topics.value = topic;
           level.value = 'all';
           refreshCount();
@@ -611,7 +685,7 @@
   function printTest() {
     const entries = selectQuestions(false);
     if (!entries.length) return;
-    const name = bank[subjects.value].name;
+    const name = t(bank[subjects.value].name,subjectTitle[subjects.value]);
     print.replaceChildren(el('h1', 'AGARTUU · ' + name), el('p', t("Машыгуу варианты: ","Тренировочный вариант: ") + Date.now().toString(36)));
     entries.forEach(({ question }, i) => {
       const block = el('div', undefined, 'b15-q');
