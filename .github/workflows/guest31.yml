@@ -1,0 +1,35 @@
+name: Read-only AGARTUU staging screenshots
+on:
+  push:
+    branches: [agartuu-31-bank]
+    paths:
+      - tools/guest31.cjs
+      - .github/workflows/guest31.yml
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Check live SHA and capture guest pages without authentication
+        run: |
+          target="$(git ls-remote --exit-code "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/agartuu-16 | cut -f1)"
+          test "${#target}" = 40
+          npm install --prefix "$RUNNER_TEMP/guest" --no-audit --no-fund playwright-core@1.65.2
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/guest/node_modules/playwright-core"
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          export SHOTS31="$RUNNER_TEMP/shots"
+          node tools/guest31.cjs "$target"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-guest-pages
+          path: ${{ runner.temp }}/shots/*.png
+          if-no-files-found: error
+          retention-days: 7
