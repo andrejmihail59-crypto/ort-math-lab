@@ -46,3 +46,23 @@ test('32 · mathematical and physical checks, independent of stored option indic
   assert.equal(value('physics',3),'h₁ = 2h₂');
   near(1/(1/20+1/60),parseInt(value('physics',4)));
 });
+test('32 · infer the beetle pedigree by enumerating allele pairs',()=>{
+  const possible=[];
+  for(let mask=0;mask<2**7;mask++){
+    const g=Array.from({length:7},(_,i)=>[2,5].includes(i)?0:1+(mask>>i&1));
+    const child=(a,b,c)=>g[c-1]>=(g[a-1]===2)+(g[b-1]===2)&&g[c-1]<=(g[a-1]>0)+(g[b-1]>0);
+    if(child(1,2,3)&&child(1,2,4)&&child(3,5,6)&&child(3,5,7))possible.push(g);
+  }
+  const ids=possible[0].map((_,i)=>i+1);
+  const answer=n=>{const q=at('biology',n);return q.ky.options[q.answerIndex]};
+  assert.equal(answer(2),ids.filter(i=>new Set(possible.map(g=>g[i-1])).size>1).join(', '));
+  assert.equal(answer(3),ids.filter(i=>possible.every(g=>g[i-1]===1)).join(', '));
+  assert.equal(new Set([1,2,3].map(i=>at('biology',i).familyId)).size,1);
+});
+test('32 · equal gas volumes, hydrate composition and limiting reagent',()=>{
+  const answer=n=>{const q=at('chemistry',n);return q.ru.options[q.answerIndex]};
+  assert.equal(Math.round((124.4-120)*28/(122.8-120)),12+2*16);
+  assert.equal(answer(2),'CO₂');
+  assert.equal(Number(answer(4)),2*15-3*4);
+  assert.equal(answer(5),'Al, '+(5.4-14.2/71*2/3*27).toFixed(1).replace('.',',')+' г');
+});
