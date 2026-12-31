@@ -72,3 +72,9 @@
 
 - 18 more pending IDs through quant-409 and the parallel cases quant-625 and 903. Verified the interval signs, possible ratios of whole fruit, 3D midpoint, rectangle diagonal and angle at its centre. Kept distinct skills but separated 384/625 and 392/903 in test selection. Chromium in two languages at all three widths, reviewed the contact sheet and passed 26 focused tests.
 - 236 individual old IDs reviewed since the merge, including 8 archived with replacements. 609/2185 cumulative. Next quant-411. Pending by section A 254, B 217, C1 332, C2 141, D 240, E 392 = 1576. The paired scan still reports 39 analogy overlap candidates and 312 numerical sequence differences. These are review flags, not confirmed defects.
+
+## 31K · duplicate powers
+
+- Reviewed 17 old pairs through quant-448 plus quant-907. Cumulative 626/2185. Pending 1559 starting quant-450. The four drawings were inspected. Corrected coordinate wording in 423 and conditional probability in 434.
+- quant-426 and math-074 used powers of seven with identical last digit and exponent class. quant-907 and quant-354 compared exactly the same pair of residues. Archived 426 and 907 and kept their identifiers. New tasks repair-016 (shortest repeated digit divisible by seven) and repair-017 (compare sums of alternating remainders) share a rotation group with their related tasks.
+- The first check caught the order of 8 and 1 in the Russian explanation. Visual inspection also showed that the first column in 017 extended under the second column border despite no page overflow. Aligned explanations and shortened the series notation. 27 focused tests passed and both new items rechecked in Chromium at all three widths in both languages. Paired audit 3000 active and 22 archived.

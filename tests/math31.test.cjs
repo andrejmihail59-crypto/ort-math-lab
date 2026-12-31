@@ -359,3 +359,41 @@ test('31J · integer shares, coordinates, signs and changing order, including tw
     assert(Math.abs(Math.atan2(100,221.603-48.397)-Math.PI/6)<.00001);
   }
 });
+
+test('31K · check 17 existing bilingual keys and independently enumerate both new remainder problems',()=>{
+  const core=require('../bank_core');
+  const pairs=[];
+  for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)if(a+b===8)pairs.push(a*b);
+  const sums=n=>Array.from({length:9},(_,i)=>3**(n+i)%8).reduce((s,v)=>s+v);
+  assert.deepEqual([sums(1),sums(2)],[19,17]);
+  const comparisons=new Map([
+    [411,1],[413,compare(2*3,3*2)],[414,compare((479001600-39916800)/3628800,121)],
+    [435,indeterminate([.5,.5],[10,6])],[437,compare(Math.sqrt(2*50),10)],
+    [440,indeterminate([-1,-1.5],[-3,-1.25])],[441,compare(50-19,31)],
+    [444,2],[907,compare(7n**2026n%10n,7n**2027n%10n)]
+  ]);
+  for(const x of [2,3])assert.equal(x**3-5*x**2+7*x,x);
+  const keys=new Map([
+    [418,String(Math.sqrt(9*16))],[422,'144'],[423,String(Math.hypot(2*1+1,2*3-2))],
+    [426,String(7n**2027n%10n)],[433,String((17*12+19-10)/12).replace('.',',')],
+    [434,pairs.filter(p=>p===15).length+'/'+pairs.length],[447,(12**2-8**2-4**2)/8+'π'],
+    [448,'08:'+Array.from({length:60},(_,i)=>i).find(m=>m%12===0&&m>=6&&(m-6)%18===0)]
+  ]);
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const q=n=>rows.find(r=>r.canonicalId==='ort26-quant-'+n);
+    for(const [n,k] of comparisons)assert.equal(q(n).answer,k,String(n));
+    for(const [n,v] of keys)assert.equal(q(n).options[q(n).answer],v,String(n));
+    assert.deepEqual(Array.from(q(422).options,Number).filter(n=>(5*n/8-6)*5===(3*n/8+6)*7),[144]);
+    assert.match(q(413).figure,/M76.5 63.5L194 115/);
+    assert.match(q(418).figure,/M35 122H235L107 26ZM107 26V122/);
+    assert.match(q(423).figure,/M81 85L129 61/);
+    assert.match(q(447).figure,/A72 72 0 0 0 99 129 A36 36/);
+    for(const n of [426,907])assert(!core.eligible(q(n)));
+    const [a,b]=[16,17].map(n=>rows.find(r=>r.canonicalId==='ort26-repair-0'+n));
+    assert(core.eligible(a)&&core.eligible(b));
+    const remainders=Array.from({length:6},(_,i)=>Number('4'.repeat(i+1))%7);
+    assert.deepEqual(remainders,[4,2,3,6,1,0]);
+    assert.equal(+a.options[a.answer],remainders.indexOf(0)+1);
+    assert.equal(b.answer,indeterminate([sums(1),18],[sums(2),18]));
+  }
+});
