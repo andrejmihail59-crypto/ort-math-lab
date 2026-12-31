@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {inspect}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const keys={brochure:'310213021',guidegrammar:'2130210321032',ladle:'1302103202',stage:'2013021310',buzz:'2013032130',frame:'2031310203',loom:'1302310210',lantern:'2031130231',airless:'1302203102',plume:'3021203130',felt:'1203201302',marsh:'3102130212',chill:'2031231021',square:'1302103210',trace:'2031210312',bank:'1302123021',dual:'1032210312',pulse:'2031230130',album:'3120231012',signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'21031230122130213012032203102130213221302130211302021321130222103210312203120310213021320122031130230203113023120312310231302130213201302132020310321',sound:'2130203121',grammar:'213021031213022031200312012301120321301230213012032102310213132021230130130203121302120312031203102130210321021302103202131202130213201301232031021320311203120320132102312031210302312020131221301231021302312021301203120320131302120313021023102301320113022031023110230213203120132031213032101230202130201310232031032120310213023102130213201203210312103102130213020131021203112031230130202130213021203110230213201302203121302103132032102130231021320130213021312023103123020120313012032102',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
+const keys={saltbed:'2031230130',horizon:'1302031210',margins:'3120130231',brochure:'310213021',guidegrammar:'2130210321032',ladle:'1302103202',stage:'2013021310',buzz:'2013032130',frame:'2031310203',loom:'1302310210',lantern:'2031130231',airless:'1302203102',plume:'3021203130',felt:'1203201302',marsh:'3102130212',chill:'2031231021',square:'1302103210',trace:'2031210312',bank:'1302123021',dual:'1032210312',pulse:'2031230130',album:'3120231012',signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'21031230122130213012032203102130213221302130211302021321130222103210312203120310213021320122031130230203113023120312310231302130213201302132020310321',sound:'2130203121',grammar:'213021031213022031200312012301120321301230213012032102310213132021230130130203121302120312031203102130210321021302103202131202130213201301232031021320311203120320132102312031210302312020131221301231021302312021301203120320131302120313021023102301320113022031023110230213203120132031213032101230202130201310232031032120310213023102130213201203210312103102130213020131021203112031230130202130213021203110230213201302203121302103132032102130231021320130213021312023103123020120313012032102130221302130123102132031021302',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
 test('26 · sentence, grammar and reading editions preserve keys, topics, block order and formatting',()=>{
   const pairs=new Map();
   for(const language of ['ky','ru']){
@@ -35,8 +35,8 @@ test('26 · sentence, grammar and reading editions preserve keys, topics, block 
         }
         if(row.sec==='D'){
           assert.equal(row.passage,rows[0].passage);
-          assert.equal(row.readingRole,['queue','bell','ditch','rings','dual','square','felt','plume','loom','stage'].includes(slug)?'paired':'standalone');
-          if(['queue','bell','ditch','rings','dual','square','felt','plume','loom','stage'].includes(slug)){
+          assert.equal(row.readingRole,['queue','bell','ditch','rings','dual','square','felt','plume','loom','stage','margins'].includes(slug)?'paired':'standalone');
+          if(['queue','bell','ditch','rings','dual','square','felt','plume','loom','stage','margins'].includes(slug)){
             const texts=row.passage.split(/\n\nII (?:үзүндү|отрывок)\./u);
             assert.equal(texts.length,2);
             assert(texts.every(text=>text.split(/\s+/).filter(w=>/\p{L}/u.test(w)).length>=400));
@@ -53,7 +53,7 @@ function readExtraPassageIds(){
   const ledger=require('node:fs').readFileSync(require.resolve('../docs/registry28.csv'),'utf8')
     .trim().split(/\r?\n/).slice(1).map(s=>s.split(','));
   const singles=require('node:fs').readFileSync(require.resolve('../docs/originals28.csv'),'utf8')
-    .trim().split(/\r?\n/).slice(1).map(s=>s.split(',')[0]).filter(id=>/^ort26-(?:plume|ladle|stage)-/.test(id));
+    .trim().split(/\r?\n/).slice(1).map(s=>s.split(',')[0]).filter(id=>/^ort26-(?:plume|ladle|stage|saltbed|horizon|margins)-/.test(id));
   return new Set([...ledger.filter(r=>['06-1','04-2','04-3','05-1','215-3'].includes(r[0]) && r[3]==='D').map(r=>r[4]),...singles]);
 }
 
@@ -74,7 +74,8 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
       if(r.canonicalId.endsWith('001')){
         const words=lines.map(l=>l.text);
         assert.deepEqual(format.readingLines(r.passage).flat().map(l=>l.text),words);
-        if(['ladle','stage'].includes(id))assert.deepEqual(words,require('./guidereading30.json')[id][lang]);
+        if(['saltbed','horizon','margins'].includes(id))assert.deepEqual(words,require('./extraD30.json')[id][lang]);
+        else if(['ladle','stage'].includes(id))assert.deepEqual(words,require('./guidereading30.json')[id][lang]);
         else if(['buzz','frame','loom'].includes(id))assert.deepEqual(words,require('./nextreading30.json')[id][lang]);
         else if(['lantern','airless','plume'].includes(id))assert.deepEqual(words,require('./reading30.json')[id][lang]);
         else if(id==='marsh')assert.deepEqual(words,require('./marsh29.json')[lang]);
@@ -146,7 +147,7 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         assert.match(fragments[0],/талдын түбүндө|под той ивой/u);
         assert.match(fragments[1],/колумду картадан алдым|убрал руку с карты/u);
       }
-      if(['ort26-stage-003','ort26-stage-005','ort26-stage-006','ort26-stage-007','ort26-stage-008','ort26-stage-009','ort26-stage-010','ort26-loom-009','ort26-loom-010','ort26-plume-008','ort26-plume-009','ort26-plume-010','ort26-felt-008','ort26-felt-009','ort26-felt-010','ort26-square-007','ort26-square-008','ort26-square-009','ort26-square-010','ort26-dual-007','ort26-dual-008','ort26-dual-009','ort26-dual-010','ort26-rings-007','ort26-rings-008','ort26-rings-009','ort26-rings-010','ort26-queue-008','ort26-queue-009','ort26-bell-009'].includes(r.canonicalId)){
+      if(['ort26-margins-008','ort26-margins-009','ort26-margins-010','ort26-stage-003','ort26-stage-005','ort26-stage-006','ort26-stage-007','ort26-stage-008','ort26-stage-009','ort26-stage-010','ort26-loom-009','ort26-loom-010','ort26-plume-008','ort26-plume-009','ort26-plume-010','ort26-felt-008','ort26-felt-009','ort26-felt-010','ort26-square-007','ort26-square-008','ort26-square-009','ort26-square-010','ort26-dual-007','ort26-dual-008','ort26-dual-009','ort26-dual-010','ort26-rings-007','ort26-rings-008','ort26-rings-009','ort26-rings-010','ort26-queue-008','ort26-queue-009','ort26-bell-009'].includes(r.canonicalId)){
         assert.equal(ref.length,2);
         const second=lines.find(l=>l.text.startsWith('II ')).number;
         assert(ref[0].last<second&&ref[1].first>second);
