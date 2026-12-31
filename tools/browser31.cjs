@@ -28,7 +28,7 @@ async function run(){
    if(folder)await page.screenshot({path:path.join(folder,info[0]+'-'+name+'.png'),animations:'disabled'});
    if(info[1]>info[0]+1)errors.push(name+' '+info.join(' '));
  };
- if(process.env.CHECK31){
+ if(process.env.CHECK31||process.argv.includes("--flows")){
    await page.setViewportSize({width:390,height:880});
    await page.goto(base+'/index.html');
    await page.locator('.learn31').waitFor();
@@ -39,10 +39,16 @@ async function run(){
    await page.locator('.switch31').click();
    await page.waitForFunction(()=>document.documentElement.lang==='ru'&&document.querySelector('.summit31 h2')?.textContent==='Пробный ОРТ');
    await shot('russian');
+   await page.goto(base+'/ort-platform.html?mode=short#setup');
+   await page.locator('#ptLanguage').waitFor();
+   const footer=page.locator('.platform-wrap footer [data-ky]');
+   assert.equal(await footer.innerText(),'Пробный ОРТ');
+   await page.goto(base+'/index.html');
    await page.locator('.switch31').click();
    await page.waitForFunction(()=>document.documentElement.lang==='ky'&&document.querySelector('.summit31 h2')?.textContent==='Сынамык ЖРТ');
    for(const [section,lang,clock,count] of [['C1','ky',false,5],['C2','ru',true,5],['','ky',true,10]]){
      await page.goto(base+'/ort-platform.html?mode=short#setup');
+     assert.equal(await footer.innerText(),'Сынамык ЖРТ');
      await page.selectOption('#ptLanguage',lang);
      await page.selectOption('#ptSection',section);
      await page.selectOption('#ptCount',String(count));
@@ -86,6 +92,18 @@ async function run(){
    await panel.locator('div').last().locator('button').filter({hasText:/Боумен/}).click();
    assert.equal(await panel.locator('button:disabled').count(),1);
    await shot('exercise');
+   await page.goto(base+'/lab23.html#microEye');
+   await page.locator('[data-find-slice]').click();
+   assert.equal(await page.locator('#parts').isHidden(),true);
+   assert.match(await page.locator('#explain').textContent(),/Чечекей|Хрусталик/);
+   const lens=page.locator('#scene');
+   await lens.evaluate(el=>el.scrollIntoView({block:'center'}));
+   await shot('section');
+   const box=await lens.boundingBox();
+   await lens.click({position:{x:box.width*.38,y:box.height*.5}});
+   await shot("lens");
+   assert.match(await page.locator('#explain').textContent(),/Туура!|Верно!/);
+   assert.equal(await page.locator('#parts button[aria-pressed=true]').count(),1);
    assert.deepEqual(errors,[]);
    return;
  }

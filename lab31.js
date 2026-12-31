@@ -244,10 +244,14 @@
 Торчо|Сетчатка|Retina|Көздүн ички бетинде|На внутренней поверхности глаза|Жарыкты нервдик сигналга айландырат|Преобразует свет в нервный сигнал
 Көрүү нерви|Зрительный нерв|Nervus opticus|Көздүн артында|Позади глаза|Сигналды мээге жеткирет|Передаёт сигналы к мозгу
 Жарык нурлары|Световые лучи||Карек аркылуу|Через зрачок|Торчодо бир чекитке чогулат|Сходятся в точке на сетчатке`,({T,add,lobe,shell,tube,flow})=>{
-   lobe(0,0x8ae2fd,[-.93,0,0],[.31,.68,.68],undefined,.28);
-   shell(1,0x249b96,[[-.86,.8],[-.79,.8],[-.79,.31],[-.86,.31]],(x,y,z)=>[y,-x,z]);
+   // Two curved faces with an aqueous chamber between the cornea and iris.
+   // A solid ellipsoid here would cut across the lens and capture its picks.
+   const dome=Array.from({length:21},(_,k)=>.002+.811*k/20);
+   const arc=(r,d)=>[-.22-Math.sqrt(1.02**2-r*r)+d,r];
+   shell(0,0x8ae2fd,[...dome.map(r=>arc(r,0)),...dome.reverse().map(r=>arc(r,.061))],(x,y,z)=>[y,-x,z],.36);
+   shell(1,0x249b96,[[-.86,.72],[-.79,.72],[-.79,.31],[-.86,.31]],(x,y,z)=>[y,-x,z]);
    lobe(2,0xaadbf2,[-.62,0,0],[.156,.53,.53],undefined,.6);
-   lobe(3,0x97d5fa,[.12,0,0],[1,1.08,1.08],(x,y,z)=>[x<0?x*.73:x,y,z],.12);
+   lobe(3,0x97d5fa,[.12,0,0],[1,1.08,1.08],(x,y,z)=>[x<0?x*(.73-.16*exp(-6*(y*y+z*z))):x,y,z],.12);
    const retina=Array.from({length:29},(_,k)=>.011+2.24*k/28);
    shell(4,0xd88d68,[...retina.map(a=>[.12+1.16*cos(a),1.16*sin(a)]).reverse(),...retina.map(a=>[.12+1.09*cos(a),1.09*sin(a)])],(x,y,z)=>[y,-x,z],.31);
    tube(5,cream,[[1.14,-.35,0],[1.44,-.45,.02],[1.81,-.63,-.1]],.138);

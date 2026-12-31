@@ -544,6 +544,11 @@
     }
     attempt.shift();
     if(assembling)separate(attempt);
+    else if(model.info31){
+      focus=name;
+      for(const [i,b] of [...$('parts').children].entries())b.setAttribute('aria-pressed',String(partNames[i]===name));
+      paint();
+    }
     if(!attempt.length){split=false;$('parts').hidden=false}
     $('explain').textContent=t('Туура! ','Верно! ')+(attempt.length?prompt():name);
     return true;
@@ -564,11 +569,31 @@
       focus='';attempt=[];$('parts').hidden=false;$('explain').textContent=hint;
       for(const b of $('parts').children)b.setAttribute('aria-pressed','false');
     }
+    // The named structures intersect the central coronal plane (z = 0).
+    // Don't sample every part: particles, light rays and off-plane vessels
+    // can disappear completely when the front half is removed.
+    const target={
+      microValve:4,microAlveoli:1,microGut:2,microNephron:0,microKidney:1,
+      microBrain:1,microEye:2,microJoint:2,microLeaf:1
+    }[model.id];
     if(componentMode){
     button(modes,t('Бөлүү','Разобрать'),()=>{reset();split=true;separate(partNames)});
     button(modes,t('Чогултуу','Собрать'),()=>{reset();split=false;separate([])});
     button(modes,t('Өзүң чогулт','Собрать самому'),()=>start(true));
     button(modes,t('Бөлүктү тап','Найти часть'),()=>start(false));
+    if(model.sectionable&&model.info31&&target!=null){
+      const find=button(modes,t('Кесилиштен тап','Найти на срезе'),()=>{
+        reset();resetCamera();
+        cancelAnimationFrame(tween);spread.clear();split=assembling=false;
+        playing=false;time=0;animate();
+        cut=0;azimuth=90;yaw=tilt=0;
+        attempt=[partNames[target]];
+        $('parts').hidden=true;
+        $('explain').textContent=prompt();
+        updateSlice();paint();
+      });
+      find.dataset.findSlice='true';
+    }
     button(modes,t('Көрүү','Обзор'),()=>{reset();split=false;separate([])});
     }
     {
