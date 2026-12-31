@@ -1,7 +1,7 @@
 name: AGARTUU CI and Render
 on:
   pull_request:
-    branches: [main]
+    branches: [main, agartuu-16]
   push:
     branches: [agartuu-16, main]
 
