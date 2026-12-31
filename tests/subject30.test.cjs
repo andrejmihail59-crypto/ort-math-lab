@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const test=require('node:test');
 const path=require('node:path');
 const fs=require('node:fs');
-const rows=require('./subject30.json');
+const rows=require('../subject31.js');
 const registry=fs.readFileSync(path.join(__dirname,'subject30.csv'),'utf8').trim().split(/\r?\n/).slice(1);
 const get=topic=>rows.find(r=>r.topic===topic);
 
@@ -23,7 +23,7 @@ test('30 · subject booklet has one bilingual review record per distinct example
     assert(!ids.has(id),id);
     ids.add(id);
     assert.equal(pdf,'215-2');
-    assert.equal(status,'REVIEW');
+    assert.equal(status,'ACTIVE');
     assert.deepEqual([r.id,r.subject,r.topic,r.level,r.status],[id,subject,topic,+level,status]);
     assert.equal(r.answerIndex,keys[subject][n-1],id);
     for(const v of [r.ky,r.ru]){

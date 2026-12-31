@@ -68,10 +68,11 @@
         (level.value === 'all' || (question[5] || 'medium') === level.value));
   }
   function refreshCount() {
-    const available = Math.min(100, pool().length);
+    const distinctCount=window.AG31_SUBJECTS.distinct(pool()).length;
+    const available = Math.min(100, distinctCount);
     choices(count, Array.from({ length: available }, (_, i) => [i + 1, String(i + 1)]));
     count.value = String(Math.min(available, 20));
-    notice.textContent = available ? t(`Тандоого ${pool().length} суроо туура келет.`,`Подходящих вопросов: ${pool().length}.`) : t("Бул тема менен деңгээлде суроо жок.","Нет вопросов для выбранной темы и уровня.");
+    notice.textContent = available ? t(`Тандоого ${distinctCount} суроо туура келет.`,`Подходящих вопросов: ${distinctCount}.`) : t("Бул тема менен деңгээлде суроо жок.","Нет вопросов для выбранной темы и уровня.");
     count.disabled = !available;
     for (const action of actions.querySelectorAll('button')) action.disabled = !available;
   }
@@ -382,8 +383,9 @@
     const rounds = enabled ? read(rotationKey).filter(row=>row.subject===subject).slice(-3) : [];
     const counts = new Map();
     for (const round of rounds) for (const index of round.indices) counts.set(index,(counts.get(index)||0)+1);
-    return entries.map(entry=>({ ...entry, order:Math.random(), views:counts.get(entry.index)||0,
+    const ranked=entries.map(entry=>({ ...entry, order:Math.random(), views:counts.get(entry.index)||0,
       weight:weakness.get(entry.question[0])||0 })).sort((a,b)=>a.views-b.views || b.weight-a.weight || a.order-b.order);
+    return window.AG31_SUBJECTS.distinct(ranked);
   }
 
   function selectQuestions(adaptive) {
@@ -398,13 +400,14 @@
 
   function mockQuestions(rows, maximum) {
     const groups = new Map();
-    inPracticeOrder(rows,selectedSubject).forEach(({ question, index, views }) => {
+    const ranked=inPracticeOrder(rows,selectedSubject);
+    ranked.forEach(({ question, index, views }) => {
       if (!groups.has(question[0])) groups.set(question[0], []);
       groups.get(question[0]).push({ question, index, views });
     });
     const ordered = [...groups.values()].map(group => ({ group, order: Math.random() })).sort((a, b) => a.order - b.order);
     const selected = [];
-    const limit = Math.min(maximum, rows.length);
+    const limit = Math.min(maximum, ranked.length);
     while (selected.length < limit) {
       // Balance topics among equally fresh questions before taking repeats.
       const available=ordered.filter(({group})=>group.length);
@@ -457,6 +460,7 @@
     entries.forEach(({ question }, i) => {
       const fieldset = el('fieldset', undefined, 'b15-q');
       fieldset.append(el('legend', `${i + 1}. ${question[1]}`));
+      window.AG31_SUBJECTS.illustrate(fieldset,question);
       studio.figure(fieldset,question);
       question[2].forEach((option, j) => {
         const label = el('label');
@@ -519,6 +523,7 @@
       const detail = el('details');
       detail.append(el('summary', `${i + 1}. ${ok ? t("Туура","Верно") : answers[i] === null ? t("Жоопсуз","Без ответа") : t("Ката","Ошибка")}. ${question[1]}`),
         el('p', t("Туура жооп: ","Правильный ответ: ") + question[2][question[3]]), el('p', question[4]));
+      window.AG31_SUBJECTS.illustrate(detail,question);
       studio.review(detail,question);
       review.append(detail);
     });
@@ -605,6 +610,7 @@
     entries.forEach(({ question }, i) => {
       const block = el('div', undefined, 'b15-q');
       block.append(el('b', `${i + 1}. ${question[1]}`));
+      window.AG31_SUBJECTS.illustrate(block,question);
       question[2].forEach((option, j) => block.append(el('div', labels[j] + ') ' + option)));
       print.append(block);
     });

@@ -34,3 +34,8 @@
 - Full local browser suite on the integration tree passed all 16 Chromium scripts, including 150 questions in both languages, auth, QR, subjects, olympiads and installed PWA. This includes local fixtures, not live student accounts.
 - 98 additional existing bilingual IDs reviewed through quant-116, see docs/bank31.csv. Cumulative 471/2185 in the earlier queue, 1714 remaining. Next pending quant-120. This tracks individual work, separate from automated scans.
 - Fixed labels and geometry on math-028, quant-004, quant-056 and quant-100. Clarified KY for quant-011, 056, 065, 114 and 115. Eight existing IDs changed. quant-049 retained for history, archived for duplicating math-038. New repair-008 uses digit reversal (14, 36, 58) and rotates separately from math-038. Main practice total remains 3000, archived 13.
+
+## 31C · subject practice only
+
+- Reviewed all 29 staged subject pairs. Biology 7, chemistry 4, physics 3, history 3, English 2, Kyrgyz 4 and Russian 6. Retained shared IDs, appended rows after existing indices and kept the three related pedigree questions out of the same attempt. Reused the eight distinct illustrations in ten questions. Separate from the 3000 main questions and from the 2185 review queue.
+- Local 363/363 tests passed including PostgreSQL. Browser preview checked all 29 in KY/RU at 390, 820 and 1440. A biology practice attempt in both languages showed one family member, submitted and showed the diagram in review. Historical keys were reviewed on content, but external historical reference sites returned 403. Seek independent source confirmation before publication of this follow-up.
