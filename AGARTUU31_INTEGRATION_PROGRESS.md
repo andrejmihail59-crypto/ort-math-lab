@@ -14,3 +14,10 @@
 - Actions 52823534233 failed at npm audit. Reproduced locally. e645ea8 moves ws 8.23.1 to 8.23.4. npm audit --omit=dev --audit-level=high reports zero.
 - Local metadata check passed on 31 HTML pages and 14 redirects. WebKit download blocked locally (HTTP 403). Require CI browser verification before staging. No release confirmed here.
 - Bank handoff per AGARTUU30_PDF_PROGRESS.md. 3000 active bilingual IDs, 12 archived. Resume at ort26-math-006. Unfinished scans 04-2 pp.17–18, 04-5 p.4, 05-3 pp.2 and 7, 06-6 p.8. 215-7 needs a readable copy.
+
+## Joint validation, PR 5
+
+- 8283e16 passed 354/354 local Node tests including PostgreSQL and both laboratory suites. Local release checks passed (mobile and desktop dashboard, KY/RU, short sessions, landmarks, lens). A disposable installed Chromium app upgraded from the simulated 27.0 worker and manifest retaining session and learner state.
+- The additional solid-section check exposed missing geometry telemetry. Count triangulated solids and the individual filled cubic expansion tiles. Repeated the full split/turn/rejoin test for both cubes successfully. Tissue counts are independent.
+- During a loaded local browser run, tutor72 exceeded ten seconds. It ranked the entire pool before first paint. Stream that same ranking across clicks without changing the batch API. Rerun browser and Node gates on the new head.
+- Rechecked all six partial scan pages from their embedded images using enhanced contrast and KY/RU OCR. Missing edges and indistinct alternatives remain unresolved. No credit for incomplete originals. 45 remaining math-* keys checked in both languages. Move F clear of the edge on math-028 in the bank branch and pin keys.
