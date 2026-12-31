@@ -290,3 +290,35 @@ test('31 · graph scales, short proofs and bilingual multiline formulas',()=>{
     assert.equal(answer(15),roots.reduce((a,b)=>a+b));
   }
 });
+
+test('31I · check both keys and construction data on comparisons 329–353 and problems 355–367',()=>{
+  const comparisons=new Map([
+    [329,compare(120**2-160**2,120**2-160**2)],
+    [331,0], // strict interval (2,7) lies entirely above 2
+    [334,0], // multiply through by uv: the difference is (v-u)^2
+    [335,compare(3*(-4),-10)],[338,compare(49,48)],
+    [339,1], // two intersections with Oy require b²−a² > 0
+    [340,compare(17*16,15*18)],[342,compare(63*65,117*35)],
+    [343,compare(3**7,3**8)],[345,1], // c>0 and slope at 0 negative
+    [348,indeterminate([1,1],[1/2,1/5])],[349,compare(2*10,4*5)],
+    [352,compare(17*15,16**2)],[353,compare(120*48*6,360*96)]
+  ]);
+  const integers=Array.from({length:9},(_,i)=>i-4).filter(n=>n!==-4);
+  const values=new Map([[355,(18-12*2/3)/2],[356,6/(3-1)],
+    [357,integers.reduce((s,n)=>s+n,0)],[367,String(3*250/1000).replace('.',',')+'a']]);
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const q=n=>rows.find(r=>r.canonicalId==='ort26-quant-'+n);
+    for(const [n,k] of comparisons)assert.equal(q(n).answer,k,String(n));
+    for(const [n,v] of values)assert.equal(q(n).options[q(n).answer],String(v),String(n));
+    assert.match(q(329).figure,/M35 128H235L163 32ZM35 128L107 32L235 128/);
+    assert.equal(72*128,96**2);
+    assert.match(q(339).figure,/cx="136" cy="76" r="50"/);
+    assert.match(q(339).figure,/M37 126H229.*M106 149V10/);
+    assert.match(q(342).figure,/M45 129L225 29M108 29V129M45 94H225/);
+    assert.match(q(345).figure,/M47.5 136.375Q115 -86.375 182.5 136.375/);
+    assert.match(q(353).figure,/y="115">120°/);
+    assert.doesNotMatch(q(353).figure,/M70 124A/);
+    assert.match(q(357).figure,/M11 85H31M39 85H258/);
+    assert.equal((227-135)/(155-135),4.6);
+  }
+});
