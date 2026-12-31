@@ -29,6 +29,22 @@ def reconcile(folder):
     done.add(('06-1', 17))
     done.add(('06-1', 21))
     done.add(('04-2', 5))  # First passage starts here. Page 11 also starts the paired passage.
+    done.update(('04-3', page) for page in range(13, 21))
+    done.update(('04-4', page) for page in range(5, 15))  # 13 repeats 12, with rotation
+    done.update(('05-4', page) for page in range(1, 4))
+    done.update(('05-3', page) for page in (1, 3, 4, 5, 6))
+    done.update(('04-4', page) for page in (1, 2, 3, 4, 26))
+    done.update(('05-1', page) for page in range(15, 29))
+    done.update(('215-3', page) for page in range(10, 35))
+    done.update(('215-3', page) for page in range(35, 51))
+    done.update(('215-2', page) for page in [13, 14, *range(16, 20)])
+    done.update(('215-2', page) for page in [*range(20, 31), *range(35, 44)])  # Subject previews stay in REVIEW.
+    done.update(('215-3', page) for page in [6, *range(64, 78)])
+    done.update(('04-4', page) for page in range(15, 26))
+    done.update(('215-3', page) for page in [*range(1, 6), *range(7, 10), *range(51, 64)])
+    done.update(('215-2', page) for page in [*range(1, 7), 15, *range(44, 49)])
+    done.update(('215-2', page) for page in [*range(7, 13), *range(31, 35)])
+    done.update(('04-7', page) for page in range(1, 8))
     for table in ['registry27', 'aliases27', 'registry28', 'aliases28']:
         for row in records(docs / (table + '.csv')):
             doc, page = row['pdf'], int(row['page'])

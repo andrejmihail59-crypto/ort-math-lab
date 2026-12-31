@@ -85,6 +85,18 @@
     normalize(row.passage), row.figure || row.diagram?.kind || '',
     sectionOf(row)==='E' ? row.options?.map(normalize).sort() : undefined]);
 
+  // A prompt may also occur among a different item's distractors, in reverse order.
+  // Only compare complete word pairs. Ratios and times in sentence tasks are unrelated.
+  function analogyPairs(row) {
+    if(sectionOf(row)!=='C'||row.kind==='completion')return null;
+    const key=value=>{
+      const text=normalize(value).replace(/ё/g,'е');
+      return /^[\p{L} -]+:[\p{L} -]+$/u.test(text) ? text.split(/\s*:\s*/).sort().join(':') : '';
+    };
+    const stem=key(row.question??row.prompt);
+    return stem?{stem,choices:(row.options||[]).map(key).filter(Boolean)}:null;
+  }
+
   function conflicts(row, selected) {
     const shape = derivedFamily(row);
     return selected.some(other => canonical(row) === canonical(other) || signature(row) === signature(other) ||
@@ -92,6 +104,11 @@
   }
 
   function testConflicts(row, selected) {
+    const pairs=analogyPairs(row);
+    if(pairs&&selected.some(other=>{
+      const used=analogyPairs(other);
+      return used&&(pairs.stem===used.stem||used.choices.includes(pairs.stem)||pairs.choices.includes(used.stem));
+    }))return true;
     return conflicts(row,selected) || Boolean(row.skillFamilyId &&
       selected.some(other=>other.skillFamilyId===row.skillFamilyId));
   }
@@ -153,6 +170,7 @@
     language = 'ky', section = sectionOf(rows[0] || {}), geometryLimit, hardGeometry = false, distribution, rotationHistory, targetLevel, languageMix, visualTarget, visualLimit = Infinity } = {}) {
     const {recent,history,descriptions}=cache || selectionCache(seen,rotationHistory,exposures);
     const ids = new Set(), signatures = new Set(), families = new Set(), skills = new Set(), shapes = new Set();
+    const pairStems=new Set(), pairChoices=new Set();
     const topics = new Map(), methods = new Map(), rotations = new Map(), levels = new Map(), domains = new Map(), pastTopics = new Map();
     const chosen = [];
     const recentFamilies=new Set(), recentPassages=new Set(), recentSignatures=new Set();
@@ -165,6 +183,7 @@
     const describe = row => {
       if (descriptions.has(row)) return descriptions.get(row);
       const info={
+      pairs:analogyPairs(row),
       row, id:canonical(row), signature:signature(row), family:family(row), shape:derivedFamily(row), rotation:rotationFamily(row),
       topic:topicOf(row), method:row.solutionPatternId || verbalRelationship(row),
       passage:row.passage ? normalize(row.passage) : '', geometry:isGeometry(row), domain:distribution ? distribution.classify(row) : domainOf(row)
@@ -174,6 +193,10 @@
     };
     const increment = (map, key, amount=1) => map.set(key, (map.get(key) || 0) + amount);
     function track(candidate) {
+      if(candidate.pairs){
+        pairStems.add(candidate.pairs.stem);
+        for(const key of candidate.pairs.choices)pairChoices.add(key);
+      }
       ids.add(candidate.id);
       signatures.add(candidate.signature);
       if (candidate.family) families.add(candidate.family);
@@ -215,6 +238,8 @@
         const overGeometry = candidate.geometry && geometryCount >= limit;
         if (ids.has(candidate.id) || signatures.has(candidate.signature) || families.has(candidate.family) || skills.has(candidate.row.skillFamilyId) ||
             shapes.has(candidate.shape) || ((!exposures || hardGeometry) && overGeometry)) continue;
+        const pair=candidate.pairs;
+        if(pair&&(pairStems.has(pair.stem)||pairChoices.has(pair.stem)||pair.choices.some(key=>pairStems.has(key))))continue;
         const usedTopic = topics.get(candidate.topic) || 0;
         const usedDomain = domains.get(candidate.domain) || 0;
         const overTarget = targets && candidate.domain!=='unclassified' &&

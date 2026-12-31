@@ -126,13 +126,14 @@ function inspect(items, source) {
     if (!text(item.question)) codes.push('prompt');
     // Case can change the answer in grammar and genetics (for example AA and aa).
     const options = Array.isArray(item.options) ? item.options.map(displayText) : [];
-    if (main && (options.length !== (item.sec==='B'?5:4) || !text(item.explanation) ||
+    const supplement=item.practiceOnly===true && item.paperFormat==='supplement' && item.sec==='B' && /^ort26-/.test(id);
+    if (main && ((supplement ? ![4,6].includes(options.length) : options.length !== (item.sec==='B'?5:4)) || !text(item.explanation) ||
         (item.sec==='A' && (item.columns?.length !== 2 || item.columns.some(column=>!text(column)))) ||
         (item.sec==='D' && (!text(item.passage) || !item.passageId)))) codes.push('ortFormat');
     if (redundantLanguage(source,id)) codes.push('languageQuality');
     if (editorialFamily(item, source)) codes.push('editorialFamily');
     if (templates.has(templateKey(item))) codes.push('templateVariant');
-    if (options.length < 2 || options.length > 5 || options.some(option => !option)) codes.push('options');
+    if (options.length < 2 || options.length > (supplement?6:5) || options.some(option => !option)) codes.push('options');
     if (!Number.isInteger(item.answer) || item.answer < 0 || item.answer >= options.length) codes.push('answer');
     if (new Set(options).size !== options.length) codes.push('sameOption');
     const fingerprint = JSON.stringify([displayText(item.question), displayText(item.passage),

@@ -17,7 +17,7 @@
     if (window.AGARTUU_QUESTION_EXPOSURE194) return window.AGARTUU_QUESTION_EXPOSURE194.remember(rows);
     try { localStorage.setItem(historyKey(),JSON.stringify([...exposure(),rows.map(quality.canonical)].slice(-10))); } catch {}
   }
-  const archives = (language,id) => archive(language,id) || prepared(language).removed.has(String(id));
+  const archives = (language,id) => archive(language,id) || window.ORT_buildBank.eligible?.(id)===false || prepared(language).removed.has(String(id));
   function load(language) {
     const name = 'agartuu21_published_practice_' + language;
     let cached;

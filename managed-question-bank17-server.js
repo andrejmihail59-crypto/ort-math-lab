@@ -7,7 +7,8 @@ const explanations = require('./answer-explanation1944');
 const legacyArchive = require('./legacy-archive17');
 const { verifiedAnswer, audit, templateKey, inspect } = require('./question-audit-server');
 
-const sources = { ky: bank.all, ru: bank.russian };
+const {decision} = require('./bank_core');
+const sources = { ky: bank.all.concat(bank.withheld.ky), ru: bank.russian.concat(bank.withheld.ru) };
 const firstPilot = require('./ort19-pilot-server').lanes;
 const verbalPilot = require('./ort191-verbal-server').lanes;
 const pilot = { ky:[...firstPilot.ky,...verbalPilot.ky], ru:[...firstPilot.ru,...verbalPilot.ru] };
@@ -20,7 +21,7 @@ const languageReview = new Set([
 ]);
 const levels = ['easy','medium','hard'];
 const levelOf = row => ({ 'Жеңил':'easy','Орто':'medium','Орточо':'medium','Кыйын':'hard','Өтө кыйын':'hard','Татаал':'hard' })[row.level] || row.level;
-const archiveSets = Object.fromEntries(Object.entries(sources).map(([language])=>[language,new Set(legacyArchive[language] || [])]));
+const archiveSets = Object.fromEntries(Object.entries(sources).map(([language])=>[language,new Set([...(legacyArchive[language]||[]),...bank.withheld[language].map(r=>r.id)])]));
 const key = (language,id) => language + ':' + String(id);
 const baseline = new Map(Object.entries(sources).flatMap(([language,rows])=>rows.map(row=>[key(language,row.id),row])));
 const levelName = { easy:'Жеңил', medium:'Орто', hard:'Кыйын' };
@@ -51,9 +52,9 @@ function view(entries, language, id) {
   const history = entries?.[key(language,id)] || [];
   const latest = history.at(-1);
   if (!original && !draft && !latest) return null;
-  return { source: original ? fields(original) : null,
+  return { editorial:decision(original||id), source: original ? fields(original) : null,
     question: history.findLast(row=>row.question)?.question || (draft && languageReview.has(draft.id) ? { ...draft, reviewStatus:'published' } : draft) || fields(original), history,
-    status: archiveSets[language].has(String(id)) ? 'archived' : latest?.status || (draft ? languageReview.has(draft.id) ? 'published' : 'draft' : original?.reviewStatus || 'active'),
+    status: archiveSets[language].has(String(id)) ? decision(id)?.status.toLowerCase()||'archived' : latest?.status || (draft ? languageReview.has(draft.id) ? 'published' : 'draft' : original?.reviewStatus || 'active'),
     locked: archiveSets[language].has(String(id)), revision: history.length };
 }
 
@@ -125,7 +126,7 @@ function archivedTopic(entries, row) {
   return (entries?._archivedTopics || []).includes(curriculum.canonical(row.topicId));
 }
 function changes(entries, language) {
-  const removed = [], published = [];
+  const removed = bank.withheld[language].map(row=>row.id), published = [];
   for (const [entry, history] of Object.entries(entries || {})) {
     if (!entry.startsWith(language+':') || archiveSets[language].has(entry.slice(3))) continue;
     const latest = history.at(-1);
