@@ -206,6 +206,13 @@
     for(let i=0;i<a-2*made;i++){const x=1.8*(i-(a-2*made-1)/2);s.ball([x,0,2],.26,white);s.ball([x+.82,0,2],.26,white);s.line([[x,0,2],[x+.82,0,2]],white,4)}
     for(let i=0;i<b-made;i++){const x=2*(i-(b-made-1)/2);s.ball([x,0,-2],.4,red);s.ball([x+1.18,0,-2],.4,red);for(const y of [-.078,.078])s.line([[x,y,-2],[x+1.18,y,-2]],red,4)}
   });
+  const reaction=items.at(-1);
+  reaction.states=(...args)=>[0,1].map(time=>{
+    const result=[];
+    reaction.build({time,ball:(p,size,color)=>result.push({kind:'ball',points:[p],size,color}),
+      line:points=>result.push({kind:'line',points}),label(){}},...args);
+    return result;
+  });
   subject='biology';
   function part(s,ky,ru,draw){s.part(ky,ru);draw();s.part();}
   add('cell','Жаныбар клеткасы|Животная клетка',[param('r (µm)',5,4,10)],'V ≈ 4πr³/3 (µm³)',r=>[4*pi*r**3/3],(s,r)=>{
@@ -427,6 +434,7 @@
     refraction:(_,a,n)=>[['α',a,'°'],['β',Math.asin(sin(a*rad)/n)/rad,'°'],['n₂/n₁',n,''],['v₂/c',1/n,'']],
     tank:(u,v,a,b)=>[['t',u*v/(a+b),'min'],['V',v*u,'L'],['Q',a+b,'L/min'],['V₁',a*u*v/(a+b),'L'],['V₂',b*u*v/(a+b),'L']],
     reaction:(u,a,b)=>{
+      if(u>.25&&u<.75)return [['ΣH',a*2,''],['ΣO',b*2,'']];
       const extent=u>.5?Math.min(Math.floor(a/2),b):0;
       return [['H₂',a-2*extent,''],['O₂',b-extent,''],['H₂O',2*extent,''],['ΣH',a*2,''],['ΣO',b*2,'']];
     },

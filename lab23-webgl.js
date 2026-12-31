@@ -1665,6 +1665,21 @@ export function create(canvas,onPick,redraw) {
         for(let i=2;i<points.length;i++)vertices.push(points[0],points[i-1],points[i]);
         const g=new T.BufferGeometry().setFromPoints(vertices);g.computeVertexNormals();
         capMesh=new T.Mesh(g,new T.MeshStandardMaterial({color:0xffb74a,emissive:0x542600,roughness:.6,side:T.DoubleSide}));
+        if(id==='cubeSum'){
+          // Retain the a³, a²b, ab², b³ partition across slanted cuts.
+          capMesh.material.colorWrite=false;capMesh.material.depthWrite=false;
+          for(const {degree,polygon} of globalThis.AG_GEOMETRY.sumRegions(sectionResult.cap,...values)){
+            const outline=polygon.map(p=>new T.Vector3(...p));
+            const tile=new T.BufferGeometry().setFromPoints(outline);
+            const indices=[];
+            for(let i=2;i<outline.length;i++)indices.push(0,i-1,i);
+            tile.setIndex(indices);tile.computeVertexNormals();
+            const fill=new T.MeshStandardMaterial({color:[0x30d4bf,0x499df8,0xffb450,0xfa7777][degree],
+              side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+            capMesh.add(new T.Mesh(tile,fill),new T.LineLoop(new T.BufferGeometry().setFromPoints(outline),
+              new T.LineBasicMaterial({color:0x16314d})));
+          }
+        }
         if(['box','cube','prism','pyramid'].includes(id)){
           const [a,b,h]=values;
           capMesh.material.polygonOffset=true;capMesh.material.polygonOffsetFactor=1;
@@ -2260,6 +2275,34 @@ export function create(canvas,onPick,redraw) {
       for(let l=15;l<end;l+=15)line([site(latitude,l),site(latitude,l,2.10)],gold,.018);
     }
   }
+  // A stoichiometry demonstration, not an elementary reaction mechanism.
+  // Keep each atom and both sets of bonds allocated through the whole run.
+  function regroup([initial,final],parts){
+    const atoms=s=>s.filter(o=>o.kind==='ball');
+    const destinations=atoms(final),starts=atoms(initial);
+    section=parts[0];
+    for(const o of starts){
+      const i=destinations.findIndex(p=>p.color===o.color);
+      const target=destinations.splice(i,1)[0];
+      const a=vec(o.points[0]),b=vec(target.points[0]);
+      const sphere=oval(o.points[0],Array(3).fill(o.size),o.color,1,20);
+      sphere.material.roughness=.25;
+      animators.push(u=>{
+        const t=T.MathUtils.smoothstep(u,.25,.75);
+        sphere.position.copy(a).lerp(b,t);
+        sphere.scale.setScalar(o.size+(target.size-o.size)*t);
+      });
+    }
+    section=parts[1];
+    for(const [i,list] of [initial,final].entries()){
+      const first=meshes.length;
+      for(const o of list)if(o.kind==='line')chemicalBond(o.points,atoms(list));
+      const bonds=meshes.slice(first);
+      animators.push(u=>{
+        for(const bond of bonds)bond.scale.setScalar((i?u>=.75:u<=.25)?1:0);
+      });
+    }
+  }
   function convert(shapes,model,parts,exam,values){
     if(!exam&&['water','methane','ammonia','co2'].includes(model.id))bondAngles(model.id,shapes,parts);
     const id=model.id;
@@ -2462,12 +2505,13 @@ export function create(canvas,onPick,redraw) {
       renderer.setPixelRatio(Number(size.split(',')[2]));renderer.setSize(w,h,false);
       camera.aspect=w/h;camera.updateProjectionMatrix();currentSize=size;
     }
-    const key=[id,coarse,...values,['newton','series','parallel','lever','throw','meeting','chase','trip','friction','numberLine'].includes(id)&&size,id==='reaction'&&time>.5,id==='earthLayers'&&cut<1].join();
+    const key=[id,coarse,...values,['newton','series','parallel','lever','throw','meeting','chase','trip','friction','numberLine'].includes(id)&&size,exam&&id==='reaction'&&time>.5,id==='earthLayers'&&cut<1].join();
     if(key!==previous){
       delete canvas.dataset.map;delete canvas.dataset.botany;
       reset();previous=key;
       const bounds=new T.Box3();
-      for(const o of shapes)for(const point of o.points){
+      const reaction=id==='reaction'&&!exam?model.states(...values):null;
+      for(const o of reaction?reaction.flat():shapes)for(const point of o.points){
         const v=vec(point);bounds.expandByPoint(v);
         if(o.kind==='ball')bounds.expandByPoint(v.clone().addScalar(o.size)).expandByPoint(v.clone().subScalar(o.size));
       }
@@ -2522,6 +2566,7 @@ export function create(canvas,onPick,redraw) {
       else if(id==='plantCell')leafCell(values,parts);
       else if(id==='plant')waterTransport(values,parts);
       else if(id==='frustum')frustum(values,parts,exam);
+      else if(reaction)regroup(reaction,parts);
       else if(id==='tank')reservoir(values,parts,exam);
       else if(id==='gravity')gravityRig(shapes,parts,exam);
       else if(id==='throw')launchBench(shapes,parts,exam);
@@ -2579,7 +2624,7 @@ export function create(canvas,onPick,redraw) {
     }
     pivot.rotation.set(tilt,yaw,0,'XYZ');
     const scale=solids.includes(id)&&!exam?Math.pow(values[0]/model.vars[0].value,.27):1;
-    let factor=Math.min(1,camera.aspect)*Math.min((id==='sphere'||id==='section')?1.075:1.16,scale)/(1+exploded*(id==='cubeSum'?1.02:.85));
+    let factor=Math.min(1,camera.aspect)*Math.min((id==='sphere'||id==='section')?1.075:1.16,scale)/(1+exploded*(id==='cubeSum'?1.02:['cell','plantCell'].includes(id)?1.24:.85));
     if(!exam && (id==='cone'||id==='cylinder')){
       const [r,h]=values,L=Math.hypot(r,h);
       const extent=id==='cone'?L*Math.sin(Math.min(Math.PI/2,Math.PI*r/L)):Math.PI*r;

@@ -115,3 +115,46 @@ test('both localisations of every atlas submesh can be resolved',()=>{
     }
   }
 });
+test('flat patterns conserve areas and both frustum circumferences',()=>{
+  const {development}=require('../geometry23');
+  for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)for(let h=1;h<=6;h++){
+    for(const shape of ['cube','box']){
+      const {panels}=development(shape,[a,b,h]);
+      near(panels.reduce((s,[,,w,l])=>s+w*l,0),shape==='cube'?6*a*a:2*(a*b+a*h+b*h));
+    }
+  }
+  for(let R=4;R<=7;R++)for(let r=1;r<=3;r++)for(let h=1;h<=8;h++){
+    const {inner,outer,sweep}=development('frustum',[R,r,h]);
+    near(outer*sweep,2*Math.PI*R);near(inner*sweep,2*Math.PI*r);
+    near(sweep*(outer**2-inner**2)/2,Math.PI*(R+r)*Math.hypot(R-r,h));
+  }
+});
+test('sum cube regions tile a cut once including coplanar internal boundaries',()=>{
+  const {sumRegions}=require('../geometry23');
+  for(const a of [2,3,5])for(const b of [2,4])for(const angle of [0,45,90,133])for(const bearing of [0,37,90]){
+    const {area,cap}=section('cubeSum',[a,b],angle,0,false,bearing);
+    let actual=0;
+    for(const {polygon,degree} of sumRegions(cap,a,b)){
+      assert.ok(degree>=0&&degree<=3);
+      const sum=[0,0,0];
+      polygon.forEach((p,i)=>{
+        const q=polygon[(i+1)%polygon.length];
+        for(let j=0;j<3;j++)sum[j]+=p[(j+1)%3]*q[(j+2)%3]-p[(j+2)%3]*q[(j+1)%3];
+      });
+      actual+=Math.hypot(...sum)/2;
+    }
+    near(actual,area);
+  }
+});
+test('all reaction meshes retain their atom inventory and depict bond multiplicity',()=>{
+  const model=models.find(m=>m.id==='reaction');
+  for(let h=1;h<=6;h++)for(let o=1;o<=4;o++){
+    const [from,to]=model.states(h,o);
+    const atoms=rows=>rows.filter(r=>r.kind==='ball').map(r=>r.color).sort();
+    assert.deepEqual(atoms(from),atoms(to));
+    assert.equal(atoms(from).length,2*(h+o));
+    assert.equal(from.filter(r=>r.kind==='line').length,h+2*o);
+    assert.equal(to.filter(r=>r.kind==='line').length,h+2*o);
+    assert.equal(read('reaction',.5,h,o)['ΣO'],2*o);
+  }
+});

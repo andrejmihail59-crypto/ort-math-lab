@@ -113,3 +113,7 @@ main.lab23{max-width:1250px;margin:auto;padding:clamp(12px,3vw,34px)}
 .study26 .lab-trail30{display:flex;flex:1 0 100%;align-items:center;justify-content:space-between;gap:4px;grid-column:1/-1;min-width:0}
 .lab-trail30 span{font-size:.84rem;text-align:center;overflow-wrap:anywhere}
 .lab-trail30 button{flex:none}
+.lab-pattern30{margin-block:8px;padding:10px;border:1px solid #809db954;border-radius:12px}
+.lab-pattern30 summary{cursor:pointer;min-height:30px;font-weight:600}
+.lab-pattern30 canvas{display:block;margin-top:8px;border-radius:10px;height:auto}
+.lab-pattern30 p{font-size:.9rem;margin-bottom:0}

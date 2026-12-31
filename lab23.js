@@ -308,6 +308,7 @@
     }));
   }
   function update(){
+    pattern();
     const result=model.value(...values);
     const expressions=rule(model).split(' · ');
     if(hasNet()&&!focus)$('explain').textContent=currentHint;
@@ -445,6 +446,49 @@
   const modes=document.createElement('div');
   modes.className='modes25';
   if(!exam)$('parts').before(modes,study,sliceBox);
+  // Compare a full-size pattern with the current solid without destroying
+  // the orientation, selected part or position of the section plane.
+  const netPanel=document.createElement('details'),sheet=document.createElement('canvas');
+  const netTitle=document.createElement('summary'),lengths=document.createElement('p');
+  netTitle.textContent=t('Жайылманы салыштыруу','Сравнить с развёрткой');
+  sheet.width=1200;sheet.height=680;sheet.style.width='100%';
+  netPanel.className='lab-pattern30';netPanel.append(netTitle,sheet,lengths);
+  if(!exam)sliceBox.after(netPanel);
+  function pattern(){
+    if(netPanel.hidden||!netPanel.open)return;
+    const def=window.AG_GEOMETRY.development(model.id,values);
+    if(!def)return;
+    const g=sheet.getContext('2d');
+    if(!g)return;
+    const {width:w,height:h}=sheet;
+    g.setTransform(1,0,0,1,0,0);g.fillStyle='#0b233a';g.fillRect(0,0,w,h);
+    function fit(x,y,a,b){
+      const k=Math.min((w-70)/a,(h-70)/b);
+      g.translate(w/2,h/2);g.scale(k,k);g.translate(-x,-y);
+      g.lineWidth=3/k;g.strokeStyle='#e4f3ff';g.lineJoin='round';
+    }
+    const colors=['#287f9b','#23706c','#e19d45'];
+    if(def.panels){
+      const [a,b,c]=model.id==='cube'?Array(3).fill(values[0]):values;
+      fit(a+b,c/2,2*(a+b),c+2*b);
+      for(const [i,[x,y,u,v]] of def.panels.entries()){
+        g.fillStyle=colors[i>=4?2:i%2];g.fillRect(x,y,u,v);g.strokeRect(x,y,u,v);
+      }
+      lengths.textContent='2 × '+fmt(a)+' × '+fmt(c)+' + 2 × '+fmt(b)+' × '+fmt(c)+' + 2 × '+fmt(a)+' × '+fmt(b)+' = '+fmt(2*(a*b+a*c+b*c));
+    }else{
+      const {outer,inner,sweep,disks}=def;
+      const lo=Math.PI/2-sweep/2,hi=lo+sweep;
+      const top=Math.min(outer*Math.cos(sweep/2),inner-2*values[1]);
+      const bottom=outer+2*values[0],dx=Math.max(values[0],outer*Math.sin(Math.min(Math.PI,sweep)/2));
+      fit(0,(top+bottom)/2,2*dx,bottom-top);
+      g.fillStyle=colors[0];g.beginPath();g.arc(0,0,outer,lo,hi);g.arc(0,0,inner,hi,lo,true);g.closePath();g.fill();g.stroke();
+      for(const [i,[x,y,r]] of disks.entries()){
+        g.fillStyle=colors[i+1];g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();g.stroke();
+      }
+      lengths.textContent='α ≈ '+fmt(sweep*180/Math.PI)+'° · L₁ ≈ '+fmt(outer*sweep)+' · L₂ ≈ '+fmt(inner*sweep)+' · ℓ ≈ '+fmt(outer-inner);
+    }
+  }
+  netPanel.ontoggle=pattern;
   function separate(names){
     cancelAnimationFrame(tween);
     const before=new Map(spread),start=performance.now();
@@ -628,6 +672,7 @@
     hiddenParts.clear();stepGroup=-1;cut=alpha=speed=1;resetSlice();
     cancelAnimationFrame(tween);attempt=[];split=false;spread.clear();
     cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
+    netPanel.open=false;netPanel.hidden=Boolean(exam)||!['box','cube','frustum'].includes(m.id);
     timeline.hidden=Boolean(exam)||!dynamic.has(m.id);
     gauge.hidden=Boolean(exam)||(!m.motion&&!m.instrument);
     diagram.style.display=m.motion?'':'none';
@@ -668,6 +713,7 @@
     });
     const hint=t('Буруу үчүн сүйрөңүз. Жылдыруу үчүн Shift же эки манжаны колдонуңуз. ','Вращайте мышью или пальцем. Сдвиг — Shift или два пальца. ')+
       (m.subject==='biology'?t('Окуу схемасы. Бөлүгүн тандаңыз.','Учебная схема. Выберите часть.'):
+      m.id==='reaction'?t('Шарттуу кайра топтоо. Атомдордун саны сакталат. Кыймыл химиялык реакциянын механизмин көрсөтпөйт.','Условная перегруппировка с сохранением числа атомов. Траектории не описывают механизм реакции.'):
       m.subject==='chemistry'?t('Түстөр шарттуу, масштаб сакталган эмес.','Условные цвета и размеры, без соблюдения масштаба.'):
       m.id==='newton'?t('Күчтөрдүн багыттары. N = mg. Ар бир тажрыйба 1 секундага созулат.','Направления сил. N = mg. Длительность заезда 1 секунда.'):
       m.id==='spring'?t('x тең салмактан ылдый карай өлчөнөт. Бөлүктүн баасы 0,1 м. Fₛ өйдө, mg ылдый багытталган.','Смещение x отсчитывается вниз от равновесия. Деление шкалы 0,1 м. Fₛ направлена вверх, mg вниз.'):

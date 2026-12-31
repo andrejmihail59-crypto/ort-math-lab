@@ -201,7 +201,44 @@
     }
     return [...segments.values()];
   }
-  const geometry={unitGrid,sectionData,models,project,slice,hingedFaces};
+  // Planar patterns in the same units as the solid. Disk radii and sector
+  // angles are exact, including at the steepest supported frustum.
+  function development(id,[a,b,h]){
+    if(id==='frustum'){
+      const l=Math.hypot(h,a-b),outer=a*l/(a-b),inner=b*l/(a-b);
+      return {outer,inner,sweep:tau*(a-b)/l,disks:[[0,outer+a,a],[0,inner-b,b]]};
+    }
+    if(id==='cube')b=h=a;
+    if(id!=='box'&&id!=='cube')return null;
+    return {panels:[[0,0,a,h],[a,0,b,h],[a+b,0,a,h],[2*a+b,0,b,h],[0,-b,a,b],[0,h,a,b]]};
+  }
+  // Clip a convex cap against the three interfaces in (a+b)^3. In Three
+  // coordinates the depth axis runs from front to back with reversed sign.
+  function sumRegions(cap,a,b){
+    let regions=[{polygon:cap,degree:0}];
+    for(const axis of [0,1,2]){
+      const d=p=>(axis===2?-1:1)*p[axis]-(a-b)/2;
+      const next=[];
+      for(const {polygon,degree} of regions){
+        const side=polygon.map(d);
+        if(Math.max(...side)<1e-9){next.push({polygon,degree});continue}
+        if(Math.min(...side)>-1e-9){next.push({polygon,degree:degree+1});continue}
+        for(const sign of [-1,1]){
+          const part=[];
+          polygon.forEach((p,i)=>{
+            const j=(i+1)%polygon.length,x=sign*side[i],y=sign*side[j];
+            if(x>=-1e-9)part.push(p);
+            if(x*y<0&&Math.min(Math.abs(x),Math.abs(y))>1e-9)
+              part.push(p.map((v,k)=>v+(polygon[j][k]-v)*x/(x-y)));
+          });
+          if(part.length>=3)next.push({polygon:part,degree:degree+(sign>0?1:0)});
+        }
+      }
+      regions=next;
+    }
+    return regions;
+  }
+  const geometry={sumRegions,development,unitGrid,sectionData,models,project,slice,hingedFaces};
   if(typeof module==='object' && module.exports) module.exports=geometry;
   else global.AG_GEOMETRY=geometry;
 })(globalThis);

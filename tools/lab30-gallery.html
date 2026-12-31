@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ky">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGARTUU 30.0 · 3D лаборатория</title>
+<style>
+*{box-sizing:border-box}
+body{background:#071522;color:#eef6ff;font:16px/1.45 system-ui;margin:0}
+main,header,nav{max-width:1420px;margin:auto;padding:1.25rem clamp(12px,4vw,56px)}
+header{padding-bottom:0}
+header small{color:#71e5cd;letter-spacing:.15em;font-weight:700}
+h1{font-size:clamp(1.6rem,5vw,3.1rem);line-height:1.12;margin:10px 0}
+p{color:#b4cade;margin:.6rem 0}
+nav{background:#071522;display:flex;gap:.65rem;flex-wrap:wrap;border-bottom:1px solid #284156}
+select,button{color:inherit;font:inherit;background:#14293b;border:1px solid #385268;border-radius:12px;min-height:44px;cursor:pointer;max-width:100%}
+select{padding:.55rem;flex:1 1 130px;min-width:0}
+#model{flex:3 1 300px}
+h2{margin:0;font-size:1.08rem}
+article{margin-bottom:2.5rem;scroll-margin-top:110px}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin-top:.75rem}
+section.extra{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+button{padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column}
+button:hover,button:focus-visible{border-color:#73edcc}
+button b{padding:.55rem .85rem;color:#93f0db;font-size:.88rem}
+button img{width:100%;object-fit:contain;max-height:58vh;background:#0c1c2b;flex:1}
+summary{cursor:pointer;padding:.8rem 0;color:#b4cade}
+dialog{background:#0c1c2b;color:white;border:1px solid #385268;padding:0;border-radius:15px;max-width:97vw;max-height:96vh}
+dialog::backdrop{background:#030914da}
+dialog img{display:block;max-width:95vw;max-height:81vh;object-fit:contain}
+dialog button{width:100%;padding:.6rem;align-items:center}
+@media(min-width:900px){nav{position:sticky;z-index:1;top:0}}
+@media(max-width:600px){section{grid-template-columns:1fr}}
+</style>
+<header><small>AGARTUU · 30.0</small><h1>3D лаборатория</h1>
+<p>76 модель · Chromium WebGL 2 · SwiftShader. Сүрөттү чоңойтуу үчүн басыңыз. Кошумча кадрлар 390 жана 1440 px өлчөмдөрүндө бар.</p></header>
+<nav><select id="subject" aria-label="Предмет"><option value="">Бардык предметтер</option>
+<option value="math">Математика</option><option value="biology">Биология</option><option value="physics">Физика</option><option value="chemistry">Химия</option><option value="geography">География</option></select>
+<select id="model" aria-label="Модель"></select>
+<select id="width" aria-label="Экран"><option>390</option><option>820</option><option>1440</option></select></nav>
+<main></main>
+<dialog><button>Жабуу ×</button><img alt=""></dialog>
+<script>
+const catalog=/*CATALOG*/,shots=/*FRAMES*/;
+const el=s=>document.querySelector(s),subject=el('#subject'),model=el('#model'),size=el('#width'),modal=el('dialog');
+modal.onclick=()=>modal.close();
+function build(parent,tag,text){
+  const item=document.createElement(tag);
+  if(text)item.textContent=text;
+  parent.append(item);return item;
+}
+function show(){
+  const main=el('main');main.replaceChildren();
+  for(const {id,title,subject:field} of catalog){
+    if(subject.value&&field!==subject.value||model.value&&id!==model.value)continue;
+    const frames=shots.filter(x=>x.model===id&&(!x.width||x.width===Number(size.value)));
+    if(!frames.length)continue;
+    const article=build(main,'article');build(article,'h2',title);
+    let grid=build(article,'section');
+    frames.forEach(({file,title:caption,width},i)=>{
+      if(i===2&&id!=='atlas'){
+        const extra=build(article,'details');
+        build(extra,'summary','Кошумча көрүнүштөр · '+(frames.length-2));
+        grid=build(extra,'section');grid.className='extra';
+      }
+      const button=build(grid,'button');
+      build(button,'b',caption+(width?' · '+width+' px':''));
+      const img=build(button,'img');img.alt=title+' · '+caption;img.loading='lazy';img.src=file;
+      button.onclick=()=>{const large=el('dialog img');large.src=file;large.alt=img.alt;modal.showModal()};
+    });
+  }
+  window.scrollTo(0,0);
+}
+subject.onchange=()=>{
+  model.replaceChildren(new Option('Бардык моделдер',''));
+  for(const m of catalog)if(!subject.value||subject.value===m.subject)model.add(new Option(m.title,m.id));
+  show();
+};
+model.onchange=size.onchange=show;subject.onchange();
+</script>
+</html>
