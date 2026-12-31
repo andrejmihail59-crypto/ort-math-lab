@@ -1724,7 +1724,7 @@ export function create(canvas,onPick,redraw) {
       if(cutGroup)cutGroup.position.copy(normal).multiplyScalar(sign*span*.00012);
       renderer.clippingPlanes=[plane];
       renderer.render(world,camera);
-      views.push({plane,position:pivot.position.clone(),scale:pivot.scale.clone()});
+      views.push({plane,surfaceOffset:cutGroup?.position.clone(),position:pivot.position.clone(),scale:pivot.scale.clone()});
     }
     renderer.autoClear=true;
     pivot.position.copy(saved);pivot.scale.setScalar(factor);
@@ -2592,7 +2592,8 @@ export function create(canvas,onPick,redraw) {
       body.scale.setScalar(factor*fit);body.position.copy(center).multiplyScalar(-factor*fit);
     }
     const inspectStem=id==='plant'&&cut<1&&zoom>6;
-    const visual=[focus,alpha,stepGroup,inspectStem,...(hiddenParts||[])].join(';');
+    const openChambers=id==='heart'&&cut<1&&slice?.openChambers&&!exam;
+    const visual=[focus,alpha,stepGroup,inspectStem,openChambers,...(hiddenParts||[])].join(';');
     if(visual!==lastFocus){
       for(const o of meshes){
         if(o.userData.envelope)o.visible=!focus;
@@ -2600,6 +2601,7 @@ export function create(canvas,onPick,redraw) {
         if(!o.userData.envelope)o.visible=!hiddenParts?.has(o.userData.section);
         const k=parts.indexOf(o.userData.section);
         if(inspectStem&&k!==1)o.visible=false;
+        if(openChambers&&k>=0&&k<4&&o.userData.cutLayer?.order===3)o.visible=false;
         const faded=stepGroup>=0?[0,1,1,2,1,2,2,3][k]!==stepGroup:focus&&!active;
         if(model.atlasParts||id==='cubeSum')o.castShadow=!o.userData.flow&&!faded&&alpha===1&&(active||o.userData.opacity===1);
         o.material.opacity=faded?.055:active?1:o.userData.opacity*alpha;
@@ -2709,10 +2711,15 @@ export function create(canvas,onPick,redraw) {
   function pick(event){
     const ray=pointer(event);
     const oldPosition=pivot.position.clone(),oldScale=pivot.scale.clone();
+    const originalOffset=cutGroup?.position.clone();
     const hits=(views.length?views:[{position:oldPosition,scale:oldScale}]).flatMap(view=>{
+      // The same section mesh is drawn twice with opposite depth offsets.
+      // Pick it at the offset used by this half, including the first pass.
+      if(view.surfaceOffset&&cutGroup)cutGroup.position.copy(view.surfaceOffset);
       pivot.position.copy(view.position);pivot.scale.copy(view.scale);pivot.updateMatrixWorld(true);
       return ray.intersectObjects(cutGroup?.visible?meshes.concat(cutGroup.children):meshes,false).filter(hit=>(!view.plane||view.plane.distanceToPoint(hit.point)>=0)&&hit.object.visible&&hit.object.userData.section&&!hit.object.userData.envelope);
     }).sort((a,b)=>a.distance-b.distance);
+    if(originalOffset)cutGroup.position.copy(originalOffset);
     pivot.position.copy(oldPosition);pivot.scale.copy(oldScale);pivot.updateMatrixWorld(true);
     const hit=hits.find(h=>h.object.material.opacity>=.5)||hits[0];
     if(hit)onPick(hit.object.userData.section);

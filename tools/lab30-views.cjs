@@ -42,6 +42,37 @@ async function run(){
     assert(info.alive&&info.calls>0&&info.triangles>0&&info.overflow<=1,JSON.stringify({id,view,info}));
     stats.push({id,view,...info});assert.deepEqual(errors,[]);
    };
+   if(process.argv.includes('--sweep')){
+     const result=await page.evaluate(async()=>{
+       const el=document.querySelector('#scene'),gl=el.getContext('webgl2');
+       const inputs=[...document.querySelectorAll('#variables input')];
+       const original=inputs.map(e=>e.value);
+       const check=async()=>{
+         await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())));
+         if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR||!(+el.dataset.triangles>0))
+           throw Error('WebGL: '+location.hash);
+         const text=document.querySelector('#formula').textContent;
+         if(!text.trim()||/NaN|undefined|Infinity/.test(text))throw Error(location.hash+' '+text);
+         return text;
+       };
+       const start=await check();
+       for(const position of ['min','max','initial']){
+         inputs.forEach((e,i)=>{
+           e.value=position==='initial'?original[i]:e[position];
+           e.dispatchEvent(new Event('input',{bubbles:true}));
+         });
+         await check();
+         if(position==='initial'&&inputs.some((e,i)=>e.value!==original[i]))
+           throw Error('Restore: '+location.hash);
+       }
+       return {count:inputs.length,start};
+     });
+     assert.equal(result.count,m.vars.length,m.id);
+     assert.deepEqual(errors,[]);
+     stats.push({id:m.id,...result});
+     console.log('sweep',m.id,result.count);
+     continue;
+   }
    if(explore){
      const modes=page.locator('.modes25 button');
      const disassemble=modes.filter({hasText:/^(Бөлүү|Разобрать)$/});
@@ -110,6 +141,16 @@ async function run(){
       await click(i);
       await panel.locator('[data-normal]').evaluate(b=>b.click());
       await shot(id,'-cut'+a);
+      if(id==='heart'){
+        const toggle=panel.locator('[data-chambers]');
+        const count=Number(await scene.getAttribute('data-cut-faces'));
+        await toggle.evaluate(b=>b.click());
+        await shot(id,'-chambers'+a);
+        const walls=Number(await scene.getAttribute('data-cut-faces'));
+        assert(walls>0&&walls<count,'intact tissue, separate blood meshes');
+        await toggle.evaluate(b=>b.click());
+        assert.equal(Number(await scene.getAttribute('data-cut-faces')),count);
+      }
     }
     await click(2);
     await panel.locator('[data-azimuth]').fill('32');

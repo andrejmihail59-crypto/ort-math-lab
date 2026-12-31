@@ -247,7 +247,7 @@
     sampleMotion();
     if(engine){
       showBeat?.();
-      const result=engine.render({slice:{angle,azimuth,gap,side,bisect},motionFrame:motionFrame===true,model,values,shapes:model.atlasParts?[]:scene().shapes,cut,alpha,hiddenParts,stepGroup,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
+      const result=engine.render({slice:{angle,azimuth,gap,side,bisect,openChambers},motionFrame:motionFrame===true,model,values,shapes:model.atlasParts?[]:scene().shapes,cut,alpha,hiddenParts,stepGroup,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
       if(result&&readout){
         const measure=result.radius==null?'':' · d ≈ '+fmt(Math.abs(result.d))+' · ρ ≈ '+fmt(result.radius);
         const label=angle+'°'+(azimuth?' · φ '+azimuth+'°':'')+measure+' · S ≈ '+fmt(result.area)+' · V₁ ≈ '+fmt(result.left)+' · V₂ ≈ '+fmt(result.right);
@@ -333,7 +333,7 @@
     typeset($('answer'),model,[fmt(prediction)],rule(model).split(' · ')[0]+' → '+fmt(prediction),feedback);
   };
   const spread=new Map();
-  let cut=1,alpha=1,speed=1,stepGroup=-1;
+  let cut=1,alpha=1,speed=1,stepGroup=-1,openChambers=false;
   const hiddenParts=new Set();
   const study=document.createElement('div');
   study.className='study26';
@@ -412,6 +412,14 @@
       }));
       macro.dataset.macro='true';
     }
+    let chambers;
+    if(model.id==='heart'){
+      chambers=button(actions,'',()=>change(()=>{
+        if(!openChambers&&side==='both'){side='low';gap=0}
+        openChambers=!openChambers;
+      }));
+      chambers.dataset.chambers='true';
+    }
     button(actions,t('Бириктирүү','Соединить'),()=>{resetSlice();resetCamera();paint()});
     if(model.id==='sphere'||model.id==='section'){
       const legend=document.createElement('small');
@@ -426,7 +434,15 @@
       const position=study.querySelector('input');if(position)position.value=cut;
       readout.textContent=cut===1?'':angle+'°'+(azimuth?' · φ '+azimuth+'°':'');
       if(model.atlasParts&&cut<1&&playing){playing=false;animate()}
+      if(chambers){
+        chambers.textContent=openChambers?t('Канды көрсөтүү','Показать кровь'):t('Камералардын ичин көрүү','Осмотреть полости');
+        chambers.setAttribute('aria-pressed',String(openChambers));
+      }
       if(model.id==='heart'&&cut<1){
+        if(openChambers){
+          readout.textContent+=' · '+t('Камералардагы кан жашырылды. Жүрөк булчуңун жана клапандарды караңыз.','Объёмы крови в камерах скрыты. Рассмотрите миокард и клапаны.');
+          return;
+        }
         if(playing){playing=false;animate()}
         readout.textContent+=' · '+t('Кызгылтым — булчуң, ачык сары — клапандар. Кан кычкылтекке каныгышына жараша шарттуу түрдө кызыл же көк менен көрсөтүлгөн.',
           'Розовый — мышца, светло-жёлтый — клапаны. Красный и синий условно обозначают кровь с разным насыщением кислородом.');
@@ -440,7 +456,7 @@
   function resetSlice(){
     if(model?.id==='plant'&&zoom>6)resetCamera();
     if(cut<1&&zoom>=3){zoom=1;pan.x=pan.y=0}
-    cut=1;angle=azimuth=gap=0;side='low';bisect=false;updateSlice();
+    openChambers=false;cut=1;angle=azimuth=gap=0;side='low';bisect=false;updateSlice();
   }
   let tween,attempt=[],split=false,grip=false;
   const modes=document.createElement('div');
@@ -823,7 +839,7 @@
     destroyed=true;cancelAnimationFrame(tween);events.abort();cancelAnimationFrame(frame);cancelAnimationFrame(motion);
     observer.disconnect();loading.disconnect();resize.disconnect();engine?.dispose();root.replaceChildren();
   };
-  dispose.snapshot=()=>({id:model.id,values:values.slice(),yaw,tilt,zoom,time,playing,cut,angle,azimuth,gap,side,bisect,alpha,speed,stepGroup,hidden:[...hiddenParts].map(name=>partNames.indexOf(name)),part:partNames.indexOf(focus),split,pan:[pan.x/canvas.clientWidth||0,pan.y/canvas.clientHeight||0]});
+  dispose.snapshot=()=>({id:model.id,values:values.slice(),yaw,tilt,zoom,time,playing,cut,angle,azimuth,gap,side,bisect,openChambers,alpha,speed,stepGroup,hidden:[...hiddenParts].map(name=>partNames.indexOf(name)),part:partNames.indexOf(focus),split,pan:[pan.x/canvas.clientWidth||0,pan.y/canvas.clientHeight||0]});
   dispose.restore=state=>{
     if(state?.id==='plantCell'&&model.id==='cell'&&model.specimen&&!exam)load(model.specimen);
     if(!state||state.id!==model.id)return;
@@ -832,7 +848,7 @@
       input.value=state.values[i];if(values[i]!==input.valueAsNumber)input.oninput();
     }
     cancelAnimationFrame(tween);
-    ({yaw,tilt,zoom,time,playing,split,cut=1,angle=0,azimuth=0,gap=0,side='low',bisect=false,alpha=1,speed=1,stepGroup=-1}=state);
+    ({yaw,tilt,zoom,time,playing,split,cut=1,angle=0,azimuth=0,gap=0,side='low',bisect=false,openChambers=false,alpha=1,speed=1,stepGroup=-1}=state);
     if(sliceBox.hidden)resetSlice();
     updateSlice();
     const controls=sliceBox.hidden?[alpha,speed]:[cut,alpha,speed];

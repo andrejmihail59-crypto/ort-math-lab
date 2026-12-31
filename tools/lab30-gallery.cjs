@@ -20,6 +20,7 @@ for(const m of models){
     if(m.sectionable)for(const specimen of m.specimen?[m,m.specimen]:[m]){
       const lab=w===390&&fs.existsSync(path.join(root,'cross','390','stats.json'))?'cross':'cuts';
       const prefix=specimen===m?'':'Жалбырак · ';
+      if(m.id==='heart')for(const a of [0,45,90])frame('heart',w,m,'-chambers'+a,'Жүрөк көңдөйлөрү · '+a+'°',true);
       if(specimen!==m)frame(lab,w,specimen,'',prefix+'Клетка');
       for(const [view,title] of Object.entries({cut0:'0°',cut45:'45°',cut90:'90°',second:'II бөлүк',apart:'Эки бөлүк',macro:'×3',joined:'Бириктирүү'})){
         frame(lab,w,specimen,'-'+view,prefix+title,view!=='second');
