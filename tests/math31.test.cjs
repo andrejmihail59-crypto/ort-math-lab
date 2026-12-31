@@ -150,3 +150,48 @@ test('31 · parity, tariffs, midpoint and triangle boundaries through quant-116'
     for(const axis of [1,2])assert.equal(2*points[1][axis],+points[0][axis]+Number(points[2][axis]));
   }
 });
+
+test('31 · graph interpretation, tick marks, signs and strict inequalities through quant-232',()=>{
+  const core=require('../bank_core');
+  const keys=new Map([
+    [120,indeterminate([1,2],[3,2])],[122,1],[125,compare(90-42,48)],[126,compare((5+2)/(5-2),7/3)],
+    [132,compare(3*5,2*8)],[136,compare(-2,-1)],[138,0],[139,1],[141,compare(12*14,9*19)],
+    [143,indeterminate([60,60],[80,60])],[146,compare(11*12,12*13-25)],
+    [178,compare(-4,0)],[180,0],[181,compare(2*9,20)],[182,indeterminate([2,1],[2,3])],
+    [183,compare(70+15-5,16*5)],[188,compare(4*2,9)],[190,1],[191,indeterminate([2,3],[4,3])],
+    [196,compare((3+5)/5,1.6)],[199,compare(1+(4-1)*2**4,48)],[200,compare(5,7)],
+    [201,compare((48/16)**2,9)],[202,compare(108/2,50)],[204,compare(2*9,18)],
+    [205,indeterminate([47/61,61/126],[47/141,61/46])],
+    [213,compare(3*4,13)],[217,compare((5+1)/2,3)],[218,compare(90-45/2,65)],
+    [220,compare(2*(36-4*3),45)],[223,compare(3*(90-48),180-48)],[225,compare(144-36,36*3)],
+    [226,compare(5*5,4*6)],[227,1],[228,indeterminate([2,0],[-2,0])],[229,0],
+    [231,compare((-2+4)/2,-1+6)],[232,compare(3-4,-1)]
+  ]);
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const get=n=>rows.find(q=>q.canonicalId==='ort26-quant-'+n);
+    for(const [n,key] of keys)assert.equal(get(n).answer,key,'quant '+n);
+    for(const [n,v] of [[155,'3/2'],[157,6],[158,10-6],[163,36/2-11],[167,3*14/2],[175,5*(10/5)**2]]){
+      assert.equal(get(n).options[get(n).answer],String(v),String(n));
+    }
+    assert.match(get(157).figure,/басып өткөн жол|Пройденный лодкой путь/);
+    assert.equal(get(157).figure,get(158).figure);
+    const ticks=[...get(202).figure.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/g)].slice(1);
+    assert.equal(ticks.length,2);
+    for(const [i,tick] of ticks.entries()){
+      const [x,y,u,v]=tick.slice(1).map(Number);
+      assert.equal((x+u)/2,((i?215:55)+135)/2);
+      assert(Math.abs((y+v)/2-(132+21.89)/2)<.01);
+      assert(Math.abs((u-x)*(i?-80:80)+(v-y)*(21.89-132))<3);
+    }
+    assert.equal(core.eligible(get(229)),false);
+    const replacement=rows.find(q=>q.canonicalId==='ort26-repair-009');
+    assert(core.eligible(replacement));
+    // x² + y² − |x² − y²| = 2 min(x², y²) > 0 for nonzero x and y.
+    for(const x of [-8,-1,-.25,4.25,5,12]){
+      const y=4-x;
+      assert(x*y<0);
+      assert.equal(compare(x*x+y*y,4*Math.abs(x-y)),replacement.answer);
+      assert.equal(x*x+y*y-4*Math.abs(x-y),2*Math.min(x*x,y*y));
+    }
+  }
+});

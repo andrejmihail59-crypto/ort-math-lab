@@ -80,6 +80,50 @@ test('27 · every new KY/RU practice pair has one distinct worksheet position an
       ['ort26-quant-168',["\\(\\lvert x-3\\rvert=5,\\ \\lvert y+1\\rvert=4,\\ x<0<y,\\quad xy=?\\)", "\\(\\lvert x-3\\rvert=5,\\ \\lvert y+1\\rvert=4\\)\n\\(x<0<y,\\quad xy=?\\)"]]
     ]);
     const legacy=[...map.values()].map(row=>{
+      if(row.canonicalId==='ort26-quant-136'&&!edition){
+        const revised="Сол жакта −2 · 4ⁿ, оң жакта −4ⁿ болот. Эки сан тең терс. Модулу чоң болгон сан кичине, демек, сол жактагы сан кичине.";
+        assert(row.explanation.includes(revised));
+        row={...row,explanation:row.explanation.replace(revised,"Сол жактагы даража −2 · 4ⁿ ге барабар. Оң жакта −4ⁿ. Эки терс сандын модулу чоңураагы кичине.")};
+      }
+      if(row.canonicalId==='ort26-quant-139'&&!edition){
+        const revised="Эки туюнтма тең оң. Алардын квадраттарынын айырмасы (x + 2)² − (x² + 4) = 4x > 0. Демек, оң жактагы туюнтма чоң.";
+        assert(row.explanation.includes(revised));
+        row={...row,explanation:row.explanation.replace(revised,"Эки туюнтма тең оң. Оң жактын квадраты x² + 4x + 4. Ал сол жактын квадратынан 4x ке чоң.")};
+      }
+      if(['ort26-quant-157','ort26-quant-158'].includes(row.canonicalId)&&!edition){
+        const revised="Кайык басып өткөн жол, км. Убакыт, саат";
+        assert(row.figure.includes(revised));
+        row={...row,figure:row.figure.replace(revised,"Кайыктын жээктен алыстыгы, км. Убакыт, саат")};
+      }
+      if(['ort26-quant-157','ort26-quant-158'].includes(row.canonicalId)&&edition){
+        const revised="Пройденный лодкой путь, км. Время, ч";
+        assert(row.figure.includes(revised));
+        row={...row,figure:row.figure.replace(revised,"Расстояние от берега, км. Время, ч")};
+      }
+      if(row.canonicalId==='ort26-quant-157'&&!edition){
+        const revised="Графиктин горизонталдуу бөлүгү эки саат өткөндө башталат. Ошол учурда кайык 6 км жол жүргөн.";
+        assert(row.explanation.includes(revised));
+        row={...row,explanation:row.explanation.replace(revised,"Графикте горизонталдуу бөлүк экинчи саатта башталат. Баштапкы чекиттен аралык ошол учурда 6 км болгон.")};
+      }
+      if(row.canonicalId==='ort26-quant-158'&&!edition){
+        const revised="Алгачкы үч саатта кайык 6 км, төрт саатта 10 км жол жүргөн. Төртүнчү саатта 10 − 6 = 4 км жол жүргөн.";
+        assert(row.explanation.includes(revised));
+        row={...row,explanation:row.explanation.replace(revised,"Төртүнчү саат 3төн 4кө чейинки аралык. Кайык жээктен 6 км алыстыкта болчу, анан 10 кмге жетти. 10 − 6 = 4.")};
+      }
+      if(row.canonicalId==='ort26-quant-202'){
+        const revised="M90.95 74.01L99.05 79.88M170.95 79.88L179.05 74.01";
+        assert(row.figure.includes(revised));
+        row={...row,figure:row.figure.replace(revised,"M124 88L116 82M146 88L154 82")};
+      }
+      if(row.canonicalId==='ort26-quant-204'){
+        const label='<text x="129" y="68">B</text>';
+        assert(row.figure.includes(label));
+        row={...row,figure:row.figure.replace(label,'<text x="135" y="66">B</text>')};
+        if(!edition){
+          assert.equal(row.columns[0],'Эки кичине айлананын жалпы узундугу');
+          row={...row,columns:['Кичине айланалардын узундуктарынын суммасы',row.columns[1]]};
+        }
+      }
       if(row.canonicalId==='ort26-quant-004'){
         const hand='M135 79L157.50 105.81M119.41 88A18 18 0 0 0 146.57 92.79';
         assert(row.figure.includes(hand));
