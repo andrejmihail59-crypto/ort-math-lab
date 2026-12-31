@@ -21,3 +21,10 @@
 - The additional solid-section check exposed missing geometry telemetry. Count triangulated solids and the individual filled cubic expansion tiles. Repeated the full split/turn/rejoin test for both cubes successfully. Tissue counts are independent.
 - During a loaded local browser run, tutor72 exceeded ten seconds. It ranked the entire pool before first paint. Stream that same ranking across clicks without changing the batch API. Rerun browser and Node gates on the new head.
 - Rechecked all six partial scan pages from their embedded images using enhanced contrast and KY/RU OCR. Missing edges and indistinct alternatives remain unresolved. No credit for incomplete originals. 45 remaining math-* keys checked in both languages. Move F clear of the edge on math-028 in the bank branch and pin keys.
+
+## PR 5 merged · agartuu-31-bank starts at a19e119
+
+- Tested integration head bfb641d864bc11a8cc0dbff803ab499b7ff27405. GitHub Actions 52975521853 passed on this SHA with the WebKit and Chromium gate. Local rerun passed 355/355 Node tests with isolated PostgreSQL, test:release31 and paired-audit30 (3000 active IDs per language, 12 archived). No local WebKit installation.
+- GitHub merge a19e119c738fb02930ce4b99511d177854368bde on agartuu-16. Verified identical tree b034a6dee38171ffeea6e270b14d62fe9985736f. Both source commits are ancestors. Staging run 52977363637 starts from that merge. Inspect the staging and atlas-staging jobs independently. No changes to main.
+- Local WebGL captures on the integrated code: 76/76 at 390, 820 and 1440. Additional tissue and geometry tests include split / rotate / rejoin, 0°, 45° and 90° and changed depth. Heart closed/open chamber region counts 41/38, 48/43 and 26/22 at the three tested views. These checks do not amount to clinical validation.
+- Separate follow-up branch for content. Do not count its changes as deployed with a19e119.
