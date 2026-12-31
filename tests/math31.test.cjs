@@ -397,3 +397,28 @@ test('31K · check 17 existing bilingual keys and independently enumerate both n
     assert.equal(b.answer,indeterminate([sums(1),18],[sums(2),18]));
   }
 });
+
+test('31L · line breaks preserve each comparison and the operator before its second term',()=>{
+  const original=new Map([
+    [682,String.raw`\frac1n-\frac1{n+1}+\frac1{n+1}-\frac1{n+2}`],
+    [690,'(-a+2b)^2-(a+2b)^2'],
+    [738,String.raw`\sqrt{11+2\sqrt{10}}\cdot\sqrt{11-2\sqrt{10}}`],
+    [744,String.raw`\lvert3\sqrt{3}-2\sqrt{7}\rvert+3\sqrt{3}`],
+    [1031,'(m+n)^2+(m-n)^2']
+  ]);
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const q=n=>rows.find(r=>r.canonicalId==='ort26-quant-'+n);
+    for(const [n,formula] of original){
+      const parts=q(n).columns[0].split(' ');
+      assert.equal(parts.length,2);
+      assert.equal(parts.map(x=>x.slice(2,-2)).join(''),formula);
+    }
+    assert.equal(q(140).answer,compare((6*3+11*2)/5,8));
+    assert.equal(q(682).answer,2); // common numerator (n+2)−n
+    assert.equal(q(690).answer,2); // (-2a)(4b)
+    assert.equal(q(738).answer,compare(11**2-4*10,9**2));
+    assert(3**2*3<2**2*7);
+    assert.equal(q(744).answer,2);
+    assert.equal(q(1031).answer,0); // difference 2(m-n)^2, m != n
+  }
+});

@@ -80,6 +80,10 @@ test('27 · every new KY/RU practice pair has one distinct worksheet position an
       ['ort26-quant-168',["\\(\\lvert x-3\\rvert=5,\\ \\lvert y+1\\rvert=4,\\ x<0<y,\\quad xy=?\\)", "\\(\\lvert x-3\\rvert=5,\\ \\lvert y+1\\rvert=4\\)\n\\(x<0<y,\\quad xy=?\\)"]]
     ]);
     const legacy=[...map.values()].map(row=>{
+      if(row.canonicalId==='ort26-quant-140'){
+        assert.equal(row.columns[0],'\\(\\frac{a+b+c+d+e}{5}\\)');
+        row={...row,columns:['\\((a+b+c+d+e)/5\\)',row.columns[1]]};
+      }
       if(row.canonicalId==='ort26-quant-136'&&!edition){
         const revised="Сол жакта −2 · 4ⁿ, оң жакта −4ⁿ болот. Эки сан тең терс. Модулу чоң болгон сан кичине, демек, сол жактагы сан кичине.";
         assert(row.explanation.includes(revised));

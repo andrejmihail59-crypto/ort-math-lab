@@ -252,3 +252,7 @@ ort26-quant-444,A,KY+RU,ACTIVE,key and solution checked
 ort26-quant-447,B,KY+RU,ACTIVE,key and solution checked
 ort26-quant-448,B,KY+RU,ACTIVE,key and solution checked
 ort26-quant-907,A,KY+RU,ARCHIVED,same comparison as quant-354; replace with repair-017
+ort26-quant-682,A,KY+RU,ACTIVE,break the comparison at the operator within the cell
+ort26-quant-690,A,KY+RU,ACTIVE,break the comparison at the operator within the cell
+ort26-quant-738,A,KY+RU,ACTIVE,break the comparison at the operator within the cell
+ort26-quant-744,A,KY+RU,ACTIVE,break the comparison at the operator within the cell
