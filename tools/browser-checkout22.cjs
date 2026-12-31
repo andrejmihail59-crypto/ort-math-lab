@@ -75,10 +75,21 @@ test('Mobile checkout, school and Olympiad practice, AI link and QR from the tes
       await page.setViewportSize({width:390,height:844});
       await page.goto(base+'/school22.html');
       await page.getByRole('button',{name:'Практика',exact:true}).click();
-      await Promise.all([
-        page.waitForResponse(response=>response.url().endsWith('/api/account/school22') && response.request().method()==='POST'),
+      // Start and answer share a POST endpoint. Do not reload as soon as
+      // the start response arrives while the selection is still in flight.
+      const [saved]=await Promise.all([
+        page.waitForResponse(response=>{
+          const req=response.request();
+          if(!response.url().endsWith('/api/account/school22') || req.method()!=='POST')return false;
+          const body=req.postDataJSON();
+          return body.action==='answer' && body.track==='school' && body.index===0;
+        }),
         page.getByRole('radio',{name:'9',exact:true}).check()
       ]);
+      assert.equal(saved.status(),200);
+      const {exam}=await saved.json();
+      assert.equal(exam.id,saved.request().postDataJSON().id);
+      assert.equal(exam.items[0].options[exam.answers[0]],'9');
       await page.reload();
       assert(await page.getByRole('radio',{name:'9',exact:true}).isChecked());
       await page.getByRole('button',{name:'Завершить',exact:true}).click();
