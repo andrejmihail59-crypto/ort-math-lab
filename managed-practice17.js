@@ -3,7 +3,7 @@
 
   const registry = new Map();
   const quality = window.AGARTUU_QUESTION_SELECTION;
-  const revision = '27.0.0';
+  const revision = '31.0.0';
   const archive = window.AGARTUU_LEGACY_ARCHIVE;
   const historyKey = () => window.ORT_PROFILE12.key('agartuu_question_exposure');
   function exposure() {
@@ -17,7 +17,7 @@
     if (window.AGARTUU_QUESTION_EXPOSURE194) return window.AGARTUU_QUESTION_EXPOSURE194.remember(rows);
     try { localStorage.setItem(historyKey(),JSON.stringify([...exposure(),rows.map(quality.canonical)].slice(-10))); } catch {}
   }
-  const archives = (language,id) => archive(language,id) || prepared(language).removed.has(String(id));
+  const archives = (language,id) => archive(language,id) || window.ORT_buildBank.eligible?.(id)===false || prepared(language).removed.has(String(id));
   function load(language) {
     const name = 'agartuu21_published_practice_' + language;
     let cached;
@@ -36,7 +36,7 @@
           localStorage.getItem('agartuu19_published_practice_' + language) || 'null');
         cached = {
           removed:previous?.removed || [], archivedTopics:previous?.archivedTopics || [],
-          published:['19.4.1','19.4.2','19.4.4','19.4.5','20.0.0','21.0.0','21.0.1','21.3.0','21.4.0','21.5.0','21.6.0'].includes(previous?.revision) ? previous.published : []
+          published:['19.4.1','19.4.2','19.4.4','19.4.5','20.0.0','21.0.0','21.0.1','21.3.0','21.4.0','21.5.0','21.6.0','27.0.0'].includes(previous?.revision) ? previous.published : []
         };
       }
     } catch {}

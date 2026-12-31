@@ -168,7 +168,7 @@ async function run() {
     await phone.locator('#rememberMe').check();
     await phone.locator('#submitAuth').click();
     await phone.waitForURL('**/index.html');
-    await phone.locator('.ag-hero').waitFor();
+    await phone.locator('.summit31').waitFor();
     assert.equal(await phone.locator('#ag16Nav a[href="admin16.html"]').count(), 0);
     assert.equal(await phone.locator('#ag16Nav a[href="multiplayer.html"]').count(), 0);
     assert.equal((await phone.request.get(base + '/teacher14.html')).status(), 403);
@@ -176,12 +176,14 @@ async function run() {
     assert.equal(await phone.locator('#ag16Profile').isVisible(), false);
     assert.equal(await phone.locator('.winter21-quick a').count(),4);
     await homeScreenshot(phone,'04-student-phone.png');
-    await phone.locator('.ag18-progress21 a[href="index.html#results"]').click();
+    await phone.locator('.score31 a[href="index.html#results"]').click();
     await phone.locator('.ag18-metric').first().waitFor();
     assert.equal(await phone.locator('.ag18-metric').count(),4);
     await phone.locator('.winter21-result-heading a').click();
+    await phone.locator('.extra31 summary').first().click();
     await phone.locator('.winter21-summary').waitFor();
-    await phone.locator('#ag17SearchButton').click();
+    await phone.locator('#ag16Toggle').click();
+    await phone.locator('.drawerSearch31').click();
     await phone.locator('.ag17-search input').fill('Митоз');
     await phone.locator('.ag17-search').getByRole('link', { name: /Митоз жана мейоз/ }).waitFor();
     await phone.locator('.ag17-search input').fill('Биология');

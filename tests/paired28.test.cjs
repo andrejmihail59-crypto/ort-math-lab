@@ -6,7 +6,7 @@ const {teacherRows}=require('../managed-question-bank17-server');
 const {canonical,testConflicts}=require('../question-selection19');
 const read=name=>fs.readFileSync(path.join(__dirname,'../docs/'+name+'.csv'),'utf8').trim().split(/\r?\n/).slice(1).map(line=>line.split(','));
 const editions=['ky','ru'].map(lang=>{
-  const rows=teacherRows(null,lang).filter(r=>String(r.id).startsWith('ort26-'));
+  const rows=teacherRows(null,lang).concat(require('../bank-server').withheld[lang]).filter(r=>String(r.id).startsWith('ort26-'));
   const index=new Map(rows.map(r=>[r.canonicalId,r]));
   assert.equal(index.size,rows.length);
   return index;
@@ -46,7 +46,7 @@ test('28 · provenance, source overlaps and alignment of both editions',()=>{
     const key=[pdf,page,no,sec].join('/');
     assert(!sources.has(key),key);
     if(primary==='06-6'){
-      assert.equal(id,'ort26-pair-'+(181+Number(n)));assert(ky.has(id)&&ru.has(id));
+      assert.equal(id,'ort26-pair-'+((+p>=7?200:181)+Number(n)));assert(ky.has(id)&&ru.has(id));
     }else assert.equal(sources.get([primary,p,n,sec].join('/')),id);
     sources.set(key,id);
   }

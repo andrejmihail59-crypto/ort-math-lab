@@ -22,7 +22,7 @@
       retry:'Решить ошибки заново',next:'Следующий вопрос',exit:'Вернуться к разбору',done:'Результат повторения',
       values:['А больше','Б больше','Величины равны','Недостаточно данных']}
   };
-  const letters = 'АБВГД';
+  const letters = 'АБВГДЕ';
   const uiLanguage = language => language === 'ru' ? 'ru' : 'ky';
 
   function element(tag, text, className) {

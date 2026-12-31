@@ -161,6 +161,7 @@
         <circle class="winter21-score-arc" cx="42" cy="42" r="36" pathLength="100" transform="rotate(-90 42 42)"
           stroke-dasharray="${scorePercent} 100"${scorePercent === 0 ? ' hidden' : ''}/></svg>
       <strong aria-hidden="true">${num(Math.round(scorePercent))}%</strong></div>`;
+    const openTools=root.querySelector('.extra31')?.open;
     const compact = `<section class="ag-hero ag18-hero winter21-hero" data-ag-reveal><div class="ag18-hero-copy">
         <span class="winter21-edition" lang="en">Winter Edition</span>
         <h1>${greeting(me)}</h1>
@@ -194,7 +195,12 @@
         ${model.diagnostic ? link(t('Диагностика','Диагностика'),'smart-study.html#diagnostic') : ''}
       </nav>`;
     const intro = detailed ? `<header class="winter21-result-heading"><h1>${title}</h1>
-      ${link(t('Башкы бетке кайтуу','На главную'),'index.html')}</header>` : compact;
+      ${link(t('Башкы бетке кайтуу','На главную'),'index.html')}</header>` : window.AG31?.learner({me,model,resumePath,chart,t,icon,esc,
+        tools:compact.slice(compact.indexOf('<nav class="winter21-quick"'))+
+          `<section class="season31 ag-hero winter21-hero">
+            <span class="winter21-edition" lang="en">Winter Edition</span>
+            <p class="winter21-quote">${t('Жаңы жылга жаңы билим, жаңы максаттар менен!','В новый год — с новыми знаниями и новыми целями!')}</p>
+          </section>`}) ?? compact;
     root.innerHTML = `<div class="ag18-layout">${intro}${detailed?`
       <div class="ag18-metrics">
         ${metric('chart',t('Орточо балл','Средний балл'),model.average,'/ 245')}
@@ -223,6 +229,8 @@
       <details class="ag-home-offline" id="offline"><summary>${t('Оффлайн машыгуу','Офлайн-практика')}</summary>
         <p>${t('Интернетсиз окуу үчүн керектүү теманы алдын ала онлайн ачыңыз.','Откройте нужные темы заранее для работы без интернета.')}</p></details>
     </div>`;
+    const extra=root.querySelector('.extra31');
+    if(extra&&openTools)extra.open=true;
     root.setAttribute('aria-busy','false');
     const shortcuts = root.querySelector?.(detailed ? '.ag18-plan-list' : '.winter21-study-links');
     if (shortcuts && !model.assessmentActive) window.AGARTUU_AI_ENTRY?.available().then(allowed => {

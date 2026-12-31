@@ -152,9 +152,9 @@ const examIcons = { A: 'board', B: 'chart', C: 'logic', D: 'book', E: 'exam' };
 const examNames = { A:'Сравнения',B:'Математика',C:'Аналогии и дополнение предложений',D:'Чтение и понимание',E:'Практическая грамматика' };
 const sectionName = part => part ? translate(part.name.replace(/^\d+\. /,''),examNames[part.id]) : translate('Бөлүм','Раздел');
 const examModes = [
- ['full','board','Толук сынамык тест','Полный пробный тест','150 суроо · 215 мүнөт','150 заданий · 215 минут'],
- ['short','exam','Ыкчам тест','Быстрый тест','Бөлүм жана татаалдыкты тандаңыз','Выберите раздел и сложность'],
- ['practice','book','Убакытсыз машыгуу','Практика без таймера','Өз ыргагыңыз менен','В своём темпе']
+ ['full','board','Толук ЖРТ','Полный ОРТ','150 суроо · 215 мүнөт','150 заданий · 215 минут'],
+ ['short','exam','Кыска тест','Короткий тест','Бөлүм жана татаалдыкты тандаңыз','Выберите раздел и сложность'],
+ ['practice','book','Темалар боюнча тест','Тест по темам','Теманы тандаңыз','Выберите тему']
 ];
 const requestedMode=new URLSearchParams(location.search);
 const examState = { mode: examModes.some(([mode])=>mode===requestedMode.get('mode'))?requestedMode.get('mode'):null,
@@ -169,15 +169,20 @@ function setup(){
    ${examModes.map(([value,symbol,ky,ru,detailKy,detailRu])=>`<label class="ag-exam-mode">
     <input type="radio" name="ptMode" value="${value}" ${examState.mode===value?'checked':''}>
     <span class="ag-topic-icon">${icon(symbol)}</span><strong>${translate(ky,ru)}</strong><small>${translate(detailKy,detailRu)}</small></label>`).join('')}
-   <a class="ag-exam-mode exam21-diagnostic" href="smart-study.html#diagnostic"><span class="ag-topic-icon">${icon('chart')}</span><strong>${translate('Диагностикалык тест','Диагностический тест')}</strong><small>${translate('Билим картасы жана сунуштар','Карта знаний и рекомендации')}</small></a></fieldset>
+   <a class="ag-exam-mode" href="subject15.html#tests"><span class="ag-topic-icon">${icon('subject')}</span><strong>${translate('Предметтик тесттер','Предметные тесты')}</strong><small>${translate('8 предмет','8 предметов')}</small></a></fieldset>
+   <a class="exam21-diagnostic"  href="smart-study.html#diagnostic"><span class="ag-topic-icon">${icon('chart')}</span><strong>${translate('Диагностикалык тест','Диагностический тест')}</strong></a>
    <div class="ag-exam-setup-grid" ${examState.mode?'':'hidden'}><section class="card ag-study-panel ag-exam-options">
     <h2>${translate('Тестти жөндөө', 'Настройки теста')}</h2>
     <div class="ag-exam-languages"><label for="ptLanguage">${translate('Тесттин тили', 'Язык теста')}</label>
     <select id="ptLanguage"><option value="ky">Кыргызча</option><option value="ru">Русский</option></select></div>
-    <div id="ptSectionBlock"><label for="ptSection">${translate('Бөлүм','Раздел')}</label><select id="ptSection"><option value="">${translate('Бардык бөлүмдөр','Все разделы')}</option>${sections.map(row=>`<option value="${row.id}">${sectionName(row)}</option>`).join('')}</select></div>
+    <div id="ptSectionBlock"><label for="ptSection">${translate('Бөлүм','Раздел')}</label><select id="ptSection"><option value="">${translate('Аралаш тест','Смешанный тест')}</option>${sections.map(row=>`<option value="${row.id}">${sectionName(row)}</option>`).join('')}<option value="C1">${translate('Аналогия','Аналогии')}</option><option value="C2">${translate('Сүйлөмдөрдү толуктоо','Дополнение предложений')}</option></select></div>
+    <div class="choice31" hidden>
+     <label><input id="clock31" type="checkbox" checked> ${translate('Таймер','Таймер')}</label>
+     <label><input id="shuffle31" type="checkbox" checked> ${translate('Аралаштыруу','Перемешать')}</label>
+    </div>
     <div id="ptTopicBlock"><label for="ptTopic">${translate('Тема','Тема')}</label><select id="ptTopic"><option value="">${translate('Бардык темалар','Все темы')}</option>${window.ORT_TOPICS.filter(topic=>topic.id && !topic.id.startsWith('section-')).map(topic=>`<option value="${esc(topic.id)}">${esc(document.documentElement.lang==='ru' ? window.AGARTUU_TOPIC_TITLES_RU?.[topic.id] || topic.title : topic.title)}</option>`).join('')}</select></div>
     <div id="ptCountBlock"><label for="ptCount"><span id="ptCountLabel">${translate('Суроолордун саны', 'Количество заданий')}</span></label>
-    <select id="ptCount">${Array.from({length:25},(_,index)=>index+1).map(n=>`<option>${n}</option>`).join('')}</select></div>
+    <select id="ptCount">${Array.from({length:125},(_,index)=>index+1).filter(n=>n<=25||n%5===0).map(n=>`<option>${n}</option>`).join('')}</select></div>
     <div id="ptLevelBlock"><label for="ptLevel">${translate('Татаалдык', 'Сложность')}</label><select id="ptLevel">
     ${[['all','Бардык деңгээл','Все уровни'],['Жеңил','Жеңил','Лёгкий'],['Орто','Орто','Средний'],['Кыйын','Кыйын','Сложный'],['Өтө кыйын','Өтө кыйын','Повышенная сложность']].map(([value,ky,ru])=>`<option value="${value}">${translate(ky,ru)}</option>`).join('')}</select></div>
     ${accountName ? '' : `<div><label for="ptStudent">${translate('Аты (милдеттүү эмес)', 'Имя (необязательно)')}</label><input id="ptStudent" value="${esc(data.student)}"></div>`}</section>
@@ -194,6 +199,7 @@ function setup(){
     <p>${translate('Математика эки бөлүктөн турат. Бөлүмдү аяктагандан кийин ага кайтууга болбойт. Ар бир тапшырмага бир жооп берилет.','Математика состоит из двух частей. После завершения раздела к нему нельзя вернуться. В каждом задании выбирается один ответ.')}</p>
     <div class="ag-exam-sections">${sections.map((part,i)=>`<div><strong>${sectionName(part)}</strong><small>30 ${translate('суроо','заданий')} · ${[30,60,30,60,35][i]} ${translate('мүнөт','мин')}</small></div>`).join('')}</div></details>
     ${active&&!examState.mode?`<p><button class="secondary-btn" data-action="resume">${translate('Улантуу','Продолжить')}</button></p>`:''}</div>`;
+ window.AG31.counts($('#ptCount'),translate);
  $('#ptLanguage').value = examState.lang;
  $('#ptCount').value = String(examState.count);
  $('#ptLevel').value = examState.level;
@@ -237,14 +243,22 @@ function updateExamSetup(){
  $('#ptCountBlock').hidden=$('#ptLevelBlock').hidden=full;
  $('#ptSectionBlock').hidden=full;
  $('#ptTopicBlock').hidden=!practice;
+ $('.choice31').hidden=mode!=='short';
+ const mixed=mode==='short'&&!examState.section;
+ for(const opt of $('#ptCount').options){
+   const n=Number(opt.value);
+   opt.hidden=opt.disabled=mixed?n%5!==0:n>25;
+ }
+ if(mixed?count%5:count>25){$('#ptCount').value='5';return updateExamSetup()}
+ for(const btn of document.querySelectorAll('.count31 button'))btn.setAttribute('aria-pressed',String(Number(btn.textContent)===count));
  $('.exam21-rules').hidden=!full;
  $('#summary25').textContent=selected.closest('label').querySelector('strong').textContent;
  $('#training25').hidden=!full;
  const scoped=!full && (examState.section || practice && examState.topic);
- $('#ptCountLabel').textContent=scoped?translate('Суроолордун саны','Количество заданий'):translate('Ар бир бөлүмдөгү суроо саны','Заданий в каждом разделе');
- const total = full ? 150 : scoped ? count : count * 5;
- const time = practice ? translate('убакыт чектелбейт', 'без ограничения времени') :
-   (full ? 215 : scoped ? count*(examState.section==='A'?1:2) : count * 9) + translate(' мүнөт',' мин');
+ $('#ptCountLabel').textContent=scoped||mixed?translate('Суроолордун саны','Количество заданий'):translate('Ар бир бөлүмдөгү суроо саны','Заданий в каждом разделе');
+ const total = full ? 150 : scoped||mixed ? count : count * 5;
+ const time = practice||(!full&&!$('#clock31').checked) ? translate('убакыт чектелбейт', 'без ограничения времени') :
+   (full ? 215 : scoped ? count*(examState.section==='A'?1:2) : total / 5 * 9) + translate(' мүнөт',' мин');
  $('#ptMinutes').textContent = translate(`${total} суроо · ${time}${scoped?'':' · 5 бөлүм'}`,`${total} заданий · ${time}${scoped?'':' · 5 разделов'}`);
 }
 function startTest(items,minutes,mode='full',assignment=null,tracked=false,language=document.documentElement.lang==='ru'?'ru':'ky',shortLevel){
@@ -300,7 +314,7 @@ function renderTest(){
    ${headingA ? `<p class="ag-comparison-instruction"><span>${exerciseText('А жана Б колонкаларындагы чоңдуктарды салыштырыңыз.','Сравните величины в колонках А и Б.')}</span><small>${questionFormat.comparisonKey(language)}</small></p>` : ''}
    ${q.passage?`<details class="ag-exam-passage"><summary>${esc(q.passageTitle||exerciseText('Текстти окуу','Открыть текст'))}</summary></details>`:''}
    <div class="pt-question ag-clean-prompt" lang="${language}" tabindex="-1" ${prompt ? '' : 'hidden'}></div>${(q.columns ? q.figure : q.diagram || originalFigure(q))||''}
-   <div lang="${language}" class="pt-options${sectionOf(q)==='C'&&(q.kind==='analogy'||String(q.topicId||q.topic).startsWith('analogy'))?' ag-pairs26':''}">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" aria-pressed="${d.answers[i]===j}" data-answer="${j}">${q.columns?'АБВГ'[j]:'АБВГД'[j]+'. '+esc(o)}</button>`).join('')}</div>
+   <div lang="${language}" class="pt-options${sectionOf(q)==='C'&&(q.kind==='analogy'||String(q.topicId||q.topic).startsWith('analogy'))?' ag-pairs26':''}">${q.options.map((o,j)=>`<button class="pt-option ${d.answers[i]===j?'selected':''}" aria-pressed="${d.answers[i]===j}" data-answer="${j}">${q.columns?'АБВГ'[j]:'АБВГДЕ'[j]+'. '+esc(o)}</button>`).join('')}</div>
    <div class="toolbar ag181-exam-actions" style="margin-top:18px">
      <button class="secondary-btn" data-action="prev" ${i===first?'disabled':''}>${translate('← Мурунку','← Назад')}</button>
      <button class="secondary-btn" data-ag-exam-map aria-expanded="false">${translate('Суроолор','Вопросы')}</button>
@@ -334,7 +348,7 @@ function renderTest(){
    const choices=$('.pt-options');choices.before(columns);
  }
  if (!q.columns) document.querySelectorAll('.pt-option').forEach((button, option) =>
-   questionFormat.renderText(button, 'АБВГД'[option]+') '+(sectionOf(q)==='B'?questionFormat.notation(q.options[option]):q.options[option])));
+   questionFormat.renderText(button, 'АБВГДЕ'[option]+') '+(sectionOf(q)==='B'?questionFormat.notation(q.options[option]):q.options[option])));
  window.ORTScratch13?.mount($('#scratch13'),d,save,{collapsed:['C','D','E'].includes(sec?.id),language});
 }
 function chooseAnswer(n){let d=data.draft;if(!d)return;d.answers[d.index]=n;save();renderTest()}
@@ -527,7 +541,7 @@ function renderBank(){
  $('#ptMain').innerHTML=`<div class="card"><div class="section-head"><div><h2>Суроолор банкы</h2><p>${bank().length} суроо · 4–5 вариант</p></div><span class="pill">Банк</span></div><div class="toolbar"><input class="field" id="bankSearch" placeholder="Суроо издөө..." value="${esc(bankFilter.search)}" style="max-width:280px"><select id="bankSection" style="max-width:230px"><option value="all">Бардык бөлүмдөр</option>${sections.map(s=>`<option value="${s.id}" ${bankFilter.section===s.id?'selected':''}>${s.name}</option>`).join('')}</select><select id="bankLevel" style="max-width:160px"><option value="all">Бардык деңгээл</option><option ${bankFilter.level==='Жеңил'?'selected':''}>Жеңил</option><option ${bankFilter.level==='Орто'?'selected':''}>Орто</option><option ${bankFilter.level==='Кыйын'?'selected':''}>Кыйын</option></select></div><div class="table-wrap"><table class="pt-table"><thead><tr><th>№</th><th>Бөлүм / тема</th><th>Суроо</th><th>Деңгээл</th><th></th></tr></thead><tbody>${arr.map((q,i)=>`<tr><td>${bankFilter.page*50+i+1}</td><td>${esc(q.category||sections.find(s=>s.id===sectionOf(q))?.name||'')}</td><td>${esc(q.question).slice(0,130)}</td><td>${esc(q.level||'Орто')}</td><td><button class="secondary-btn" data-show-q="${esc(q.id)}">Көрүү</button> <a href="account.html?question=${encodeURIComponent(q.id)}#feedback">Ката билдирүү</a></td></tr>`).join('')||'<tr><td colspan="5">Суроо табылган жок.</td></tr>'}</tbody></table></div><p class="small muted">Автордук суроолор: булактар формат жана тема үчүн көрсөтүлгөн.</p><div class="toolbar"><button class="secondary-btn" data-action="bankPrev" ${bankFilter.page===0?'disabled':''}>←</button><span>${matched.length} табылды · ${bankFilter.page+1}/${maxPage+1}</span><button class="secondary-btn" data-action="bankNext" ${bankFilter.page===maxPage?'disabled':''}>→</button></div></div>`;
 }
 function admin(){
- $('#ptMain').innerHTML=`<div class="pt-grid"><div class="card"><h2>${editingId?'Суроону өзгөртүү':'Жаңы суроо кошуу'}</h2><p class="small muted">Бул жерде кошулган суроолор ушул браузердин өзүндө сакталат.</p><div class="pt-form"><div><label>БӨЛҮМ</label><select id="aSection">${sections.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select></div><div><label>ДЕҢГЭЭЛ</label><select id="aLevel"><option>Жеңил</option><option selected>Орто</option><option>Кыйын</option><option>Өтө кыйын</option></select></div><div class="full"><label>СУРОО (колонка үчүн: шарт)</label><textarea class="field" id="aQuestion" rows="3" placeholder="Суроонун текстин киргиз"></textarea></div>${[0,1,2,3,4].map(i=>`<div><label>${'АБВГД'[i]} ВАРИАНТЫ</label><input class="field" id="aOpt${i}"></div>`).join('')}<div><label>ТУУРА ЖООП</label><select id="aAnswer"><option value="0">А</option><option value="1">Б</option><option value="2">В</option><option value="3">Г</option><option value="4">Д</option></select></div><div class="full"><label>ТҮШҮНДҮРМӨ</label><textarea class="field" id="aExplanation" rows="2"></textarea></div></div><div class="toolbar" style="margin-top:15px"><button class="primary-btn" data-action="saveQuestion">${editingId?'Өзгөртүүнү сактоо':'Суроону кошуу'}</button><button class="secondary-btn" data-action="clearForm">Тазалоо</button></div></div><div class="card"><h2>Админ маалыматы</h2><div class="pt-warning">Бул — браузердеги жергиликтүү админ куралы. Сервердик аккаунт, роль жана коопсуз авторизация азырынча кошулган эмес. Ошондуктан бул панель интернеттеги көп колдонуучулуу админ системасы болуп эсептелбейт.</div><div class="list" style="margin-top:15px"><div class="list-row">Негизги банк <b>${ORT_QUESTIONS.length}</b></div><div class="list-row">Өзүң кошкон суроолор <b>${data.customQuestions.length}</b></div><div class="list-row">Бардык суроолор <b>${bank().length}</b></div></div></div></div>
+ $('#ptMain').innerHTML=`<div class="pt-grid"><div class="card"><h2>${editingId?'Суроону өзгөртүү':'Жаңы суроо кошуу'}</h2><p class="small muted">Бул жерде кошулган суроолор ушул браузердин өзүндө сакталат.</p><div class="pt-form"><div><label>БӨЛҮМ</label><select id="aSection">${sections.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select></div><div><label>ДЕҢГЭЭЛ</label><select id="aLevel"><option>Жеңил</option><option selected>Орто</option><option>Кыйын</option><option>Өтө кыйын</option></select></div><div class="full"><label>СУРОО (колонка үчүн: шарт)</label><textarea class="field" id="aQuestion" rows="3" placeholder="Суроонун текстин киргиз"></textarea></div>${[0,1,2,3,4].map(i=>`<div><label>${'АБВГДЕ'[i]} ВАРИАНТЫ</label><input class="field" id="aOpt${i}"></div>`).join('')}<div><label>ТУУРА ЖООП</label><select id="aAnswer"><option value="0">А</option><option value="1">Б</option><option value="2">В</option><option value="3">Г</option><option value="4">Д</option></select></div><div class="full"><label>ТҮШҮНДҮРМӨ</label><textarea class="field" id="aExplanation" rows="2"></textarea></div></div><div class="toolbar" style="margin-top:15px"><button class="primary-btn" data-action="saveQuestion">${editingId?'Өзгөртүүнү сактоо':'Суроону кошуу'}</button><button class="secondary-btn" data-action="clearForm">Тазалоо</button></div></div><div class="card"><h2>Админ маалыматы</h2><div class="pt-warning">Бул — браузердеги жергиликтүү админ куралы. Сервердик аккаунт, роль жана коопсуз авторизация азырынча кошулган эмес. Ошондуктан бул панель интернеттеги көп колдонуучулуу админ системасы болуп эсептелбейт.</div><div class="list" style="margin-top:15px"><div class="list-row">Негизги банк <b>${ORT_QUESTIONS.length}</b></div><div class="list-row">Өзүң кошкон суроолор <b>${data.customQuestions.length}</b></div><div class="list-row">Бардык суроолор <b>${bank().length}</b></div></div></div></div>
  <div class="card" style="margin-top:16px"><div class="section-head"><h2>Суроолорду башкаруу</h2><span class="pill">${bank().length} жеткиликтүү</span></div><input class="field" id="adminSearch" placeholder="Суроону издөө..." style="max-width:360px"><div class="table-wrap"><table class="pt-table"><thead><tr><th>ID</th><th>Бөлүм</th><th>Суроо</th><th>Булак</th><th>Аракет</th></tr></thead><tbody id="adminQuestionRows"></tbody></table></div></div>`;
  if(editingId){let q=bank().find(x=>String(x.id)===String(editingId));if(q){$('#aSection').value=sectionOf(q);$('#aLevel').value=q.level;$('#aQuestion').value=q.question;q.options.forEach((o,i)=>$('#aOpt'+i).value=o);$('#aAnswer').value=q.answer;$('#aExplanation').value=q.explanation||''}}
  renderAdminRows();
@@ -562,7 +576,7 @@ $('#ptMain').addEventListener('click',async e=>{
  if(b.dataset.go){goto(b.dataset.go);return}
  if(b.dataset.answer!==undefined){chooseAnswer(+b.dataset.answer);return}
  if(b.dataset.jump!==undefined){let j=+b.dataset.jump;if(isExam(data.draft)&&(j<partStarts[data.draft.part]||j>=partStarts[data.draft.part+1]))return;data.draft.index=j;save();renderTest();($('.pt-question:not([hidden])') || $('.ag-compare'))?.focus();return}
- if(b.dataset.showQ){let q=bank().find(x=>String(x.id)===b.dataset.showQ);if(q)alert(`${q.question}\n${q.columns?q.columns.join(' | '):''}\n\n${q.options.map((x,i)=>'АБВГД'[i]+'. '+x).join('\n')}\n\nТуура жооп: ${'АБВГД'[q.answer]}\n${q.explanation||''}\n${q.source||''}`);return}
+ if(b.dataset.showQ){let q=bank().find(x=>String(x.id)===b.dataset.showQ);if(q)alert(`${q.question}\n${q.columns?q.columns.join(' | '):''}\n\n${q.options.map((x,i)=>'АБВГДЕ'[i]+'. '+x).join('\n')}\n\nТуура жооп: ${'АБВГДЕ'[q.answer]}\n${q.explanation||''}\n${q.source||''}`);return}
  if(b.dataset.editQ){editingId=b.dataset.editQ;editingSource=String(editingId).startsWith('custom-')?'custom':'base';goto('admin');return}
  if(b.dataset.deleteQ){if(confirm('Бул суроону өчүрөсүзбү?')){if(String(b.dataset.deleteQ).startsWith('custom-'))data.customQuestions=data.customQuestions.filter(q=>String(q.id)!==b.dataset.deleteQ);else{data.deletedQuestionIds=data.deletedQuestionIds||[];if(!data.deletedQuestionIds.includes(b.dataset.deleteQ))data.deletedQuestionIds.push(b.dataset.deleteQ);delete data.questionOverrides[b.dataset.deleteQ]}save();render()}return}
  if(b.dataset.retryMistake){const question=data.mistakes.find(row=>String(row.id)===b.dataset.retryMistake);if(question&&!['ky','ru'].some(lang=>window.AGARTUU_PRACTICE.isArchived(lang,question.id))&&(!data.draft||confirm(translate('Сакталган тестти алмаштырасызбы?','Заменить сохранённый тест?'))))startTest([question],10,'mistakes');return}
@@ -584,9 +598,14 @@ $('#ptMain').addEventListener('click',async e=>{
  const language = selection.value === 'ru' ? 'ru' : 'ky';
  const full = examState.mode === 'full';
  const practice = examState.mode === 'practice';
- const count = full ? 30 : Number($('#ptCount').value);
+ const part=full?'':examState.section;
+ const verbal=part==='C1'||part==='C2';
+ const mixed=!full&&!practice&&!part;
+ const untimed=!full&&!practice&&!$('#clock31').checked;
+ const randomize=!full&&!practice&&$('#shuffle31').checked;
+ const count = full ? 30 : Number($('#ptCount').value)/(mixed?5:1);
  const level = full ? 'all' : $('#ptLevel').value;
- const section=full?'':examState.section;
+ const section=verbal?'C':part;
  const topic=practice?examState.topic:'';
  const scoped=Boolean(section || topic);
  const target=scoped?count:count*5;
@@ -600,7 +619,8 @@ $('#ptMain').addEventListener('click',async e=>{
  b.textContent=translate('Тест даярдалууда…','Готовим тест…');
  let remote;
  try {
-   remote=await exposure.build({language,count,level,full,section,topic,kind:full?'full':practice?'practice':'short'});
+   if(verbal)await exposure.ready();
+   else remote=await exposure.build({language,count,level,full,section,topic,kind:full?'full':practice?'practice':'short'});
    if(!remote)await window.AGARTUU_PRACTICE.ready(language);
  } catch (error) {
    status.textContent=startError(error);
@@ -611,7 +631,7 @@ $('#ptMain').addEventListener('click',async e=>{
    b.textContent=label;
  }
  if(!selection.isConnected)return;
- const pool=remote ? null : eligible();
+ const pool=remote ? null : verbal?window.AG31.verbal(eligible(),part,quality):eligible();
  const counts=exposure.counts();
  const rotationHistory=(language==='ru'?RU_QUESTIONS:ORT_QUESTIONS).filter(row=>Object.hasOwn(counts,quality.canonical(row)));
  const preferences={exposures:counts,seen:exposure.recent(),language,section,topic,level,rotationHistory,
@@ -626,14 +646,14 @@ $('#ptMain').addEventListener('click',async e=>{
    const maxShort = full ? Math.min(25, ...available.filter((_value,index)=>sections[index].id!=='D')) : Math.min(count-1,...available);
    const shorter = remote ? remote.shorter : Array.from({ length: Math.max(0,maxShort) }, (_,index) => maxShort-index).find(size =>
      scoped?quality.scoped(pool,size,preferences).length===size:quality.mock(pool,size,{...preferences,level:full?'all':level}).selected.length === size*5);
-   if (shorter) {
+   if (shorter&&(!(full||mixed)||shorter<=25)) {
      const button = document.createElement('button');
      button.type = 'button';
      button.className = 'secondary-btn';
      button.textContent = translate('Суроолордун саны · ', 'Количество заданий · ') + (scoped?shorter:shorter*5);
      button.onclick = () => {
        if (full) $('input[name=ptMode][value="short"]').checked = true;
-       $('#ptCount').value = String(shorter);
+       $('#ptCount').value = String((full||mixed)?shorter*5:shorter);
        if (full) $('#ptLevel').value = 'all';
        updateExamSetup();
        $('[data-action=start]').click();
@@ -642,14 +662,15 @@ $('#ptMain').addEventListener('click',async e=>{
    }
    return;
  }
- startTest(selected,full?215:scoped?count*(section==='A'?1:2):count*9,
-   full?'exam':practice?'practice':scoped?'quick':'short-exam',null,Boolean(remote),language,level);
+ const ordered=randomize?window.AG31.shortOrder(selected,mixed&&!untimed?count:0):selected;
+ startTest(ordered,full?215:scoped?count*(section==='A'?1:2):count*9,
+   full?'exam':practice||untimed?'practice':scoped?'quick':'short-exam',null,Boolean(remote),language,level);
  break}
 
  case'resume':if(data.draft)goto('resume');break;
  case'discard':if(confirm(translate('Сакталган тест өчүрүлсүнбү?','Удалить сохранённый тест?'))){data.draft=null;save();render()}break;
  case'prev':if(data.draft.index>(isExam(data.draft)?partStarts[data.draft.part]:0)){data.draft.index--;save();renderTest();($('.pt-question:not([hidden])') || $('.ag-compare'))?.focus()}break;
- case'next':if(isExam(data.draft)&&data.draft.index===partStarts[data.draft.part+1]-1){if(confirm(translate('Бөлүмдү аяктайсызбы? Кайра кайтууга болбойт.','Завершить раздел? Вернуться к нему уже нельзя.')))advancePart();break}if(data.draft.index===data.draft.items.length-1){let unanswered=data.draft.answers.filter(x=>x===null).length;if(unanswered&&!confirm(translate(`${unanswered} суроо жоопсуз. Тестти бүтүрөсүзбү?`, `Без ответа: ${unanswered}. Завершить тест?`)))return;finish(false)}else{data.draft.index++;save();renderTest();($('.pt-question:not([hidden])') || $('.ag-compare'))?.focus()}break;
+ case'next':if(isExam(data.draft)&&data.draft.index===partStarts[data.draft.part+1]-1){if(confirm(translate('Бөлүмдү аяктайсызбы? Кайра кайтууга болбойт.','Завершить раздел? Вернуться к нему уже нельзя.')))advancePart();break}if(data.draft.index===data.draft.items.length-1){let unanswered=data.draft.answers.filter(x=>x===null).length;if(!confirm(translate(`${unanswered} суроо жоопсуз. Тестти бүтүрөсүзбү?`, `Без ответа: ${unanswered}. Завершить тест?`)))return;finish(false)}else{data.draft.index++;save();renderTest();($('.pt-question:not([hidden])') || $('.ag-compare'))?.focus()}break;
  case'flag':{let i=data.draft.index,arr=data.draft.flags;data.draft.flags=arr.includes(i)?arr.filter(x=>x!==i):[...arr,i];save();renderTest();break}
  case'submit':{let u=data.draft.answers.filter(x=>x===null).length;if(!confirm(translate(`Тестти бүтүрөсүзбү? Жоопсуз суроо: ${u}.`, `Завершить тест? Без ответа: ${u}.`)))return;finish(false);break}
  case'retryMistakes':{if(data.draft&&!confirm(translate('Сакталган тестти алмаштырасызбы?','Заменить сохранённый тест?')))return;let items=data.mistakes.filter(q=>!window.AGARTUU_PRACTICE.isArchived('ky',q.id)&&!window.AGARTUU_PRACTICE.isArchived('ru',q.id)).map(q=>{let x=bank().find(b=>String(b.id)===String(q.id));return x||q});if(!items.length){toast(translate('Машыгууга активдүү суроо калган жок.','Для тренировки нет активных вопросов.'));return}try { await window.AGARTUU16.reservePractice('errors',items.length); } catch(error) { toast(error.message); break; } startTest(items,Math.max(10,Math.ceil(items.length*1.2)),'mistakes');break}
@@ -659,7 +680,7 @@ $('#ptMain').addEventListener('click',async e=>{
  }
 });
 $('#ptMain').addEventListener('input',e=>{if(e.target.id==='bankSearch'){bankFilter.search=e.target.value.toLowerCase();bankFilter.page=0;renderBank();let x=$('#bankSearch');x.focus();x.setSelectionRange(x.value.length,x.value.length)}if(e.target.id==='adminSearch'){renderAdminRows()}});
-$('#ptMain').addEventListener('change',e=>{if(e.target.id==='ptLanguage')explicitTestLanguage=true;if(['ptCount','ptLanguage','ptLevel','ptSection','ptTopic'].includes(e.target.id)||e.target.name==='ptMode')updateExamSetup();if(e.target.id==='bankSection'){bankFilter.section=e.target.value;bankFilter.page=0;renderBank()}if(e.target.id==='bankLevel'){bankFilter.level=e.target.value;bankFilter.page=0;renderBank()}});
+$('#ptMain').addEventListener('change',e=>{if(e.target.id==='ptLanguage')explicitTestLanguage=true;if(['ptCount','ptLanguage','ptLevel','ptSection','ptTopic','clock31'].includes(e.target.id)||e.target.name==='ptMode')updateExamSetup();if(e.target.id==='bankSection'){bankFilter.section=e.target.value;bankFilter.page=0;renderBank()}if(e.target.id==='bankLevel'){bankFilter.level=e.target.value;bankFilter.page=0;renderBank()}});
 function boot(){
  save();
  if(data.draft){let d=data.draft;d.answers=d.answers||Array(d.items.length).fill(null);d.flags=d.flags||[]}

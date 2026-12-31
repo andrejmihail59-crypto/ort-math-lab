@@ -272,7 +272,7 @@
     const current = ++generation;
     const page = ['#practice','#daily'].includes(location.hash)?location.hash.slice(1):'map';
     $('learningTitle').textContent=t(page);
-    document.title='AGARTUU · '+t(page);
+    document.title='AGARTUU 31.0 · '+t(page);
     if ($('ag16Crumb')) $('ag16Crumb').textContent=document.title;
     const map = anchor(t('map'),'#map',true);
     const practice = anchor(t('practice'),'#practice',true);

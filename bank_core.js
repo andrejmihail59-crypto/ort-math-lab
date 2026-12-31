@@ -2,6 +2,49 @@
    Бардык булактарды бириктирет, ар бир суроого бөлүм (sec) жана тема (topicId) belгилейт. */
 (function(g){
 const cache=new WeakMap();
+// Append-only editorial decisions are shared by both editions, including offline.
+// Restoration requires a separate review of the corrected KY/RU pair.
+function editorialLedger(events){
+  const last=new Map();
+  for(const event of events){
+    const {id,status,date,reason,verified}=event, prior=last.get(id);
+    if(!id || !['ARCHIVED','REVIEW','ACTIVE'].includes(status) || !reason?.trim() ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) || (prior && date<prior.date) ||
+      (status==='ACTIVE' && (prior?.status!=='REVIEW'||verified!=='KY+RU')))
+      throw Error('Invalid editorial decision '+id);
+    last.set(id,Object.freeze({...event}));
+  }
+  return function decision(row){
+    const key=String(row?.id??row).replace(/-(ky|ru)$/,'');
+    return last.get(key)||last.get(row?.canonicalId)||null;
+  };
+}
+const decisions=[
+  {id:'ort26-quant-768',status:'ARCHIVED',date:'2026-12-31',reason:'Same mixed-number subtraction template as ort26-quant-244',replacement:'ort26-repair-001'},
+  {id:'ort26-quant-949',status:'ARCHIVED',date:'2026-12-31',reason:'Same subtraction from equal fractions as ort26-quant-896',replacement:'ort26-repair-002'},
+  {id:'ort26-pair-161',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-011 in at least one edition',replacement:'ort26-pair-463'},
+  {id:'ort26-pair-240',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-180 in at least one edition',replacement:'ort26-pair-464'},
+  {id:'ort26-pair-249',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-143 in at least one edition',replacement:'ort26-pair-465'},
+  {id:'ort26-pair-257',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-234 in at least one edition',replacement:'ort26-pair-466'},
+  {id:'ort26-pair-292',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-244 in at least one edition',replacement:'ort26-pair-467'},
+  {id:'ort26-quant-758',status:'ARCHIVED',date:'2026-12-31',reason:'Same 120 degree arc as ort26-quant-028 with diameter expressed as a sum of radii',replacement:'ort26-repair-003'},
+  {id:'ort26-quant-206',status:'ARCHIVED',date:'2026-12-31',reason:'Same free scale ratio and difference comparison as quant-024',replacement:'ort26-repair-004'},
+  {id:'ort26-quant-255',status:'ARCHIVED',date:'2026-12-31',reason:'Same square root of a power and exponent as quant-062',replacement:'ort26-repair-005'},
+  {id:'ort26-quant-420',status:'ARCHIVED',date:'2026-12-31',reason:'Same five-object nonadjacency permutation as math-082',replacement:'ort26-repair-006'},
+  {id:'ort26-quant-443',status:'ARCHIVED',date:'2026-12-31',reason:'Same comparison of consecutive fractions as quant-131',replacement:'ort26-repair-007'}
+];
+// Older identities retain their published source records. Apply shared skills
+// at assembly so cross-section variants also rotate together.
+const relatedSkills=new Map([
+  ['separated-permutations',['math-082','repair-006']],
+  ['adjacent-fractions',['quant-131','repair-007']],
+  ['arc-diameter',['quant-028','repair-003']],
+  ['ratio-difference',['quant-024','repair-004']],
+  ['root-exponent',['quant-062','repair-005']]
+].flatMap(([skill,ids])=>ids.map(id=>['ort26-'+id,'ort30-'+skill])));
+const decision=editorialLedger(decisions);
+const editorialStatus=row=>decision(row)?.status||'ACTIVE';
+const eligible=row=>editorialStatus(row)==='ACTIVE';
 const selection=typeof module==='object'&&module.exports ? require('./question-selection19') : null;
 function build(W){
   const old=cache.get(W);if(old&&old.raw===W.ORT_BANK_V7&&old.topics===W.ORT_TOPICS)return old.result;
@@ -32,13 +75,16 @@ function build(W){
   function mathText(s){return escapeHTML(s).replace(/\^(\d+)/g,'<sup>$1</sup>').replace(/(\d+!?)\/(\d+!?)/g,'<span class="ort-frac"><span>$1</span><span>$2</span></span>');}
   function questionDiagram(q){return (q.figure||'')+(q.columns?'<div class="ort-columns">'+q.columns.map((x,i)=>'<div><b>'+['А КОЛОНКАСЫ','Б КОЛОНКАСЫ'][i]+'</b><div class="ort-column-box">'+mathText(x)+'</div></div>').join('')+'</div>':'');}
   const seen=new Set();
-  const all=[];
+  const all=[],withheld=[];
   raw.forEach(q=>{
+    if(q&&!eligible(q)){withheld.push({...q,topicId:topicOf(q)});return;}
     if(!q||!q.question||!Array.isArray(q.options)||q.options.length<2)return;
     const key=JSON.stringify([q.question,q.options,q.columns,q.figure,q.passageId]);
     if(seen.has(key))return;seen.add(key);
     const cat=String(q.category||'').startsWith('Тема: ')?(byId[q.topic]?.title||q.category):q.category;
-    all.push({...q,category:cat,id:q.id,diagram:questionDiagram(q),sec:secOf(q),topicId:topicOf(q)});
+    const sharedSkill=relatedSkills.get(q.canonicalId);
+    const group=sharedSkill?{skillFamilyId:sharedSkill}:{};
+    all.push({...q,...group,category:cat,id:q.id,diagram:questionDiagram(q),sec:secOf(q),topicId:topicOf(q)});
   });
   // «Логика» вариантына кошумча ой жүгүртүү суроолору
   const logic=all.filter(q=>q.topicId==='logic'||q.category==='Логика');
@@ -71,7 +117,8 @@ function build(W){
     return selector.select(all.filter(row => row.sec === 'A' || row.sec === 'B'),count);
 
   }
-  const result={all,topics,byId,SEC_LABEL,secOf,topicOf,forTopic,pick,shuffle};cache.set(W,{raw:W.ORT_BANK_V7,topics:W.ORT_TOPICS,result});return result;
+  const result={all,withheld,topics,byId,SEC_LABEL,secOf,topicOf,forTopic,pick,shuffle};cache.set(W,{raw:W.ORT_BANK_V7,topics:W.ORT_TOPICS,result});return result;
 }
+Object.assign(build,{decision,eligible,editorialStatus,editorialLedger,decisions:Object.freeze(decisions.map(Object.freeze))});
 if(typeof module!=='undefined'&&module.exports)module.exports=build;else g.ORT_buildBank=build;
 })(typeof window!=='undefined'?window:globalThis);

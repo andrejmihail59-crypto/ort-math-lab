@@ -8,35 +8,49 @@ const solids=['cube','box','cylinder','pyramid','prism','cone','sphere','section
 // One sweep per distinct cut, in model coordinates. Merge vertices at UV
 // seams before walking contours. An open mesh may supply an outline, never
 // an invented disk across a missing boundary.
-function tracePlane(position,index,matrix,normal,offset,epsilon,byEdge=false){
-  const count=position.count,xyz=new Float64Array(count*3);
+function tracePlane(position,index,matrix,normal,offset,epsilon,byEdge=false,phi=0){
+  const c=Math.cos(phi),s=Math.sin(phi);
+  const count=position.count,signed=new Float64Array(count);
   let min=Infinity,max=-Infinity;
   const p=new T.Vector3();
   for(let i=0;i<count;i++){
     p.fromBufferAttribute(position,i).applyMatrix4(matrix);
     const d=p.dot(normal)-offset;
-    xyz[3*i]=p.x;xyz[3*i+1]=p.y;xyz[3*i+2]=p.z;
+    signed[i]=d-epsilon*4;
     min=Math.min(min,d);max=Math.max(max,d);
   }
   if(min>=0||max<=0)return [];
   // Sample infinitesimally beside a coplanar edge. Project the result back
   // onto the requested plane to avoid cracks at exact poles and equators.
-  const signed=new Float64Array(count);
-  for(let i=0;i<count;i++)signed[i]=normal.x*xyz[3*i]+normal.y*xyz[3*i+1]-offset-epsilon*4;
-  const graph=new Map();
+  // Only endpoints of intersected edges need world coordinates. Keep one
+  // scalar per vertex and weld exact seam duplicates lazily on dense GLBs.
+  const graph=new Map(),welded=byEdge?new Map():null,vertices=byEdge?new Map():null;
+  const q=new T.Vector3();
+  function endpoint(i){
+    let vertex=vertices.get(i);
+    if(vertex)return vertex;
+    vertex=new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(matrix);
+    const key=vertex.x+','+vertex.y+','+vertex.z;
+    if(!welded.has(key))welded.set(key,{point:vertex,id:welded.size});
+    const record=welded.get(key);
+    vertices.set(i,record);
+    return record;
+  }
   function cross(i,j){
-    const t=signed[i]/(signed[i]-signed[j]);
-    const at=k=>xyz[3*i+k]+t*(xyz[3*j+k]-xyz[3*i+k]);
-    const u=normal.x*at(1)-normal.y*at(0),v=at(2);
-    // Two sides of a thin wall can fall into the same quantisation bin.
-    // For high-density GLBs use endpoints of the actual shared edge as
-    // the key, including duplicated vertices at texture/normal seams.
-    let id;
+    let id,a,b;
     if(byEdge){
-      const key=k=>xyz[3*k]+','+xyz[3*k+1]+','+xyz[3*k+2];
-      const a=key(i),b=key(j);
-      id=a<b?a+';'+b:b+';'+a;
-    }else id=Math.round(u/epsilon)+':'+Math.round(v/epsilon);
+      const m=endpoint(i),n=endpoint(j);
+      id=Math.min(m.id,n.id)*count+Math.max(m.id,n.id);
+      if(graph.has(id))return graph.get(id);
+      a=m.point;b=n.point;
+    }else{
+      a=p.fromBufferAttribute(position,i).applyMatrix4(matrix);
+      b=q.fromBufferAttribute(position,j).applyMatrix4(matrix);
+    }
+    const t=signed[i]/(signed[i]-signed[j]);
+    const x=a.x+t*(b.x-a.x),y=a.y+t*(b.y-a.y),z=a.z+t*(b.z-a.z);
+    const u=(c*normal.x+s*normal.z)*y-normal.y*(c*x+s*z),v=c*z-s*x;
+    if(!byEdge)id=Math.round(u/epsilon)+':'+Math.round(v/epsilon);
     if(!graph.has(id))graph.set(id,{u,v,to:new Set()});
     return graph.get(id);
   }
@@ -214,7 +228,31 @@ export function create(canvas,onPick,redraw) {
       colors.push(...gradient[k].clone().lerp(gradient[k+1],f*4-k).toArray());
     }
     ground.setAttribute('color',new T.Float32BufferAttribute(colors,3));ground.computeVertexNormals();
+    // A relief model needs a closed lower boundary even when a transect
+    // meets the edge of the grid. Reuse the actual surveyed edge vertices.
+    const xyz=Array.from(pos.array),indices=Array.from(ground.index.array);
+    const border=[];
+    for(let j=0;j<n;j++)border.push(j);
+    for(let j=0;j<n;j++)border.push(j*(n+1)+n);
+    for(let j=0;j<n;j++)border.push((n+1)**2-1-j);
+    for(let j=0;j<n;j++)border.push((n-j)*(n+1));
+    const base=pos.count;
+    for(const k of border){
+      xyz.push(pos.getX(k),pos.getY(k),-length*.14);
+      colors.push(.22,.12,.065);
+    }
+    const center=xyz.length/3;
+    xyz.push(0,0,-length*.14);colors.push(.22,.12,.065);
+    border.forEach((a,i)=>{
+      const j=(i+1)%border.length,b=border[j];
+      indices.push(a,b,base+i,b,base+j,base+i,center,base+i,base+j);
+    });
+    ground.deleteAttribute('uv');
+    ground.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+    ground.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    ground.setIndex(indices);ground.computeVertexNormals();
     const mountain=mesh(ground,0xffffff);mountain.rotation.x=-Math.PI/2;
+    mountain.userData.cutLayer={order:0,color:0xb58351,edge:0xffdb9c};
     mountain.material.vertexColors=true;mountain.material.roughness=.91;
     section=parts[1];
     line([[0,0,height/1000+.01],[length,0,.01]],gold,.012*length);
@@ -260,7 +298,7 @@ export function create(canvas,onPick,redraw) {
     const n=new T.Vector3().crossVectors(u,v);
     if(n.lengthSq()<1e-9)n.set(0,0,1);else n.normalize();
     const point=(p,r)=>{const a=u.clone().applyAxisAngle(n,p*angle).multiplyScalar(r).add(center);return [a.x,-a.z,a.y]};
-    section=parts.at(-1);
+    section=parts[1];
     const radius=id==='methane'?.91:.695;
     const arc=Array.from({length:25},(_,i)=>point(i/24,radius));
     const guide=line(arc,gold,.015,true);
@@ -1120,6 +1158,12 @@ export function create(canvas,onPick,redraw) {
       line([[0,0,-height/2],[0,0,height/2]],gold,.009*span);
       for(const sign of [-1,1])oval([0,0,sign*height/2],Array(3).fill(span*.029),gold);
       section=parts[2];
+      if(panels){
+        const d=id==='cube'?a:b;
+        const start=[-a/2,d/2,-height/2],foot=[a/2,-d/2,-height/2],top=[a/2,-d/2,height/2];
+        const edges=[line([start,top],0xff9664,span*.014),line([start,foot],ice,span*.009),line([foot,top],gold,span*.009)];
+        for(const e of edges)e.userData.envelope=true;
+      }
       if(id==='cube'){
         text([0,-a/2,-a/2-.18*span],'a = '+a);
       }
@@ -1245,7 +1289,25 @@ export function create(canvas,onPick,redraw) {
     section=parts[5];
     const nucleus=oval([4.55-w,-1,.8],[3.11,4,3.9],0x9d699b,.82,40);
     nucleus.userData.cutLayer={order:5,color:0xc385bd,edge:0x522549};
-    oval([4.3-w,-2,1.3],[1.25,1.3,1.28],0xeabcb4);
+    const nucleolus=oval([4.3-w,-2,1.3],[1.25,1.3,1.28],0xeabcb4);
+    nucleolus.userData.cutLayer={order:7,color:0xde7b89,edge:0x863d55};
+    // Cortical ER and a separate Golgi stack flanking the displaced nucleus.
+    const ribosomes=[],buds=[];
+    section=parts[2];
+    for(let i=0;i<4;i++){
+      const x=4.4-w,z=5.5+i*.46;
+      const sheet=oval([x,0,z],[2.55,3.45,.16],0x479dbd,.84);
+      sheet.userData.cutLayer={order:8,color:0x479dbd,edge:0xc7eafe};
+      const sac=oval([x,5.7,-1+i*.46],[2.25,.95,.18],0xdf7f86);
+      sac.userData.cutLayer={order:8,color:0xdf7f86,edge:0xffdc9b};
+      buds.push([x+(i%2?1:-1)*2.52,5.7,-1+i*.46]);
+      for(let j=0;j<14;j++){
+        const a=j*2*Math.PI/14;
+        ribosomes.push([x+2*Math.cos(a),2.7*Math.sin(a),z+.195]);
+      }
+    }
+    cluster(buds,[.23,.22,.23],0xe79991).userData.cutLayer={order:9,color:0xda7883,edge:0xffdcad};
+    cluster(ribosomes,[.104,.104,.104],0xffe7af,8).userData.cutLayer={order:9,color:0xffdf9d,edge:0xbf8440};
     // Lenticular chloroplasts in the peripheral cytoplasm. Link individual
     // grana by stroma lamellae and instance the many thylakoids.
     const stacks=[];
@@ -1274,16 +1336,23 @@ export function create(canvas,onPick,redraw) {
       }
     }
     section=parts[7];
-    cluster(stacks.slice(0,60),[.68,.62,.114],0x28741e,10);
-    cluster(stacks.slice(60,90),[.69,.113,.66],0x307610,10);
-    cluster(stacks.slice(90,150),[.68,.62,.114],0x28741e,10);
-    cluster(stacks.slice(150),[.69,.113,.66],0x307610,10);
+    cluster(stacks.slice(0,60),[.68,.62,.114],0x28741e,10).userData.cutLayer={order:10,color:0x28741e,edge:0xd7f3be};
+    cluster(stacks.slice(60,90),[.69,.113,.66],0x307610,10).userData.cutLayer={order:10,color:0x307610,edge:0xd7f3be};
+    cluster(stacks.slice(90,150),[.68,.62,.114],0x28741e,10).userData.cutLayer={order:10,color:0x28741e,edge:0xd7f3be};
+    cluster(stacks.slice(150),[.69,.113,.66],0x307610,10).userData.cutLayer={order:10,color:0x307610,edge:0xd7f3be};
     section=parts[8];
     for(const sign of [-1,1]){
       const x=w-2.44,y=sign*4,z=sign*3;
       const mito=oval([x,y,z],[1.12,1.15,2.82],0xed8949,.69,28);
       mito.userData.cutLayer={order:7,color:0xd78339,edge:0xffc57a};
-      line(Array.from({length:32},(_,i)=>[x+.52*Math.sin(i*.91),y,z-2+i*4/31]),0xffde81,.144,true);
+      // Lamellar cristae are attached on alternating flanks of the inner membrane.
+      const inner=oval([x,y,z],[.92,.94,2.51],0xf4af5b,.43);
+      inner.userData.cutLayer={order:8,color:0xffd48a,edge:0xa25222};
+      for(let i=-3;i<=3;i++){
+        const r=Math.sqrt(1-(i*.55/2.51)**2);
+        const fold=oval([x+.24*r*(i%2?1:-1),y,z+i*.55],[.67*r,.68*r,.09],0xfde495);
+        fold.userData.cutLayer={order:9,color:0xffecb1,edge:0xb76422};
+      }
     }
   }
   function waterTransport([height],parts){
@@ -1336,6 +1405,30 @@ export function create(canvas,onPick,redraw) {
       }
     }
     tissue(roots);
+    // Primary root, four xylem poles. Conducting tissues follow the
+    // curved taproot and taper with the cortex rather than crossing it.
+    const rootAxis=new T.CatmullRomCurve3([[0,0,.04],[.02,.02,-.28],[-.04,.01,-.73],[.08,.06,-1.25]].map(p=>new T.Vector3(...p)));
+    const rootFrames=rootAxis.computeFrenetFrames(32,false);
+    function rootLayer(x,y,r,color,order){
+      const layer={points:[],colors:[],faces:[]};
+      patch(layer,32,16,(u,v)=>{
+        const k=Math.round(u*32),f=1-.93*u,rr=k===0||k===32?0:r;
+        const p=rootAxis.getPointAt(u).addScaledVector(rootFrames.normals[k],f*(x+rr*Math.cos(tau*v)))
+          .addScaledVector(rootFrames.binormals[k],f*(y+rr*Math.sin(tau*v)));
+        return [p.toArray(),new T.Color(color)];
+      });
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(layer.points,3));geo.setIndex(layer.faces);geo.computeVertexNormals();
+      const core=mesh(geo,color,[0,0,0],.16,0);
+      core.userData.cutLayer={order,color,edge:0x593f26};
+    }
+    rootLayer(0,0,.108,0xd79b58,0);
+    rootLayer(0,0,.061,0xf2cd78,1);
+    rootLayer(0,0,.019,0x72bfea,2);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      rootLayer(.036*Math.cos(a),.036*Math.sin(a),i%2?.009:.017,i%2?0xda7741:0x72bfea,3);
+    }
     section=parts[1];
     const stem=mesh(new T.CylinderGeometry(.06,.115,h,32),0x83ab43,[0,0,h/2],.22,0);
     stem.material.side=T.DoubleSide;
@@ -1378,6 +1471,20 @@ export function create(canvas,onPick,redraw) {
         const k=2*v-1,shadow=.26+.36*Math.abs(k)+.09*Math.sin(39*u-7*Math.abs(k));
         return [point(u,k),green.clone().lerp(dark,shadow)];
       });
+      // Closed mesophyll inside each blade. Join upper and lower epidermis
+      // along the margins. Smooth thickness falls to zero at tip and base.
+      for(const [layer,dz,depth,col] of [[0,0,.021,0x9aca52],[1,.009,.009,0x4c922e],[2,-.009,.009,0xd1df87]]){
+        const band={points:[],colors:[],faces:[]};
+        patch(band,coarse?20:32,16,(u,q)=>{
+          const at=point(u,Math.cos(tau*q));
+          at[2]+=(dz+depth*Math.sin(tau*q))*Math.sin(Math.PI*u);
+          return [at,green];
+        });
+        const geo=new T.BufferGeometry();
+        geo.setAttribute('position',new T.Float32BufferAttribute(band.points,3));geo.setIndex(band.faces);geo.computeVertexNormals();
+        const tissue=mesh(geo,col,[0,0,0],layer?.08:.35,0);
+        tissue.userData.cutLayer={order:layer,color:col,edge:0x34462a};
+      }
       branch(blades,Array.from({length:13},(_,j)=>point(j/12,0)),.016,vein,20);
       for(let m=1;m<=7;m++)for(const side of [-1,1]){
         const u=m/9;
@@ -1541,7 +1648,7 @@ export function create(canvas,onPick,redraw) {
         const point=[.4*rate*r*Math.cos(theta),.36*rate*r*Math.sin(theta),.08*rate+.4*rate*q];
         porePoints.push(point);
       }
-      cluster(porePoints,Array(3).fill(rate*.018),0xcea5d7);
+      cluster(porePoints,Array(3).fill(rate*.018),0xcea5d7).userData.cutLayer={order:10,color:0xcea5d7,edge:0xd7f3be};
       // Parametric membranes share the unit cell scale. Separate by section,
       // not by triangle. Flattened closed tubes represent individual cisternae.
       function surface(rows,cols,at,color,opacity=1){
@@ -1603,14 +1710,14 @@ export function create(canvas,onPick,redraw) {
         surface(coarse?20:42,14,cisterna,0xcc6685);
         const end=cisterna(i%2,0);end[1]+=.055;vesicles.push(end.map(x=>x*rate));
       }
-      cluster(vesicles,Array(3).fill(.031*rate),0xea96aa);
+      cluster(vesicles,Array(3).fill(.031*rate),0xea96aa).userData.cutLayer={order:10,color:0xea96aa,edge:0xd7f3be};
       section=parts[5];
-      cluster(attached,Array(3).fill(.012*rate),0xffebbc,8);
+      cluster(attached,Array(3).fill(.012*rate),0xffebbc,8).userData.cutLayer={order:10,color:0xffebbc,edge:0xd7f3be};
       const free=Array.from({length:32},(_,i)=>{
         const a=i*2.39996;
         return [rate*.8*Math.cos(a),rate*.8*Math.sin(a),rate*.32*Math.sin(i*1.8)];
       });
-      cluster(free,Array(3).fill(.013*rate),0xece0cc,8);
+      cluster(free,Array(3).fill(.013*rate),0xece0cc,8).userData.cutLayer={order:10,color:0xece0cc,edge:0xd7f3be};
       // Schematic lysosomes at different depths. Each has a limiting
       // membrane, acidic lumen and contents at an enlarged teaching scale.
       section=parts[8];
@@ -1671,14 +1778,15 @@ export function create(canvas,onPick,redraw) {
     }
     cutGroup=null;cutSignature='';delete canvas.dataset.cutFaces;
   }
-  function materialSection(id,normal,point,key){
+  function materialSection(id,normal,point,key,phi){
     const signature=key+'|'+lastFocus;
     if(cutSignature===signature)return;
     releaseCut();
     cutSignature=signature;
     cutGroup=new T.Group();body.add(cutGroup);
-    const offset=point.dot(normal),u=new T.Vector3(-normal.y,normal.x,0);
-    const worldPoint=({x,y})=>normal.clone().multiplyScalar(offset).addScaledVector(u,x).setZ(y);
+    const offset=point.dot(normal),v=new T.Vector3(-Math.sin(phi),0,Math.cos(phi));
+    const u=v.clone().cross(normal);
+    const worldPoint=({x,y})=>normal.clone().multiplyScalar(offset).addScaledVector(u,x).addScaledVector(v,y);
     const relative=new T.Matrix4();
     body.updateWorldMatrix(true,true);
     const inverse=body.matrixWorld.clone().invert();
@@ -1689,37 +1797,58 @@ export function create(canvas,onPick,redraw) {
       const {color,edge,order}=layer;
       relative.multiplyMatrices(inverse,object.matrixWorld);
       const geo=object.geometry;
-      const contours=tracePlane(geo.attributes.position,geo.index,relative,normal,offset,span*1e-6,Boolean(atlasId));
-      const regions=atlasId||layer.hollow?tissueRegions(contours):contours.map(ring=>({ring,holes:[]}));
+      const regions=[];
+      const world=new T.Matrix4(),sphere=new T.Sphere();
+      if(!geo.boundingSphere)geo.computeBoundingSphere();
+      // Grana, ribosomes and pores share geometry, but each has its own transform.
+      for(let j=0;j<(object.isInstancedMesh?object.count:1);j++){
+        if(object.isInstancedMesh){object.getMatrixAt(j,world);world.premultiply(relative)}
+        else world.copy(relative);
+        sphere.copy(geo.boundingSphere).applyMatrix4(world);
+        if(Math.abs(sphere.center.dot(normal)-offset)>sphere.radius)continue;
+        const contours=tracePlane(geo.attributes.position,geo.index,world,normal,offset,span*1e-6,layer.indexed===true||id==='heart',phi);
+        regions.push(...tissueRegions(contours));
+      }
+      // One pair of buffers per material/structure, even for many disjoint
+      // islands. Triangulate each island with its own holes before batching.
+      const vertices=[],indices=[],segments=[];
       for(const {ring,holes} of regions){
         const cells=T.ShapeUtils.triangulateShape(ring,holes);
         if(!cells.length)continue;
-        const outlines=[ring,...holes].map(loop=>loop.map(worldPoint));
-        const cap=new T.BufferGeometry().setFromPoints(outlines.flat());
-        cap.setIndex(cells.flat());cap.computeVertexNormals();
-        // Coplanar nested sections are composited in tissue order. Preserve
-        // depth testing against the retained side without z fighting.
-        const surface=new T.Mesh(cap,new T.MeshStandardMaterial({color,roughness:.81,
-          side:T.DoubleSide,transparent:true,opacity:layer.opacity??(atlasId?1:.97),depthWrite:false}));
-        surface.renderOrder=10+order*2;
-        surface.userData.section=object.userData.section;
-        cutGroup.add(surface);
-        const segments=[];
-        for(const loop of outlines)for(let i=0;i<loop.length;i++)segments.push(loop[i],loop[(i+1)%loop.length]);
-        const rim=new T.LineSegments(new T.BufferGeometry().setFromPoints(segments),
-          new T.LineBasicMaterial({color:edge,transparent:true,opacity:id==='heart'?.72:.98,depthWrite:false}));
-        rim.renderOrder=surface.renderOrder+1;
-        cutGroup.add(rim);faces++;
+        const offset=vertices.length;
+        for(const tri of cells)for(const i of tri)indices.push(offset+i);
+        for(const loop of [ring,...holes]){
+          const points=loop.map(worldPoint);
+          for(const [i,v] of points.entries()){
+            vertices.push(v);segments.push(v,points[(i+1)%points.length]);
+          }
+        }
+        faces++;
       }
+      if(!indices.length)continue;
+      const cap=new T.BufferGeometry().setFromPoints(vertices);
+      cap.setIndex(indices);cap.computeVertexNormals();
+      // Coplanar nested sections are composited in tissue order. Preserve
+      // depth testing against the retained side without z fighting.
+      const surface=new T.Mesh(cap,new T.MeshStandardMaterial({color,roughness:.81,
+        side:T.DoubleSide,transparent:true,opacity:layer.opacity??(id==='heart'?1:.97),depthWrite:false}));
+      surface.renderOrder=10+order*2;
+      surface.userData.section=object.userData.section;
+      cutGroup.add(surface);
+      const rim=new T.LineSegments(new T.BufferGeometry().setFromPoints(segments),
+        new T.LineBasicMaterial({color:edge,transparent:true,opacity:id==='heart'?.72:.98,depthWrite:false}));
+      rim.renderOrder=surface.renderOrder+1;
+      cutGroup.add(rim);
     }
-    canvas.dataset.cutFaces=String(faces);
+    cutGroup.userData.regions=faces;
   }
-  function drawSection(id,values,cut,{angle,gap,side,bisect},exploded,time){
-    const localAngle=angle*Math.PI/180,normal=new T.Vector3(Math.cos(localAngle),Math.sin(localAngle),0);
-    const key=[id,...values,cut,angle,bisect,Boolean(exploded)].join();
+  function drawSection(id,values,cut,{angle,azimuth=0,gap,side,bisect,turns=[0,0]},exploded,time){
+    const localAngle=angle*Math.PI/180,phi=azimuth*Math.PI/180;
+    const normal=new T.Vector3(Math.cos(localAngle)*Math.cos(phi),Math.sin(localAngle),Math.cos(localAngle)*Math.sin(phi));
+    const key=[id,...values,cut,angle,azimuth,bisect,Boolean(exploded)].join();
     if(sectionKey!==key){
       sectionKey=key;
-      sectionResult=exploded?null:globalThis.AG_GEOMETRY.sectionData(id,values,angle,cut,bisect);
+      sectionResult=exploded?null:globalThis.AG_GEOMETRY.sectionData(id,values,angle,cut,bisect,azimuth);
       disposeCap();
       if(sectionResult?.cap.length>=3){
         const points=sectionResult.cap.map(p=>new T.Vector3(...p));
@@ -1727,6 +1856,21 @@ export function create(canvas,onPick,redraw) {
         for(let i=2;i<points.length;i++)vertices.push(points[0],points[i-1],points[i]);
         const g=new T.BufferGeometry().setFromPoints(vertices);g.computeVertexNormals();
         capMesh=new T.Mesh(g,new T.MeshStandardMaterial({color:0xffb74a,emissive:0x542600,roughness:.6,side:T.DoubleSide}));
+        if(id==='cubeSum'){
+          // Retain the a³, a²b, ab², b³ partition across slanted cuts.
+          capMesh.material.colorWrite=false;capMesh.material.depthWrite=false;
+          for(const {degree,polygon} of globalThis.AG_GEOMETRY.sumRegions(sectionResult.cap,...values)){
+            const outline=polygon.map(p=>new T.Vector3(...p));
+            const tile=new T.BufferGeometry().setFromPoints(outline);
+            const indices=[];
+            for(let i=2;i<outline.length;i++)indices.push(0,i-1,i);
+            tile.setIndex(indices);tile.computeVertexNormals();
+            const fill=new T.MeshStandardMaterial({color:[0x30d4bf,0x499df8,0xffb450,0xfa7777][degree],
+              side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+            capMesh.add(new T.Mesh(tile,fill),new T.LineLoop(new T.BufferGeometry().setFromPoints(outline),
+              new T.LineBasicMaterial({color:0x16314d})));
+          }
+        }
         if(['box','cube','prism','pyramid'].includes(id)){
           const [a,b,h]=values;
           capMesh.material.polygonOffset=true;capMesh.material.polygonOffsetFactor=1;
@@ -1736,7 +1880,7 @@ export function create(canvas,onPick,redraw) {
         if(sectionResult.radius>0){
           // In-plane construction. The same clipped cap serves both halves.
           const center=normal.clone().multiplyScalar(sectionResult.d);
-          const end=center.clone().addScaledVector(new T.Vector3(-normal.y,normal.x,0),sectionResult.radius);
+          const end=center.clone().addScaledVector(new T.Vector3(-Math.sin(phi),0,Math.cos(phi)).cross(normal),sectionResult.radius);
           capMesh.material.polygonOffset=true;capMesh.material.polygonOffsetFactor=1;
           capMesh.material.polygonOffsetUnits=2;
           const ink=()=>new T.LineBasicMaterial({color:0x552700});
@@ -1753,27 +1897,41 @@ export function create(canvas,onPick,redraw) {
     if(id==='cubeSum'||id==='frustum')origin.copy(modelCenter);
     const constant=sectionResult?.d??cut*span;
     const point=origin.clone().addScaledVector(normal,constant);
-    if(!exploded&&(id==='cell'||id==='plantCell'||id==='earthLayers'||id==='plant'||id==='heart'||id==='lungs'||id==='brain')){
-      materialSection(id,normal,point,id==='heart'||id==='lungs'?key+'|'+time:key);
-      cutGroup.visible=true;canvas.dataset.cutFaces=String(cutGroup.children.length/2);
-    }else if(cutGroup)cutGroup.visible=false;
+    if(!exploded&&meshes.some(o=>o.userData.cutLayer)){
+      const moving=id.startsWith('micro')||id==='heart'||id==='lungs'||id==='circulation';
+      materialSection(id,normal,point,moving?key+'|'+time:key,phi);
+      cutGroup.visible=true;canvas.dataset.cutFaces=String(cutGroup.userData.regions);
+    }else{
+      if(cutGroup)cutGroup.visible=false;
+      // Solid geometry has a triangulated cap, not a tissue group. Count
+      // only actual filled regions, including the separate (a+b)³ tiles.
+      const regions=capMesh?.geometry.attributes.position.count>=3
+        ? (id==='cubeSum'?capMesh.children.filter(child=>child.isMesh).length:1)
+        : 0;
+      canvas.dataset.cutFaces=String(regions);
+    }
+    const baseRotation=pivot.quaternion.clone();
     const saved=pivot.position.clone(),direction=normal.clone().applyQuaternion(pivot.quaternion);
     const factor=pivot.scale.x;
     pivot.scale.multiplyScalar(.84/(1+(side==='both'?.45*gap:0)));
     renderer.autoClear=false;
     renderer.clear();
     for(const sign of side==='both'?[-1,1]:[side==='high'?1:-1]){
-      pivot.position.copy(saved).addScaledVector(direction,side==='both'?sign*.43*gap*pivot.scale.x:0);
+      const independent=side==='both'&&turns.some(Boolean);
+      pivot.quaternion.copy(baseRotation);
+      if(independent)pivot.rotateY(turns[sign<0?0:1]*Math.PI/180);
+      const axis=independent?new T.Vector3(1,0,0):direction;
+      pivot.position.copy(saved).addScaledVector(axis,side==='both'?sign*(independent?.78:.43)*gap*pivot.scale.x:0);
       pivot.updateMatrixWorld(true);
-      const plane=new T.Plane().setFromNormalAndCoplanarPoint(direction.clone().multiplyScalar(sign),point.clone().applyMatrix4(body.matrixWorld));
+      const plane=new T.Plane().setFromNormalAndCoplanarPoint(normal.clone().applyQuaternion(pivot.quaternion).multiplyScalar(sign),point.clone().applyMatrix4(body.matrixWorld));
       if(capMesh)capMesh.position.copy(origin).addScaledVector(normal,sign*span*.00012);
       if(cutGroup)cutGroup.position.copy(normal).multiplyScalar(sign*span*.00012);
       renderer.clippingPlanes=[plane];
       renderer.render(world,camera);
-      views.push({plane,position:pivot.position.clone(),scale:pivot.scale.clone()});
+      views.push({plane,rotation:pivot.quaternion.clone(),surfaceOffset:cutGroup?.position.clone(),position:pivot.position.clone(),scale:pivot.scale.clone()});
     }
     renderer.autoClear=true;
-    pivot.position.copy(saved);pivot.scale.setScalar(factor);
+    pivot.quaternion.copy(baseRotation);pivot.position.copy(saved);pivot.scale.setScalar(factor);
     pivot.updateMatrixWorld(true);
     return sectionResult;
   }
@@ -1862,7 +2020,10 @@ export function create(canvas,onPick,redraw) {
       const opacity=lobe?.27:id==='visualPath'&&p.part===6?.18:1;
       const obj=skin(mesh(g,0xffffff,[0,0,0],opacity),id==='lungs'||lobe?'lung':blood?'heart':id);
       obj.material.color.fromArray(p.color);
-      obj.userData.cutLayer=atlasLayer(id,p.part,p.color);
+      const tissue=atlasLayer(id,p.part,p.color)??(blood&&p.part<14?heartSection(p.part,p.color):null);
+      obj.userData.cutLayer=tissue?{...tissue,indexed:true}:
+        {order:p.part,color:obj.material.color.clone().lerp(new T.Color(0xffddbb),.18),
+        edge:0x723a34,indexed:true,opacity:1};
       obj.material.roughness={brain:.54,heart:.42,lungs:.61,skeleton:.78}[id]??(lobe?.64:.46);
       if(id==='heart'||blood&&p.part<14){
 
@@ -2017,6 +2178,19 @@ export function create(canvas,onPick,redraw) {
         jet.scale.y=h+.46-level;jet.position.y=level+jet.scale.y/2;
       }
     });
+  }
+  function road(id,[,x,y],parts){
+    section=parts.at(-1);
+    const end=id==='meeting'?-4.55+9.1*x/(x+y):4.55;
+    for(const side of [-1,1]){
+      const p=side*1.01;
+      line([[-5,p,.115],[5,p,.115]],0xb3c5d7,.026);
+      for(let i=-5;i<=5;i+=2)line([[i,p,-.1],[i,p,.16]],0x819bb3,.034);
+      line([[end,p,0],[end,p,1.02]],0xe0b05b,.05);
+    }
+    line([[end,-1.01,1.02],[end,1.01,1.02]],ice,.047);
+    for(let i=0;i<10;i++)mesh(new T.BoxGeometry(.105,.14,.19),i%2?0x12263d:ice,[end,.19*i-.855,.943]);
+    line([[end,-.94,.014],[end,.94,.014]],gold,.023);
   }
   function vehicle(o,i,reverse,exam){
     const pieces=[];
@@ -2294,11 +2468,203 @@ export function create(canvas,onPick,redraw) {
       }
     }
   }
+  // Local axes and distances are in the classroom model's units.
+  function construction(id,[a,b,c,dial],parts){
+    section=parts[1]||parts[0];
+    // Move the pencil marks slightly toward the viewer to avoid coincident
+    // faces on the coordinate plane. World axes for these plots are X and Z.
+    const p=(x,z)=>[x,-.035*span,z];
+    const pen=(a,b,color=gold)=>line([a,b],color,.006*span);
+    const guide=(x,y)=>{
+      pen(p(x,0),p(x,y),sky);pen(p(x,y),p(0,y),sky);
+    };
+    const dot=(x,z)=>oval(p(x,z),Array(3).fill(.021*span),ice,1,12);
+    switch(id){
+      case 'system25':guide((b-a)/2,(a+b)/2);break;
+      case 'parabola':{
+        const x=(a+b)/2,y=-((a-b)**2)/4;
+        pen(p(x,y),p(x,4));pen(p(0,y),p(x,y),sky);
+        break;
+      }
+      case 'unitCircle':{
+        const x=Math.cos(a*Math.PI/180),y=Math.sin(a*Math.PI/180);
+        pen(p(0,y),p(x,y),sky);dot(x,0);dot(0,y);break;
+      }
+      case 'tangent':
+        pen(p(a,a*a),p(a+1,a*a),mint);
+        pen(p(a+1,a*a),p(a+1,a*a+2*a),mint);
+        dot(a+1,a*a+2*a);break;
+      case 'integral':
+        for(let i=0;i<a;i++){
+          const x=i/a,y=x*x;
+          pen(p(x,y),p(x+1/a,y),ice);
+          if(i)dot(x,y);
+        }
+        break;
+      case 'triangle25':
+        pen(p(a/2,0),p(b,c),mint);dot(a/2,0);break;
+      case 'polygon':{
+        const r=b/(2*Math.sin(Math.PI/a));
+        pen(p(0,0),p(r,0));pen(p(0,0),p(r*Math.cos(2*Math.PI/a),r*Math.sin(2*Math.PI/a)));dot(0,0);break;
+      }
+      case 'pythagoras':{
+        const d=a*a+b*b,x=a*b*b/d,y=b*a*a/d;
+        pen(p(0,0),p(x,y));dot(x,y);break;
+      }
+      case 'squareSum':
+        pen(p(a,0),p(a,a+b),ice);pen(p(0,a),p(a+b,a),ice);break;
+      case 'arithSeq':case 'geomSeq':{
+        const last=id==='arithSeq'?a+(c-1)*b:a*b**(c-1);
+        for(let i=0;i<c;i++){
+          const y=c*(id==='arithSeq'?a+i*b:a*b**i)/last;
+          dot(i+.4,y);
+        }
+        break;
+      }
+      case 'mean25':{
+        const mean=(a+b+c)/3;
+        [a,b,c].forEach((v,i)=>{
+          pen(p(i*2+.8,v),p(i*2+.8,mean),v<mean?mint:gold);
+          dot(i*2+.8,v);
+        });
+        break;
+      }
+      case 'fraction':case 'sale':case 'ratio25':case 'array25':case 'log25':{
+        const [n,dx]=id==='sale'?[10,.5]:id==='fraction'?[b,6/b]:id==='ratio25'?[c,a]:id==='array25'?[a,1]:[b+1,1.2];
+        for(let i=0;i<=n;i++)pen(p(i*dx,-.08*span),p(i*dx,-.035*span),ice);
+        pen(p(0,-.08*span),p(n*dx,-.08*span));break;
+      }
+      case 'balance':{
+        // Plumb reference under the fulcrum, compared with the beam normal.
+        const theta=Math.atan((a*dial+b-c)/8)*.26;
+        pen(p(0,3),p(0,1.1),ice);
+        pen(p(0,3),p(1.9*Math.sin(theta),3-1.9*Math.cos(theta)));
+        break;
+      }
+    }
+  }
+  function electronPairs(id,shapes,parts){
+    section=parts.at(-1);
+    for(const o of shapes){
+      if(o.kind!=='ball'||o.size!==.43)continue;
+      const x=o.points[0][0];
+      // VSEPR schematic, one pair opposite the base of NH3, two across
+      // the plane of the O-H bonds in water. These dots are not orbitals.
+      for(const sign of id==='water'?[-1,1]:[0]){
+        const p=[x,.58*sign,sign?-.455:.69];
+        const cloud=oval(p,[.24,.185,.29],mint,.14);
+        cloud.rotation.x=sign*.885;
+        for(const dx of [-.088,.088])oval([x+dx,p[1],p[2]],[.057,.057,.057],mint,1,12);
+      }
+    }
+  }
+  function chemicalBond(points,atoms){
+    const half=points[0].map((x,i)=>(x+points[1][i])/2);
+    for(const end of points){
+      const distance=a=>a.points[0].reduce((sum,x,i)=>sum+(x-end[i])**2,0);
+      const nearest=atoms.reduce((a,b)=>distance(a)<distance(b)?a:b);
+      const stick=line([end,half],nearest.color,.059);
+      stick.material.roughness=.31;
+    }
+  }
+  function geographicGuide(id,[latitude,lon],parts){
+    const deg=Math.PI/180;
+    const site=(f,l,r=2.022)=>[r*Math.cos(f*deg)*Math.cos(l*deg),r*Math.cos(f*deg)*Math.sin(l*deg),r*Math.sin(f*deg)];
+    section=parts[1];
+    if(id==='globe'){
+      // The marker itself was previously inside the textured globe for
+      // many views. Carry both coordinates on the outside of the sphere.
+      const arc=(fn,c)=>line(Array.from({length:73},(_,i)=>fn(i/72)),c,.018,true);
+      if(Math.abs(latitude)<90)arc(t=>site(latitude,t*360),gold);
+      arc(t=>site(-90+180*t,lon),mint);
+      oval(site(latitude,lon,2.046),[.062,.062,.062],gold);
+    }else{
+      const end=Math.abs(latitude)===90?0:lon;
+      for(const l of new Set([0,end])){
+        oval(site(latitude,l),[.064,.064,.064],ice);
+        if(Math.abs(latitude)>1)line(Array.from({length:25},(_,i)=>site(i*latitude/24,l)),mint,.013,true);
+      }
+      for(let l=15;l<end;l+=15)line([site(latitude,l),site(latitude,l,2.10)],gold,.018);
+    }
+  }
+  // A stoichiometry demonstration, not an elementary reaction mechanism.
+  // Keep each atom and both sets of bonds allocated through the whole run.
+  function regroup([initial,final],parts){
+    const atoms=s=>s.filter(o=>o.kind==='ball');
+    const destinations=atoms(final),starts=atoms(initial);
+    section=parts[0];
+    for(const o of starts){
+      const i=destinations.findIndex(p=>p.color===o.color);
+      const target=destinations.splice(i,1)[0];
+      const a=vec(o.points[0]),b=vec(target.points[0]);
+      const sphere=oval(o.points[0],Array(3).fill(o.size),o.color,1,20);
+      sphere.material.roughness=.25;
+      animators.push(u=>{
+        const t=T.MathUtils.smoothstep(u,.25,.75);
+        sphere.position.copy(a).lerp(b,t);
+        sphere.scale.setScalar(o.size+(target.size-o.size)*t);
+      });
+    }
+    section=parts[1];
+    for(const [i,list] of [initial,final].entries()){
+      const first=meshes.length;
+      for(const o of list)if(o.kind==='line')chemicalBond(o.points,atoms(list));
+      const bonds=meshes.slice(first);
+      animators.push(u=>{
+        for(const bond of bonds)bond.scale.setScalar((i?u>=.75:u<=.25)?1:0);
+      });
+    }
+  }
+  // Keep both smooth backbones. Batch repeated beads and straight bonds by
+  // selectable component so a ray hit or an exploded group still has one name.
+  function doubleHelix(shapes){
+    const groups=new Map();
+    for(const o of shapes){
+      section=o.section;
+      if(o.points.length>2){
+        line(o.points,o.color,.056,true);
+        continue;
+      }
+      if(!groups.has(section))groups.set(section,{ball:[],line:[]});
+      groups.get(section)[o.kind].push(o);
+    }
+    const up=new T.Vector3(0,1,0);
+    const detail=16; // Small beads, including the initial frame before adaptive quality.
+    for(const [name,group] of groups){
+      section=name;
+      for(const [kind,items] of Object.entries(group)){
+        if(!items.length)continue;
+        const bead=kind==='ball';
+        const geometry=bead?new T.SphereGeometry(1,detail,Math.floor(detail*.75)):new T.CylinderGeometry(1,1,1,10);
+        const material=use(new T.MeshStandardMaterial({metalness:.07,roughness:.42,side:T.DoubleSide}));
+        const batch=use(new T.InstancedMesh(use(geometry),material,items.length));
+        items.forEach(({points,size,color},i)=>{
+          const p=vec(points[0]),scale=new T.Vector3().setScalar(size),q=new T.Quaternion();
+          if(!bead){
+            const delta=vec(points[1]).sub(p),r=size===1?.014:.079;
+            scale.set(r,delta.length(),r);
+            p.addScaledVector(delta,.5);
+            q.setFromUnitVectors(up,delta.normalize());
+          }
+          batch.setMatrixAt(i,new T.Matrix4().compose(p,q,scale));
+          batch.setColorAt(i,new T.Color(color));
+        });
+        batch.computeBoundingSphere();
+        batch.castShadow=batch.receiveShadow=true;
+        put(batch,[0,0,0]);
+      }
+    }
+  }
   function convert(shapes,model,parts,exam,values){
     if(['mirror','refraction','pressure','buoyancy'].includes(model.id))return;
     if(!exam&&['water','methane','ammonia','co2'].includes(model.id))bondAngles(model.id,shapes,parts);
     const id=model.id;
     if(id==='atom'||id==='isotope')return particles(model,values[0],shapes,parts,exam);
+    if(model.id==='dna')return doubleHelix(shapes);
+    const bonded=!exam&&['co2','methane','ammonia','water','reaction'].includes(id);
+    const atoms=bonded?shapes.filter(o=>o.kind==='ball'):[];
+    if(!exam&&['globe','parallelLength'].includes(id))geographicGuide(id,values,parts);
+    if(!exam&&['water','ammonia'].includes(id))electronPairs(id,shapes,parts);
     if(id==='salt'){
       // The two ionic species share geometry within their own sublattice.
       for(const [j,r] of [.27,.48].entries()){
@@ -2318,13 +2684,19 @@ export function create(canvas,onPick,redraw) {
       if(id==='field'&&o.kind!=='ball')continue;
       if(o.kind==='label'){
         if(id==='series'||id==='parallel')continue;
-        if(!exam)text(p[0],o.text);
+        if(!exam){
+          const tag=text(p[0],o.text);
+          if(bonded)tag.scale.set(.86,.215,1);
+          if(id==='numberLine')tag.scale.multiplyScalar(1.45);
+        }
       }else if(o.kind==='face'){
         if(id==='slope'||id==='fall')continue;
         face(p,c,model.interactive&&!model.flat?1:.48);
 
         if(id==='net')line([...p,p[0]],ice);
       }else if(o.kind==='line'){
+        if(bonded&&p.length===2){chemicalBond(p,atoms);continue}
+        if(id==='parallelLength'&&r>1&&Math.abs(values[0])===90)continue;
         if(id==='slope'||id==='fall'&&p.length===51)continue;
         if(id==='series'||id==='parallel')continue;
         const graticule=model.subject==='geography'&&r===1;
@@ -2333,8 +2705,8 @@ export function create(canvas,onPick,redraw) {
             use(new T.LineBasicMaterial({color:ice,transparent:true,opacity:.26}))),[0,0,0]);
           wire.userData.section=parts[0];continue;
         }
-        const thickness=id==='dna'?({1:.014,4:.056,6:.079})[r]:model.subject==='chemistry'?.051:span*r*.003;
-        const wire=line(p,id==='spring'?0xcde4f7:c,id==='spring'?.034:thickness, p.length>2 && ['spring','field','circulation','throw','globe','parallelLength','day','atom','dna'].includes(id));
+        const thickness=model.subject==='chemistry'&&id!=='atom'?.051:span*r*.003;
+        const wire=line(p,id==='spring'?0xcde4f7:c,id==='spring'?.034:thickness, p.length>2 && ['spring','field','circulation','throw','globe','parallelLength','day','atom'].includes(id));
         if(!wire)continue;
         if(id==='spring'){
           wire.material.metalness=.38;wire.material.roughness=.24;
@@ -2365,6 +2737,10 @@ export function create(canvas,onPick,redraw) {
           ball.material.roughness=.27;ball.material.metalness=.42;
         }
         if(model.drag&&c==='#fa7777')ball.userData.handle=true;
+        if(!exam&&id==='isotope'){
+          section=parts[i<6?0:1];
+          ball.userData.section=section;
+        }
         if(model.subject==='chemistry'){
           ball.material.roughness=.23;ball.material.metalness=.07;
         }
@@ -2398,10 +2774,13 @@ export function create(canvas,onPick,redraw) {
       mesh(new T.CylinderGeometry(.055,.058,.041,6),0x637788,[x,y,.58],1,.72);
     }
     if(!exam){
+      const beforeArrow=meshes.length;
       const length=.5+.94*mu;
       line([[0,0,.59],[0,0,1]],gold,.022);
       line([[0,0,1],[-length,0,1]],gold,.037);
       mesh(new T.ConeGeometry(.105,.25,18),gold,[-length-.125,0,1]).rotation.z=Math.PI/2;
+      const arrow=meshes.slice(beforeArrow);
+      animators.push(u=>{for(const o of arrow)o.scale.setScalar(u<1?1:0)});
     }
     const moving=meshes.slice(first).map(o=>[o,o.position.x]);
     animators.push(time=>{
@@ -2475,12 +2854,13 @@ export function create(canvas,onPick,redraw) {
       renderer.setPixelRatio(Number(size.split(',')[2]));renderer.setSize(w,h,false);
       camera.aspect=w/h;camera.updateProjectionMatrix();currentSize=size;
     }
-    const key=[id,coarse,...values,['newton','series','parallel','lever','throw'].includes(id)&&size,id==='reaction'&&time>.5,id==='earthLayers'&&cut<1].join();
+    const key=[id,coarse,...values,['newton','series','parallel','lever','throw','meeting','chase','trip','friction','numberLine'].includes(id)&&size,exam&&id==='reaction'&&time>.5,id==='earthLayers'&&cut<1].join();
     if(key!==previous){
       delete canvas.dataset.map;delete canvas.dataset.botany;
       reset();previous=key;
       const bounds=new T.Box3();
-      for(const o of shapes)for(const point of o.points){
+      const reaction=id==='reaction'&&!exam?model.states(...values):null;
+      for(const o of reaction?reaction.flat():shapes)for(const point of o.points){
         const v=vec(point);bounds.expandByPoint(v);
         if(o.kind==='ball')bounds.expandByPoint(v.clone().addScalar(o.size)).expandByPoint(v.clone().subScalar(o.size));
       }
@@ -2528,7 +2908,16 @@ export function create(canvas,onPick,redraw) {
       if(id==='vector'&&!exam)bounds.expandByPoint(vec([1,2,0]));
       const center=bounds.getCenter(new T.Vector3());
       span=Math.max(.01,...bounds.getSize(new T.Vector3()).toArray())*.5;
-      if(model.atlasParts)atlas(id,parts,values,model.routes,model.cycle);
+      if(model.detail31){
+        model.detail31(T,(i,g,color,opacity=1,order=i)=>{
+          section=parts[i];
+          const obj=mesh(g,color,[0,0,0],opacity,0);
+          obj.material.roughness=.58;
+          if(model.sectionable&&order>=0)obj.userData.cutLayer={order,color:new T.Color(color).lerp(new T.Color(0xffdbad),.15),opacity:1,edge:0x793e38};
+          return obj;
+        },fn=>animators.push(fn),values);
+      }
+      else if(model.atlasParts)atlas(id,parts,values,model.routes,model.cycle);
       else if(id==='cubeSum')sumBlocks(shapes);
       else if(!exam&&id==='net')foldingCube(shapes,parts,values[0]);
       else if(!exam&&(id==='point'||id==='vector'))coordinates(id,values,parts);
@@ -2537,6 +2926,7 @@ export function create(canvas,onPick,redraw) {
       else if(id==='plantCell')leafCell(values,parts);
       else if(id==='plant')waterTransport(values,parts);
       else if(id==='frustum')frustum(values,parts,exam);
+      else if(reaction)regroup(reaction,parts);
       else if(id==='tank')reservoir(values,parts,exam);
       else if(id==='gravity')gravityRig(shapes,parts,exam);
       else if(id==='throw')launchBench(shapes,parts,exam);
@@ -2548,18 +2938,22 @@ export function create(canvas,onPick,redraw) {
       else {
         if(model.subject==='geography')globe(parts,id,values[0],exam);
         if(model.subject==='physics')apparatus(model,values,parts,exam);
+        if(!exam&&model.subject==='math')construction(id,values,parts);
+        if(!exam&&['meeting','chase','trip'].includes(id))road(id,values,parts);
         convert(shapes,model,parts,exam,values);
       }
       if(!exam)partition(parts,id,values);
-      const fit=(!exam&&['point','vector'].includes(id)?.91:['cube','ammonia','array25'].includes(id)?.79:['tank','frustum','globe','fraction'].includes(id)?.9:['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
-      const factor=id==='pressure'||id==='buoyancy'?Math.min(.95,camera.aspect*.9):id==='mirror'?Math.min(camera.aspect*1.02,1.46):id==='refraction'?1.06:id==='newton'?Math.min(camera.aspect,2.2)*1.035:
+      const fit=(!exam&&['arithSeq','geomSeq','mean25','log25'].includes(id)?.92:!exam&&['point','vector'].includes(id)?.91:['cube','ammonia','array25'].includes(id)?.79:['tank','frustum','globe','fraction'].includes(id)?.9:['salt','methane'].includes(id)?.69:['spring','pendulum','throw','isotope','gravity','field','mirror','refraction','series','parallel'].includes(id)?.89:id==='cubeSum'?.65:id==='heart'||id==='lungs'?1.01:id==='relief'?.94:id==='box'||id==='net'||id==='pyramid'?.94:1.07)/span;
+      const factor=id==='pressure'||id==='buoyancy'?Math.min(.95,camera.aspect*.9):id==='mirror'?Math.min(camera.aspect*1.02,1.46):id==='refraction'?1.06:['meeting','trip','chase','friction','numberLine'].includes(id)?Math.min(1.58,Math.max(1,camera.aspect*.97)):
+        id==='newton'?Math.min(camera.aspect,2.2)*1.035:
         ['series','parallel'].includes(id)?Math.min(camera.aspect*1.04,1.29):
         id==='lever'?Math.min(camera.aspect*.91,1.08):
         id==='throw'&&values[1]<=60?Math.min(camera.aspect*.91,1.38):1;
       body.scale.setScalar(factor*fit);body.position.copy(center).multiplyScalar(-factor*fit);
     }
     const inspectStem=id==='plant'&&cut<1&&zoom>6;
-    const visual=[focus,alpha,stepGroup,inspectStem,...(hiddenParts||[])].join(';');
+    const openChambers=id==='heart'&&cut<1&&slice?.openChambers&&!exam;
+    const visual=[focus,alpha,stepGroup,inspectStem,openChambers,...(hiddenParts||[])].join(';');
     if(visual!==lastFocus){
       for(const o of meshes){
         if(o.userData.envelope)o.visible=!focus;
@@ -2568,7 +2962,7 @@ export function create(canvas,onPick,redraw) {
         if(!o.userData.envelope)o.visible=!hiddenParts?.has(o.userData.section);
         const k=parts.indexOf(o.userData.section);
         if(inspectStem&&k!==1)o.visible=false;
-
+        if(openChambers&&k>=0&&k<4&&o.userData.cutLayer?.order===3)o.visible=false;
         const faded=stepGroup>=0?[0,1,1,2,1,2,2,3][k]!==stepGroup:focus&&!active;
         if(model.atlasParts||id==='cubeSum')o.castShadow=!o.userData.flow&&!faded&&alpha===1&&(active||o.userData.opacity===1);
         o.material.opacity=faded?.055:active&&!(id==='atom'&&o.userData.opacity<.1)?1:o.userData.opacity*alpha;
@@ -2593,7 +2987,7 @@ export function create(canvas,onPick,redraw) {
     }
     pivot.rotation.set(tilt+(centrosome?.51:0),yaw-(centrosome?.52:0),0,'XYZ');
     const scale=solids.includes(id)&&!exam?Math.pow(values[0]/model.vars[0].value,.27):1;
-    let factor=Math.min(1,camera.aspect)*Math.min((id==='sphere'||id==='section')?1.075:1.16,scale)/(1+exploded*(id==='cubeSum'?1.02:.85));
+    let factor=Math.min(1,camera.aspect)*Math.min((id==='sphere'||id==='section')?1.075:1.16,scale)/(1+exploded*(id==='cubeSum'?1.02:['cell','plantCell'].includes(id)?1.24:.85));
     if(id==='atom')factor=Math.min(1,camera.aspect)*1.045/(1+exploded*.22);
     if(id==='isotope')factor=Math.min(1,camera.aspect)*.98/(1+exploded*.24);
     if(!exam && (id==='cone'||id==='cylinder')){
@@ -2667,6 +3061,8 @@ export function create(canvas,onPick,redraw) {
       slow=performance.now()-start>42?slow+1:Math.max(0,slow-1);
       if(slow>=5){coarse=true;renderer.shadowMap.enabled=false;world.environment=null}
     }
+    canvas.dataset.triangles=String(renderer.info.render.triangles);
+    canvas.dataset.calls=String(renderer.info.render.calls);
     return measured;
   }
   function pointer(event){
@@ -2683,14 +3079,22 @@ export function create(canvas,onPick,redraw) {
   }
   function pick(event){
     const ray=pointer(event);
-    const oldPosition=pivot.position.clone(),oldScale=pivot.scale.clone();
+    const oldRotation=pivot.quaternion.clone(),oldPosition=pivot.position.clone(),oldScale=pivot.scale.clone();
+    const originalOffset=cutGroup?.position.clone();
     const hits=(views.length?views:[{position:oldPosition,scale:oldScale}]).flatMap(view=>{
+      // The same section mesh is drawn twice with opposite depth offsets.
+      // Pick it at the offset used by this half, including the first pass.
+      if(view.surfaceOffset&&cutGroup)cutGroup.position.copy(view.surfaceOffset);
+      if(view.rotation)pivot.quaternion.copy(view.rotation);
       pivot.position.copy(view.position);pivot.scale.copy(view.scale);pivot.updateMatrixWorld(true);
       return ray.intersectObjects(cutGroup?.visible?meshes.concat(cutGroup.children):meshes,false).filter(hit=>(!view.plane||view.plane.distanceToPoint(hit.point)>=0)&&hit.object.visible&&hit.object.userData.section&&!hit.object.userData.envelope);
     }).sort((a,b)=>a.distance-b.distance);
-    pivot.position.copy(oldPosition);pivot.scale.copy(oldScale);pivot.updateMatrixWorld(true);
+    if(originalOffset)cutGroup.position.copy(originalOffset);
+    pivot.quaternion.copy(oldRotation);pivot.position.copy(oldPosition);pivot.scale.copy(oldScale);pivot.updateMatrixWorld(true);
     const hit=hits.find(h=>h.object.material.opacity>=.5)||hits[0];
     if(hit)onPick(hit.object.userData.section);
   }
   return {render,pick,vertex,retry(){previous='';redraw()},dispose(){disposed=true;if(fence)gl.deleteSync(fence);request?.abort();earth?.dispose();env.dispose();for(const {color,bump} of tissueMaps.values()){color.dispose();bump.dispose()}tissueMaps.clear();keyLight.shadow.dispose();reset();renderer.dispose();renderer.forceContextLoss()}};
 }
+
+export {tracePlane,tissueRegions};

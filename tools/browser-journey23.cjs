@@ -92,7 +92,9 @@ async function check(engine,opts){
       await page.locator('#ag16Mode option[value=student]').waitFor({state:'attached'});
       await mode('student');
       await page.locator('#ag16Nav .ag17-more .ag24-archive').waitFor({state:'attached'});
-      assert.equal(await page.locator('#ag16Nav [data-menu-key=journey]').count(),0);
+      assert.equal(await page.locator('#ag16Nav [data-menu-key=journey]').count(),1);
+      assert.equal(await page.locator('#ag16Nav .ag17-more [data-menu-key=journey]').getAttribute('href'),'journey23.html');
+      assert.equal(await page.locator('#ag16Bottom [data-menu-key=journey]').count(),0);
       assert.deepEqual(await page.locator('#ag16Nav .ag24-archive a').evaluateAll(as=>as.map(a=>a.dataset.menuKey)),['mistakes','challenge']);
       assert.equal(await page.locator('#ag16Bottom [data-menu-key=challenge],#ag16Bottom [data-menu-key=mistakes]').count(),0);
       assert.equal(await page.evaluate(()=>window.ORT_PROFILE12.id),owner.profileId);

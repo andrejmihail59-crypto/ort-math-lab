@@ -30,7 +30,7 @@ function installWebAssets(app, express, directory = __dirname) {
   const installIcons = manifest.icons.map(icon=>icon.src.slice(1));
   installIcons.push('icons/agartuu-app22.ico','icons/agartuu-app22-16.png','icons/agartuu-app22-32.png',
     'icons/agartuu-app22-48.png','icons/agartuu-app22-apple.png');
-  const publicFiles = new Set([...files, ...fonts, ...icons, ...installIcons, ...('bones muscle heart lung gut nerve renal hormone lymph sense'.split(' ').map(n=>'artwork/atlas27-'+n+'.glb')), 'artwork/heart26.glb','artwork/circulation26.glb','artwork/digestion26.glb','artwork/visualPath26.glb','artwork/lungs26.glb','artwork/skeleton26.glb','artwork/brain26.glb','artwork/brain25.glb','artwork/earth24.webp','artwork/journey23.webp','artwork/winter21.webp', 'artwork/winter217-banner.webp', 'artwork/winter217-footer.webp']);
+  const publicFiles = new Set([...files, ...fonts, ...icons, ...installIcons, ...('bones muscle heart lung gut nerve renal hormone lymph sense'.split(' ').map(n=>'artwork/atlas27-'+n+'.glb')), 'artwork/heart26.glb','artwork/circulation26.glb','artwork/digestion26.glb','artwork/visualPath26.glb','artwork/lungs26.glb','artwork/skeleton26.glb','artwork/brain26.glb','artwork/brain25.glb','artwork/earth24.webp','artwork/journey23.webp','artwork/tian31.webp','artwork/winter21.webp', 'artwork/winter217-banner.webp', 'artwork/winter217-footer.webp']);
   const assetFiles = new Set([...publicFiles].filter(name => /\.(css|js)$/.test(name)).concat(Object.keys(scriptFiles)));
   function releaseId() {
     const hash = createHash('sha256');
@@ -67,7 +67,17 @@ function installWebAssets(app, express, directory = __dirname) {
           .replace(/<\/head>/i, '<link rel="stylesheet" href="/mobile181.css"><link rel="stylesheet" href="/winter21.css"></head>')
           .replace(/<\/body>/i, '<script defer src="/footer-contacts.js"></script><script defer src="/mobile181.js"></script><script defer src="/winter21.js"></script></body>')
         : shell;
-      const branded = prepared
+      // One app identity across localized titles and standalone launchers.
+      const title = value => {
+        if (!value.trim()) return manifest.name;
+        if (value.includes('AGARTUU')) return value.replace(/AGARTUU(?: \d+\.\d+)?/,manifest.name);
+        return /^ORT \d+\.\d+$/.test(value) ? manifest.name : value+' · '+manifest.name;
+      };
+      const branded = (sharedShell ? prepared.replace('</head>','<link rel="stylesheet" href="/premium31.css"><script src="/premium31.js"></script></head>') : prepared)
+        .replace(/<title([^>]*)>([^<]*)<\/title>/i,(_,attrs,text)=>
+          '<title'+attrs.replace(/(data-(?:ky|ru)=")([^"]*)"/g,(_,attr,label)=>attr+title(label)+'"')+'>'+title(text)+'</title>')
+        .replace(/<meta name="(?:apple-mobile-web-app-title|application-name)"[^>]*>/gi,'')
+        .replace(/<head>/i,'<head><meta name="application-name" content="'+manifest.name+'"><meta name="apple-mobile-web-app-title" content="'+manifest.short_name+'">')
         .replace(/<link\b[^>]*\brel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]*>/gi,'')
         .replace(/(<link\b[^>]*\brel=["']manifest["'][^>]*\bhref=["'])[^"']+/, '$1/manifest.webmanifest?v='+release)
         .replace(/<\/head>/i,'<link rel="icon" sizes="any" href="/icons/agartuu-app22.ico?v='+release+'">' +

@@ -88,7 +88,17 @@
   // Mesh coordinates (X right, Y up, Z towards viewer), in lesson units.
   // Intersect the convex faces with x cos θ + y sin θ = d. Pyramids
   // from a point on the cut to the clipped faces partition the lower part.
-  function sectionData(id,values,degrees,offset,equal=false){
+  function sectionData(id,values,degrees,offset,equal=false,azimuth=0){
+    // Change the basis of the cutting plane, not the body's dimensions.
+    if(azimuth){
+      const phi=azimuth*Math.PI/180,c=Math.cos(phi),s=Math.sin(phi);
+      const measured=measureInFrame(id,values,degrees,offset,equal,([x,y,z])=>[c*x+s*z,y,c*z-s*x]);
+      if(measured)measured.cap=measured.cap.map(([x,y,z])=>[c*x-s*z,y,c*z+s*x]);
+      return measured;
+    }
+    return measureInFrame(id,values,degrees,offset,equal);
+  }
+  function measureInFrame(id,values,degrees,offset,equal,project){
     const [a,b,c]=values,theta=degrees*Math.PI/180,u=Math.cos(theta),v=Math.sin(theta);
     const dot=([x,y])=>u*x+v*y;
     const sub=(p,q)=>p.map((x,i)=>x-q[i]);
@@ -115,10 +125,11 @@
       faces=solid(circle(a,-h/2),circle(r,h/2));
       total=Math.PI*h*(a*a+a*r+r*r)/3;round=true;
     }else return null;
+    if(project)faces=faces.map(face=>face.map(project));
     const projections=faces.flat().map(dot);
     const lo=Math.min(...projections),hi=Math.max(...projections);
     function measure(d){
-      const cuts=new Map(),origin=[u*d,v*d,0];
+      const cuts=new Map(),clipped=[];
       let volume=0;
       for(const face of faces){
         const poly=[];
@@ -132,14 +143,20 @@
             cuts.set(pt.map(x=>Math.round(x*1e8)).join(','),pt);
           }
         }
-        for(let i=2;i<poly.length;i++){
-          const n=cross(sub(poly[i-1],poly[0]),sub(poly[i],poly[0]));
-          volume+=Math.abs(sub(poly[0],origin).reduce((sum,x,k)=>sum+x*n[k],0))/6;
-        }
+        if(poly.length>=3)clipped.push(poly);
       }
       const cap=[...cuts.values()];
       const angle=([x,y,z])=>Math.atan2(z,u*y-v*x);
       const center=cap.reduce((sum,p)=>sum.map((x,i)=>x+p[i]/cap.length),[0,0,0]);
+      // The normal foot on the plane can be outside a narrow body. The
+      // centroid of the cut polygon is always inside these convex solids.
+      for(const poly of clipped){
+        const fromCenter=sub(poly[0],center);
+        for(let i=2;i<poly.length;i++){
+          const n=cross(sub(poly[i-1],poly[0]),sub(poly[i],poly[0]));
+          volume+=Math.abs(fromCenter.reduce((sum,x,k)=>sum+x*n[k],0))/6;
+        }
+      }
       cap.sort((p,q)=>angle(sub(p,center))-angle(sub(q,center)));
       let area=0;
       for(let i=2;i<cap.length;i++)
@@ -184,7 +201,44 @@
     }
     return [...segments.values()];
   }
-  const geometry={unitGrid,sectionData,models,project,slice,hingedFaces};
+  // Planar patterns in the same units as the solid. Disk radii and sector
+  // angles are exact, including at the steepest supported frustum.
+  function development(id,[a,b,h]){
+    if(id==='frustum'){
+      const l=Math.hypot(h,a-b),outer=a*l/(a-b),inner=b*l/(a-b);
+      return {outer,inner,sweep:tau*(a-b)/l,disks:[[0,outer+a,a],[0,inner-b,b]]};
+    }
+    if(id==='cube')b=h=a;
+    if(id!=='box'&&id!=='cube')return null;
+    return {panels:[[0,0,a,h],[a,0,b,h],[a+b,0,a,h],[2*a+b,0,b,h],[0,-b,a,b],[0,h,a,b]]};
+  }
+  // Clip a convex cap against the three interfaces in (a+b)^3. In Three
+  // coordinates the depth axis runs from front to back with reversed sign.
+  function sumRegions(cap,a,b){
+    let regions=[{polygon:cap,degree:0}];
+    for(const axis of [0,1,2]){
+      const d=p=>(axis===2?-1:1)*p[axis]-(a-b)/2;
+      const next=[];
+      for(const {polygon,degree} of regions){
+        const side=polygon.map(d);
+        if(Math.max(...side)<1e-9){next.push({polygon,degree});continue}
+        if(Math.min(...side)>-1e-9){next.push({polygon,degree:degree+1});continue}
+        for(const sign of [-1,1]){
+          const part=[];
+          polygon.forEach((p,i)=>{
+            const j=(i+1)%polygon.length,x=sign*side[i],y=sign*side[j];
+            if(x>=-1e-9)part.push(p);
+            if(x*y<0&&Math.min(Math.abs(x),Math.abs(y))>1e-9)
+              part.push(p.map((v,k)=>v+(polygon[j][k]-v)*x/(x-y)));
+          });
+          if(part.length>=3)next.push({polygon:part,degree:degree+(sign>0?1:0)});
+        }
+      }
+      regions=next;
+    }
+    return regions;
+  }
+  const geometry={sumRegions,development,unitGrid,sectionData,models,project,slice,hingedFaces};
   if(typeof module==='object' && module.exports) module.exports=geometry;
   else global.AG_GEOMETRY=geometry;
 })(globalThis);
