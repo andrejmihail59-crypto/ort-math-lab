@@ -31,12 +31,14 @@ const decisions=[
   {id:'ort26-quant-206',status:'ARCHIVED',date:'2026-12-31',reason:'Same free scale ratio and difference comparison as quant-024',replacement:'ort26-repair-004'},
   {id:'ort26-quant-255',status:'ARCHIVED',date:'2026-12-31',reason:'Same square root of a power and exponent as quant-062',replacement:'ort26-repair-005'},
   {id:'ort26-quant-420',status:'ARCHIVED',date:'2026-12-31',reason:'Same five-object nonadjacency permutation as math-082',replacement:'ort26-repair-006'},
-  {id:'ort26-quant-443',status:'ARCHIVED',date:'2026-12-31',reason:'Same comparison of consecutive fractions as quant-131',replacement:'ort26-repair-007'}
+  {id:'ort26-quant-443',status:'ARCHIVED',date:'2026-12-31',reason:'Same comparison of consecutive fractions as quant-131',replacement:'ort26-repair-007'},
+  {id:'ort26-quant-049',status:'ARCHIVED',date:'2026-12-31',reason:'Same two-digit parity and digit-sum count as math-038',replacement:'ort26-repair-008'}
 ];
 // Older identities retain their published source records. Apply shared skills
 // at assembly so cross-section variants also rotate together.
 const relatedSkills=new Map([
   ['separated-permutations',['math-082','repair-006']],
+  ['digit-parity',['math-038','repair-008']],
   ['adjacent-fractions',['quant-131','repair-007']],
   ['arc-diameter',['quant-028','repair-003']],
   ['ratio-difference',['quant-024','repair-004']],

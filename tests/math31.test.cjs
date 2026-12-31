@@ -1,0 +1,152 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const window={ORT_BANK_V7:[],ORT_RU72:[]};
+vm.runInNewContext(fs.readFileSync(require.resolve('../ort26'),'utf8'),{window});
+
+// Second pass, remaining 45 math IDs. Values calculated independently of
+// the stored index. Compare exact integers when possible, including #6.
+const compare=(a,b)=>a>b?0:a<b?1:2;
+const indeterminate=(...pairs)=>{
+  assert(new Set(pairs.map(p=>compare(...p))).size>1);
+  return 3;
+};
+const comparisons=new Map([
+  [6,compare(7*20*3,12*7*5)],
+  [7,indeterminate(...[[-2,1],[-1,2]].map(([a,b])=>[a**3*b,a*b**3]))],
+  [9,compare(60/2,60)],
+  [10,compare(Math.log2(32/4),Math.sqrt(10))],
+  [11,compare(Math.sqrt(9+16),Math.sqrt(9)+Math.sqrt(16))],
+  [13,compare(-3*(7-5+6)/(2-4),11)],
+  [17,compare(1/25,.2)],
+  [19,indeterminate(...[4+3,4-3].map(x=>[Math.abs(x),4]))],
+  [20,compare(1,-1)], // n(n+1) even, 2n-1 odd
+  [21,compare(Math.sqrt(3*12)+Math.sqrt(3*9),12)],
+  [22,compare(125*80,100*100)],
+  [26,0], // r=a>0 and two intersections require r²-b²>0
+  [28,compare(Math.hypot(8,6)*5,8*6)],
+  [29,indeterminate(...[-1,1].map(r=>[2*r,r]))]
+]);
+const count=Array.from({length:45},(_,i)=>10+2*i).filter(n=>n%10+Math.trunc(n/10)===11).length;
+const results=new Map([
+  [32,10+20],[34,100-15-10-20-10-20-5],[37,54/(9-6)-12],[38,count],
+  [39,'1/8'], // (15-12)/24
+  [40,4*Math.hypot(8,15)],[42,(180-110)/2+'°'],[43,Math.sqrt(7.2/.05)],
+  [45,4**2-2**2],[46,2*(3+4)*Math.sqrt(48/3)],[48,18*4/3*5/3],
+  [49,'a²+bc'], // a,b,c all odd
+  [50,Math.cbrt(125)+6-2],[51,9], // equal sides of nine violate 2*9>20
+  [54,75],[56,(100-36)/4],[60,'3√3'],[61,(7**2-29)/2],
+  [62,Math.sqrt(1+15+9)-1],[68,2+((9-9/9)/2)**2],[71,8+9*(23-8)/5],
+  [76,Math.floor(300/(18*24/6))],[79,400-400*15/24],[80,82*10/(6+35)],
+  [88,'5/12'],[89,'−3/4'],[90,Math.sqrt(2**3+1)],[91,(100-36)+'π'],
+  [94,360/(180/9)],[96,(17+21-24)/2],[100,(14-2)/2]
+]);
+test('31 · independent bilingual keys and geometry for the second math review',()=>{
+  assert.equal(comparisons.size+results.size,45);
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    for(const [n,value] of [...comparisons,...results]){
+      const id='ort26-math-'+String(n).padStart(3,'0');
+      const row=rows.find(q=>q.canonicalId===id);
+      if(comparisons.has(n))assert.equal(row.answer,value,id);
+      else{
+        assert.equal(row.options.filter(s=>s===String(value)).length,1,id);
+        assert.equal(row.options[row.answer],String(value),id);
+      }
+      if(n===28)assert.match(row.figure,/<text x="178" y="72">F<\/text>/);
+    }
+  }
+});
+
+test('31 · first 16 pending comparisons and problems through quant-034',()=>{
+  const keys=new Map([
+    [1,compare(18/3+2*4,2*(9-3))],[3,compare(-1/4,1/4)],
+    [4,compare(40*6-(4*30+40/2),100)],[6,compare(4*100+5,.0405*10000)],
+    [7,compare(-5+5,5)],[8,compare((-8+2)/2,-2)],
+    [11,compare(Math.hypot(2,1),2)],[15,0], // difference 4xy>0
+    [17,compare(-99+101,0)],[18,compare(9*14,25*5)],
+    [19,compare(25*14,36*10)],[20,compare(3*3-5*2,-1)],
+    [22,compare(2/3,2)],[27,indeterminate([-3,-8],[-9,-8])],
+    [29,compare([2,4,7,16,40-29].sort((a,b)=>a-b)[2],8)]
+  ]);
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const get=n=>rows.find(r=>r.canonicalId==='ort26-quant-'+String(n).padStart(3,'0'));
+    for(const [n,key] of keys)assert.equal(get(n).answer,key,'quant '+n);
+    const b=get(34);
+    assert.deepEqual(Array.from(b.options).filter(x=>-2*(3-Number(x.replace('−','-')))-8===0),[b.options[b.answer]]);
+    const rays=[...get(4).figure.matchAll(/M135 79L([\d.]+) ([\d.]+)/g)];
+    const angles=rays.map(([,x,y])=>(360+Math.atan2(x-135,79-y)*180/Math.PI)%360);
+    assert.equal(angles.length,2);
+    for(const [i,expected] of [240,140].entries())assert(Math.abs(angles[i]-expected)<.02);
+  }
+});
+
+test('31 · digit reversal replaces duplicate digit-sum enumeration without deleting the original',()=>{
+  const core=require('../bank_core');
+  const matches=Array.from({length:45},(_,i)=>10+2*i).filter(n=>Number(String(n).split('').reverse().join(''))-n===27);
+  assert.deepEqual(matches,[14,36,58]);
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const get=id=>rows.find(r=>r.canonicalId==='ort26-'+id);
+    const old=get('quant-049'), replacement=get('repair-008');
+    assert.equal(core.eligible(old),false);
+    assert.equal(core.eligible(replacement),true);
+    assert.equal(replacement.options[replacement.answer],String(matches.length));
+    for(const [n,answer] of [[36,55-35],[38,'x³'],[39,'b²−a'],[40,2+4],[41,360/60],[42,'2n−1'],[47,'24/t−2'],[48,124/2+'°'],[49,3],[50,'−1'],[53,12*4/2]]){
+      const q=get('quant-0'+n);
+      assert.equal(q.options[q.answer],String(answer),q.id);
+    }
+  }
+});
+
+test('31 · independent witnesses and construction lengths through quant-068',()=>{
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const q=n=>rows.find(r=>r.canonicalId==='ort26-quant-0'+n);
+    const chosen=n=>q(n).options[q(n).answer];
+    assert.equal(chosen(55),'3/8');
+    assert.equal(chosen(56),32*2+'°');
+    assert.equal(q(57).answer,(1+27-6)%7);
+    assert.equal(q(58).answer,compare(-1*(1+1),0));
+    assert.equal(q(60).answer,indeterminate([-1,-1],[-1,1]));
+    assert.equal(q(61).answer,compare(Math.hypot(35,84),182-91));
+    assert.equal(q(65).answer,compare(-1/2,-1/4));
+    assert.equal(q(67).answer,compare(1-2*(-1),1-1));
+    assert.equal(q(68).answer,compare(2-(-3+1)**2,2-(1+1)**2));
+    const [cx,dx,dy]=q(56).figure.match(/M26 126H([\d.]+)L([\d.]+) ([\d.]+)Z/).slice(1).map(Number);
+    assert(Math.abs(Math.hypot(dx-126,126-dy)-100)<.01);
+    assert(Math.abs(Math.hypot(dx-cx,126-dy)-(cx-126))<.01);
+  }
+});
+
+test('31 · angles, powers, graph intersections and speed through quant-100',()=>{
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const q=n=>rows.find(r=>r.canonicalId==='ort26-quant-'+String(n).padStart(3,'0'));
+    assert.equal(q(75).answer,compare((180-116)/2,32));
+    assert.equal(q(77).answer,compare(Math.cbrt(-8),Math.cbrt(-5)));
+    assert.equal(q(84).answer,compare(12/15,.8));
+    assert.equal(q(85).answer,compare((51/50)**-3,(50/51)**2));
+    const chosen=n=>q(n).options[q(n).answer];
+    assert.equal(+chosen(94),66/(4+7));
+    const A=t=>t<=10?.4*t:t<=15?4:4+.4*(t-15),B=t=>14-.4*t;
+    const times=Array.from({length:31},(_,i)=>i);
+    assert.deepEqual(times.filter(t=>A(t)===B(t)),[+chosen(95)]);
+    assert.equal(B(0)-B(+chosen(97)),6);
+    const x=+q(100).figure.match(/M110 8L([\d.]+) 149/)[1];
+    assert(Math.abs(Math.atan2(141,x-110)*180/Math.PI-72)<.001);
+    assert.equal(+chosen(100),(180-72)/3);
+  }
+});
+
+test('31 · parity, tariffs, midpoint and triangle boundaries through quant-116',()=>{
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const q=n=>rows.find(r=>r.canonicalId==='ort26-quant-'+n);
+    const domain=Array.from({length:8},(_,i)=>i-3);
+    const cubeRoot=(Math.sqrt(9)**3+1)/2;
+    for(const [n,expected] of [[102,'mn'],[107,12*(9-4)],[108,Math.round(Math.log(162/2)/Math.log(3))],
+        [110,4000*.015+10],[111,2*(3+1)-(-2+5)],[112,cubeRoot],[114,domain.filter(x=>x*x<5).length+'/8'],
+        [115,14-9+1],[116,'c>12']]){
+      assert.equal(q(n).options[q(n).answer],String(expected),String(n));
+    }
+    const points=[...q(111).figure.matchAll(/<circle cx="(\d+)" cy="(\d+)"/g)];
+    for(const axis of [1,2])assert.equal(2*points[1][axis],+points[0][axis]+Number(points[2][axis]));
+  }
+});

@@ -80,6 +80,46 @@ test('27 · every new KY/RU practice pair has one distinct worksheet position an
       ['ort26-quant-168',["\\(\\lvert x-3\\rvert=5,\\ \\lvert y+1\\rvert=4,\\ x<0<y,\\quad xy=?\\)", "\\(\\lvert x-3\\rvert=5,\\ \\lvert y+1\\rvert=4\\)\n\\(x<0<y,\\quad xy=?\\)"]]
     ]);
     const legacy=[...map.values()].map(row=>{
+      if(row.canonicalId==='ort26-quant-004'){
+        const hand='M135 79L157.50 105.81M119.41 88A18 18 0 0 0 146.57 92.79';
+        assert(row.figure.includes(hand));
+        return {...row,figure:row.figure.replace(hand,'M135 79L161.8 101.5M119 88A18 18 0 0 0 149 90')};
+      }
+      if(row.canonicalId==='ort26-quant-011'&&!edition){
+        assert.equal(row.explanation,'ABC тик бурчтуу үч бурчтугунда ∠BAC = 45° болгондуктан, AB = BC. ABE үч бурчтугунда BE гипотенузасы AB катетинен узун. Демек, BE > BC.');
+        return {...row,explanation:'ABC тик бурчтуу үч бурчтугунда AB = BC. ABE үч бурчтугунун гипотенузасы BE катети AB дан узун.'};
+      }
+      if(row.canonicalId==='ort26-quant-056'){
+        const sides='M26 126H240.059L169.837 36.121ZM126 126L169.837 36.121';
+        assert(row.figure.includes(sides));
+        row={...row,figure:row.figure.replace(sides,'M26 126H239.91L169.84 36.12ZM126 126L169.84 36.12')};
+      }
+      if(row.canonicalId==='ort26-quant-056'&&!edition){
+        assert.equal(row.question,'A, B, C чекиттери бир түз сызыкта ушул тартипте жайгашкан. AB = BD, BC = CD, ∠ADB = 32°. ∠BDC = ?');
+        return {...row,question:'A, B, C бир түз сызыкта. AB = BD, BC = CD, ∠ADB = 32°. ∠BDC = ?'};
+      }
+      if(row.canonicalId==='ort26-quant-065'&&!edition){
+        assert.equal(row.explanation,'Бөлчөктөрдү жалпы бөлүмгө келтиребиз. 3/(6a) = 1/(2a) = 2 · 1/(4a). Оң жактагы сан терс. Аны 2ге көбөйткөндө андан кичине сан чыгат.');
+        return {...row,explanation:'Сол жактагы сумманы жалпы бөлүмгө келтиребиз. 3/(6a) = 1/(2a). Бул оң жактагы терс сандан эки эсе алыс, демек кичине.'};
+      }
+      if(row.canonicalId==='ort26-quant-100'){
+        const secant='M110 8L155.814 149';
+        assert(row.figure.includes(secant));
+        return {...row,figure:row.figure.replace(secant,'M110 8L156 149')};
+      }
+      if(row.canonicalId==='ort26-quant-114'&&!edition){
+        assert.equal(row.question,'−3төн 4кө чейинки бүтүн сандардын ар бири бирдей ыктымалдык менен тандалат. Эки чек тең кирет. Тандалган n саны үчүн n² < 5 болуу ыктымалдыгы канча?');
+        return {...row,question:'−3 ≤ n ≤ 4 аралыгындагы бүтүн сандардын бирин туш келди тандашты. n² < 5 болуу ыктымалдыгы?'};
+      }
+      if(row.canonicalId==='ort26-quant-115'&&!edition){
+        assert.equal(row.question,'ABC үч бурчтугунда AB = 9, AC = 14. BC жагынын узундугунун эң кичине бүтүн мааниси канча?');
+        return {...row,question:'AB = 9, AC = 14. BC эң аз дегенде канча бүтүн бирдикке барабар болушу мүмкүн?'};
+      }
+      if(row.canonicalId==='ort26-math-028'){
+        const cleared=labels([[178,72,'F']]);
+        assert(row.figure.includes(cleared));
+        return {...row,figure:row.figure.replace(cleared,labels([[166,72,'F']]))};
+      }
       if(wrapped.has(row.canonicalId)){
         const [before,after]=wrapped.get(row.canonicalId);
         assert.equal(row.question,after);

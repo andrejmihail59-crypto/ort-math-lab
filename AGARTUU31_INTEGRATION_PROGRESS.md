@@ -28,3 +28,9 @@
 - GitHub merge a19e119c738fb02930ce4b99511d177854368bde on agartuu-16. Verified identical tree b034a6dee38171ffeea6e270b14d62fe9985736f. Both source commits are ancestors. Staging run 52977363637 starts from that merge. Inspect the staging and atlas-staging jobs independently. No changes to main.
 - Local WebGL captures on the integrated code: 76/76 at 390, 820 and 1440. Additional tissue and geometry tests include split / rotate / rejoin, 0°, 45° and 90° and changed depth. Heart closed/open chamber region counts 41/38, 48/43 and 26/22 at the three tested views. These checks do not amount to clinical validation.
 - Separate follow-up branch for content. Do not count its changes as deployed with a19e119.
+
+## 31B · main practice
+
+- Full local browser suite on the integration tree passed all 16 Chromium scripts, including 150 questions in both languages, auth, QR, subjects, olympiads and installed PWA. This includes local fixtures, not live student accounts.
+- 98 additional existing bilingual IDs reviewed through quant-116, see docs/bank31.csv. Cumulative 471/2185 in the earlier queue, 1714 remaining. Next pending quant-120. This tracks individual work, separate from automated scans.
+- Fixed labels and geometry on math-028, quant-004, quant-056 and quant-100. Clarified KY for quant-011, 056, 065, 114 and 115. Eight existing IDs changed. quant-049 retained for history, archived for duplicating math-038. New repair-008 uses digit reversal (14, 36, 58) and rotates separately from math-038. Main practice total remains 3000, archived 13.
