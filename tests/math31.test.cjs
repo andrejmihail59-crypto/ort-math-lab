@@ -250,3 +250,43 @@ test('31 · independent medians and adjacent-coin reachability, both editions',(
     assert.equal(q('repair-012').answer,compare(Math.min(...gaps),5));
   }
 });
+
+test('31 · graph scales, short proofs and bilingual multiline formulas',()=>{
+  const core=require('../bank_core');
+  const comparisons=new Map([
+    [273,compare(3-3/2,1)],[274,compare(Math.log2(8**3)-1,8)],[275,compare(8-3,2+3)],
+    [278,compare(4+5,2+8)],[279,compare(11*9,16*6)],[280,compare(9*8,6*5*4)],
+    [284,compare(3-2*4,-5)],[286,compare(Math.hypot(221-37,132-100)/20,12)],
+    [288,compare((7-1)*(7-2)/2,14)],[289,indeterminate([2,-1],[-1,2])],[326,compare(6,11/2)]
+  ]);
+  const f=x=>Math.sqrt(x+1),g=x=>12/x;
+  const results=new Map([
+    [295,(2**7+2**6)/16],[296,(13-7)/3],[297,4*3],[299,15+7+4],[300,'4/3'],[309,'mn(m+n)'],
+    [311,'b<a<c'],[313,'0,37'],[315,36*120/360+'π'],[321,36*5/90+'n'],[322,23+2*5],
+    [449,'13/3'],[660,f(g(4))+g(f(8))],[664,'1/3'],[702,(8+2-6)/4],[713,12/6],[728,30*5],
+    [762,-3*2],[774,19-17],[784,2*2-1-(3*(-1)+2)],[820,(7+11+4)/2],[835,'1,5']
+  ]);
+  assert.equal(comparisons.size+results.size,33);
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const q=n=>rows.find(r=>r.canonicalId==='ort26-quant-'+n);
+    for(const [n,key] of comparisons)assert.equal(q(n).answer,key,String(n));
+    for(const [n,value] of results)assert.equal(q(n).options[q(n).answer],String(value).replace(/^-/,"−"),String(n));
+    for(const n of [300,449,660,664,702,713,728,762,774,784,820,835])assert(q(n).question.includes('\n'),n);
+    assert.match(q(300).question,/equiv/);
+    assert.match(q(322).figure,/M30 135L86 19.9H166L222 135Z/);
+    assert(Math.abs((2*Math.hypot(56,115.1)+112)/16-23)<.001);
+    for(const n of [309,774,835])assert(!core.eligible(q(n)));
+    const answer=n=>{
+      const r=rows.find(r=>r.canonicalId==='ort26-repair-0'+n);
+      assert(core.eligible(r));
+      return Number(r.options[r.answer].replace('−','-'));
+    };
+    const played=Array(7).fill(2);
+    for(const [a,b] of [[1,3],[2,7]]){played[a-1]++;played[b-1]++}
+    assert.deepEqual(played,[3,3,3,2,2,2,answer(13)]);
+    assert.equal(answer(14),(3*13-1)/2);
+    const roots=Array.from({length:21},(_,i)=>i-10).filter(t=>3-2*Math.abs(t+1)===-5);
+    assert.deepEqual(roots,[-5,3]);
+    assert.equal(answer(15),roots.reduce((a,b)=>a+b));
+  }
+});

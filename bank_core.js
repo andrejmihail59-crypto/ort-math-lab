@@ -36,7 +36,10 @@ const decisions=[
   {id:'ort26-quant-229',status:'ARCHIVED',date:'2026-12-31',reason:'Same sign check on the difference of squared sum and squared difference as quant-015',replacement:'ort26-repair-009'},
   {id:'ort26-quant-236',status:'ARCHIVED',date:'2026-12-31',reason:'Same five-value mean-to-median procedure as quant-029 with x equal to the mean',replacement:'ort26-repair-010'},
   {id:'ort26-quant-251',status:'ARCHIVED',date:'2026-12-31',reason:'Same parity assumptions and b²−a key as quant-039',replacement:'ort26-repair-011'},
-  {id:'ort26-quant-759',status:'ARCHIVED',date:'2026-12-31',reason:'Same missing fifth value and median comparison as quant-029',replacement:'ort26-repair-012'}
+  {id:'ort26-quant-759',status:'ARCHIVED',date:'2026-12-31',reason:'Same missing fifth value and median comparison as quant-029',replacement:'ort26-repair-012'},
+  {id:'ort26-quant-309',status:'ARCHIVED',date:'2026-12-31',reason:'Same odd-sum implication as quant-102 with an extra odd factor',replacement:'ort26-repair-013'},
+  {id:'ort26-quant-774',status:'ARCHIVED',date:'2026-12-31',reason:'Direct difference of two equations as in quant-250 with the same common term',replacement:'ort26-repair-014'},
+  {id:'ort26-quant-835',status:'ARCHIVED',date:'2026-12-31',reason:'Same two affine functions and shifted equality as quant-702 with new constants',replacement:'ort26-repair-015'}
 ];
 // Older identities retain their published source records. Apply shared skills
 // at assembly so cross-section variants also rotate together.
@@ -45,6 +48,9 @@ const relatedSkills=new Map([
   ['squares-identity',['quant-015','repair-009']],
   ['mean-and-order',['quant-029','repair-010','repair-012']],
   ['parity-reasoning',['quant-039','repair-011']],
+  ['odd-sum',['quant-102','repair-013']],
+  ['eliminate-middle',['quant-250','repair-014']],
+  ['function-input',['quant-702','repair-015']],
   ['digit-parity',['math-038','repair-008']],
   ['adjacent-fractions',['quant-131','repair-007']],
   ['arc-diameter',['quant-028','repair-003']],

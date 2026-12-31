@@ -159,6 +159,26 @@ test('27 · every new KY/RU practice pair has one distinct worksheet position an
         assert(row.question.includes(revised));
         row={...row,question:row.question.replace(revised,"\\(f(x)=2x-3,\\quad g(x)=x^2+1,\\quad g(f(-1))=?\\)")};
       }
+      if(row.canonicalId==='ort26-quant-300'){
+        const revised="\\right)^2\\equiv 4x^2-kxy+\\frac{y^2}{9}\\)\n\\(k=?\\)";
+        assert(row.question.includes(revised));
+        row={...row,question:row.question.replace(revised,"\\right)^2=4x^2-kxy+\\frac{y^2}{9},\\quad k=?\\)")};
+      }
+      if(row.canonicalId==='ort26-quant-449'){
+        const revised="\\max(2x-1,7-x)\\)\n\\(\\min_";
+        assert(row.question.includes(revised));
+        row={...row,question:row.question.replace(revised,"\\max(2x-1,7-x),\\quad \\min_")};
+      }
+      if(row.canonicalId==='ort26-quant-322'){
+        const revised="M30 135L86 19.9H166L222 135ZM86 19.9L142 135";
+        assert(row.figure.includes(revised));
+        row={...row,figure:row.figure.replace(revised,"M30 135L86 20H166L222 135ZM86 20L142 135")};
+      }
+      if(row.canonicalId==='ort26-quant-297'&&!edition){
+        const revised="Төрт ырдын ичинен эки башка ырды тандап, биринин артынан бирин аткарышат. Аткаруу иретин эске алганда канча вариант бар?";
+        assert(row.question.includes(revised));
+        row={...row,question:row.question.replace(revised,"Төрт ырдын экөөсүн удаа аткарышат. Бир ыр кайталанбайт. Аткаруу ирети канча түрдүү болот?")};
+      }
       if(row.canonicalId==='ort26-quant-004'){
         const hand='M135 79L157.50 105.81M119.41 88A18 18 0 0 0 146.57 92.79';
         assert(row.figure.includes(hand));
