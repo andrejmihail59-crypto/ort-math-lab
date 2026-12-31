@@ -1664,7 +1664,7 @@ export function create(canvas,onPick,redraw) {
     }
     cutGroup.userData.regions=faces;
   }
-  function drawSection(id,values,cut,{angle,azimuth=0,gap,side,bisect},exploded,time){
+  function drawSection(id,values,cut,{angle,azimuth=0,gap,side,bisect,turns=[0,0]},exploded,time){
     const localAngle=angle*Math.PI/180,phi=azimuth*Math.PI/180;
     const normal=new T.Vector3(Math.cos(localAngle)*Math.cos(phi),Math.sin(localAngle),Math.cos(localAngle)*Math.sin(phi));
     const key=[id,...values,cut,angle,azimuth,bisect,Boolean(exploded)].join();
@@ -1720,27 +1720,32 @@ export function create(canvas,onPick,redraw) {
     const constant=sectionResult?.d??cut*span;
     const point=origin.clone().addScaledVector(normal,constant);
     if(!exploded&&meshes.some(o=>o.userData.cutLayer)){
-      const moving=id==='heart'||id==='lungs'||id==='circulation';
+      const moving=id.startsWith('micro')||id==='heart'||id==='lungs'||id==='circulation';
       materialSection(id,normal,point,moving?key+'|'+time:key,phi);
       cutGroup.visible=true;canvas.dataset.cutFaces=String(cutGroup.userData.regions);
     }else if(cutGroup)cutGroup.visible=false;
+    const baseRotation=pivot.quaternion.clone();
     const saved=pivot.position.clone(),direction=normal.clone().applyQuaternion(pivot.quaternion);
     const factor=pivot.scale.x;
     pivot.scale.multiplyScalar(.84/(1+(side==='both'?.45*gap:0)));
     renderer.autoClear=false;
     renderer.clear();
     for(const sign of side==='both'?[-1,1]:[side==='high'?1:-1]){
-      pivot.position.copy(saved).addScaledVector(direction,side==='both'?sign*.43*gap*pivot.scale.x:0);
+      const independent=side==='both'&&turns.some(Boolean);
+      pivot.quaternion.copy(baseRotation);
+      if(independent)pivot.rotateY(turns[sign<0?0:1]*Math.PI/180);
+      const axis=independent?new T.Vector3(1,0,0):direction;
+      pivot.position.copy(saved).addScaledVector(axis,side==='both'?sign*(independent?.78:.43)*gap*pivot.scale.x:0);
       pivot.updateMatrixWorld(true);
-      const plane=new T.Plane().setFromNormalAndCoplanarPoint(direction.clone().multiplyScalar(sign),point.clone().applyMatrix4(body.matrixWorld));
+      const plane=new T.Plane().setFromNormalAndCoplanarPoint(normal.clone().applyQuaternion(pivot.quaternion).multiplyScalar(sign),point.clone().applyMatrix4(body.matrixWorld));
       if(capMesh)capMesh.position.copy(origin).addScaledVector(normal,sign*span*.00012);
       if(cutGroup)cutGroup.position.copy(normal).multiplyScalar(sign*span*.00012);
       renderer.clippingPlanes=[plane];
       renderer.render(world,camera);
-      views.push({plane,surfaceOffset:cutGroup?.position.clone(),position:pivot.position.clone(),scale:pivot.scale.clone()});
+      views.push({plane,rotation:pivot.quaternion.clone(),surfaceOffset:cutGroup?.position.clone(),position:pivot.position.clone(),scale:pivot.scale.clone()});
     }
     renderer.autoClear=true;
-    pivot.position.copy(saved);pivot.scale.setScalar(factor);
+    pivot.quaternion.copy(baseRotation);pivot.position.copy(saved);pivot.scale.setScalar(factor);
     pivot.updateMatrixWorld(true);
     return sectionResult;
   }
@@ -2611,7 +2616,16 @@ export function create(canvas,onPick,redraw) {
       if(id==='vector'&&!exam)bounds.expandByPoint(vec([1,2,0]));
       const center=bounds.getCenter(new T.Vector3());
       span=Math.max(.01,...bounds.getSize(new T.Vector3()).toArray())*.5;
-      if(model.atlasParts)atlas(id,parts,values,model.routes,model.cycle);
+      if(model.detail31){
+        model.detail31(T,(i,g,color,opacity=1,order=i)=>{
+          section=parts[i];
+          const obj=mesh(g,color,[0,0,0],opacity,0);
+          obj.material.roughness=.58;
+          if(model.sectionable&&order>=0)obj.userData.cutLayer={order,color:new T.Color(color).lerp(new T.Color(0xffdbad),.15),opacity:1,edge:0x793e38};
+          return obj;
+        },fn=>animators.push(fn),values);
+      }
+      else if(model.atlasParts)atlas(id,parts,values,model.routes,model.cycle);
       else if(id==='cubeSum')sumBlocks(shapes);
       else if(!exam&&id==='net')foldingCube(shapes,parts,values[0]);
       else if(!exam&&(id==='point'||id==='vector'))coordinates(id,values,parts);
@@ -2764,17 +2778,18 @@ export function create(canvas,onPick,redraw) {
   }
   function pick(event){
     const ray=pointer(event);
-    const oldPosition=pivot.position.clone(),oldScale=pivot.scale.clone();
+    const oldRotation=pivot.quaternion.clone(),oldPosition=pivot.position.clone(),oldScale=pivot.scale.clone();
     const originalOffset=cutGroup?.position.clone();
     const hits=(views.length?views:[{position:oldPosition,scale:oldScale}]).flatMap(view=>{
       // The same section mesh is drawn twice with opposite depth offsets.
       // Pick it at the offset used by this half, including the first pass.
       if(view.surfaceOffset&&cutGroup)cutGroup.position.copy(view.surfaceOffset);
+      if(view.rotation)pivot.quaternion.copy(view.rotation);
       pivot.position.copy(view.position);pivot.scale.copy(view.scale);pivot.updateMatrixWorld(true);
       return ray.intersectObjects(cutGroup?.visible?meshes.concat(cutGroup.children):meshes,false).filter(hit=>(!view.plane||view.plane.distanceToPoint(hit.point)>=0)&&hit.object.visible&&hit.object.userData.section&&!hit.object.userData.envelope);
     }).sort((a,b)=>a.distance-b.distance);
     if(originalOffset)cutGroup.position.copy(originalOffset);
-    pivot.position.copy(oldPosition);pivot.scale.copy(oldScale);pivot.updateMatrixWorld(true);
+    pivot.quaternion.copy(oldRotation);pivot.position.copy(oldPosition);pivot.scale.copy(oldScale);pivot.updateMatrixWorld(true);
     const hit=hits.find(h=>h.object.material.opacity>=.5)||hits[0];
     if(hit)onPick(hit.object.userData.section);
   }

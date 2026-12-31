@@ -9,7 +9,12 @@ assert(folder&&[390,820,1440].includes(width));
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'lab30-'));
 process.env.ORT_DATA_DIR=dir;
 const {server,io}=require('../server');
-const models=require('../lab23-models');
+let models=require('../lab23-models');
+if(process.argv.includes('--details')){
+ const ctx={AG23_MODELS:models};
+ require('node:vm').runInNewContext(fs.readFileSync(require.resolve('../lab31'),'utf8'),ctx);
+ models=ctx.AG31_DETAILS;
+}
 const ids=process.env.IDS?.split(',');
 const explore=process.argv.includes('--explore');
 const experiments=process.argv.includes('--experiments');
@@ -131,7 +136,16 @@ async function run(){
      }
      continue;
    }
-   if(!cuts){await shot(m.id);continue}
+   if(m.detail31){
+     await shot(m.id);
+     await page.locator('.lab-time30 input').fill('365');
+     await shot(m.id,'-motion');
+     await page.locator('#parts button').first().click();
+     assert.ok((await page.locator('#explain').textContent()).includes(m.info31[0][1]));
+     await page.locator('#parts button').first().click();
+     if(!m.sectionable)continue;
+   }
+   if(!cuts&&!m.detail31){await shot(m.id);continue}
    for(const id of m.id==='cell'?['cell','plantCell']:[m.id]){
     if(id==='plantCell'){await page.locator('[data-specimen="plantCell"]').click();await shot(id)}
     await panel.locator('summary').click();
@@ -161,6 +175,10 @@ async function run(){
     await click(3);
     await page.locator('#controls button').nth(2).evaluate(b=>b.click());
     await shot(id,'-apart');
+    await panel.locator('[data-half="0"]').fill('-55');
+    await panel.locator('[data-half="1"]').fill('70');
+    await shot(id,'-turned');
+    assert.ok(stats.at(-1).faces>0,id);
     await click(4);await panel.locator('[data-normal]').evaluate(b=>b.click());
     await panel.locator('[data-macro]').evaluate(b=>b.click());
     await shot(id,'-macro');
