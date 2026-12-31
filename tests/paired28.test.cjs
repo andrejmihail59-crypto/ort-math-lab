@@ -46,7 +46,7 @@ test('28 · provenance, source overlaps and alignment of both editions',()=>{
     const key=[pdf,page,no,sec].join('/');
     assert(!sources.has(key),key);
     if(primary==='06-6'){
-      assert.equal(id,'ort26-pair-'+(181+Number(n)));assert(ky.has(id)&&ru.has(id));
+      assert.equal(id,'ort26-pair-'+((+p>=7?200:181)+Number(n)));assert(ky.has(id)&&ru.has(id));
     }else assert.equal(sources.get([primary,p,n,sec].join('/')),id);
     sources.set(key,id);
   }

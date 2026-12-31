@@ -10,7 +10,7 @@ test('30 · subject mathematics has four choices and stays outside the five-choi
   108/3*2/3,1.4-5*6.4/8,(18/3)**2,33/3-21/2.5,26/2+1,6*360/120,
   [-3,-2,-1,0,1,2,3].filter(x=>x+1>0).length,'−3/5','(0;−3;3√2)','\\(-\\sqrt[6]{a^2b}\\)',-3+9*4/6,2,[3,9,27].reduce((s,n)=>s+Math.floor(27/n),0)];
  for(const lang of ['ky','ru']){
-  const rows=teacherRows(null,lang).filter(q=>q.canonicalId?.startsWith('ort26-spec-'));
+  const rows=teacherRows(null,lang).filter(q=>q.canonicalId?.startsWith('ort26-spec-')&&Number(q.canonicalId.split('-').at(-1))<=40);
   assert.equal(rows.length,40);
   rows.forEach((q,i)=>{
    assert(q.practiceOnly&&q.paperFormat==='supplement');

@@ -33,6 +33,10 @@ def reconcile(folder):
     done.update(('04-4', page) for page in range(5, 15))  # 13 repeats 12, with rotation
     done.update(('05-4', page) for page in range(1, 4))
     done.update(('05-3', page) for page in (1, 3, 4, 5, 6))
+    done.update(('04-4', page) for page in (1, 2, 3, 4, 26))
+    done.update(('05-1', page) for page in range(15, 29))
+    done.update(('215-3', page) for page in range(10, 35))
+    done.update(('215-2', page) for page in [*range(7, 13), *range(31, 35)])
     done.update(('04-7', page) for page in range(1, 8))
     for table in ['registry27', 'aliases27', 'registry28', 'aliases28']:
         for row in records(docs / (table + '.csv')):
