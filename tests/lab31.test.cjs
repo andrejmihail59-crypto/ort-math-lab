@@ -79,3 +79,36 @@ test('organ mesh picks keep their original bilingual functions and match a speci
  const entries=ctx.AG31_LANDMARKS({atlasParts:organs[0].atlasParts.slice().reverse()});
  assert.equal(entries.at(-1)[2],'Atrium dextrum');
 });
+
+test('32 · thin lens, pulley, wave and seasons match the geometry',()=>{
+ const study=id=>extras.find(m=>m.id==='micro'+id);
+ const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-7,x+' ≠ '+y);
+ for(const d of [15,20,25,30]){
+   const lens=study('Lens'),b=lens.value(d)[0];
+   near(1/b+1/d,.1);near(lens.readouts(.1,d)[2][1],-b/d);
+ }
+ for(const n of [.5,1,2]){
+   const wave=study('Wave');
+   near(wave.duration(n)*n,1);near(wave.value(n)[0]*n,2);
+   near(wave.readouts(.25,n)[1][1],-.46);
+ }
+ const force=study('Pulley').readouts(1,4);
+ near(force[0][1],39.24);near(force[2][1],.9*39.24);
+ for(const [t,delta] of [[0,23.44],[.25,0],[.5,-23.44],[.75,0]])near(study('Seasons').readouts(t,23.44)[1][1],delta);
+});
+test('32 · endpoint after division contains two diploid or four haploid cells',()=>{
+ for(const [name,count] of [['microMitosis',2],['microMeiosis',4]]){
+   const m=extras.find(x=>x.id===name),fns=[],cells=[],strands=[];
+   m.detail31(T,(i,g,c)=>{
+     const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:c}));
+     if(i===0)cells.push(mesh);
+     if(i===1||i===2)strands.push(mesh);
+     return mesh;
+   },fn=>fns.push(fn),[5]);
+   assert.equal(m.oneShot,true);
+   for(const fn of fns)fn(1);
+   const final=cells.filter(x=>x.scale.x>.99);
+   assert.equal(final.length,count);
+   for(const c of final)assert.equal(strands.filter(s=>s.position.distanceTo(c.position)<.45).length,4/count);
+ }
+});

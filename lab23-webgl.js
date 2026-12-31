@@ -2745,7 +2745,7 @@ export function create(canvas,onPick,redraw) {
       else body.position.z=(1-3*exploded)*a/Math.sqrt(48)*size;
     }
     if(!exam&&(id==='cube'||id==='box')){
-      factor*=id==='cube'?.81:.85;
+      factor*=canvas.dataset.vertices!==undefined?.68:id==='cube'?.81:.85;
       for(const o of meshes)if(o.isSprite){
         o.visible=cut===1&&!hiddenParts?.has(o.userData.section);
         const label=.203/(body.scale.x*factor);
