@@ -159,3 +159,7 @@ body[data-ag-page=lab] .lab23{max-width:1540px;padding-inline:clamp(10px,2vw,28p
 .lab23 .bench32 output{display:block}
 .lab23 #parts button[hidden],.lab23 .study26[hidden]{display:none}
 @media(max-width:560px){.lab23 .bench32 input{flex-basis:100%}.lab23 .bench32>button{flex:auto;padding:7px;font-size:13px}}
+.lab23 .plot32 select{margin-block:8px;max-width:100%;border:1px solid var(--line31);padding:9px 12px;border-radius:10px;color:var(--ink31);background:var(--paper31)}
+.lab23 .plot32 svg{display:block;width:min(100%,460px);margin:auto;color:var(--blue31)}
+.lab23 .plot32 p{margin:5px 0;font-variant-numeric:tabular-nums}
+.lab23 .plot32 output{line-height:1.5;overflow-wrap:anywhere}

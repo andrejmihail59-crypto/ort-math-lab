@@ -309,7 +309,9 @@
       return span;
     }));
   }
+  let refreshPlot;
   function update(){
+    refreshPlot?.();
     pattern();
     const result=model.value(...values);
     const expressions=rule(model).split(' · ');
@@ -564,6 +566,9 @@
     }
     const componentMode=model.detail31||!(!hasNet()&&!['biology','chemistry'].includes(model.subject)&&!['earthLayers','cube','box','cubeSum'].includes(model.id)||partNames.length<2);
     function reset(){
+      if(canvas.dataset.packing==='space'&&!attempt.length)root.querySelector('.bench32 button[aria-pressed=true]')?.click();
+      const search=root.querySelector('.bench32 input[type=search]');
+      if(search?.value){search.value='';search.oninput()}
       stepGroup=-1;hiddenParts.clear();cut=alpha=1;
       for(const range of study.querySelectorAll('input'))range.value=1;
       resetSlice();
@@ -576,7 +581,10 @@
     // can disappear completely when the front half is removed.
     const target={
       microValve:4,microAlveoli:1,microGut:2,microNephron:0,microKidney:1,
-      microBrain:1,microEye:2,microJoint:2,microLeaf:1
+      microBrain:1,microEye:2,microJoint:2,microLeaf:1,
+      microTooth:1,microSkin:1,microStomach:1,microLiver:1,microKnee:1,
+      microElbow:1,microShoulder:2,microSpine:0,microDiploe:0,microBladder:1,
+      microAdrenal:1,microSpleen:1,microThymus:1
     }[model.id];
     if(componentMode){
     button(modes,t('Бөлүү','Разобрать'),()=>{reset();split=true;separate(partNames)});
@@ -730,7 +738,7 @@
     return ky+' · '+ru+(latin?' · '+latin:'')+' — '+t(locKy,locRu)+'. '+sentence+'.';
   }
   function load(m){
-    delete canvas.dataset.packing;delete canvas.dataset.vertices;
+    refreshPlot=null;delete canvas.dataset.packing;delete canvas.dataset.vertices;
     if(ctx&&m.detail31)m=models.find(x=>x.id===m.parent31);
     hiddenParts.clear();stepGroup=-1;cut=alpha=speed=1;resetSlice();
     cancelAnimationFrame(tween);attempt=[];split=false;spread.clear();
@@ -817,6 +825,58 @@
     workstation(m);
     explore31(m);
   }
+  // One-factor experiment. The curve samples the same function as the
+  // numeric answer and the hypothesis uses the exact point, not the SVG.
+  function plot32(m,bar){
+    const panel=document.createElement('details'),title=document.createElement('summary');
+    panel.className='plot32';
+    title.textContent=t('График жана божомол','График и гипотеза');
+    const axis=document.createElement('select'),result=document.createElement('output');
+    axis.setAttribute('aria-label',t('Өзгөрмө','Переменная'));
+    m.vars.forEach((v,i)=>axis.add(new Option(v.symbol,String(i))));
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 360 164');svg.setAttribute('role','img');
+    const question=document.createElement('p'),choices=document.createElement('div');
+    panel.append(title,axis,svg,question,choices,result);bar.append(panel);
+    const heading=rule(m).split(' · ')[0],name=heading.split(/=|≈/)[0].trim();
+    const tag=(key,attrs,text='')=>{
+      const node=document.createElementNS(svg.namespaceURI,key);
+      for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);
+      node.textContent=text;svg.append(node);
+    };
+    function draw(){
+      if(!panel.open)return;
+      const k=axis.selectedIndex,{min,max,symbol,step}=m.vars[k];
+      const f=x=>{const args=values.slice();args[k]=x;return m.value(...args)[0]};
+      const a=values[k],b=a+step<=max+1e-9?Math.min(a+step,max):min;
+      const y=f(a),target=f(b);
+      const xs=Array.from({length:65},(_,j)=>min+(max-min)*j/64);
+      const ys=xs.map(f);
+      const lo=Math.min(0,...ys),hi=Math.max(...ys),px=x=>61+281*(x-min)/(max-min),py=v=>128-110*(v-lo)/(hi-lo||1);
+      svg.replaceChildren();
+      svg.setAttribute('aria-label',symbol+' = '+fmt(a)+' → '+name+' = '+fmt(y));
+      tag('path',{d:'M61 12V128H345',stroke:'currentColor',opacity:.45,fill:'none'});
+      tag('polyline',{points:xs.map((x,i)=>px(x)+','+py(ys[i])).join(' '),fill:'none',stroke:'currentColor','stroke-width':3});
+      tag('path',{d:'M'+px(a)+' 128V'+py(y)+'H61',stroke:'currentColor','stroke-dasharray':'4 3',fill:'none'});
+      tag('circle',{cx:px(a),cy:py(y),r:5,fill:'currentColor'});
+      for(const [x,h,value,align] of [[54,22,fmt(hi),'end'],[54,131,fmt(lo),'end'],[61,147,fmt(min),'middle'],[342,147,fmt(max),'middle'],[198,151,symbol,'middle']]){
+        tag('text',{x,y:h,'text-anchor':align,fill:'currentColor','font-size':13},value);
+      }
+      question.textContent=symbol+' '+fmt(a)+' → '+fmt(b)+' · '+name+' '+fmt(y)+' → ?';
+      choices.replaceChildren();result.textContent='';
+      for(const [delta,word] of [[1,t('Өсөт','Вырастет')],[0,t('Өзгөрбөйт','Не изменится')],[-1,t('Азаят','Уменьшится')]]){
+        button(choices,word,()=>{
+          const actual=Math.abs(target-y)<1e-9?0:Math.sign(target-y);
+          const input=$('variables').querySelectorAll('input')[k];
+          input.value=b;input.dispatchEvent(new Event('input'));
+          result.textContent=(actual===delta?t('Туура. ','Верно. '):t('Божомол ырасталган жок. ','Гипотеза не подтвердилась. '))+
+            heading+' · '+fmt(y)+' → '+fmt(target)+' · Δ = '+fmt(target-y);
+        });
+      }
+    }
+    panel.ontoggle=axis.onchange=draw;
+    refreshPlot=draw;
+  }
   function workstation(m){
     root.querySelector('.bench32')?.remove();
     study.hidden=false;
@@ -863,13 +923,18 @@
       });
       fold.setAttribute('aria-expanded','true');
     }
+    if(m.subject==='physics')plot32(m,bar);
     if(['water','ammonia','co2','methane'].includes(m.id)){
       const toggle=button(bar,t('Мейкиндик модели','Пространственная модель'),()=>{
+        if(attempt.length)return;
         const space=canvas.dataset.packing!=='space';
         canvas.dataset.packing=space?'space':'stick';
         toggle.setAttribute('aria-pressed',String(space));
         toggle.textContent=space?t('Шар жана таякча','Шаростержневая модель'):t('Мейкиндик модели','Пространственная модель');
         focus='';hiddenParts.clear();
+        for(const [i,b] of [...$('parts').children].entries()){
+          b.disabled=space&&i>0;b.setAttribute('aria-pressed','false');
+        }
         $('explain').textContent=space?t('Атомдордун салыштырма өлчөмү шарттуу көрсөтүлдү.','Показаны относительные размеры атомов в условном масштабе.'):currentHint;
         paint();
       });

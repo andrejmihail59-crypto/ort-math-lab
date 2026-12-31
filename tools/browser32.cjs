@@ -56,6 +56,17 @@ async function run(){
    await page.locator('.work31 div').last().locator('button').first().click();
    assert.ok((await page.locator('.work31 output').textContent()).includes(' — '));
    await shot('bench');
+   await page.goto(base+'microLens');
+   const plot=bench.locator('.plot32');
+   await plot.locator('summary').click();
+   await plot.locator('svg[aria-label]').waitFor();
+   assert.match(await plot.locator('svg').getAttribute('aria-label'),/20/);
+   await plot.locator('button').last().click();
+   assert.equal(await page.locator('#variables input').first().inputValue(),'21');
+   assert.match(await plot.locator('output').textContent(),/Туура|Верно/);
+   assert.ok(await plot.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await plot.screenshot({path:path.join(folder,'graph.png')});
+   await shot('lens');
  }finally{await b.close()}
 }
 server.listen(0,'127.0.0.1',()=>run().catch(e=>{console.error(e);process.exitCode=1})
