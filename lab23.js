@@ -969,6 +969,24 @@
       microNephron:[0,1,2,3,4,5],microImpulse:[0,1,2,4,5],microEye:[0,1,2,3,4,5],microKidney:[1,2,3,4]
     };
     const steps=path[m.id]||(!m.detail31&&path[m.parent31])||(m.id==='circulation'?path.heart:null);
+    if(steps||m.stageLabels){
+      const labels=m.stageLabels?.map(row=>t(...row))||steps.map(row=>typeof row==='number'?t(...m.info31[row].slice(0,2)):t(...row.split('|')));
+      button(actions,steps===path.heart?t('Кандын багыты','Путь крови'):t('Иретин тап','Порядок этапов'),()=>{
+        answers.replaceChildren();
+        let i=1;
+        note.textContent=labels[0]+' → ?';
+        for(const name of mix(labels.slice(1))){
+          const b=button(answers,name,()=>{
+            if(name!==labels[i]){
+              note.textContent=t('Бул кадамда туура багыт','На этом шаге верный переход')+' · '+labels[i-1]+' → '+labels[i]+'. '+t('Кайталап көрүңүз.','Попробуйте ещё раз.');
+              return;
+            }
+            b.disabled=true;i++;
+            note.textContent=labels.slice(0,i).join(' → ')+(i===labels.length?t(' · Туура!',' · Верно!'):' → ?');
+          });
+        }
+      });
+    }
     if(partInfo?.length>=2)button(actions,t('Катаны тап','Найти ошибку'),()=>{
       answers.replaceChildren();
       const [a,b]=mix(partInfo);
@@ -978,23 +996,6 @@
       for(const [obj,fn] of rows)button(answers,t(...obj.slice(0,2))+' — '+t(fn[5],fn[6]),()=>{
         note.textContent=(obj!==fn?t('Туура! ','Верно! '):t('Бул туура жуп. ','Эта пара верна. '))+[a,b].map(row=>t(...row.slice(0,2))+' — '+t(row[5],row[6])).join('. ');
       });
-    });
-    if(!steps&&!m.stageLabels)return;
-    const labels=m.stageLabels?.map(row=>t(...row))||steps.map(row=>typeof row==='number'?t(...m.info31[row].slice(0,2)):t(...row.split('|')));
-    button(actions,steps===path.heart?t('Кандын багыты','Путь крови'):t('Иретин тап','Порядок этапов'),()=>{
-      answers.replaceChildren();
-      let i=1;
-      note.textContent=labels[0]+' → ?';
-      for(const name of mix(labels.slice(1))){
-        const b=button(answers,name,()=>{
-          if(name!==labels[i]){
-            note.textContent=t('Бул кадамда туура багыт','На этом шаге верный переход')+' · '+labels[i-1]+' → '+labels[i]+'. '+t('Кайталап көрүңүз.','Попробуйте ещё раз.');
-            return;
-          }
-          b.disabled=true;i++;
-          note.textContent=labels.slice(0,i).join(' → ')+(i===labels.length?t(' · Туура!',' · Верно!'):' → ?');
-        });
-      }
     });
   }
   const pointers=new Map();

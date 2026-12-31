@@ -73,7 +73,7 @@ function installWebAssets(app, express, directory = __dirname) {
         if (value.includes('AGARTUU')) return value.replace(/AGARTUU(?: \d+\.\d+)?/,manifest.name);
         return /^ORT \d+\.\d+$/.test(value) ? manifest.name : value+' · '+manifest.name;
       };
-      const branded = (sharedShell ? prepared.replace('</head>','<link rel="stylesheet" href="/premium31.css"><script src="/premium31.js"></script></head>') : prepared)
+      const branded = (sharedShell ? prepared.replace('</head>','<link rel="stylesheet" href="/premium31.css"><link rel="stylesheet" href="/refine32.css"><script src="/premium31.js"></script></head>') : prepared)
         .replace(/<title([^>]*)>([^<]*)<\/title>/i,(_,attrs,text)=>
           '<title'+attrs.replace(/(data-(?:ky|ru)=")([^"]*)"/g,(_,attr,label)=>attr+title(label)+'"')+'>'+title(text)+'</title>')
         .replace(/<meta name="(?:apple-mobile-web-app-title|application-name)"[^>]*>/gi,'')

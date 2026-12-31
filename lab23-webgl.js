@@ -2371,16 +2371,6 @@ export function create(canvas,onPick,redraw) {
   }
   function convert(shapes,model,parts,exam,values){
     if(model.id==='dna')return doubleHelix(shapes);
-    if(!exam&&canvas.dataset.packing==='space'&&['water','methane','ammonia','co2'].includes(model.id)){
-      section=parts[0];
-      const radii={C:1.7,O:1.52,H:1.2,N:1.55};
-      for(const [i,o] of shapes.entries())if(o.kind==='ball'){
-        const element=shapes[i+1].text;
-        const r=(radii[element]||1.2)*.61;
-        oval(o.points[0],[r,r,r],o.color,1,coarse?20:36);
-      }
-      return;
-    }
     if(!exam&&['water','methane','ammonia','co2'].includes(model.id))bondAngles(model.id,shapes,parts);
     const id=model.id;
     const bonded=!exam&&['co2','methane','ammonia','water','reaction'].includes(id);
@@ -2652,6 +2642,15 @@ export function create(canvas,onPick,redraw) {
       else if(id==='plantCell')leafCell(values,parts);
       else if(id==='plant')waterTransport(values,parts);
       else if(id==='frustum')frustum(values,parts,exam);
+      else if(!exam&&canvas.dataset.packing==='space'&&['water','methane','ammonia','co2'].includes(model.id)){
+        section=parts[0];
+        const radii={C:1.7,O:1.52,H:1.2,N:1.55};
+        for(const [i,o] of shapes.entries())if(o.kind==='ball'){
+          const element=shapes[i+1].text;
+          const r=(radii[element]||1.2)*.61;
+          oval(o.points[0],[r,r,r],o.color,1,coarse?20:36);
+        }
+      }
       else if(reaction)regroup(reaction,parts);
       else if(id==='tank')reservoir(values,parts,exam);
       else if(id==='gravity')gravityRig(shapes,parts,exam);

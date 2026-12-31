@@ -8,6 +8,7 @@ const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || '
 
 const widths = [320,360,375,390,393,414,430,480,768,820,1024,1366,1440,1920];
 const report = process.env.AGARTUU181_SCREENSHOTS;
+const dark=process.argv.includes('--dark-ru');
 const profiles = ['learner','teacher','owner','other'].map(name => name + '@example.invalid');
 const [learner, teacher, owner, other] = profiles;
 const screens = [
@@ -62,7 +63,7 @@ async function run() {
   await fs.writeFile(bank, JSON.stringify(fixture));
   await fs.writeFile(path.join(dir,'accounts.json'), JSON.stringify(Object.fromEntries(profiles.map(email => [email,{
     role:baseRole[email], firebaseUid:asUser(email), verified:true, adminGranted:email===owner,
-    profile16:{name:email===learner ? 'Айдана Токтосунова' : asUser(email), target:230, language:'ky'},
+    profile16:{name:email===learner ? 'Айдана Токтосунова' : asUser(email), target:230, language:dark?'ru':'ky'},
     results:email===learner ? [score('previous-mobile',188,2),score('recent-mobile',216,0)] : []
   }]))));
   require('../firebase-server').verify = async token => {
@@ -101,6 +102,10 @@ async function run() {
       ({profileId} = await session.json());
       await context.addInitScript(id=>localStorage.setItem('ort12_active_profile',id),profileId);
     }
+    if(dark)await context.addInitScript(()=>{
+      localStorage.setItem('ort14_theme','dark');
+      localStorage.setItem('agartuu_language_v16','ru');
+    });
     const page = await context.newPage();
     page.on('pageerror', problem => errors.push([page.url(),problem.message]));
     page.setDefaultTimeout(8000);
@@ -115,7 +120,7 @@ async function run() {
   try{
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
     const shots=[
-      [0,'home'],[3,'exam'],[9,'profile'],[10,'settings'],[14,'teacher'],[15,'classroom'],[18,'live'],[19,'admin'],[20,'users'],[22,'login'],
+      [0,'home'],[3,'exam'],[9,'profile'],[10,'settings'],[14,'teacher'],[15,'classroom'],[18,'live'],[19,'admin'],[20,'users'],[22,'login'],[22,'register'],[['/login14.html?role=teacher&mode=reset','#submitAuth',null],'reset'],
       [['/plans.html','main',learner],'plans'],[['/olympiad22.html','main',learner],'olympiad'],[['/lab23.html#heart','#scene[data-anatomy=glb]',learner],'lab'],[['/subject15.html','main',learner],'subjects']
     ];
     const devices=new Map();
@@ -125,6 +130,7 @@ async function run() {
       const {page,go}=devices.get(user);
       await page.setViewportSize({width:1440,height:960});
       await go(url);await page.locator(selector).first().waitFor({timeout:30000});
+      if(id==='register')await page.locator('#register').click();
       for(const width of [1440,390]){
         await page.setViewportSize({width,height:width===390?860:960});await page.waitForTimeout(310);
         await screenshot(page,width+'-'+id);
