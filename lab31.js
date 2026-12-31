@@ -13,20 +13,22 @@
      note:['Чоңойтулган окуу модели. Бөлүктөрдүн өлчөмү жана кыймылы шарттуу.','Учебная визуализация. Размеры деталей и движение показаны условно.'],
      build(s){for(const [ky,ru,,a,b,c,d] of info31)s.part(ky+' — '+a+'. '+c+'.',ru+' — '+b+'. '+d+'.');
        const r=opts.extent||1.7;s.line([[-r,-r,-r],[r,r,r]],'#fff')},
-     detail31(T,add,animate,[n],coarse=false){
+     detail31(T,add,animate,[n],coarse=false,instances){
        const vector=p=>new T.Vector3(...p);
        // A swept cross-section, welded at the seam. For hollow organs the
        // return contour follows the lumen, closing both annular end faces.
        function shell(part,color,profile,shape=(x,y,z)=>[x,y,z],alpha=1,order=part,around=44){
          if(coarse&&around===44)around=32;
-         const vertices=[],tri=[],rows=profile.length;
+         const vertices=[],tri=[],uv=[],rows=profile.length;
          for(let j=0;j<rows;j++)for(let k=0;k<around;k++){
            const a=k*tau/around,[y,r]=profile[j];
+           uv.push(k/around,j/rows);
            vertices.push(...shape(r*cos(a),y,r*sin(a),a,j));
            const a0=j*around+k,b=j*around+(k+1)%around,c=(a0+around)%(rows*around),d=(b+around)%(rows*around);
            tri.push(a0,c,b,b,c,d);
          }
          const g=new T.BufferGeometry();
+         g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
          g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(tri);g.computeVertexNormals();
          return add(part,g,color,alpha,order);
        }
@@ -51,16 +53,43 @@
          g.setIndex(ix);
          return add(i,g,color,alpha,order);
        }
+       // Batch moving markers by selectable part, so hiding/isolating a
+       // structure never leaves its particles floating on the canvas.
+       const sets=new Map();
+       function marker(i,color,size,position){
+         const key=[i,color,size].join();
+         if(!sets.has(key))sets.set(key,{i,color,size,positions:[]});
+         sets.get(key).positions.push(position);
+       }
        function flow(i,color,path,count=4,size=.046,gate=t=>t){
          const spline=new T.CatmullRomCurve3(path.map(vector));
-         for(let k=0;k<count;k++){
-           const point=lobe(i,color,[0,0,0],[size,size,size],undefined,1,-1,6);
-           point.material.emissive.set(color).multiplyScalar(.46);
-           animate(t=>{const f=gate(t);point.scale.setScalar(f<0?0:1);
-             point.position.copy(spline.getPointAt((Math.max(0,f)+k/count)%1))});
-         }
+         for(let k=0;k<count;k++)marker(i,color,size,(t,p)=>{
+           const f=gate(t);
+           return f<0?null:spline.getPointAt((f+k/count)%1,p);
+         });
        }
-       build({T,add,animate,n,lobe,tube,shell,flow,vector});
+       build({T,add,animate,n,lobe,tube,shell,flow,vector,marker});
+       for(const {i,color,size,positions} of sets.values()){
+         if(!instances){
+           for(const position of positions){
+             const dot=lobe(i,color,[0,0,0],[size,size,size],undefined,1,-1,6);
+             dot.material.emissive.set(color).multiplyScalar(.46);
+             animate(t=>dot.scale.setScalar(position(t,dot.position)?1:0));
+           }
+           continue;
+         }
+         const dots=instances(i,color,positions.length,size);
+         const p=new T.Vector3(),m=new T.Matrix4();
+         animate(t=>{
+           let count=0;
+           for(const position of positions)if(position(t,p)){
+             dots.setMatrixAt(count++,m.makeTranslation(p.x,p.y,p.z));
+           }
+           dots.count=count;
+           dots.instanceMatrix.needsUpdate=true;
+           dots.computeBoundingSphere();
+         });
+       }
      }});
  }
  const cycle=w.AG23_MODELS.find(m=>m.id==='heart').cycle;
@@ -147,6 +176,7 @@
 Былжыр астындагы катмар|Подслизистая основа|Tela submucosa|Былжыр челдин астында|Под слизистой|Тамырлар менен нервдерди камтыйт|Содержит сосуды и нервы
 Былжыр чел|Слизистая оболочка|Tunica mucosa|Ичегинин ички бетинде|На внутренней поверхности кишки|Бүктөмдөр сиңирүү аянтын чоңойтот|Складки увеличивают площадь всасывания
 Ичеги бүрлөрү|Кишечные ворсинки|Villi intestinales|Былжыр челдин бетинде|На поверхности слизистой|Азык заттардын сиңишин камсыздайт|Участвуют во всасывании питательных веществ`,({shell,animate,lobe})=>{
+   const bend=y=>.22*sin(1.8*y);
    function wave(y,t){return 1-.24*exp(-10*(y-2.15+4.3*t)**2)}
    for(const [i,r,b,c] of [[0,1.14,1,0xb6534a],[1,1,.89,0xf0bb86],[2,.89,.76,0xe58e7f]]){
      const row=Array.from({length:35},(_,j)=>-1.42+j*2.84/34);
@@ -158,16 +188,16 @@
      animate(t=>{
        for(let k=0;k<v.count;k++){
          const f=wave(base[k*3+1],t);
-         v.setXYZ(k,base[k*3]*f,base[k*3+1],base[k*3+2]*f);
+         v.setXYZ(k,base[k*3]*f+bend(base[k*3+1]),base[k*3+1],base[k*3+2]*f);
        }
-       v.needsUpdate=true;wall.geometry.computeVertexNormals();
+       v.needsUpdate=true;wall.geometry.computeVertexNormals();wall.geometry.computeBoundingSphere();
      });
    }
    for(let i=0;i<40;i++){
      const a=i*2.4,y=-1.22+2.5*i/40;
      const o=lobe(3,tip,[0,y,0],[.205,.062,.067],(x,y,z)=>[x,y*(1+.36*x),z*(1+.36*x)],1,3,7);
      o.rotation.y=-a;
-     animate(t=>{const d=.56*wave(y,t);o.position.set(d*cos(a),y,d*sin(a))});
+     animate(t=>{const d=.56*wave(y,t);o.position.set(bend(y)+d*cos(a),y,d*sin(a))});
    }
  });
  specimen('Nephron','circulation','Нефрон · чыпкалоо|Нефрон · фильтрация',`
@@ -220,11 +250,14 @@
      for(const j of [-1,1])tube(i,i===5?red:blue,[path[2],[-.23,.4*j,.3],[-.43,.87*j,.23]],.05);
    }
  });
- specimen('Brain','brain','Жарым шарлар · катмарлар|Полушария · слои',`
+ specimen('Brain','brain','Жарым шарлар жана мээче|Полушария и мозжечок',`
 Боз зат|Кора · серое вещество|Cortex cerebri|Жарым шарлардын бетинде|На поверхности полушарий|Нейрондордун денелери маалыматты иштетет|Тела нейронов участвуют в обработке сигналов
 Ак зат|Белое вещество|Substantia alba|Кыртыштын астында|Под корой|Нерв талчалары аймактарды байланыштырат|Проводящие волокна соединяют области мозга
 Каптал карынчалар|Боковые желудочки|Ventriculi laterales|Жарым шарлардын тереңинде|В глубине полушарий|Мээ-жүлүн суюктугун камтыйт|Содержат спинномозговую жидкость
-Үчүнчү карынча|Третий желудочек|Ventriculus tertius|Ортоңку сызыкта|По средней линии|Каптал карынчалардан суюктукту кабыл алат|Получает ликвор из боковых желудочков`,({lobe,tube,flow})=>{
+Үчүнчү карынча|Третий желудочек|Ventriculus tertius|Ортоңку сызыкта|По средней линии|Каптал карынчалардан суюктукту кабыл алат|Получает ликвор из боковых желудочков
+Мээче|Мозжечок|Cerebellum|Чоң мээнин арт жагында|Под затылочными долями|Кыймылдарды координациялайт|Координирует движения
+Мээ сөңгөгү|Ствол мозга|Truncus encephali|Жүлүндүн үстүндө|Над спинным мозгом|Дем алууну жөнгө салууга катышат|Участвует в регуляции дыхания
+Суу түтүгү жана төртүнчү карынча|Водопровод мозга и четвёртый желудочек|Aqueductus mesencephali|Мээ сөңгөгүнүн жанында|Вдоль ствола мозга|Жүлүн суюктугун өткөрөт|Обеспечивают отток ликвора`,({lobe,tube,flow})=>{
    for(const sign of [-1,1]){
      for(const i of [0,1]){
        lobe(i,i?0xffdbb1:0xb56860,[sign*.665,.08,0],[.67,1.08,1.4],(x,y,z)=>{
@@ -238,6 +271,18 @@
      tube(2,0x588abd,path.slice(0,3),.064);flow(2,0xb2eefa,path,3,.043);
    }
    lobe(3,blue,[0,-.1,.01],[.075,.27,.28]);
+   for(const sign of [-1,1]){
+     lobe(4,0xb96761,[sign*.39,-.78,-.71],[.46,.39,.57],(x,y,z)=>{
+       const f=1-.079*exp(-6*sin(21*y+2*x+z)**2);
+       return [x*f,y,z*f];
+     },1,4,38);
+   }
+   tube(5,0xd99a79,[[0,-.34,.06],[0,-.62,-.02],[0,-.95,-.14],[0,-1.6,-.25]],.162,5);
+   lobe(5,0xebad83,[0,-.77,.032],[.27,.245,.21]);
+   const csf=[[0,-.24,-.06],[0,-.45,-.19],[0,-.76,-.3],[0,-1.09,-.37]];
+   tube(6,blue,csf,.05,7);
+   lobe(6,blue,[0,-.85,-.326],[.112,.192,.084],undefined,1,7);
+   flow(6,0xb2eefa,csf,4,.053);
  });
  specimen('Eye','visualPath','Көз · жарыктын жолу|Глаз · ход лучей',`
 Мүйүз чел|Роговица|Cornea|Көздүн алдында|Спереди глаза|Жарыкты сындырат|Преломляет падающие лучи

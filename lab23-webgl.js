@@ -2629,9 +2629,22 @@ export function create(canvas,onPick,redraw) {
           section=parts[i];
           const obj=mesh(g,color,[0,0,0],opacity,0);
           obj.material.roughness=.58;
+          if(model.subject==='biology'&&order>=0&&g.attributes.uv&&opacity>=.4){
+            const bone=model.parent31==='skeleton';
+            const map=tissue(bone?'skeleton':id==='microGut'||id==='microStomach'?'heart':'lung');
+            obj.material.map=map.color;
+            if(!coarse){obj.material.bumpMap=map.bump;obj.material.bumpScale=.008}
+            obj.material.roughness=bone?.74:.48;
+          }
           if(model.sectionable&&order>=0)obj.userData.cutLayer={order,color:new T.Color(color).lerp(new T.Color(0xffdbad),.15),opacity:1,edge:0x793e38};
           return obj;
-        },fn=>animators.push(fn),values,coarse);
+        },fn=>animators.push(fn),values,coarse,(i,color,count,radius)=>{
+          section=parts[i];
+          const dots=use(new T.InstancedMesh(use(new T.SphereGeometry(radius,coarse?8:12,6)),
+            use(new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.46})),count));
+          dots.instanceMatrix.setUsage(T.DynamicDrawUsage);
+          return put(dots,[0,0,0]);
+        });
       }
       else if(model.atlasParts)atlas(id,parts,values,model.routes,model.cycle);
       else if(id==='cubeSum')sumBlocks(shapes);

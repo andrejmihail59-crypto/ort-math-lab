@@ -48,6 +48,47 @@ async function run(){
     assert(info.alive&&info.calls>0&&info.triangles>0&&info.overflow<=1,JSON.stringify({id,view,info}));
     stats.push({id,view,...info});assert.deepEqual(errors,[]);
    };
+   if(process.argv.includes('--review')){
+     const measurements=await scene.evaluate(async (el,cut)=>{
+       const gl=el.getContext('webgl2');
+       const input=(field,x)=>{field.value=x;field.dispatchEvent(new Event('input',{bubbles:true}))};
+       const audit=[];
+       const read=tag=>{
+         const out=document.querySelector('#formula').textContent;
+         if(!out.trim()||/NaN|Infinity|undefined/.test(out)||gl.isContextLost()||gl.getError()!==gl.NO_ERROR||!+el.dataset.calls)throw Error(location.hash+' '+tag+' '+out);
+         audit.push([tag,Number(el.dataset.calls),Number(el.dataset.cutFaces||0)]);
+       };
+       const params=Array.from(document.querySelectorAll('#variables input'));
+       const initial=params.map(e=>e.value);
+       for(const edge of ['min','max','initial']){
+         params.forEach((e,i)=>input(e,edge==='initial'?initial[i]:e[edge]));
+         read(edge);
+       }
+       const clock=document.querySelector('.lab-time30 input');
+       if(clock&&clock.getClientRects().length){
+         input(clock,430);read('43%');
+       }
+       if(cut){
+         const panel=document.querySelector('.slice26');
+         panel.open=true;
+         const a=panel.querySelector('input'),b=panel.querySelector('[data-azimuth]'),d=document.querySelector('.study26 input');
+         for(const angle of [0,45,90]){input(a,angle);read(angle+'°')}
+         input(a,37);input(b,26);input(d,-.1);read('37°/26° −10%');
+         input(d,.1);read('37°/26° +10%');
+         panel.querySelector('[data-normal]').click();
+       }
+       return audit;
+     },!!m.sectionable);
+     if(m.sectionable){
+       await shot(m.id,'-oblique');
+       await panel.locator('button').last().evaluate(b=>b.click());
+       assert.equal(await scene.getAttribute('data-cut-faces'),null);
+     }else if(m.moving||measurements.some(r=>r[0]==='43%'))await shot(m.id,'-motion');
+     else await shot(m.id);
+     stats.at(-1).measurements=measurements;
+     fs.writeFileSync(path.join(folder,'stats.json'),JSON.stringify(stats));
+     continue;
+   }
    if(process.argv.includes('--poster')){await shot(m.id);continue}
    if(process.argv.includes('--sweep')){
      const result=await page.evaluate(async()=>{

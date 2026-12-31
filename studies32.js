@@ -93,7 +93,10 @@ globalThis.AG32_BUILD=(register,lessons)=>{
      const path=[point(1.36),point(.86,a+.12),point(.22)];
      tube(2,red,path,.068);flow(2,0xff9875,path,4,.07,t=>t);
      for(let j=0;j<4;j++)lobe(0,0xcd805d,point(.38+.25*j,a+.52),[.14+.05*j,.34,.14+.05*j],undefined,.78,0,9);
-     tube(3,0x7aae44,[point(1.46,a+.17),[1.46*cos(a+.17),.6,1.46*sin(a+.17)]],.072);
+     // Bile travels outwards, opposite to blood entering the central vein.
+     const bile=[[.32*cos(a+.5),.31,.32*sin(a+.5)],[.95*cos(a+.48),.35,.95*sin(a+.48)],
+       [1.46*cos(a+.17),.32,1.46*sin(a+.17)],[1.46*cos(a+.17),.69,1.46*sin(a+.17)]];
+     tube(3,0x7aae44,bile,.039,4,18,.82);flow(3,0xbcf272,bile,3,.052);
    }
  });
  // Articulation studies: passive single-plane range, not individual joint limits.
@@ -195,10 +198,10 @@ globalThis.AG32_BUILD=(register,lessons)=>{
  add('Wave','spring','Туурасынан кеткен толкун|Поперечная волна',`
 Чөйрөнүн чекиттери|Точки среды||Жиптин узундугу боюнча|Вдоль струны|Тик багытта термелет|Колеблются перпендикулярно переносу волны
 Белгиленген чекит|Метка||Жиптин ортосунда|В центре струны|Бир мезгилдеги жылышты көрсөтөт|Показывает смещение за период
-Шкала|Шкала||Жиптин астында|Под струной|Коңшу чокулардын аралыгын өлчөйт|Измеряет расстояние между гребнями`,({n,lobe,tube,animate})=>{
+Шкала|Шкала||Жиптин астында|Под струной|Коңшу чокулардын аралыгын өлчөйт|Измеряет расстояние между гребнями`,({n,marker,tube})=>{
    for(let k=-40;k<=40;k++){
-     const x=k/20,p=lobe(k?0:1,k?teal:ochre,[x,0,0],k?[.032,.032,.032]:[.09,.09,.09],undefined,1,0,6);
-     animate(t=>p.position.y=.46*sin(tau*(x*n/2-t)));
+     const x=k/20;
+     marker(k?0:1,k?teal:ochre,k?.032:.09,(t,p)=>p.set(x,.46*sin(tau*(x*n/2-t)),0));
    }
    tube(2,ivory,[[-2,-.74,0],[2,-.74,0]],.015);
    for(let x=-2;x<=2;x+=.25)tube(2,ivory,[[x,-.74,0],[x,x%1?-.8:-.9,0]],.012);
