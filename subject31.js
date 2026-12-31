@@ -859,7 +859,8 @@
 ];
   if(typeof module==='object'&&module.exports){module.exports=records;return}
   const figures=new Map(), families=new Map();
-  for(const q of records){
+  function append(questions){
+  for(const q of questions){
     if(q.status!=='ACTIVE')continue;
     const subject=q.subject.replace(/-literature$/,'');
     const level=['easy','medium','hard','advanced'][q.level-1];
@@ -869,6 +870,9 @@
     if(q.svg)figures.set(q.id,q.svg);
     if(q.familyId)families.set(q.id,q.familyId);
   }
+
+  }
+  append(records);
 
   // Three questions depend on the same pedigree. A solution to one can
   // disclose another. Choose the least recently shown member before slicing.
@@ -892,5 +896,5 @@
     img.style.cssText='display:block;width:100%;max-width:420px;height:auto;margin:12px auto';
     host.append(img);
   }
-  window.AG31_SUBJECTS={distinct,illustrate};
+  window.AG31_SUBJECTS={distinct,illustrate,append};
 })();

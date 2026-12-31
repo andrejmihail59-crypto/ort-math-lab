@@ -77,6 +77,12 @@
     for (const action of actions.querySelectorAll('button')) action.disabled = !available;
   }
 
+  function content(tag,text){
+    const node=el(tag,text);
+    if(text.includes('\\('))window.AGARTUU_MATH.text(node,text);
+    return node;
+  }
+
   const picker = el('div', undefined, 'ag-subject-grid ag-subject-catalog');
   const picks = Object.entries(bank).map(([key, value], index) => {
     const pick = el('a');
@@ -459,7 +465,7 @@
     const form = el('form');
     entries.forEach(({ question }, i) => {
       const fieldset = el('fieldset', undefined, 'b15-q');
-      fieldset.append(el('legend', `${i + 1}. ${question[1]}`));
+      fieldset.append(content('legend', `${i + 1}. ${question[1]}`));
       window.AG31_SUBJECTS.illustrate(fieldset,question);
       studio.figure(fieldset,question);
       question[2].forEach((option, j) => {
@@ -468,7 +474,7 @@
         radio.type = 'radio';
         radio.name = 'q' + i;
         radio.value = j;
-        label.append(radio, document.createTextNode(option));
+        label.append(radio, content('span',option));
         fieldset.append(label);
       });
       form.append(fieldset);
@@ -521,8 +527,8 @@
       if (ok) topic.correct++;
       byTopic.set(question[0], topic);
       const detail = el('details');
-      detail.append(el('summary', `${i + 1}. ${ok ? t("Туура","Верно") : answers[i] === null ? t("Жоопсуз","Без ответа") : t("Ката","Ошибка")}. ${question[1]}`),
-        el('p', t("Туура жооп: ","Правильный ответ: ") + question[2][question[3]]), el('p', question[4]));
+      detail.append(content('summary', `${i + 1}. ${ok ? t("Туура","Верно") : answers[i] === null ? t("Жоопсуз","Без ответа") : t("Ката","Ошибка")}. ${question[1]}`),
+        content('p', t("Туура жооп: ","Правильный ответ: ") + question[2][question[3]]), content('p', question[4]));
       window.AG31_SUBJECTS.illustrate(detail,question);
       studio.review(detail,question);
       review.append(detail);
@@ -609,9 +615,9 @@
     print.replaceChildren(el('h1', 'AGARTUU · ' + name), el('p', t("Машыгуу варианты: ","Тренировочный вариант: ") + Date.now().toString(36)));
     entries.forEach(({ question }, i) => {
       const block = el('div', undefined, 'b15-q');
-      block.append(el('b', `${i + 1}. ${question[1]}`));
+      block.append(content('b', `${i + 1}. ${question[1]}`));
       window.AG31_SUBJECTS.illustrate(block,question);
-      question[2].forEach((option, j) => block.append(el('div', labels[j] + ') ' + option)));
+      question[2].forEach((option, j) => block.append(content('div', labels[j] + ') ' + option)));
       print.append(block);
     });
     const answerSheet = el('section'), key = el('section');

@@ -7,7 +7,7 @@ vm.runInNewContext(fs.readFileSync(require.resolve('../subject31'),'utf8'),{wind
 test('31 · append-only subject indexes, active KY/RU keys and topic labels',()=>{
   const ids=new Set();
   for(const [k,offset] of Object.entries(lengths)){
-    const previous=server[k].rows.slice(0,offset),next=server[k].rows.slice(offset);
+    const previous=server[k].rows.slice(0,offset),next=server[k].rows.slice(offset,offset+window.ORT15_SUBJECTS[k].rows.length);
     assert.deepEqual(JSON.parse(JSON.stringify(next)),JSON.parse(JSON.stringify(window.ORT15_SUBJECTS[k].rows)));
     assert(next.length);
     for(const row of next){
