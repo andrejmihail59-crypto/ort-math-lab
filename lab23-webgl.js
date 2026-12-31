@@ -1749,7 +1749,26 @@ export function create(canvas,onPick,redraw) {
       if(capMesh)capMesh.position.copy(origin).addScaledVector(normal,sign*span*.00012);
       if(cutGroup)cutGroup.position.copy(normal).multiplyScalar(sign*span*.00012);
       renderer.clippingPlanes=[plane];
-      renderer.render(world,camera);
+      // The skeleton contains many independent GLB chunks. Reject only a
+      // whole bounding box strictly behind this half's clipping plane.
+      // Test in mesh space so zoom, rotation and separation cannot crop a bone.
+      const skipped=[];
+      if(id==='skeleton'){
+        const local=new T.Plane(),inverse=new T.Matrix4(),corner=new T.Vector3();
+        for(const node of meshes){
+          if(!node.visible||!node.userData.cutLayer||node.isInstancedMesh)continue;
+          if(!node.geometry.boundingBox)node.geometry.computeBoundingBox();
+          const {min,max}=node.geometry.boundingBox;
+          local.copy(plane).applyMatrix4(inverse.copy(node.matrixWorld).invert());
+          const {x,y,z}=local.normal;
+          corner.set(x<0?min.x:max.x,y<0?min.y:max.y,z<0?min.z:max.z);
+          if(local.distanceToPoint(corner)<-1e-5){
+            node.visible=false;skipped.push(node);
+          }
+        }
+      }
+      try{renderer.render(world,camera)}
+      finally{for(const node of skipped)node.visible=true}
       views.push({plane,rotation:pivot.quaternion.clone(),surfaceOffset:cutGroup?.position.clone(),position:pivot.position.clone(),scale:pivot.scale.clone()});
     }
     renderer.autoClear=true;

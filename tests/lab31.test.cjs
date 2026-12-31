@@ -112,3 +112,28 @@ test('32 · endpoint after division contains two diploid or four haploid cells',
    for(const c of final)assert.equal(strands.filter(s=>s.position.distanceTo(c.position)<.45).length,4/count);
  }
 });
+
+test('physics plots agree with independent first-output calculations along every axis',()=>{
+ const g=9.81,rad=Math.PI/180;
+ const expected={
+   newton:(f,m)=>f/m,gravity:(m,g)=>m*g,fall:h=>Math.sqrt(2*h/g),
+   slope:a=>g*Math.sin(rad*a),throw:(v,a)=>v**2*Math.sin(2*rad*a)/g,
+   series:(u,a,b)=>u/(a+b),parallel:(u,a,b)=>u*(a+b)/(a*b),
+   field:(i,r)=>20*i/r,pendulum:l=>2*Math.PI*Math.sqrt(l/g),
+   spring:(m,k)=>2*Math.PI*Math.sqrt(m/k),mirror:a=>2*a,
+   refraction:(a,n)=>Math.asin(Math.sin(a*rad)/n)/rad,
+   pressure:h=>1000*g*h,buoyancy:d=>d/1000,lever:(f,l,r)=>f*l/r,
+   friction:(v,mu)=>v*v/(2*mu*g),microLens:d=>1/(.1-1/d),
+   microWave:f=>2/f,microPulley:m=>m*g
+ };
+ const experiments=[...base,...extras].filter(m=>m.subject==='physics');
+ assert.deepEqual(experiments.map(m=>m.id).sort(),Object.keys(expected).sort());
+ for(const m of experiments)for(const [i,v] of m.vars.entries()){
+   for(let j=0;j<=64;j++){
+     const args=m.vars.map(x=>x.value);
+     args[i]=v.min+j*(v.max-v.min)/64;
+     const actual=m.value(...args)[0],reference=expected[m.id](...args);
+     assert.ok(Math.abs(actual-reference)<1e-8,[m.id,i,j,actual,reference].join(' '));
+   }
+ }
+});
