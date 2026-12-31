@@ -27,14 +27,20 @@ const decisions=[
   {id:'ort26-pair-249',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-143 in at least one edition',replacement:'ort26-pair-465'},
   {id:'ort26-pair-257',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-234 in at least one edition',replacement:'ort26-pair-466'},
   {id:'ort26-pair-292',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-244 in at least one edition',replacement:'ort26-pair-467'},
-  {id:'ort26-quant-758',status:'ARCHIVED',date:'2026-12-31',reason:'Same 120 degree arc as ort26-quant-028 with diameter expressed as a sum of radii',replacement:'ort26-repair-003'}
+  {id:'ort26-quant-758',status:'ARCHIVED',date:'2026-12-31',reason:'Same 120 degree arc as ort26-quant-028 with diameter expressed as a sum of radii',replacement:'ort26-repair-003'},
+  {id:'ort26-quant-206',status:'ARCHIVED',date:'2026-12-31',reason:'Same free scale ratio and difference comparison as quant-024',replacement:'ort26-repair-004'},
+  {id:'ort26-quant-255',status:'ARCHIVED',date:'2026-12-31',reason:'Same square root of a power and exponent as quant-062',replacement:'ort26-repair-005'},
+  {id:'ort26-quant-420',status:'ARCHIVED',date:'2026-12-31',reason:'Same five-object nonadjacency permutation as math-082',replacement:'ort26-repair-006'},
+  {id:'ort26-quant-443',status:'ARCHIVED',date:'2026-12-31',reason:'Same comparison of consecutive fractions as quant-131',replacement:'ort26-repair-007'}
 ];
 // Older identities retain their published source records. Apply shared skills
 // at assembly so cross-section variants also rotate together.
 const relatedSkills=new Map([
+  ['separated-permutations',['math-082','repair-006']],
+  ['adjacent-fractions',['quant-131','repair-007']],
   ['arc-diameter',['quant-028','repair-003']],
-  ['ratio-difference',['quant-024','quant-206']],
-  ['root-exponent',['quant-062','quant-255']]
+  ['ratio-difference',['quant-024','repair-004']],
+  ['root-exponent',['quant-062','repair-005']]
 ].flatMap(([skill,ids])=>ids.map(id=>['ort26-'+id,'ort30-'+skill])));
 const decision=editorialLedger(decisions);
 const editorialStatus=row=>decision(row)?.status||'ACTIVE';

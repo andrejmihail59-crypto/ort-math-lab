@@ -42,8 +42,8 @@ test('30 · no mirrored stem and correct pair survive in either active edition',
 test('30 · matching exponent and ratio tasks cannot occur together across sections',()=>{
   for(const language of ['ky','ru']){
     const pool=teacherRows(null,language);
-    for(const [x,y] of [['024','206'],['062','255']]){
-      const [a,b]=[x,y].map(n=>pool.find(q=>canonical(q)==='ort26-quant-'+n));
+    for(const [x,y] of [['quant-024','repair-004'],['quant-062','repair-005'],['math-082','repair-006'],['quant-131','repair-007']]){
+      const [a,b]=[x,y].map(n=>pool.find(q=>canonical(q)==='ort26-'+n));
       assert(testConflicts(a,[b]));
       assert.equal(select([a],1,{used:[b],geometryLimit:2}).length,0);
       assert.equal(select([b],1,{used:[a],geometryLimit:2}).length,0);

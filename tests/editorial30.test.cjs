@@ -68,3 +68,30 @@ test('30 · the new arc uses a supplementary angle and exact diameter endpoints'
     assert.equal(b.answer,1);
   }
 });
+
+test('30 · verify replacements for free scale, exponential, arrangement and fraction duplicates',()=>{
+  const diffs=[];
+  for(let a=1;a<32;a++)for(let b=1;a+b<32;b++)if(3*a===5*b)diffs.push(a-b);
+  assert.equal(Math.max(...diffs),6);
+  const orderings=xs=>xs.length===0?[[]]:xs.flatMap(x=>orderings(xs.filter(y=>x!==y)).map(tail=>[x,...tail]));
+  const count=orderings([0,1,2,3,4,5]).filter(xs=>Math.abs(xs.indexOf(0)-xs.indexOf(1))===2).length;
+  assert.equal(count,192);
+  const t=(1+Math.sqrt(1+4*72))/2;
+  assert.equal(t*t-t,72);
+  for(const n of [1.5,2,7,10]){
+    assert.equal(n*(n*n-1)-(n-1)*(n*n+1),(n-1)**2);
+    assert((n*n-1)/(n*n+1)>(n-1)/n);
+  }
+  for(const lang of ['ky','ru']){
+    const pool=managed.teacherRows(null,lang);
+    for(const [i,n] of [206,255,420,443].entries()){
+      const old=managed.view(null,lang,'ort26-quant-'+n+'-'+lang);
+      assert.equal(old.status,'archived');
+      assert(!pool.some(q=>q.id===old.source.id));
+      const current=pool.find(q=>q.canonicalId===old.editorial.replacement);
+      assert.equal(current.canonicalId,'ort26-repair-00'+(i+4));
+      if(i===0||i===3)assert.equal(current.answer,i===0?2:0);
+      else assert.equal(Number(current.options[current.answer]),i===1?t*t/3:count);
+    }
+  }
+});
