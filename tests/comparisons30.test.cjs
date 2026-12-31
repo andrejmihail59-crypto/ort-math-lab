@@ -25,7 +25,19 @@ test('30 · independent comparisons, witnesses for undetermined cases and both e
     compare(5**2,5**2),compare(Math.max((-1)**2,3**2),10),compare(100*(1/.8-1),24),
     either(4+3,10,3*4-1,10),compare(9**2-7**2,2*(9+7)),compare(4*3+6*5,2*4*6),
     compare(12-7+1,5),either(3*11,40,6*8,40),compare(3**5,2**8),compare((2*6+6)/3,6),
-    compare((5/12+7/16)/2,3/7),compare((-2+1)/-2,(-2+1)/-1)
+    compare((5/12+7/16)/2,3/7),compare((-2+1)/-2,(-2+1)/-1),
+    compare(2**3+5**3,130),compare(3+4,Math.sqrt(9)+Math.sqrt(16)),
+    compare(Array.from({length:76},(_,i)=>i+7).filter(x=>x%4===0).length,20),
+    either(16,1,1,16),compare(-(7**2-3**2)/(7-3),-10),
+    compare(Math.sqrt(7)+Math.sqrt(5)+2/(Math.sqrt(7)+Math.sqrt(5)),5),
+    compare(10*9,91),compare((1+2*3)/(2+3),1),either(6,5,4,5),compare(12/.4,30),
+    compare([1,2,3,4].reduce(x=>3*x-2,2),83),compare(10,9),
+    either(-1,3,4,-2),compare(1/(1/5),5),compare(Math.cbrt(.25),Math.sqrt(.5)),
+    compare(1/(1/6+1/9),3.5),compare(13**2%8,1),either(10,30,50,30),
+    compare(Math.abs(2-3),Math.abs(3-5)),compare(8.25*30-90,157.5),
+    compare((81-9*3)*2/9,11),either(2/6,.5,.5+.1,.5),compare(Math.sqrt(5+2*Math.sqrt(6)),Math.sqrt(10)),
+    compare(7*4-7+4,2*13-2+13),compare(Math.floor(120/36),2),compare(4**2-4*4,0),
+    compare(2/(1/40+1/60),50),either(-2/3,0,2,0),compare(1,1**2-1),compare(3*3-7,2)
   ];
   for(const pool of rows){
     const items=pool.filter(q=>q.canonicalId?.startsWith('ort26-compare30-'));
