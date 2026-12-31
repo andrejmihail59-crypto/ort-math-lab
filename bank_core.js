@@ -41,7 +41,11 @@ const decisions=[
   {id:'ort26-quant-774',status:'ARCHIVED',date:'2026-12-31',reason:'Direct difference of two equations as in quant-250 with the same common term',replacement:'ort26-repair-014'},
   {id:'ort26-quant-835',status:'ARCHIVED',date:'2026-12-31',reason:'Same two affine functions and shifted equality as quant-702 with new constants',replacement:'ort26-repair-015'},
   {id:'ort26-quant-426',status:'ARCHIVED',date:'2026-12-31',reason:'Same base 7 and exponent congruent to 3 modulo 4 as math-074',replacement:'ort26-repair-016'},
-  {id:'ort26-quant-907',status:'ARCHIVED',date:'2026-12-31',reason:'Same base 7 and exponent residues 2 and 3 as comparison quant-354',replacement:'ort26-repair-017'}
+  {id:'ort26-quant-907',status:'ARCHIVED',date:'2026-12-31',reason:'Same base 7 and exponent residues 2 and 3 as comparison quant-354',replacement:'ort26-repair-017'},
+  {id:'ort26-pair-044',status:'ARCHIVED',date:'2026-12-31',reason:'Temporal succession is matched to a spatial transition, while a time distractor also fits',replacement:'ort26-pair-468'},
+  {id:'ort26-pair-067',status:'ARCHIVED',date:'2026-12-31',reason:'The stage is not specific to a listener, and alphabet was mistranslated as primer',replacement:'ort26-pair-469'},
+  {id:'ort26-pair-179',status:'ARCHIVED',date:'2026-12-31',reason:'Both storage and temporary lending fit the unspecific library-book stem',replacement:'ort26-pair-470'},
+  {id:'ort26-pair-235',status:'ARCHIVED',date:'2026-12-31',reason:'Ambiguous Kyrgyz field boundary and part-whole alternatives',replacement:'ort26-pair-471'}
 ];
 // Older identities retain their published source records. Apply shared skills
 // at assembly so cross-section variants also rotate together.

@@ -57,6 +57,8 @@ targetRu.push(...["высокий", "палатка", "графин", "саже�
   targetRu.push(...["комуз", "эмаль", "шоколад", "экспонат", "ступень", "финиш", "циновка", "масло", "расправить", "сужаться", "усталость", "эрозия", "монитор", "неисправность", "лавина", "ураган", "участник скачек", "досада", "журчание", "гибкость", "осень", "зачисление", "проект", "фильм", "нерешительный", "приручённый", "кошка", "проезд", "огорчённый", "проступок", "пять", "равенство голосов", "артефакт", "грубая игра", "стойка", "горлышко", "сурнай", "знак препинания", "контроль", "пересказ"]);
   targetKy.push('өчүрүү','урук','бармагын тиштөө','жапкыч','узаруу');
   targetRu.push('стирать','семена','кусать локти','покрывало','удлиняться');
+  targetKy.push('күн чыгышы','архив','дүмүрчөк','дасторкон');
+  targetRu.push('восход солнца','архив','квитанция','скатерть');
   assert.equal(targetKy.length,targetRu.length);
   const ids=new Map();
   const {canonical}=require('../question-selection19');
@@ -93,7 +95,7 @@ test('28AJ · another stem or its reversal cannot supply a new analogy',()=>{
   for(const lang of ['ky','ru']){
     const all=bank.teacherRows(null,lang).filter(q=>q.sec==='C');
     const normalize=s=>s.toLowerCase().split(/\s*:\s*/).sort().join(':');
-    for(let i=322;i<=467;i++){
+    for(let i=322;i<=471;i++){
       const row=all.find(q=>q.canonicalId==='ort26-pair-'+i);
       const other=all.find(q=>q!==row&&[q.question,...q.options].some(s=>normalize(s)===normalize(row.question)));
       assert.equal(other?.id,undefined,row.id+' overlaps '+other?.id);

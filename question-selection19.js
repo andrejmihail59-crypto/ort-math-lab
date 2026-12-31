@@ -93,8 +93,14 @@
       const text=normalize(value).replace(/ё/g,'е');
       return /^[\p{L} -]+:[\p{L} -]+$/u.test(text) ? text.split(/\s*:\s*/).sort().join(':') : '';
     };
-    const stem=key(row.question??row.prompt);
-    return stem?{stem,choices:(row.options||[]).map(key).filter(Boolean)}:null;
+    // Older prompts append "= ?" or a full sentence after the pair.
+    // Retain their option pairs too, even when a prose stem cannot be parsed.
+    const prompt=String(row.question??row.prompt??'');
+    const legacy=/^analogy(?:_|$)/u.test(topicOf(row));
+    const stem=key(legacy?prompt.split(/\s*=\s*\?|\.\s+/u,1)[0]:prompt);
+    const choices=(row.options||[]).map(key).filter(Boolean);
+    if(!stem&&!legacy)return null;
+    return {stem:stem||'legacy:'+canonical(row),choices};
   }
 
   function conflicts(row, selected) {
