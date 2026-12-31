@@ -20,7 +20,7 @@
     $('predict').querySelector('button').textContent=t('Текшерүү','Проверить');
   }
   const fields={math:'Математика',physics:'Физика',chemistry:'Химия',biology:'Биология',geography:'География'};
-  const models=window.AG23_MODELS, select=$('models23');
+  const models=embedded?window.AG23_MODELS:window.AG23_MODELS.concat(window.AG31_DETAILS||[]), select=$('models23');
   const label=m=>t(...m.title);
   const button=(parent,name,fn)=>{
     const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;parent.append(b);return b;
@@ -30,7 +30,7 @@
   let model,values,yaw,tilt,zoom,time,playing=false,visible=true,last=0,frame=0,focus='',prediction;
   const dynamic=new Set(['newton','fall','slope','throw','series','parallel','field','pendulum','spring','reaction','plant','heart','lungs','circulation']);
   for(const m of models)if(m.moving)dynamic.add(m.id);
-  const play=button($('controls'),'',()=>{if(model.id==='newton'&&time>=1)time=0;playing=!playing;animate();if(!playing)paint()});
+  const play=button($('controls'),'',()=>{if(model.oneShot&&time>=1)time=0;playing=!playing;animate();if(!playing)paint()});
   const scale=delta=>{zoom=Math.max(.45,Math.min(exam?2.5:model.id==='plant'&&cut<1?52:6,zoom+delta));paint()};
   for(const [sign,d] of [['−',-.15],['+',.15]])button($('controls'),sign,()=>scale(d));
   button($('controls'),t('Калыбына келтирүү','Сбросить'),()=>load(model));
@@ -49,10 +49,29 @@
   const readings=document.createElement('div');readings.append(...meters);
   gauge.append(diagram,readings);
   $('controls').before(gauge);
+  const timeline=document.createElement('label'),scrub=document.createElement('input'),phase=document.createElement('span');
+  timeline.className='lab-time30';timeline.hidden=true;
+  scrub.type='range';scrub.min=0;scrub.max=1000;scrub.step=1;
+  timeline.append(t('Жүрүшү','Ход опыта'),scrub,phase);
+  if(!exam)$('controls').before(timeline);
+  scrub.oninput=()=>{
+    playing=false;animate();time=scrub.valueAsNumber/1000;paint();
+  };
   let lastSample;
   function sampleMotion(){
     if(gauge.hidden||time===lastSample)return;
     lastSample=time;
+    if(model.readouts){
+      const rows=model.readouts(time,...values);
+      for(const [i,meter] of meters.entries()){
+        meter.hidden=i>=rows.length;
+        if(meter.hidden)continue;
+        const [symbol,value,unit]=rows[i];
+        const reading=symbol+' = '+fmt(Math.abs(value)<1e-8?0:value)+(unit?' '+unit:'');
+        if(meter.textContent!==reading)meter.textContent=reading;
+      }
+      return;
+    }
     const state=model.motion(time,...values), cart=model.id==='newton';
     const [n,m]=values;
     const readouts=model.id==='spring'?
@@ -79,11 +98,14 @@
   function resetCamera(){
     cancelAnimationFrame(motion);
     const front=['physics','biology'].includes(model.subject);
-    yaw=model.id==='globe'?-2.8:front?-.19:-.57;
-    tilt=model.id==='globe'?.58:front?.12:.36;
+    yaw=model.id==='globe'?-Math.PI/2-values[1]*Math.PI/180:front?-.19:-.57;
+    tilt=model.id==='globe'?values[0]*Math.PI/180:front?.12:.36;
     if(model.id==='newton'){yaw=-.12;tilt=.19}
     if(model.id==='pendulum'){yaw=-.23;tilt=.15}
     if(model.id==='slope'){yaw=.35;tilt=.26}
+    if(['meeting','chase','trip','friction'].includes(model.id)){yaw=-.11;tilt=.44}
+    if(model.id==='parallelLength'){yaw=-Math.PI/2-values[1]*Math.PI/360;tilt=values[0]*Math.PI/180}
+    if(model.id==='atom'){yaw=.08;tilt=1.08}
     if(model.flat)yaw=tilt=0;
     if(['mirror','refraction'].includes(model.id))yaw=tilt=0;
     if(model.id==='atom'){yaw=-.21;tilt=.22}
@@ -138,7 +160,7 @@
         last=now;
         if(dynamic.has(model.id)){
           time+=elapsed*speed/(1000*cycleSeconds());
-          if(model.id==='newton'&&time>=1){
+          if(model.oneShot&&time>=1){
             time=1;playing=false;animate();paint();return;
           }
           time%=1;
@@ -222,6 +244,7 @@
     }else if(model.subject==='chemistry'){
       parts.add(t('Бөлүкчөлөр','Частицы'));
       if(shapes.some(o=>o.kind==='line'))parts.add(model.id==='atom'?t('Катмарлар','Оболочки'):t('Байланыштар','Связи'));
+      if(['water','ammonia'].includes(model.id))parts.add(t('Бөлүшүлбөгөн электрон жуптары','Неподелённые электронные пары'));
     }else if(model.subject==='geography'){
       parts.add(model.id==='relief'?t('Рельеф','Рельеф'):t('Жер','Земля'));
       parts.add(t('Өлчөө','Измерение'));
@@ -239,13 +262,21 @@
   function paint(motionFrame=false){
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if(!w||!h||destroyed||!model)return;
+    if(!timeline.hidden){
+      const position=Math.round(1000*time);
+      if(scrub.valueAsNumber!==position)scrub.value=position;
+      const percent=Math.round(100*time)+'%';
+      if(phase.textContent!==percent){
+        phase.textContent=percent;scrub.setAttribute('aria-valuetext',percent);
+      }
+    }
     sampleMotion();
     if(engine){
       showBeat?.();
-      const result=engine.render({slice:{angle,gap,side,bisect},motionFrame:motionFrame===true,model,values,shapes:model.atlasParts?[]:scene().shapes,cut,alpha,hiddenParts,stepGroup,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
+      const result=engine.render({slice:{angle,azimuth,gap,side,bisect,openChambers,turns},motionFrame:motionFrame===true,model,values,shapes:model.atlasParts?[]:scene().shapes,cut,alpha,hiddenParts,stepGroup,parts:partNames,time,focus,yaw,tilt,zoom,pan,exam,spread});
       if(result&&readout){
         const measure=result.radius==null?'':' · d ≈ '+fmt(Math.abs(result.d))+' · ρ ≈ '+fmt(result.radius);
-        const label=angle+'°'+measure+' · S ≈ '+fmt(result.area)+' · V₁ ≈ '+fmt(result.left)+' · V₂ ≈ '+fmt(result.right);
+        const label=angle+'°'+(azimuth?' · φ '+azimuth+'°':'')+measure+' · S ≈ '+fmt(result.area)+' · V₁ ≈ '+fmt(result.left)+' · V₂ ≈ '+fmt(result.right);
         if(label!==readout.textContent)readout.textContent=label;
       }
       return;
@@ -303,6 +334,7 @@
     }));
   }
   function update(){
+    pattern();
     const result=model.value(...values);
     const expressions=rule(model).split(' · ');
     if(hasNet()&&!focus)$('explain').textContent=currentHint;
@@ -327,7 +359,7 @@
     typeset($('answer'),model,[fmt(prediction)],rule(model).split(' · ')[0]+' → '+fmt(prediction),feedback);
   };
   const spread=new Map();
-  let cut=1,alpha=1,speed=1,stepGroup=-1;
+  let cut=1,alpha=1,speed=1,stepGroup=-1,openChambers=false;
   const hiddenParts=new Set();
   const study=document.createElement('div');
   study.className='study26';
@@ -335,7 +367,7 @@
   // in an exam and operate on the current object, independent of the camera.
   const sliceBox=document.createElement('details');
   sliceBox.className='slice26';
-  let angle=0,gap=0,side='low',bisect=false,updateSlice=()=>{},readout;
+  let turns=[0,0],angle=0,azimuth=0,gap=0,side='low',bisect=false,updateSlice=()=>{},readout;
   function sliceControls(){
     sliceBox.replaceChildren();sliceBox.open=false;
     updateSlice=()=>{};readout=null;
@@ -366,15 +398,23 @@
     };
     const degrees=field(t('Бурч','Угол'),0,180,1,v=>angle=v);
     const distance=field(t('Аралык','Зазор'),0,1,.02,v=>{gap=v;side='both'});
+    const bearing=field(t('Азимут','Азимут'),0,180,1,v=>azimuth=v);
+    bearing.dataset.azimuth='true';
     const actions=document.createElement('div');sliceBox.append(actions);
-    const both=button(actions,t('Эки бөлүк','Обе части'),()=>change(()=>{side='both';gap=.55}));
+    const both=button(actions,t('Эки бөлүк','Обе части'),()=>change(()=>{
+      side='both';gap=.82;
+      // Avoid stacking both halves down the line of sight in normal view.
+      const a=angle*Math.PI/180,b=azimuth*Math.PI/180;
+      const facing=Math.sin(a)*Math.sin(tilt)+Math.cos(a)*Math.cos(tilt)*Math.sin(b-yaw);
+      if(Math.abs(facing)>.72){yaw=b-.37;tilt=.17}
+    }));
     const low=button(actions,'Ⅰ',()=>change(()=>side='low'));
     const high=button(actions,'Ⅱ',()=>change(()=>side='high'));
     low.title=t('Биринчи бөлүк','Первая часть');high.title=t('Экинчи бөлүк','Вторая часть');
     const half=measurable&&button(actions,t('Тең көлөм','Равные объёмы'),()=>change(()=>{bisect=!bisect;side='both';gap=.55}));
     if(model.id==='plant'){
       const inspect=button(actions,t('Сабактын кесилиши','Срез стебля'),()=>change(()=>{
-        angle=90;side='low';gap=cut=0;
+        azimuth=0;angle=90;side='low';gap=cut=0;
         cancelAnimationFrame(motion);yaw=0;tilt=Math.PI/2;pan.x=pan.y=0;
         // Frame the section, not the entire plant. Optical zoom keeps the eye
         // outside the geometry and leaves the projection and pick ray aligned.
@@ -384,30 +424,57 @@
       }));
       inspect.dataset.stem='true';
     }
-    if(measurable||['earthLayers','cell','plantCell','heart','lungs','brain'].includes(model.id)){
+    if(model.sectionable){
       const front=button(actions,t('Кесилишке тик кароо','Вид на срез'),()=>change(()=>{
         // Rotate the section normal to the viewing axis in the renderer's XYZ order.
         if(side==='both')side='low';
         cancelAnimationFrame(motion);
-        yaw=-Math.PI/2;tilt=angle*Math.PI/180+(side==='high'?Math.PI:0);
+        yaw=azimuth*Math.PI/180-Math.PI/2;tilt=angle*Math.PI/180+(side==='high'?Math.PI:0);
         pan.x=pan.y=0;
       }));
       front.dataset.normal='true';
+      const macro=button(actions,t('Чоңойтуу ×3','Макро ×3'),()=>change(()=>{
+        zoom=zoom===3?1:3;pan.x=pan.y=0;
+      }));
+      macro.dataset.macro='true';
     }
-    button(actions,t('Бириктирүү','Соединить'),()=>{resetSlice();paint()});
+    let chambers;
+    if(model.id==='heart'){
+      chambers=button(actions,'',()=>change(()=>{
+        if(!openChambers&&side==='both'){side='low';gap=0}
+        openChambers=!openChambers;
+      }));
+      chambers.dataset.chambers='true';
+    }
+    button(actions,t('Бириктирүү','Соединить'),()=>{resetSlice();resetCamera();paint()});
     if(model.id==='sphere'||model.id==='section'){
       const legend=document.createElement('small');
       legend.textContent=t('d — борбордон тегиздикке чейинки аралык. Кесилиштин радиусу','d — расстояние от центра до плоскости. Радиус сечения')+' ρ = √(r² − d²).';
       sliceBox.append(legend);
     }
+    const axes=['Ⅰ','Ⅱ'].map((name,k)=>{
+      const slider=field(name+t(' · буруу',' · поворот'),-180,180,1,v=>{turns[k]=v;side='both';gap=Math.max(.8,gap)});
+      slider.dataset.half=k;
+      return slider;
+    });
     readout=document.createElement('output');sliceBox.append(readout);
     updateSlice=()=>{
-      degrees.value=angle;distance.value=side==='both'?gap:0;
+      axes.forEach((input,i)=>{input.value=turns[i];input.parentElement.hidden=side!=='both'});
+      degrees.value=angle;bearing.value=azimuth;distance.value=side==='both'?gap:0;
       if(half)half.setAttribute('aria-pressed',String(bisect));
       for(const [b,s] of [[low,'low'],[both,'both'],[high,'high']])b.setAttribute('aria-pressed',String(cut<1&&side===s));
       const position=study.querySelector('input');if(position)position.value=cut;
-      readout.textContent=cut===1?'':angle+'°';
+      readout.textContent=cut===1?'':angle+'°'+(azimuth?' · φ '+azimuth+'°':'');
+      if(model.atlasParts&&cut<1&&playing){playing=false;animate()}
+      if(chambers){
+        chambers.textContent=openChambers?t('Канды көрсөтүү','Показать кровь'):t('Камералардын ичин көрүү','Осмотреть полости');
+        chambers.setAttribute('aria-pressed',String(openChambers));
+      }
       if(model.id==='heart'&&cut<1){
+        if(openChambers){
+          readout.textContent+=' · '+t('Камералардагы кан жашырылды. Жүрөк булчуңун жана клапандарды караңыз.','Объёмы крови в камерах скрыты. Рассмотрите миокард и клапаны.');
+          return;
+        }
         if(playing){playing=false;animate()}
         readout.textContent+=' · '+t('Кызгылтым — булчуң, ачык сары — клапандар. Кан кычкылтекке каныгышына жараша шарттуу түрдө кызыл же көк менен көрсөтүлгөн.',
           'Розовый — мышца, светло-жёлтый — клапаны. Красный и синий условно обозначают кровь с разным насыщением кислородом.');
@@ -425,12 +492,56 @@
   }
   function resetSlice(){
     if(model?.id==='plant'&&zoom>6)resetCamera();
-    cut=1;angle=gap=0;side='low';bisect=false;updateSlice();
+    if(cut<1&&zoom>=3){zoom=1;pan.x=pan.y=0}
+    turns=[0,0];openChambers=false;cut=1;angle=azimuth=gap=0;side='low';bisect=false;updateSlice();
   }
   let tween,attempt=[],split=false,grip=false;
   const modes=document.createElement('div');
   modes.className='modes25';
   if(!exam)$('parts').before(modes,study,sliceBox);
+  // Compare a full-size pattern with the current solid without destroying
+  // the orientation, selected part or position of the section plane.
+  const netPanel=document.createElement('details'),sheet=document.createElement('canvas');
+  const netTitle=document.createElement('summary'),lengths=document.createElement('p');
+  netTitle.textContent=t('Жайылманы салыштыруу','Сравнить с развёрткой');
+  sheet.width=1200;sheet.height=680;sheet.style.width='100%';
+  netPanel.className='lab-pattern30';netPanel.append(netTitle,sheet,lengths);
+  if(!exam)sliceBox.after(netPanel);
+  function pattern(){
+    if(netPanel.hidden||!netPanel.open)return;
+    const def=window.AG_GEOMETRY.development(model.id,values);
+    if(!def)return;
+    const g=sheet.getContext('2d');
+    if(!g)return;
+    const {width:w,height:h}=sheet;
+    g.setTransform(1,0,0,1,0,0);g.fillStyle='#0b233a';g.fillRect(0,0,w,h);
+    function fit(x,y,a,b){
+      const k=Math.min((w-70)/a,(h-70)/b);
+      g.translate(w/2,h/2);g.scale(k,k);g.translate(-x,-y);
+      g.lineWidth=3/k;g.strokeStyle='#e4f3ff';g.lineJoin='round';
+    }
+    const colors=['#287f9b','#23706c','#e19d45'];
+    if(def.panels){
+      const [a,b,c]=model.id==='cube'?Array(3).fill(values[0]):values;
+      fit(a+b,c/2,2*(a+b),c+2*b);
+      for(const [i,[x,y,u,v]] of def.panels.entries()){
+        g.fillStyle=colors[i>=4?2:i%2];g.fillRect(x,y,u,v);g.strokeRect(x,y,u,v);
+      }
+      lengths.textContent='2 × '+fmt(a)+' × '+fmt(c)+' + 2 × '+fmt(b)+' × '+fmt(c)+' + 2 × '+fmt(a)+' × '+fmt(b)+' = '+fmt(2*(a*b+a*c+b*c));
+    }else{
+      const {outer,inner,sweep,disks}=def;
+      const lo=Math.PI/2-sweep/2,hi=lo+sweep;
+      const top=Math.min(outer*Math.cos(sweep/2),inner-2*values[1]);
+      const bottom=outer+2*values[0],dx=Math.max(values[0],outer*Math.sin(Math.min(Math.PI,sweep)/2));
+      fit(0,(top+bottom)/2,2*dx,bottom-top);
+      g.fillStyle=colors[0];g.beginPath();g.arc(0,0,outer,lo,hi);g.arc(0,0,inner,hi,lo,true);g.closePath();g.fill();g.stroke();
+      for(const [i,[x,y,r]] of disks.entries()){
+        g.fillStyle=colors[i+1];g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();g.stroke();
+      }
+      lengths.textContent='α ≈ '+fmt(sweep*180/Math.PI)+'° · L₁ ≈ '+fmt(outer*sweep)+' · L₂ ≈ '+fmt(inner*sweep)+' · ℓ ≈ '+fmt(outer-inner);
+    }
+  }
+  netPanel.ontoggle=pattern;
   function separate(names){
     cancelAnimationFrame(tween);
     const before=new Map(spread),start=performance.now();
@@ -459,13 +570,18 @@
   function task(name){
     if(!attempt.length)return false;
     if(name!==attempt[0]){
-      $('explain').textContent=t('Кайра аракет кылыңыз. ','Попробуйте ещё раз. ')+prompt();
+      $('explain').textContent=t('Сиз тандадыңыз','Вы выбрали')+' · '+name+' '+t('Керектүү бөлүк','Нужная часть')+' · '+attempt[0]+' '+prompt();
       return true;
     }
     attempt.shift();
     if(assembling)separate(attempt);
+    else if(partInfo){
+      focus=name;
+      for(const [i,b] of [...$('parts').children].entries())b.setAttribute('aria-pressed',String(partNames[i]===name));
+      paint();
+    }
     if(!attempt.length){split=false;$('parts').hidden=false}
-    $('explain').textContent=t('Туура! ','Верно! ')+(attempt.length?prompt():name);
+    $('explain').textContent=t('Туура! ','Верно! ')+(attempt.length?prompt():describePart(name));
     return true;
   }
   function tools(hint){
@@ -475,7 +591,7 @@
     for(const [name,y,x] of [[t('Алдынан','Спереди'),0,0],[t('Үстүнөн','Сверху'),0,Math.PI/2],[t('Капталдан','Сбоку'),Math.PI/2,0]]){
       button(modes,name,()=>{targetYaw=y;targetTilt=x;cancelAnimationFrame(motion);smooth()});
     }
-    const componentMode=!(!hasNet()&&!['biology','chemistry'].includes(model.subject)&&!['earthLayers','cube','box','cubeSum'].includes(model.id)||partNames.length<2);
+    const componentMode=model.detail31||!(!hasNet()&&!['biology','chemistry'].includes(model.subject)&&!['earthLayers','cube','box','cubeSum'].includes(model.id)||partNames.length<2);
     function reset(){
       stepGroup=-1;hiddenParts.clear();cut=alpha=1;
       for(const range of study.querySelectorAll('input'))range.value=1;
@@ -484,11 +600,31 @@
       focus='';attempt=[];$('parts').hidden=false;$('explain').textContent=hint;
       for(const b of $('parts').children)b.setAttribute('aria-pressed','false');
     }
+    // The named structures intersect the central coronal plane (z = 0).
+    // Don't sample every part: particles, light rays and off-plane vessels
+    // can disappear completely when the front half is removed.
+    const target={
+      microValve:4,microAlveoli:1,microGut:2,microNephron:0,microKidney:1,
+      microBrain:1,microEye:2,microJoint:2,microLeaf:1
+    }[model.id];
     if(componentMode){
     button(modes,t('Бөлүү','Разобрать'),()=>{reset();split=true;separate(partNames)});
     button(modes,t('Чогултуу','Собрать'),()=>{reset();split=false;separate([])});
     button(modes,t('Өзүң чогулт','Собрать самому'),()=>start(true));
     button(modes,t('Бөлүктү тап','Найти часть'),()=>start(false));
+    if(model.sectionable&&model.info31&&target!=null){
+      const find=button(modes,t('Кесилиштен тап','Найти на срезе'),()=>{
+        reset();resetCamera();
+        cancelAnimationFrame(tween);spread.clear();split=assembling=false;
+        playing=false;time=0;animate();
+        cut=0;azimuth=90;yaw=tilt=0;
+        attempt=[partNames[target]];
+        $('parts').hidden=true;
+        $('explain').textContent=prompt();
+        updateSlice();paint();
+      });
+      find.dataset.findSlice='true';
+    }
     button(modes,t('Көрүү','Обзор'),()=>{reset();split=false;separate([])});
     }
     {
@@ -515,7 +651,42 @@
         for(const b of $('parts').children)b.setAttribute('aria-pressed','false');
         paint();
       });
+      if(partNames.length>1)button(study,t('Тандалганын гана көрсөт','Изолировать'),()=>{
+        if(!focus||attempt.length)return;
+        hiddenParts.clear();for(const name of partNames)if(name!==focus)hiddenParts.add(name);
+        stepGroup=-1;paint();
+      });
       button(study,t('Баарын көрсөтүү','Показать всё'),()=>{reset();paint()});
+      if(model.atlasParts){
+        // Follow named regions in anatomical order. A step selects the
+        // existing mesh, without drawing fictitious straight-line fibres.
+        const series={
+          heart:[12,0,5,1,8,10,11,2,6,3,7,9],
+          circulation:[14,0,5,1,8,10,20,11,2,6,3,7,9,15],
+          lungs:[0,1,2,3,4,5,6],brain:[0,3,4,5,6,7,1,2],
+          skeleton:[0,1,2,4,5,6,3,7,8],digestion:[0,1,2,3,4,5,6],
+          visualPath:[0,1,2,3,4,5]
+        }[model.id];
+        if(series){
+          const trail=document.createElement('div'),counter=document.createElement('span');
+          trail.className='lab-trail30';
+          counter.textContent=t('Түзүлүштөрдү ирети менен изилдөө','Структуры по порядку');
+          counter.setAttribute('aria-live','polite');
+          let n=-1;
+          const move=by=>{
+            if(attempt.length)return;
+            if(split){reset();split=false;separate([])}
+            n=n<0?(by>0?0:series.length-1):(n+by+series.length)%series.length;
+            const target=$('parts').children[series[n]];
+            if(focus!==partNames[series[n]])target.click();
+            counter.textContent=(n+1)+' / '+series.length+' · '+target.textContent;
+          };
+          button(trail,t('← Артка','← Назад'),()=>move(-1));
+          trail.append(counter);
+          button(trail,t('Кийинки →','Далее →'),()=>move(1));
+          study.append(trail);
+        }
+      }
       if(!exam&&model.id==='heart'&&model.cycle){
         const steps=[.095,.185,.37,.565,.765];
         const lines=[
@@ -579,16 +750,29 @@
       $('parts').hidden=true;$('explain').textContent=prompt();
     }
   }
-  let currentHint;
+  let currentHint,partInfo;
+  function describePart(name){
+    const row=partInfo?.[partNames.indexOf(name)];
+    if(!row)return name;
+    const [ky,ru,latin,locKy,locRu,funKy,funRu]=row;
+    const sentence=t(funKy,funRu).replace(/^./u,letter=>letter.toUpperCase());
+    return ky+' · '+ru+(latin?' · '+latin:'')+' — '+t(locKy,locRu)+'. '+sentence+'.';
+  }
   function load(m){
+    if(ctx&&m.detail31)m=models.find(x=>x.id===m.parent31);
     hiddenParts.clear();stepGroup=-1;cut=alpha=speed=1;resetSlice();
     cancelAnimationFrame(tween);attempt=[];split=false;spread.clear();
+    partInfo=embedded||ctx?null:m.info31||window.AG31_LANDMARKS?.(m);
     cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
-    gauge.hidden=Boolean(exam)||!m.motion;
+    netPanel.open=false;netPanel.hidden=Boolean(exam)||!['box','cube','frustum'].includes(m.id);
+    timeline.hidden=Boolean(exam)||!dynamic.has(m.id);
+    gauge.hidden=Boolean(exam)||(!m.motion&&!m.readouts);
+    diagram.style.display=m.motion?'':'none';
+    for(const meter of meters)meter.hidden=false;
     if(!gauge.hidden){
       up.querySelector('text').textContent=m.id==='newton'?'N':m.id==='spring'?'Fₛ':'Fₜ';
       right.setAttribute('visibility',m.id==='newton'?'visible':'hidden');
-      gauge.setAttribute('aria-label',m.id==='spring'?t('Серпилгич күч жана оордук күчү','Сила упругости и сила тяжести'):m.id==='newton'?t('Күчтөрдүн багыты жана өлчөөлөр','Направления сил и измерения'):t('Жиптин тартылуу күчү жана оордук күчү','Натяжение нити и сила тяжести'));
+      gauge.setAttribute('aria-label',m.readouts?t('Өлчөөлөр','Измерения'):m.id==='spring'?t('Серпилгич күч жана оордук күчү','Сила упругости и сила тяжести'):m.id==='newton'?t('Күчтөрдүн багыты жана өлчөөлөр','Направления сил и измерения'):t('Жиптин тартылуу күчү жана оордук күчү','Натяжение нити и сила тяжести'));
     }
     lastSample=null;
     resetCamera();time=0;playing=false;animate();
@@ -607,9 +791,18 @@
     }
     }
     select.setAttribute('aria-label',t('Модель','Модель'));
-    select.replaceChildren(...(embedded?choices.map(id=>models.find(x=>x.id===id)):models.filter(x=>x.subject===m.subject)).map(x=>new Option(label(x),x.id)));select.value=m.id==='plantCell'?'cell':m.id;
+    select.replaceChildren(...(embedded?choices.map(id=>models.find(x=>x.id===id)):models.filter(x=>x.subject===m.subject&&!(ctx&&x.detail31))).map(x=>new Option(label(x),x.id)));select.value=m.id==='plantCell'?'cell':m.id;
     if(m.id==='plantCell')select.selectedOptions[0].textContent=label(m);
     typeset($('rule'),m,undefined,rule(m));
+    if(!embedded){
+      const related=models.filter(x=>x.parent31===(m.parent31||m.id)||x.id===m.parent31);
+      root.querySelector('.samples31')?.remove();
+      const links=document.createElement('nav');links.className='samples31';
+      for(const item of related.filter(x=>x!==m)){
+        const a=document.createElement('a');a.textContent=label(item);a.href='#'+item.id;links.append(a);
+      }
+      if(!ctx&&links.childElementCount)select.after(links);
+    }
     if(m.id==='mirror')$('rule').append(t('α — нормаль менен нурдун ортосундагы бурч.','α отсчитывается от нормали.'));
     $('lesson').replaceChildren(m.note?t(...m.note):window.AG23_LESSON(m));
     $('variables').replaceChildren();
@@ -621,10 +814,12 @@
     });
     const hint=t('Буруу үчүн сүйрөңүз. Жылдыруу үчүн Shift же эки манжаны колдонуңуз. ','Вращайте мышью или пальцем. Сдвиг — Shift или два пальца. ')+
       (m.subject==='biology'?t('Окуу схемасы. Бөлүгүн тандаңыз.','Учебная схема. Выберите часть.'):
+      m.id==='reaction'?t('Шарттуу кайра топтоо. Атомдордун саны сакталат. Кыймыл химиялык реакциянын механизмин көрсөтпөйт.','Условная перегруппировка с сохранением числа атомов. Траектории не описывают механизм реакции.'):
       m.subject==='chemistry'?t('Түстөр шарттуу, масштаб сакталган эмес.','Условные цвета и размеры, без соблюдения масштаба.'):
       m.id==='newton'?t('Күчтөрдүн багыттары. N = mg. Ар бир тажрыйба 1 секундага созулат.','Направления сил. N = mg. Длительность заезда 1 секунда.'):
       m.id==='spring'?t('x тең салмактан ылдый карай өлчөнөт. Бөлүктүн баасы 0,1 м. Fₛ өйдө, mg ылдый багытталган.','Смещение x отсчитывается вниз от равновесия. Деление шкалы 0,1 м. Fₛ направлена вверх, mg вниз.'):
       m.id==='pendulum'?t('Fₜ жипти бойлой таянычка, mg ылдый багытталган. Шкаланын кадамы 0,05 рад.','Fₜ направлена вдоль нити к подвесу, mg вниз. Шаг шкалы 0,05 рад.'):
+      ['throw','fall','slope','friction'].includes(m.id)?t('Кыймылдын аягында тажрыйба токтойт. Кайра баштоо үчүн «Иштетүү» баскычын басыңыз.','Опыт остановится в конце траектории. Нажмите «Запустить» для повторения.'):
       dynamic.has(m.id)?t('Кыймыл жай көрсөтүлөт, убакыт шарттуу.','Движение показано в условном времени.'):'');
     $('parts').replaceChildren();$('explain').textContent=hint;
     partNames=m.atlasParts&&!ctx?m.atlasParts.map(pair=>t(...pair.split('|'))):[...scene().parts];currentHint=hint;tools(hint);
@@ -638,7 +833,7 @@
         if(task(text))return;
         hiddenParts.delete(text);stepGroup=-1;focus=focus===text?'':text;
         for(const node of $('parts').children)node.setAttribute('aria-pressed',node===b&&Boolean(focus));
-        $('explain').textContent=focus||hint;
+        $('explain').textContent=focus?describePart(focus):hint;
         if(model.id==='cubeSum'&&focus){
           const dims=focus.split(' — ')[0].split(' × ').map(letter=>values[letter==='a'?0:1]);
           $('explain').textContent+=' = '+dims.join(' × ')+' = '+dims.reduce((a,b)=>a*b);
@@ -647,6 +842,91 @@
       });
     }
     update();
+    explore31(m);
+  }
+  // Session-only activities. These never construct exam attempts or save scores.
+  function explore31(m){
+    root.querySelector('.work31')?.remove();
+    if(embedded||!engine)return;
+    const panel=document.createElement('details');panel.className='work31';
+    const title=document.createElement('summary');title.textContent=t('Тажрыйба жана тапшырмалар','Опыты и задания');
+    const actions=document.createElement('div'),answers=document.createElement('div'),note=document.createElement('output');
+    note.setAttribute('aria-live','polite');
+    panel.append(title,actions,note,answers);$('explain').after(panel);
+    let anchor;
+    const reading=()=>m.value(...values);
+    const caption=()=>m.vars.map(({symbol},i)=>symbol+' = '+fmt(values[i])).join(' · ');
+    button(actions,t('Өлчөө','Записать замер'),()=>{
+      answers.replaceChildren();
+      anchor={args:values.slice(),value:reading()};
+      note.textContent=caption()+' → '+anchor.value.map(fmt).join(' / ');
+    });
+    button(actions,t('Салыштыруу','Сравнить'),()=>{
+      if(!anchor){note.textContent=t('Адегенде өлчөө жүргүзүңүз.','Сначала запишите замер.');return}
+      const second=reading();
+      answers.replaceChildren();
+      note.textContent=anchor.args.map(fmt).join(' / ')+' → '+anchor.value.map(fmt).join(' / ')+'\n'+caption()+' → '+second.map(fmt).join(' / ')+
+        '\nΔ = '+second.map((v,i)=>fmt(v-anchor.value[i])).join(' / ');
+      button(answers,t('Биринчи өлчөөгө кайтуу','Вернуть первый замер'),()=>{
+        [...$('variables').querySelectorAll('input')].forEach((el,i)=>{
+          el.value=anchor.args[i];el.dispatchEvent(new Event('input'));
+        });
+        note.textContent=caption();answers.replaceChildren();
+      });
+    });
+    if(dynamic.has(m.id)){
+      button(actions,t('Бир кадам','Шаг +5%'),()=>{playing=false;animate();time=time>=1?0:Math.min(1,time+.05);paint()});
+      button(actions,t('Кайталоо','Повторить'),()=>{time=0;playing=true;animate();paint()});
+    }
+    const mix=items=>{
+      const order=items.slice();
+      for(let i=order.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [order[i],order[j]]=[order[j],order[i]];
+      }
+      return order;
+    };
+    if(partInfo){
+      const functionText=i=>t(partInfo[i][5],partInfo[i][6]);
+      button(actions,t('Кызматын аныкта','Определить функцию'),()=>{
+        if(attempt.length)return;
+        answers.replaceChildren();
+        const options=mix(partInfo.map((_,i)=>i)).slice(0,4),k=options[0];
+        focus='';$('parts').children[k].click();
+        const name=t(...partInfo[k].slice(0,2));
+        $('explain').textContent=name;
+        note.textContent=name+' — ?';
+        for(const i of mix(options))button(answers,functionText(i),()=>{
+          note.textContent=(i===k?t('Туура. ','Верно. '):t('Бул башка бөлүктүн кызматы. ','Это функция другой части. '))+name+' — '+functionText(k)+'.';
+          if(i!==k)note.textContent+='\n'+t(...partInfo[i].slice(0,2))+' — '+functionText(i)+'.';
+          answers.replaceChildren();
+        });
+      });
+    }
+    const path={
+      heart:['Оң дүлөйчө|Правое предсердие','Оң карынча|Правый желудочек','Өпкө артериясы|Лёгочная артерия','Өпкөнүн капиллярлары|Капилляры лёгких','Өпкө веналары|Лёгочные вены','Сол дүлөйчө|Левое предсердие','Сол карынча|Левый желудочек','Аорта|Аорта'],
+      digestion:['Кызыл өңгөч|Пищевод','Ашказан|Желудок','Ичке ичеги|Тонкая кишка','Жоон ичеги|Толстая кишка'],
+      lungs:['Кекиртек|Трахея','Бронх|Бронх','Бронхиола|Бронхиола','Альвеола|Альвеола'],
+      microNephron:[0,1,2,3,4,5],microImpulse:[0,1,2,4,5],microEye:[0,1,2,3,4,5],microKidney:[1,2,3,4]
+    };
+    const steps=path[m.id]||path[m.parent31]||(m.id==='circulation'?path.heart:null);
+    if(!steps)return;
+    const labels=steps.map(row=>typeof row==='number'?t(...m.info31[row].slice(0,2)):t(...row.split('|')));
+    button(actions,steps===path.heart?t('Кандын багыты','Путь крови'):t('Иретин тап','Порядок этапов'),()=>{
+      answers.replaceChildren();
+      let i=1;
+      note.textContent=labels[0]+' → ?';
+      for(const name of mix(labels.slice(1))){
+        const b=button(answers,name,()=>{
+          if(name!==labels[i]){
+            note.textContent=t('Бул кадамда туура багыт','На этом шаге верный переход')+' · '+labels[i-1]+' → '+labels[i]+'. '+t('Кайталап көрүңүз.','Попробуйте ещё раз.');
+            return;
+          }
+          b.disabled=true;i++;
+          note.textContent=labels.slice(0,i).join(' → ')+(i===labels.length?t(' · Туура!',' · Верно!'):' → ?');
+        });
+      }
+    });
   }
   const pointers=new Map();
   let start,dist=0;
@@ -708,7 +988,8 @@
     if(!exam)$('parts').hidden=model.subject!=='biology';
     ctx=canvas.getContext('2d');
     if(!exam&&model.id==='plantCell')load(models.find(m=>m.id==='cell'));
-    if(!exam&&model.atlasParts)load(model);
+    if(!exam&&model.detail31)load(models.find(x=>x.id===model.parent31));
+    else if(!exam&&model.atlasParts)load(model);
     canvas.dataset.renderer='2d';
     canvas.title=t('Эки өлчөмдүү схема','Двумерная схема');paint();
   };
@@ -718,7 +999,9 @@
       if(destroyed)return;
       engine=module.create(canvas,text=>$('parts')?.children[partNames.indexOf(text)]?.click(),paint);
       if(!engine)return fallback();
-      canvas.dataset.renderer='webgl';if(!exam)tools(currentHint);paint();
+      canvas.dataset.renderer='webgl';
+      if(!exam){tools(currentHint);explore31(model)}
+      paint();
     }catch(error){
       if(engine)throw error;
       fallback();
@@ -729,7 +1012,7 @@
     destroyed=true;cancelAnimationFrame(tween);events.abort();cancelAnimationFrame(frame);cancelAnimationFrame(motion);
     observer.disconnect();loading.disconnect();resize.disconnect();engine?.dispose();root.replaceChildren();
   };
-  dispose.snapshot=()=>({id:model.id,values:values.slice(),yaw,tilt,zoom,time,playing,cut,angle,gap,side,bisect,alpha,speed,stepGroup,hidden:[...hiddenParts].map(name=>partNames.indexOf(name)),part:partNames.indexOf(focus),split,pan:[pan.x/canvas.clientWidth||0,pan.y/canvas.clientHeight||0]});
+  dispose.snapshot=()=>({id:model.id,values:values.slice(),yaw,tilt,zoom,time,playing,cut,angle,azimuth,gap,side,bisect,openChambers,turns:turns.slice(),alpha,speed,stepGroup,hidden:[...hiddenParts].map(name=>partNames.indexOf(name)),part:partNames.indexOf(focus),split,pan:[pan.x/canvas.clientWidth||0,pan.y/canvas.clientHeight||0]});
   dispose.restore=state=>{
     if(state?.id==='plantCell'&&model.id==='cell'&&model.specimen&&!exam)load(model.specimen);
     if(!state||state.id!==model.id)return;
@@ -738,7 +1021,7 @@
       input.value=state.values[i];if(values[i]!==input.valueAsNumber)input.oninput();
     }
     cancelAnimationFrame(tween);
-    ({yaw,tilt,zoom,time,playing,split,cut=1,angle=0,gap=0,side='low',bisect=false,alpha=1,speed=1,stepGroup=-1}=state);
+    ({yaw,tilt,zoom,time,playing,split,cut=1,angle=0,azimuth=0,gap=0,side='low',bisect=false,openChambers=false,turns=[0,0],alpha=1,speed=1,stepGroup=-1}=state);
     if(sliceBox.hidden)resetSlice();
     updateSlice();
     const controls=sliceBox.hidden?[alpha,speed]:[cut,alpha,speed];
@@ -746,7 +1029,7 @@
     hiddenParts.clear();
     for(const index of state.hidden||[])if(partNames[index])hiddenParts.add(partNames[index]);
     pan.x=state.pan[0]*canvas.clientWidth;pan.y=state.pan[1]*canvas.clientHeight;
-    focus=partNames[state.part]||'';$('explain').textContent=focus||currentHint;
+    focus=partNames[state.part]||'';$('explain').textContent=focus?describePart(focus):currentHint;
     for(const [i,b] of [...$('parts').children].entries())b.setAttribute('aria-pressed',i===state.part);
     for(const name of partNames)spread.set(name,split?1:0);
     animate();paint();

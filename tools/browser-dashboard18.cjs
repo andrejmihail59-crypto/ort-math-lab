@@ -96,11 +96,12 @@ async function run() {
     assert.equal(await desktop.locator('.ag18-metric').count(),0);
     assert.equal(await desktop.locator('#ag16Nav a[href="admin16.html"]').count(),0);
     assert.equal((await desktop.request.get(base + '/admin16.html')).status(),403);
-    const primary = await desktop.locator('.ag18-hero .ed-primary').evaluate(element => {
+    const primary = await desktop.locator('.summit31 .start31').evaluate(element => {
       const style = getComputedStyle(element);
       return { text:style.color, background:style.backgroundColor };
     });
-    assert.deepEqual(primary, { text:'rgb(31, 48, 71)', background:'rgb(255, 219, 156)' });
+    assert.deepEqual(primary, { text:'rgb(255, 255, 255)', background:'rgb(6, 63, 255)' });
+    await desktop.locator('.extra31 > summary').click();
     assert.match(await desktop.locator('.winter21-quick').innerText(),/230/);
     await desktop.locator('.ag24-progress summary').click();
     await desktop.locator('.ag24-progress [data-ag-achievement]').first().waitFor();
@@ -108,7 +109,7 @@ async function run() {
     await desktop.locator('.ag24-progress summary').click();
     assert.equal(await desktop.locator('.ag-footer-official').count(),0);
     await screenshot(desktop, 'dashboard-light-desktop.png');
-    await desktop.locator('.ag18-progress21 a[href="index.html#results"]').click();
+    await desktop.locator('.score31 a[href="index.html#results"]').click();
     await desktop.waitForFunction(() => document.querySelector('.ag18-metric strong')?.textContent === '192');
     assert.deepEqual(await desktop.locator('.ag18-metric strong').evaluateAll(rows => rows.map(row=>row.dataset.agCount)), ['192','216','48','4']);
     assert.equal(await desktop.locator('.ag18-trend svg[role="img"] circle').count(),3);
@@ -140,6 +141,7 @@ async function run() {
     await desktop.getByText('Рейтингге кошулуу ыктыярдуу.', { exact:false }).waitFor();
 
     await desktop.goto(base);
+    await desktop.locator('.extra31 > summary').click();
     await desktop.locator('[data-ag-daily]').click();
     const daily = desktop.locator('.ag18-dialog');
     await daily.locator('fieldset').first().waitFor();
@@ -170,12 +172,12 @@ async function run() {
     assert(await desktop.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting)));
     await desktop.locator('.ag18-update').getByRole('button', { name:'Жаңыртуу' }).click();
     await changed;
-    await desktop.locator('.winter21-quick').waitFor();
+    await desktop.locator('.summit31').waitFor();
 
     const phone = await open({ viewport:{ width:390, height:844 }, isMobile:true, hasTouch:true, colorScheme:'dark', reducedMotion:'reduce' });
     await signIn(phone);
     await phone.goto(base);
-    await phone.locator('.winter21-quick').waitFor();
+    await phone.locator('.summit31').waitFor();
     assert.equal(await phone.locator('.ag18-hero').evaluate(el=>getComputedStyle(el).animationName), 'none');
     assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.equal(await phone.locator('#ag16Bottom').isVisible(), true);
@@ -184,7 +186,7 @@ async function run() {
     const tablet = await open({ viewport:{ width:820, height:1180 }, hasTouch:true });
     await signIn(tablet);
     await tablet.goto(base);
-    await tablet.locator('.winter21-quick').waitFor();
+    await tablet.locator('.summit31').waitFor();
     assert(await tablet.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await tablet.goto(base + '/topics.html');
     await tablet.locator('nav.ag18-bottom').getByRole('link', {name:'Профиль'}).waitFor();

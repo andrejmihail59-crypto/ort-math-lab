@@ -223,8 +223,15 @@
   add('reaction','Суунун пайда болушу|Образование воды',[param('H₂',4,1,6),param('O₂',2,1,4)],'N(H₂O) = 2 min(⌊H₂/2⌋, O₂) · 2H₂ + O₂ → 2H₂O',(a,b)=>[2*Math.min(Math.floor(a/2),b)],(s,a,b)=>{
     const made=s.time>.5?Math.min(Math.floor(a/2),b):0;
     for(let j=0;j<2*made;j++)molecule(s,'O',bent(104.5),'H',3*(j-made+.5));
-    for(let i=0;i<a-2*made;i++){const x=1.8*(i-(a-2*made-1)/2);s.ball([x,0,2],.3,white);s.ball([x+.6,0,2],.3,white)}
-    for(let i=0;i<b-made;i++){const x=2*(i-(b-made-1)/2);s.ball([x,0,-2],.44,red);s.ball([x+.88,0,-2],.44,red)}
+    for(let i=0;i<a-2*made;i++){const x=1.8*(i-(a-2*made-1)/2);s.ball([x,0,2],.26,white);s.ball([x+.82,0,2],.26,white);s.line([[x,0,2],[x+.82,0,2]],white,4)}
+    for(let i=0;i<b-made;i++){const x=2*(i-(b-made-1)/2);s.ball([x,0,-2],.4,red);s.ball([x+1.18,0,-2],.4,red);for(const y of [-.078,.078])s.line([[x,y,-2],[x+1.18,y,-2]],red,4)}
+  });
+  const reaction=items.at(-1);
+  reaction.states=(...args)=>[0,1].map(time=>{
+    const result=[];
+    reaction.build({time,ball:(p,size,color)=>result.push({kind:'ball',points:[p],size,color}),
+      line:points=>result.push({kind:'line',points}),label(){}},...args);
+    return result;
   });
   subject='biology';
   function part(s,ky,ru,draw){s.part(ky,ru);draw();s.part();}
@@ -262,6 +269,7 @@
     id:'plantCell',subject:'biology',title:['Жалбырактын клеткасы','Клетка листа'],
     vars:[param('a (µm)',40,30,60,5)],sectionable:true,
     rule:['Vₘₐₓ = a × 28 × 24 (µm³)'],value:a=>[a*28*24],
+    instrument:(_,a)=>[['a',a,'µm'],['b',24,'µm'],['h',28,'µm'],['Vₘₐₓ',a*28*24,'µm³']],
     note:['Жалбырактын клеткасында чоң вакуоль ядрону четке сүрөт. Хлоропласттар цитоплазмада жайгашат. Клетканын узундугу a, бийиктиги 28 мкм, туурасы 24 мкм. Бурчтары жумуру болгондуктан, көлөмү аны сыртынан камтыган тик бурчтуу параллелепипеддин көлөмүнөн кичине.',
       'В клетке мякоти листа крупная вакуоль смещает ядро к краю. Хлоропласты лежат в цитоплазме. Длина клетки a, высота 28 мкм, ширина 24 мкм. Из-за скруглений её объём меньше объёма описанного прямоугольного параллелепипеда.'],
     build(s,a){
@@ -371,6 +379,122 @@
   items.find(m=>m.id==='newton').motion=carriageState;
   items.find(m=>m.id==='pendulum').motion=bobState;
   items.find(m=>m.id==='spring').motion=springState;
+  // Quantities in SI unless the symbol explicitly carries a classroom unit.
+  // Never use the screen coordinates (several apparatuses have compressed scales).
+  const instruments={
+    cube:(_,a)=>[['a',a],['dₓᵧ',a*Math.SQRT2],['D',a*sqrt(3)]],
+    box:(_,a,b,h)=>[['dₓᵧ',hypot(a,b)],['D',hypot(a,b,h)],['Sₓᵧ',a*b],['Sₓ𝓏',a*h],['Sᵧ𝓏',b*h]],
+    pyramid:(_,a,h)=>[['ℓ',hypot(a/2,h)],['SA',hypot(a/Math.SQRT2,h)],['dₓᵧ',a*Math.SQRT2]],
+    prism:(_,a,h)=>[['h△',a*sqrt(3)/2],['S△',a*a*sqrt(3)/4],['d▯',hypot(a,h)]],
+    cylinder:(_,r,h)=>[['D',2*r],['C',2*pi*r],['S▯',2*r*h],['d▯',hypot(2*r,h)]],
+    cone:(_,r,h)=>[['D',2*r],['ℓ',hypot(r,h)],['α',360*r/hypot(r,h),'°'],['S△',r*h]],
+    sphere:(_,r)=>[['D',2*r],['C',2*pi*r],['S○',pi*r*r]],
+    section:(_,r,p)=>[['d',r*p/100],['ρ',r*sqrt(1-(p/100)**2)],['h',r*(1-p/100)]],
+    frustum:(_,R,r,h)=>[['R−r',R-r],['ℓ',hypot(R-r,h)],['S₁',pi*R*R],['S₂',pi*r*r],['S₃',pi*(R+r)*hypot(R-r,h)]],
+    point:(_,x,y,z)=>[['dₓᵧ',hypot(x,y)],['dₓ𝓏',hypot(x,z)],['dᵧ𝓏',hypot(y,z)]],
+    vector:(_,x,y,z)=>[['‖v‖',hypot(x,y,z)],['v·u',x+2*y],['Σx',x+1],['Σy',y+2],['Σz',z]],
+    net:(_,a,p)=>[['φ',p,'°'],['h₁',a*sin(rad*p)],['S₁',a*a],['Σℓ',12*a]],
+    numberLine:(u,a,b)=>[['x₀',a],['Δx',u*b],['x',a+u*b],['|Δx|',Math.abs(u*b)]],
+    fraction:(_,p,q)=>[['⌊p/q⌋',Math.floor(p/q)],['p mod q',p%q],['1/q',100/q,'%']],
+    array25:(_,a,b)=>[['a',a],['b',b],['P',2*(a+b)],['S',a*b]],
+    ratio25:(_,a,b,k)=>[['a/b',a/b],['k',k],['ka',k*a],['kb',k*b],['ka/kb',k*a/(k*b)]],
+    balance:(_,a,b,c,x)=>[['ax+b',a*x+b],['c',c],['Δ',a*x+b-c],['x₀−x',(c-b)/a-x]],
+    cubeSum:(_,a,b)=>[['a³',a**3],['3a²b',3*a*a*b],['3ab²',3*a*b*b],['b³',b**3]],
+    squareSum:(_,a,b)=>[['a²',a*a],['ab',a*b],['2ab',2*a*b],['b²',b*b]],
+    parabola:(_,p,q)=>[['x₁',p],['x₂',q],['f(0)',p*q],['Δ',(p-q)**2]],
+    system25:(_,a,b)=>[['2x',b-a],['2y',a+b],['y−x',a],['y+x',b]],
+    unitCircle:(_,d)=>[['α/π',d/180],['cos²α',cos(rad*d)**2],['sin²α',sin(rad*d)**2]],
+    triangle25:(_,a,x,h)=>[['AC',hypot(x,h)],['BC',hypot(a-x,h)],['β',Math.atan2(h,a-x)/rad,'°']],
+    pythagoras:(_,a,b)=>[['a²',a*a],['b²',b*b],['c²',a*a+b*b],['α',Math.atan2(b,a)/rad,'°']],
+    polygon:(_,n,a)=>[['α',360/n,'°'],['R',a/(2*sin(pi/n))],['r',a/(2*Math.tan(pi/n))],['S△',a*a/(4*Math.tan(pi/n))]],
+    arithSeq:(_,a,d,n)=>[['a₁',a],['d',d],['Sₙ',n*(2*a+(n-1)*d)/2]],
+    geomSeq:(_,a,q,n)=>[['a₁',a],['q',q],['Sₙ',q===1?a*n:a*(q**n-1)/(q-1)]],
+    log25:(_,a,n)=>[['a⁰',1],['aⁿ⁻¹',a**(n-1)],['aⁿ',a**n]],
+    mean25:(_,a,b,c)=>{
+      const avg=(a+b+c)/3;
+      return [['Σ',3*avg],['a−μ',a-avg],['b−μ',b-avg],['c−μ',c-avg]];
+    },
+    prob25:(_,a,b)=>[['P(A₁)',a/(a+b)],['P(A₂|A₁)',(a-1)/(a+b-1)],['C(A,2)',a*(a-1)/2]],
+    tangent:(_,x)=>[['Δx',1],['Δy',2*x],['k',2*x],['b',-x*x]],
+    integral:(_,n)=>{
+      const lo=(n-1)*(2*n-1)/(6*n*n),hi=lo+1/n;
+      return [['Δx',1/n],['Lₙ',lo],['I',1/3],['Rₙ',hi],['Rₙ−I',hi-1/3]];
+    },
+    sale:(_,p,d)=>[['P',p],['Δ',p*d/100],['P′',p-p*d/100],['P′/P',100-d,'%']],
+    water:(_,n)=>[['∠HOH',104.5,'°'],['O',n],['H',2*n],['σ',2*n]],
+    co2:(_,n)=>[['∠OCO',180,'°'],['C',n],['O',2*n],['σ',2*n],['π',2*n]],
+    ammonia:(_,n)=>[['∠HNH',107,'°'],['N',n],['H',3*n],['σ',3*n]],
+    methane:(_,n)=>[['∠HCH',Math.acos(-1/3)/rad,'°'],['C',n],['H',4*n],['σ',4*n]],
+    earthLayers:(_,d)=>[['d',d,'km'],['r',6371-d,'km'],['r/R',100*(1-d/6371),'%']],
+    cell:(_,r)=>[['D',2*r,'μm'],['S',4*pi*r*r,'μm²'],['S/V',3/r,'μm⁻¹']],
+    plant:(u,h,v)=>[['t',u*h/v,'h'],['h',h,'cm'],['v',v,'cm/h']],
+    circulation:(u,v,q)=>[['V',v,'L'],['Q',q,'L/min'],['t',60*u*v/q,'s'],['Qt',v*u,'L']],
+    brain:(_,v,t)=>[['v',v,'m/s'],['Δt',t,'ms'],['s',v*t,'mm']],
+    skeleton:(_,h,k)=>[['H',h,'cm'],['k',k],['h',10*h/k,'mm']],
+    digestion:(_,l,v)=>[['L',l,'cm'],['v',v,'cm/s'],['t',l/v,'s']],
+    visualPath:(_,l,v)=>[['L',l*10,'mm'],['v',v,'m/s'],['t',10000*l/v,'µs']],
+    dna:(_,n,p)=>{
+      const at=Math.round(n*p/100);
+      return [['A–T',at],['G–C',n-at],['H',3*n-at],['Δz',.34,'nm'],['Δφ',(n-1)*360/10.5,'°']];
+    },
+    fall:(u,h)=>{
+      const t=u*sqrt(2*h/g);
+      return [['t',t,'s'],['v↓',g*t,'m/s'],['h',h*(1-u*u),'m'],['s',h*u*u,'m']];
+    },
+    throw:(u,v,a)=>{
+      const vx=v*cos(a*rad),vy=v*sin(a*rad),t=2*vy/g*u;
+      return [['t',t,'s'],['x',vx*t,'m'],['h',vy*t-g*t*t/2,'m'],['vₓ',vx,'m/s'],['vᵧ',vy-g*t,'m/s'],['H',vy*vy/(2*g),'m']];
+    },
+    slope:(u,a)=>{
+      const acc=g*sin(rad*a),t=u*sqrt(8/acc);
+      return [['t',t,'s'],['s',4*u*u,'m'],['v',acc*t,'m/s'],['a',acc,'m/s²'],['N/m',g*cos(a*rad),'N/kg']];
+    },
+    friction:(u,v,k)=>[['t',u*v/(k*g),'s'],['s',v*v*u*(2-u)/(2*g*k),'m'],['v',v*(1-u),'m/s'],['a',u===1?0:-k*g,'m/s²']],
+    gravity:(_,m,a)=>[['m',m,'kg'],['g',a,'m/s²'],['F↓',m*a,'N']],
+    pressure:(_,h)=>[['h',h,'m'],['ρ',1000,'kg/m³'],['Δp',g*h,'kPa']],
+    buoyancy:(_,d)=>[['ρ',d,'kg/m³'],['V↓/V',d/10,'%'],['Fₐ/V',d*g,'N/m³']],
+    lever:(_,f,l,r)=>[['F₁',f,'N'],['F₂',f*l/r,'N'],['M₁',f*l,'N·m'],['M₂',-f*l,'N·m'],['ΣM',0,'N·m']],
+    series:(_,v,a,b)=>{
+      const i=v/(a+b);
+      return [['R',a+b,'Ω'],['I₁ = I₂',i,'A'],['U₁',a*i,'V'],['U₂',b*i,'V'],['P',i*v,'W']];
+    },
+    parallel:(_,v,a,b)=>[['I₁',v/a,'A'],['I₂',v/b,'A'],['I',v/a+v/b,'A'],['R',a*b/(a+b),'Ω'],['P',v*v*(1/a+1/b),'W']],
+    field:(_,i,r)=>[['I',i,'A'],['r',r,'cm'],['B',20*i/r,'µT']],
+    mirror:(_,a)=>[['α',a,'°'],['α′',a,'°'],['2α',2*a,'°']],
+    refraction:(_,a,n)=>[['α',a,'°'],['β',Math.asin(sin(a*rad)/n)/rad,'°'],['n₂/n₁',n,''],['v₂/c',1/n,'']],
+    tank:(u,v,a,b)=>[['t',u*v/(a+b),'min'],['V',v*u,'L'],['Q',a+b,'L/min'],['V₁',a*u*v/(a+b),'L'],['V₂',b*u*v/(a+b),'L']],
+    reaction:(u,a,b)=>{
+      if(u>.25&&u<.75)return [['ΣH',a*2,''],['ΣO',b*2,'']];
+      const extent=u>.5?Math.min(Math.floor(a/2),b):0;
+      return [['H₂',a-2*extent,''],['O₂',b-extent,''],['H₂O',2*extent,''],['ΣH',a*2,''],['ΣO',b*2,'']];
+    },
+    atom:(_,z)=>[['Z',z,''],['K',Math.min(z,2),''],['L',Math.min(8,Math.max(0,z-2)),''],['M',Math.max(0,z-10),'']],
+    isotope:(_,a)=>[['A',a,''],['p⁺',6,''],['n⁰',a-6,'']],
+    salt:(_,n)=>[['Na⁺',4*n**3,''],['Cl⁻',4*n**3,''],['Σq',0,'e']],
+    relief:(_,h,l)=>[['H',h,'m'],['L',l,'km'],['i',h/(10*l),'%'],['α',Math.atan(h/(1000*l))/rad,'°']],
+    parallelLength:(_,a,d)=>[['R∥',6371*cos(a*rad),'km'],['Δλ',d,'°'],['L',6371*cos(a*rad)*d*rad,'km']],
+    day:(_,t)=>[['t',t,'h'],['ω',15,'°/h'],['α',t*15,'°']],
+    globe:(_,a,b)=>[['φ',a,'°'],['λ',b,'°'],['R∥',6371*cos(a*rad),'km']],
+    heart:(u,rate,v)=>[['T',60/rate,'s'],['t',60*u/rate,'s'],['SV',v,'mL'],['Q',rate*v/1000,'L/min']],
+    lungs:(u,rate,v)=>[['T',60/rate,'s'],['ΔV',v*(1-cos(2*pi*u))/2,'mL'],['V̇',rate*v/1000,'L/min']]
+  };
+  for(const name of ['meeting','chase','trip']){
+    instruments[name]=(u,d,x,y=0)=>{
+      const rel=name==='chase'?x-y:x+y,t=u*d/rel;
+      const rows=[['t',t,'h'],['s₁',x*t,'km'],['Δs',d*(1-u),'km']];
+      if(y)rows.push(['s₂',y*t,'km'],['vᵣ',rel,'km/h']);
+      return rows;
+    };
+  }
+  for(const m of items){
+    if(instruments[m.id]){
+      // Readouts take time and variables. A bench may already own instrument(v)
+      // for physical geometry, which must never be overwritten by UI data.
+      m.readouts=instruments[m.id];
+      m.instrument??=m.readouts;
+    }
+    m.oneShot=['newton','fall','throw','slope','friction','meeting','chase','trip','tank','reaction'].includes(m.id);
+  }
   const seconds={
     newton:()=>1,
     friction:(speed,mu)=>speed/(mu*g),

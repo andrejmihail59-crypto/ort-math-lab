@@ -1,3 +1,4 @@
+import {tracePlane,tissueRegions} from '/lab23-webgl.js';
 import * as T from '/assets/three-r180/three.module.min.js';
 const slugs='bones muscle heart lung gut nerve renal hormone lymph sense'.split(' ');
 const systems=['Скелет|Скелет','Булчуңдар|Мышцы','Жүрөк жана кан тамырлар|Сердце и сосуды','Дем алуу|Дыхание','Тамак сиңирүү|Пищеварение','Нерв системасы|Нервная система','Заара бөлүп чыгаруу|Мочевыделение','Ички секреция|Эндокринная система','Лимфа системасы|Лимфатическая система','Сезүү органдары|Органы чувств'];
@@ -64,6 +65,86 @@ function studyMeshes(system,add){
   }
 }
 
+// Translate the component names carried by the GLBs. The catalogue supplies
+// the organ or muscle name and the source metadata supplies the subdivision.
+const subdivisions={
+  'manubrium':'Төш сабы|Рукоятка грудины','body of sternum':'Төш сөөгүнүн тулкусу|Тело грудины',
+  'xiphoid process':'Кылыч сымал өсүндү|Мечевидный отросток',
+  'proximal part':'Баштапкы бөлүк|Проксимальная часть','middle part':'Ортоңку бөлүк|Средняя часть',
+  'distal part':'Акыркы бөлүк|Дистальная часть','ileocecal junction':'Илеоцекалдык өтмөк|Илеоцекальный переход',
+  'ascending colon':'Жогору көтөрүлүүчү бөлүк|Восходящая ободочная кишка',
+  'descending colon':'Төмөн түшүүчү бөлүк|Нисходящая ободочная кишка',
+  'transverse colon':'Туурасынан кеткен бөлүк|Поперечная ободочная кишка',
+  'caudate lobe of liver':'Боордун куйруктуу бөлүгү|Хвостатая доля печени',
+  'common hepatic duct':'Боордун жалпы түтүгү|Общий печёночный проток','cystic duct':'Өт баштыкчасынын түтүгү|Пузырный проток',
+  'wall of atrium':'Дүлөйчөнүн дубалы|Стенка предсердия','cavity of atrium':'Дүлөйчөнүн көңдөйү|Полость предсердия',
+  'cavity of ventricle':'Карынчанын көңдөйү|Полость желудочка',
+  'anterior papillary muscle of ventricle':'Алдыңкы үрпчө булчуң|Передняя сосочковая мышца',
+  'posterior papillary muscle of ventricle':'Арткы үрпчө булчуң|Задняя сосочковая мышца',
+  'septal papillary muscle of ventricle':'Тосмодогу үрпчө булчуң|Перегородочная сосочковая мышца',
+  'anterolateral head of lateral papillary muscle of ventricle':'Каптал үрпчө булчуңдун алдыңкы каптал башы|Переднебоковая головка латеральной сосочковой мышцы',
+  'lateral papillary muscle of ventricle':'Каптал үрпчө булчуң|Латеральная сосочковая мышца',
+  'arch of aorta':'Аортанын жаасы|Дуга аорты','ascending aorta':'Өйдө кеткен аорта|Восходящая аорта',
+  'descending aorta':'Ылдый кеткен аорта|Нисходящая аорта','pulmonary trunk':'Өпкө сөңгөгү|Лёгочный ствол',
+  'pulmonary artery':'Өпкө артериясы|Лёгочная артерия','superior pulmonary vein':'Өпкөнүн жогорку венасы|Верхняя лёгочная вена',
+  'inferior pulmonary vein':'Өпкөнүн төмөнкү венасы|Нижняя лёгочная вена',
+  'inferior vena cava':'Төмөнкү көңдөй вена|Нижняя полая вена','lung hilus':'Өпкө дарбазасы|Ворота лёгкого',
+  'lateral head':'Каптал башы|Латеральная головка','medial head':'Ички башы|Медиальная головка',
+  'long head':'Узун башы|Длинная головка','short head':'Кыска башы|Короткая головка',
+  'vastus intermedius':'Аралык кең булчуң|Промежуточная широкая мышца',
+  'vastus lateralis':'Латералдык кең булчуң|Латеральная широкая мышца',
+  'vastus medialis':'Медиалдык кең булчуң|Медиальная широкая мышца',
+  'acromial part':'Акромион бөлүгү|Акромиальная часть','clavicular part':'Акырек бөлүгү|Ключичная часть',
+  'spinal part':'Күрөктүн кырына бекиген бөлүк|Остистая часть',
+  'abdominal part':'Курсак бөлүгү|Брюшная часть','sternocostal part':'Төш-кабырга бөлүгү|Грудино-рёберная часть',
+  'ascending part':'Жогору багытталган бөлүк|Восходящая часть','descending part':'Төмөн багытталган бөлүк|Нисходящая часть',
+  'transverse part':'Туурасынан кеткен бөлүк|Поперечная часть',
+  'inferior frontal gyrus':'Маңдайдын төмөнкү ийрими|Нижняя лобная извилина',
+  'middle frontal gyrus':'Маңдайдын ортоңку ийрими|Средняя лобная извилина',
+  'superior frontal gyrus':'Маңдайдын жогорку ийрими|Верхняя лобная извилина',
+  'orbital gyrus':'Көз чарасы тушундагы ийрим|Глазничная извилина',
+  'precentral gyrus':'Борбордук жылганын алдындагы ийрим|Предцентральная извилина',
+  'postcentral gyrus':'Борбордук жылганын артындагы ийрим|Постцентральная извилина',
+  'angular gyrus':'Бурчтук ийрим|Угловая извилина','superior parietal lobule':'Төбөнүн жогорку бөлүкчөсү|Верхняя теменная долька',
+  'supramarginal gyrus':'Кыр үстүндөгү ийрим|Надкраевая извилина',
+  'inferior temporal gyrus':'Чыкыйдын төмөнкү ийрими|Нижняя височная извилина',
+  'fusiform gyrus':'Ийик сымал ийрим|Веретенообразная извилина',
+  'parahippocampal gyrus':'Гиппокамп жанындагы ийрим|Парагиппокампальная извилина',
+  'middle temporal gyrus':'Чыкыйдын ортоңку ийрими|Средняя височная извилина',
+  'anterior part of superior temporal gyrus':'Чыкыйдын жогорку ийриминин алдыңкы бөлүгү|Передняя часть верхней височной извилины',
+  'posterior part of superior temporal gyrus':'Чыкыйдын жогорку ийриминин арткы бөлүгү|Задняя часть верхней височной извилины',
+  'occipital lobe':'Желке бөлүгү|Затылочная доля','white matter of cerebral hemisphere':'Жарым шардын ак заты|Белое вещество полушария',
+  'internal capsule':'Ички капсула|Внутренняя капсула','corpus callosum':'Сөөлдүү дене|Мозолистое тело'
+};
+function componentLabel(label,parent,t){
+  if(label.includes('|'))return t(label);
+  const side=/\bleft\b/i.test(label)?t('сол|слева'):/\bright\b/i.test(label)?t('оң|справа'):'';
+  const s=label.toLowerCase().replace(/\b(left|right) /g,'');
+  let title=subdivisions[s]||subdivisions[s.split(' of ')[0]];
+  if(s.startsWith('hepatovenous segment'))title='Боор сегменти|Сегмент печени';
+  let result=title?t(title):parent;
+  if(s.startsWith('hepatovenous segment'))result+=' '+s.split(' ').at(-1).toUpperCase();
+  if(s.endsWith(' valve')){
+    const type={'aortic':'Аорта клапаны|Аортальный клапан','pulmonary':'Өпкө клапаны|Лёгочный клапан','mitral':'Митралдык клапан|Митральный клапан','tricuspid':'Үч жармалуу клапан|Трёхстворчатый клапан'};
+    result=t(type[s.split(' ').at(-2)])+' · '+t(s.startsWith('anterior')?'алдыңкы жарма|передняя створка':s.startsWith('posterior')?'арткы жарма|задняя створка':'тосмо жарма|перегородочная створка');
+  }
+  if(s.endsWith('bronchopulmonary segment')){
+    const terms={apical:'чоку|верхушечный',anterior:'алдыңкы|передний',posterior:'арткы|задний',superior:'жогорку|верхний',inferior:'төмөнкү|нижний',lingular:'тилче|язычковый',lateral:'каптал|латеральный',medial:'ички|медиальный',basal:'базалдык|базальный'};
+    result=t('Сегмент|Сегмент')+' · '+s.split(' ').slice(0,-2).map(k=>t(terms[k])).join(' ');
+  }
+  if(s.includes('spinal cord')){
+    const ord='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth'.split(' ');
+    const [n,where]=s.split(' ');
+    result=t('Жүлүн сегменти|Сегмент спинного мозга')+' '+(n.startsWith('c')?n.toUpperCase():where[0].toUpperCase()+(1+ord.indexOf(n)));
+  }
+  if(s.endsWith(' tooth')){
+    const tooth=s.includes('premolar')?'кичине азуу|премоляр':s.includes('molar')?'чоң азуу|моляр':s.includes('canine')?'ит тиш|клык':'күрөк тиш|резец';
+    const pos=s.split(' ')[1],nums={first:'I',second:'II',lateral:'II',central:'I'};
+    result=t(s.startsWith('upper')?'Үстүңкү жаак|Верхняя челюсть':'Астыңкы жаак|Нижняя челюсть')+' · '+t(tooth)+(nums[pos]?' '+nums[pos]:'');
+  }
+  return side?result+' · '+side:result;
+}
+
 export function showAtlas(stamp){
   const lang=document.documentElement.lang==='ru'?1:0;
   const t=s=>s.split('|')[lang], name=r=>t(r.label),note=r=>notes[r.note][lang];
@@ -84,11 +165,30 @@ export function showAtlas(stamp){
   const q=id=>dialog.querySelector('#a'+id),canvas=dialog.querySelector('canvas');
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.00001,20);
   let renderer;
-  try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))}
+  try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.2:1.65))}
   catch{q('Status').textContent=t('3D үчүн WebGL 2 керек. Тизмеден тандаңыз.|Для 3D нужен WebGL 2. Доступен справочник.')}
   const keyLight=new T.DirectionalLight(0xffefda,2.25),rim=new T.DirectionalLight(0xb5dfff,2.1);
   keyLight.position.set(3,5,4);rim.position.set(-2,2,-4);
   scene.add(new T.HemisphereLight(0xfff6ea,0x99b6d8,1.55),keyLight,rim);
+  const regions=[
+    ['Баш сөөгү|Череп','nose frontal orbit maxilla palate skull temporal cheek jaw occipital septum'],
+    ['Омуртка тутуму|Позвоночник','cervical atlas axis thoracic lumbar sacrum coccyx'],
+    ['Көкүрөк клеткасы|Грудная клетка','thoracic sternum rib falseRib floating'],
+    ['Ийин муундары|Плечевые суставы','clavicle scapula humerus'],
+    ['Чыканак муундары|Локтевые суставы','humerus radius ulna'],
+    ['Жамбаш муундары|Тазобедренные суставы','hip sacrum femur'],
+    ['Тизе муундары|Коленные суставы','femur patella tibia fibula']
+  ];
+  const region=document.createElement('select');
+  region.setAttribute('aria-label',t('Скелеттин бөлүгү|Область скелета'));
+  region.add(new Option(t('Бардык сөөктөр|Все кости'),'-1'));
+  regions.forEach(([title],i)=>region.add(new Option(t(title),i)));
+  q('System').after(region);
+  const relevant=r=>region.hidden||region.value==='-1'||regions[+region.value][1].split(' ').includes(r.note);
+  region.onchange=()=>{
+    q('Search').value='';hidden.clear();companion=current=null;isolated=false;layer=-1;
+    info();list();sync(true);
+  };
   const controller=new AbortController(),groups=new Map(),loading=new Map(),hidden=new Set();
   let companion=null,system=0,current=null,isolated=false,layer=-1,token=0,task=null,frame,disposed=false;
   const draw=()=>{
@@ -102,7 +202,9 @@ export function showAtlas(stamp){
     if(!groups.has(key)){
       const g=new T.Group();g.visible=false;scene.add(g);groups.set(key,g);
     }
-    const obj=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.57,side:T.DoubleSide}));
+    const n=find(key)?.system;
+    const roughness=[.76,.57,.41,.69,.54,.52,.47,.54,.56,.28][n]??.57;
+    const obj=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide}));
     obj.userData={key,label};groups.get(key).add(obj);
   }
   const center=new T.Vector3();
@@ -149,10 +251,53 @@ export function showAtlas(stamp){
     control.type='range';control.min=0;control.max=100;control.value=0;control.style.width='112px';
     control.setAttribute('aria-label',control===cut?t('Кесилиш|Сечение'):t('Аралык|Зазор'));
   }
-  let halves=[],pending=0;
+  const degrees=document.createElement('input');
+  degrees.type='range';degrees.min=0;degrees.max=180;degrees.value=45;
+  degrees.setAttribute('aria-label',t('Бурч|Угол среза'));
+  const bearing=document.createElement('input');
+  bearing.type='range';bearing.min=0;bearing.max=180;bearing.value=0;
+  bearing.setAttribute('aria-label',t('Азимут|Азимут'));
+  const half=document.createElement('select');
+  half.setAttribute('aria-label',t('Бөлүктөр|Половины'));
+  for(const title of ['Эки бөлүк|Обе части','Биринчи|Первая','Экинчи|Вторая'])half.add(new Option(t(title)));
+  let halves=[],pending=0,signature='',faces=[],axis;
+  function discard(){
+    for(const [mesh,copy] of faces){copy.removeFromParent();mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose()}
+    faces=[];signature='';delete canvas.dataset.sections;
+  }
+  // Mesh coordinates are already in metres in the atlas frame. Cache the
+  // topology while the halves travel, recompute when the plane moves.
+  function sections(normal,mid,radius,phi){
+    const stamp=[...normal.toArray(),mid].join();
+    if(stamp===signature)return;
+    discard();signature=stamp;
+    const v=new T.Vector3(-Math.sin(phi),0,Math.cos(phi)),u=v.clone().cross(normal);
+    const identity=new T.Matrix4();
+    for(const [original] of halves){
+      const g=original.geometry;
+      const loops=tracePlane(g.attributes.position,g.index,identity,normal,mid,radius*1e-6,true,phi);
+      for(const {ring,holes} of tissueRegions(loops)){
+        const cells=T.ShapeUtils.triangulateShape(ring,holes);
+        if(!cells.length)continue;
+        const path=[ring,...holes].flat().map(({x,y})=>normal.clone().multiplyScalar(mid).addScaledVector(u,x).addScaledVector(v,y));
+        const geometry=new T.BufferGeometry().setFromPoints(path);
+        geometry.setIndex(cells.flat());geometry.computeVertexNormals();
+        const color=original.material.color.clone().lerp(new T.Color(0xffc69b),.27);
+        const cap=new T.Mesh(geometry,new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.88}));
+        if(original.userData.key==='pyramids'){
+          cap.material.polygonOffset=true;cap.material.polygonOffsetFactor=-1;cap.material.polygonOffsetUnits=-2;
+          cap.renderOrder=2;
+        }
+        const other=cap.clone();scene.add(cap,other);faces.push([cap,other]);
+      }
+    }
+    canvas.dataset.sections=String(faces.length);
+  }
   function whole(){
     cancelAnimationFrame(pending);pending=0;
+    discard();half.selectedIndex=0;
     for(const [original,copy] of halves){
+      original.visible=true;
       original.position.set(0,0,0);original.material.clippingPlanes=null;
       scene.remove(copy);copy.material.dispose();
     }
@@ -162,22 +307,32 @@ export function showAtlas(stamp){
     if(!current||!isolated||companion||task||!sectionKeys.has(current.key))return;
     if(!+cut.value||+cut.value===100){const d=direction.value;whole();direction.value=d;draw();return}
     const group=groups.get(current.key);
-    if(!halves.length)for(const obj of group.children){
+    // The medullary pyramids are separate source meshes in the same frame.
+    const extra=current.key==='kidney'&&layer===-1&&!hidden.has('pyramids')?groups.get('pyramids')?.children||[]:[];
+    if(!halves.length)for(const obj of [...group.children,...extra]){
       if(!obj.visible)continue;
       const copy=new T.Mesh(obj.geometry,obj.material.clone());
       scene.add(copy);halves.push([obj,copy]);
     }
-    const normal=[new T.Vector3(1,0,0),new T.Vector3(0,1,0),new T.Vector3(1,1,.45).normalize()][direction.selectedIndex];
+    const theta=(direction.selectedIndex===2?Number(degrees.value):90*direction.selectedIndex)*Math.PI/180;
+    const phi=Number(bearing.value)*Math.PI/180;
+    const normal=axis=new T.Vector3(Math.cos(theta)*Math.cos(phi),Math.sin(theta),Math.cos(theta)*Math.sin(phi));
     const bounds=new T.Box3();
     for(const [o] of halves){
       if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
       bounds.union(o.geometry.boundingBox);
     }
     if(bounds.isEmpty())return;
-    const radius=bounds.getSize(new T.Vector3()).dot(normal)*.5;
+    const radius=bounds.getSize(new T.Vector3()).dot(new T.Vector3(Math.abs(normal.x),Math.abs(normal.y),Math.abs(normal.z)))*.5;
     const mid=bounds.getCenter(new T.Vector3()).dot(normal)+(Number(cut.value)/50-1)*radius;
     const distance=Number(gap.value)*radius*.0035;
+    sections(normal,mid,radius,phi);
+    for(const pair of faces)for(const [i,o] of pair.entries()){
+      o.visible=!half.selectedIndex||half.selectedIndex===i+1;
+      o.position.copy(normal).multiplyScalar((i?-1:1)*(distance-radius*.00002));
+    }
     for(const pair of halves)for(const [i,o] of pair.entries()){
+      o.visible=!half.selectedIndex||half.selectedIndex===i+1;
       const sign=i?-1:1;
       o.position.copy(normal).multiplyScalar(sign*distance);
       o.material.clippingPlanes=[new T.Plane(normal.clone().multiplyScalar(sign),-sign*mid-distance)];
@@ -198,6 +353,9 @@ export function showAtlas(stamp){
     }
     pending=requestAnimationFrame(tick);
   }
+  bearing.oninput=()=>{if(!+cut.value)cut.value=50;slice()};
+  degrees.oninput=()=>{direction.selectedIndex=2;if(!+cut.value)cut.value=50;slice()};
+  half.onchange=()=>{if(!+cut.value)cut.value=50;slice()};
   cut.oninput=gap.oninput=direction.onchange=()=>{
     cancelAnimationFrame(pending);
     if(!+cut.value&&+gap.value&&document.activeElement!==cut)cut.value=50;
@@ -208,7 +366,8 @@ export function showAtlas(stamp){
     for(const [key,g] of groups){
       const r=find(key),selected=current===r;
       const paired=companion===r;
-      g.visible=(isolated?(selected||paired):(system===-1||system===r.system))&&!hidden.has(key);
+      g.visible=(isolated?(selected||paired):(system===-1||system===r.system&&relevant(r)))&&!hidden.has(key);
+      if(isolated&&layer===-1&&current?.key==='kidney'&&key==='pyramids'&&!hidden.has(key))g.visible=true;
       for(const [i,m] of g.children.entries()){
         m.material.clippingPlanes=null;
         m.visible=layer===-1||!selected||layer===i;
@@ -223,7 +382,7 @@ export function showAtlas(stamp){
   }
   function list(){
     const term=q('Search').value.trim().toLowerCase();q('List').replaceChildren();
-    const matches=items.filter(r=>term?r.label.toLowerCase().includes(term):system===-1||r.system===system);
+    const matches=items.filter(r=>term?r.label.toLowerCase().includes(term):system===-1||r.system===system&&relevant(r));
     matches.sort((a,b)=>name(a).localeCompare(name(b),'ru',{numeric:true}));
     for(const r of matches){
       const b=button('List',(hidden.has(r.key)&&!task?'○ ':'')+name(r),()=>choose(r));
@@ -232,7 +391,7 @@ export function showAtlas(stamp){
     if(!matches.length)q('List').textContent=t('Табылган жок|Нет совпадений');
   }
   const info=()=>{
-    whole();q('Actions').replaceChildren();
+    whole();bearing.value=0;q('Actions').replaceChildren();
     q('Name').textContent=current&&!task?name(current):'';
     q('Info').textContent=current&&!task?note(current)+' · '+(current.source==='study'?t('Окуу схемасы|Учебная реконструкция'):current.source):'';
     const neighbors=q('Neighbors');
@@ -269,8 +428,20 @@ export function showAtlas(stamp){
       if(isolated&&!companion&&sectionKeys.has(current.key)&&children.length){
         const label=document.createElement('label');label.textContent=t('Кесилиш |Сечение ');label.append(cut);
         const note=document.createElement('small');
-        note.textContent=t('Беттик модель. Кесилген жердеги ткандар көрсөтүлгөн эмес.|Модель поверхности. Ткани на срезе не показаны.');
-        q('Actions').append(direction,label,gap);
+        note.textContent=t('Жабык контурлар гана толтурулат. Түстөр шарттуу.|Заполнены только замкнутые контуры. Цвета условные.');
+        const az=document.createElement('label');
+        az.append(t('Азимут |Азимут '),bearing);
+        q('Actions').append(direction,label,degrees,az,gap,half);
+        button('Actions',t('Кесилишке тик кароо|Вид на срез'),()=>{
+          if(!+cut.value||+cut.value===100)cut.value=50;
+          if(!half.selectedIndex)half.selectedIndex=2;
+          slice();
+          if(!axis)return;
+          const look=axis.clone().multiplyScalar(half.selectedIndex===1?-1:1);
+          pitch=Math.asin(look.y);yaw=Math.atan2(look.x,look.z);
+          view();
+        });
+        button('Actions',t('Чоңойтуу ×3|Макро ×3'),()=>{distance=distance<base*.45?base:base/3;view()});
         button('Actions',t('Ажыратуу|Раздвинуть'),()=>travel(90));
         button('Actions',t('Бириктирүү|Собрать'),()=>travel(0));
         q('Actions').append(note);
@@ -278,12 +449,15 @@ export function showAtlas(stamp){
       if(isolated&&!companion&&children.length>1){
         const select=document.createElement('select');
         select.add(new Option(t('Бардык бөлүктөр|Все части'),'-1'));
-        children.forEach((c,i)=>select.add(new Option(c.userData.label.includes('|')?t(c.userData.label):t('Бөлүк |Часть ')+(i+1)+' · '+c.userData.label,i)));
+        select.setAttribute('aria-label',t('Түзүлүштөр|Структуры'));select.dataset.component='true';
+        children.forEach((c,i)=>select.add(new Option((i+1)+' · '+componentLabel(c.userData.label,name(current),t),i)));
+        select.value=String(layer);
         select.onchange=()=>{layer=+select.value;cut.value=100;sync(true)};q('Actions').append(select);
       }
     }
   };
   async function load(n,r=null){
+    region.hidden=n!==0||!!task||q('Quiz').value!=='0';region.value='-1';
     const mine=++token;system=n;q('System').value=n;
     companion=null;current=r;isolated=!!r;layer=-1;
     q('Status').textContent=renderer?t('Жүктөлүүдө…|Загрузка…'):t('2D · Маалымдама|2D · Справочник');
@@ -306,7 +480,7 @@ export function showAtlas(stamp){
     hidden.delete(r.key);
     if(r.system!==system&&system!==-1)return load(r.system,r);
     companion=null;current=r;layer=-1;
-    if(q('Search').value)isolated=true;
+    if(q('Search').value){isolated=true;region.value='-1'}
     info();list();sync(isolated);
   }
   q('System').add(new Option(t('Адамдын организми|Весь организм'),'-1'));
@@ -334,6 +508,13 @@ export function showAtlas(stamp){
     const rect=canvas.getBoundingClientRect();
     ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera);
     const hit=ray.intersectObjects([...groups.values()].filter(g=>g.visible).flatMap(g=>g.children.filter(c=>c.visible)))[0];
+    if(hit&&isolated&&!task&&!companion&&!halves.length&&hit.object.userData.key===current?.key){
+      const menu=q('Actions').querySelector('[data-component]');
+      if(menu){
+        const i=groups.get(current.key).children.indexOf(hit.object);
+        menu.value=String(layer===i?-1:i);menu.onchange();
+      }
+    }
     if(hit&&!isolated){
       const r=find(hit.object.userData.key);
       if(task&&task.mode!==1)return;
@@ -352,11 +533,11 @@ export function showAtlas(stamp){
     if(task.mode===2&&hidden.size){
       task.prompt=name(task.target);q('Ask').textContent=t('Туура. Калганы |Верно. Осталось ')+hidden.size+' · '+task.prompt;list();sync(true);return;
     }
-    clearTask();current=r;list();info();sync(true);
+    clearTask();region.hidden=system!==0;current=r;list();info();sync(true);
     q('Ask').textContent=t('Туура! |Верно! ')+name(r);
   }
   q('Quiz').onchange=async()=>{
-    const mode=+q('Quiz').value;clearTask();q('Quiz').value=mode;
+    const mode=+q('Quiz').value;region.hidden=true;region.value='-1';clearTask();q('Quiz').value=mode;
     hidden.clear();q('Search').value='';
     if(!mode)return load(system);
     const bones=items.filter(x=>!x.system), organs=items.filter(x=>x.system&&x.source!=='study');

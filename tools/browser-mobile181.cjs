@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { chromium, webkit, devices } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 
-const widths = [320,360,375,390,393,414,430,480,768,1024,1366,1440,1920];
+const widths = [320,360,375,390,393,414,430,480,768,820,1024,1366,1440,1920];
 const report = process.env.AGARTUU181_SCREENSHOTS;
 const profiles = ['learner','teacher','owner','other'].map(name => name + '@example.invalid');
 const [learner, teacher, owner, other] = profiles;
@@ -128,12 +128,15 @@ async function run() {
     await go('/');
     for (const [language,heading,logout] of [['ky','Бүгүнкү машыгуу','Чыгуу'],['ru','Тренировка на сегодня','Выйти'],['ky','Бүгүнкү машыгуу','Чыгуу']]) {
       await switchLocale(page,language);
+      await page.locator('.extra31').waitFor();
+      if(!await page.locator('.extra31').evaluate(el=>el.open))await page.locator('.extra31 > summary').click();
       const daily = page.locator('#ag18Daily');
       await daily.getByRole('heading',{name:heading,exact:true}).waitFor();
       assert.equal(await page.locator('html').getAttribute('translate'),'no');
       assert.equal(await page.locator('meta[name=google]').getAttribute('content'),'notranslate');
       assert.equal(await page.locator('html').getAttribute('lang'),language);
-      assert.equal(await page.locator('.ag18-hero h1 [translate=no]').innerText(),'Айдана Токтосунова');
+      assert.equal(await page.locator('.learn31 h1 [translate=no]').textContent(),'Айдана');
+      assert.equal(await page.locator('#ag17ProfileIdentity').locator('> :first-child').textContent(),'Айдана Токтосунова');
       await profile(page).click();
       await sheet(page).getByRole('button',{name:logout,exact:true}).waitFor();
       await sheet(page).locator('.ag181-close').click();
@@ -162,6 +165,8 @@ async function run() {
       const response = await go(url);
       if (response) assert.equal(response.status(),200,url);
       await page.locator(ready).first().waitFor();
+      assert.match(await page.title(),/AGARTUU 31\.0/,url);
+      assert.equal(await page.locator('meta[name="application-name"]').getAttribute('content'),'AGARTUU 31.0',url);
       for (const width of widths) {
         await page.setViewportSize({width,height:844});
         await noOverflow(page,`${url} width ${width}`);
@@ -172,19 +177,20 @@ async function run() {
     const {page:student,go:goStudent,profileId} = devicesByUser.get(learner);
     await student.setViewportSize({width:390,height:844});
     await goStudent('/');
+    await student.locator('.extra31 > summary').click();
     await student.locator('.winter21-quick').waitFor();
     const home = ['Бүгүнкү машыгуу','Менин прогрессим','Окууну улантуу'];
     for (const label of home) await student.getByText(label,{exact:true}).first().waitFor();
     await student.locator('#ag18Daily a[href="learning20.html#daily"]').getByText('Убакытты тандаңыз',{exact:true}).waitFor();
     const forbiddenRu = /Добрый вечер|Тренировка на сегодня|Задание дня|Средний балл|Последний тест|Пройденные тесты|Начните подготовку/;
     assert.doesNotMatch(await student.locator('main').innerText(),forbiddenRu);
-    assert.deepEqual(await student.locator('#ag16Bottom a span').allTextContents(),['Башкы бет','Тесттер','Темалар','QR таймаш','Профиль']);
+    assert.deepEqual(await student.locator('#ag16Bottom a span').allTextContents(),['Башкы','ЖРТ','Темалар','Натыйжа','Профиль']);
     for (const target of await student.locator('#ag16Bottom a:visible, .ag-top-actions > button:visible').all()) {
       const size=await target.boundingBox();
       assert(size.width>=44 && size.height>=44);
     }
     await screenshot(student,'01-kyrgyz-mobile-light');
-    await student.locator('.ag18-progress21 a[href="index.html#results"]').click();
+    await student.locator('.score31 a[href="index.html#results"]').click();
     for (const label of ['Орточо балл','Жеке рекорд','Акыркы тест','Тапшырылган тесттер'])
       await student.getByText(label,{exact:true}).first().waitFor();
     await student.waitForFunction(()=>document.querySelector('.ag18-metric strong')?.textContent==='202');
@@ -220,18 +226,20 @@ async function run() {
     await goStudent('/');
     await student.locator('.ag18-hero').waitFor();
     await switchLocale(student,'ru');
+    await student.locator('.extra31 > summary').click();
     for (const label of ['Тренировка на сегодня','Мой прогресс','Продолжить обучение'])
       await student.getByText(label,{exact:true}).first().waitFor();
     await student.locator('#ag18Daily a[href="learning20.html#daily"]').getByText('Выбрать время',{exact:true}).waitFor();
     assert.doesNotMatch(await student.locator('main').innerText(),/Бүгүнкү машыгуу|Күндүн тапшырмасы|Орточо балл|Тапшырылган тесттер/);
     await screenshot(student,'03-russian-mobile-light');
-    await student.locator('.ag18-progress21 a[href="index.html#results"]').click();
+    await student.locator('.score31 a[href="index.html#results"]').click();
     for (const label of ['Средний балл','Личный рекорд','Последний тест','Завершённые тесты'])
       await student.getByText(label,{exact:true}).first().waitFor();
     await student.waitForFunction(()=>document.querySelector('.ag18-metric strong')?.textContent==='202');
     assert.doesNotMatch(await student.locator('main').innerText(),/Орточо балл|Тапшырылган тесттер/);
     const freshDevice = await open(browser,learner);
     await freshDevice.go('/');
+    await freshDevice.page.locator('.extra31 > summary').click();
     await freshDevice.page.locator('#ag18Daily').getByRole('heading',{name:'Тренировка на сегодня',exact:true}).waitFor();
     assert.equal(await freshDevice.page.locator('html').getAttribute('lang'),'ru');
     await freshDevice.context.close();
