@@ -20,3 +20,12 @@ ort26-quant-488,A,cmp2,original,paired,practice
 ort26-quant-489,A,cmpfrac14,original,paired,practice
 ort26-quant-490,A,cmp1,original,paired,practice
 ort26-repair-001,B,decimal,original,paired,practice
+ort26-plume-002,D,read_fact14,original,paired,practice
+ort26-plume-003,D,read_infer,original,paired,practice
+ort26-plume-004,D,read_context,original,paired,practice
+ort26-plume-005,D,read_cause,original,paired,practice
+ort26-plume-006,D,read_infer,original,paired,practice
+ort26-plume-007,D,read_argument,original,paired,practice
+ort26-plume-008,D,read_style,original,paired,practice
+ort26-plume-009,D,read_infer,original,paired,practice
+ort26-plume-010,D,read_argument,original,paired,practice

@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {inspect}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const keys={felt:'1203201302',marsh:'3102130212',chill:'2031231021',square:'1302103210',trace:'2031210312',bank:'1302123021',dual:'1032210312',pulse:'2031230130',album:'3120231012',signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'210312301221302130120322031021302132213021302113020213211302221032103122031203102130213201220311302302031130231203123102313021302132013021320',sound:'2130203121',grammar:'213021031213022031200312012301120321301230213012032102310213132021230130130203121302120312031203102130210321021302103202131202130213201301232031021320311203120320132102312031210302312020131221301231021302312021301203120320131302120313021023102301320113022031023110230213203120132031213032101230202130201310232031032120310213023102130213201203210312103102130213020131021203112031230130202130213021',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
+const keys={lantern:'2031130231',airless:'1302203102',plume:'3021203130',felt:'1203201302',marsh:'3102130212',chill:'2031231021',square:'1302103210',trace:'2031210312',bank:'1302123021',dual:'1032210312',pulse:'2031230130',album:'3120231012',signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'210312301221302130120322031021302132213021302113020213211302221032103122031203102130213201220311302302031130231203123102313021302132013021320',sound:'2130203121',grammar:'213021031213022031200312012301120321301230213012032102310213132021230130130203121302120312031203102130210321021302103202131202130213201301232031021320311203120320132102312031210302312020131221301231021302312021301203120320131302120313021023102301320113022031023110230213203120132031213032101230202130201310232031032120310213023102130213201203210312103102130213020131021203112031230130202130213021',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
 test('26 · sentence, grammar and reading editions preserve keys, topics, block order and formatting',()=>{
   const pairs=new Map();
   for(const language of ['ky','ru']){
@@ -35,8 +35,8 @@ test('26 · sentence, grammar and reading editions preserve keys, topics, block 
         }
         if(row.sec==='D'){
           assert.equal(row.passage,rows[0].passage);
-          assert.equal(row.readingRole,['queue','bell','ditch','rings','dual','square','felt'].includes(slug)?'paired':'standalone');
-          if(['queue','bell','ditch','rings','dual','square','felt'].includes(slug)){
+          assert.equal(row.readingRole,['queue','bell','ditch','rings','dual','square','felt','plume'].includes(slug)?'paired':'standalone');
+          if(['queue','bell','ditch','rings','dual','square','felt','plume'].includes(slug)){
             const texts=row.passage.split(/\n\nII (?:үзүндү|отрывок)\./u);
             assert.equal(texts.length,2);
             assert(texts.every(text=>text.split(/\s+/).filter(w=>/\p{L}/u.test(w)).length>=400));
@@ -52,7 +52,9 @@ test('26 · sentence, grammar and reading editions preserve keys, topics, block 
 function readExtraPassageIds(){
   const ledger=require('node:fs').readFileSync(require.resolve('../docs/registry28.csv'),'utf8')
     .trim().split(/\r?\n/).slice(1).map(s=>s.split(','));
-  return new Set(ledger.filter(r=>['06-1','04-2'].includes(r[0]) && r[3]==='D').map(r=>r[4]));
+  const singles=require('node:fs').readFileSync(require.resolve('../docs/originals28.csv'),'utf8')
+    .trim().split(/\r?\n/).slice(1).map(s=>s.split(',')[0]).filter(id=>id.startsWith('ort26-plume-'));
+  return new Set([...ledger.filter(r=>['06-1','04-2','04-3'].includes(r[0]) && r[3]==='D').map(r=>r[4]),...singles]);
 }
 
 test('26 · cited lines stay bound to the reviewed text of each language edition',()=>{
@@ -72,7 +74,8 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
       if(r.canonicalId.endsWith('001')){
         const words=lines.map(l=>l.text);
         assert.deepEqual(format.readingLines(r.passage).flat().map(l=>l.text),words);
-        if(id==='marsh')assert.deepEqual(words,require('./marsh29.json')[lang]);
+        if(['lantern','airless','plume'].includes(id))assert.deepEqual(words,require('./reading30.json')[id][lang]);
+        else if(id==='marsh')assert.deepEqual(words,require('./marsh29.json')[lang]);
         else if(id==='felt')assert.deepEqual(words,require('./felt29.json')[lang]);
         else if(id==='chill')assert.deepEqual(words,require('./chill29.json')[lang]);
         else if(id==='bank')assert.deepEqual(words,require('./bank28.json')[lang]);
@@ -90,6 +93,17 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         else assert.equal(require('node:crypto').createHash('sha256').update(words.join('\n')).digest('hex').slice(0,20),digests[lang][id]);
       }
       if(!ref.length){
+        if(['ort26-airless-003','ort26-airless-005'].includes(r.canonicalId)){
+          const fragments=r.options.map(option=>{
+            const refs=format.readingReferences('('+option+')',lines.length);
+            assert.equal(refs.length,1,option);
+            return lines.slice(refs[0].first-1,refs[0].last).map(l=>l.text).join(' ');
+          });
+          const target=r.canonicalId.endsWith('003')?/молекулалар|молекул/u:/болжошот|предполагают/u;
+          assert.deepEqual(Array.from(fragments,(text,i)=>target.test(text)?i:null).filter(i=>i!==null),[r.answer]);
+          cited++;
+          continue;
+        }
         if(id==='marsh' && ['001','009'].includes(r.canonicalId.slice(-3))){
           const options=r.options.map(option=>{
             const spans=format.readingReferences('('+option+')',lines.length);
@@ -130,7 +144,7 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         assert.match(fragments[0],/талдын түбүндө|под той ивой/u);
         assert.match(fragments[1],/колумду картадан алдым|убрал руку с карты/u);
       }
-      if(['ort26-felt-008','ort26-felt-009','ort26-felt-010','ort26-square-007','ort26-square-008','ort26-square-009','ort26-square-010','ort26-dual-007','ort26-dual-008','ort26-dual-009','ort26-dual-010','ort26-rings-007','ort26-rings-008','ort26-rings-009','ort26-rings-010','ort26-queue-008','ort26-queue-009','ort26-bell-009'].includes(r.canonicalId)){
+      if(['ort26-plume-008','ort26-plume-009','ort26-plume-010','ort26-felt-008','ort26-felt-009','ort26-felt-010','ort26-square-007','ort26-square-008','ort26-square-009','ort26-square-010','ort26-dual-007','ort26-dual-008','ort26-dual-009','ort26-dual-010','ort26-rings-007','ort26-rings-008','ort26-rings-009','ort26-rings-010','ort26-queue-008','ort26-queue-009','ort26-bell-009'].includes(r.canonicalId)){
         assert.equal(ref.length,2);
         const second=lines.find(l=>l.text.startsWith('II ')).number;
         assert(ref[0].last<second&&ref[1].first>second);

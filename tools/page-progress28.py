@@ -29,6 +29,9 @@ def reconcile(folder):
     done.add(('06-1', 17))
     done.add(('06-1', 21))
     done.add(('04-2', 5))  # First passage starts here. Page 11 also starts the paired passage.
+    done.update(('04-3', page) for page in range(13, 21))
+    done.update(('04-4', page) for page in range(5, 15))  # 13 repeats 12, with rotation
+    done.update(('05-4', page) for page in range(1, 4))
     done.update(('04-7', page) for page in range(1, 8))
     for table in ['registry27', 'aliases27', 'registry28', 'aliases28']:
         for row in records(docs / (table + '.csv')):
