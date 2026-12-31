@@ -3,6 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),test=require('node:test'),asse
 const T=require('three');
 const base=require('../lab23-models');
 const ctx={AG23_MODELS:base};
+vm.runInNewContext(fs.readFileSync(require.resolve('../studies32'),'utf8'),ctx);
 vm.runInNewContext(fs.readFileSync(require.resolve('../lab31'),'utf8'),ctx);
 const extras=ctx.AG31_DETAILS;
 test('standalone specimens preserve the original curriculum and never alias lesson IDs',()=>{

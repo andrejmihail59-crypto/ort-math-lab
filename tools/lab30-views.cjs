@@ -12,6 +12,7 @@ const {server,io}=require('../server');
 let models=require('../lab23-models');
 if(process.argv.includes('--details')){
  const ctx={AG23_MODELS:models};
+ require('node:vm').runInNewContext(fs.readFileSync(require.resolve('../studies32'),'utf8'),ctx);
  require('node:vm').runInNewContext(fs.readFileSync(require.resolve('../lab31'),'utf8'),ctx);
  models=ctx.AG31_DETAILS;
 }
@@ -47,6 +48,7 @@ async function run(){
     assert(info.alive&&info.calls>0&&info.triangles>0&&info.overflow<=1,JSON.stringify({id,view,info}));
     stats.push({id,view,...info});assert.deepEqual(errors,[]);
    };
+   if(process.argv.includes('--poster')){await shot(m.id);continue}
    if(process.argv.includes('--sweep')){
      const result=await page.evaluate(async()=>{
        const el=document.querySelector('#scene'),gl=el.getContext('webgl2');
