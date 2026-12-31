@@ -1,0 +1,16 @@
+.tutor16 { max-width: 70rem; }
+.tutor16 .ag-hero { margin-bottom: 1rem; }
+.tutor16 .ag-hero h1 { margin-top: 0; }
+.tutor16-setup { display: grid; gap: .65rem; align-items: end; grid-template-columns: minmax(7rem,1fr) minmax(10rem,2fr) auto; margin-bottom: .75rem; }
+.tutor16-setup label { display: grid; gap: .25rem; }
+.tutor16 select { min-height: 2.65rem; width: 100%; border-radius: .5rem; border: 1px solid var(--ed-line); background: var(--ed-card); color: var(--ed-ink); padding: .4rem; }
+.tutor16 .choices, .tutor16-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.tutor16 .choices button { background: var(--ed-card); color: var(--ed-ink); border: 1px solid var(--ed-line); border-radius: .5rem; padding: .55rem .8rem; text-align: start; }
+.tutor16 .choices .correct { border-color: #168966; opacity: 1; }
+.tutor16 .choices .wrong { border-color: #bd5062; opacity: 1; }
+.tutor16-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tutor16-copy:empty { display: none; }
+@media (max-width: 600px) {
+  .tutor16-setup { grid-template-columns: 1fr 1fr; }
+  .tutor16-setup > button { grid-column: 1 / -1; }
+}

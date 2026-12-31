@@ -1,0 +1,17 @@
+.ai20 { max-width: 1060px; }
+.ai20-chat { display: grid; grid-template-columns: minmax(0,230px) minmax(0,1fr); gap: .85rem; align-items: start; }
+.ai20-sidebar, .ai20-conversation { min-width: 0; }
+.ai20-sidebar label, .ai20-personal label { display: grid; gap: .35rem; }
+.ai20-turns { min-height: 11rem; max-height: min(52vh,560px); overflow: auto; display: grid; gap: .75rem; align-content: start; padding: .6rem; }
+.ai20-message { max-width: min(100%,640px); border: 1px solid var(--ed-line); border-radius: 13px; padding: .8rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ai20-message[data-role=user] { margin-inline-start: auto; background: var(--ed-soft); }
+.ai20-message .katex-display { overflow-x: auto; }
+.ai20-compose { display: grid; gap: .6rem; margin-top: .8rem; }
+.ai20-compose textarea { width: 100%; min-height: 6rem; }
+.ai20-compose img { display: block; max-width: 100%; max-height: 240px; border-radius: 8px; object-fit: contain; }
+.ai20-personal { display: grid; gap: .65rem; }
+.ai20-personal input, .ai20-personal select { width: 100%; }
+.ai20-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-block: .55rem; }
+.ai20-actions button { font-size: .9rem; }
+.ai20-message p { margin-block: .35rem; }
+@media (max-width: 760px) { .ai20-chat { grid-template-columns: 1fr; } .ai20-turns { min-height: 6rem; } }
