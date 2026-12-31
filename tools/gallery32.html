@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="ky"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AGARTUU 32.0 · иш бутагы · Салыштыруу</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:1490px;padding:clamp(14px,3vw,42px);font:16px/1.5 system-ui;background:#f6f9ff;color:#0a1736}b{color:#073fff;letter-spacing:.08em}h1{margin:.35em 0}nav{display:flex;gap:10px;flex-wrap:wrap}select,button{background:white;border:1px solid #cdd9ed;border-radius:14px;color:inherit;max-width:100%;font:inherit;padding:10px;cursor:pointer}select{flex:1 1 170px}#item{flex-basis:390px}main{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}img{display:block;max-width:100%;max-height:83vh;margin:auto;border-radius:8px}main button{display:flex;gap:10px;flex-direction:column;padding:16px;font-weight:600}dialog{max-width:97vw;border:0;border-radius:16px}dialog::backdrop{background:#030e26c7}dialog button{float:right;margin-bottom:8px}small{color:#435c7a}p{max-width:85ch}</style>
+<b>AGARTUU 32.0 · иш бутагы</b><h1>Мурда жана азыр</h1><p>Локалдык Chromium · Сыноо профили · 31.0 менен жергиликтүү 32 ишин салыштыруу · Өлчөмдөр пиксел менен. Аралык текшерүүдө текстура же ракурс айырмаланышы мүмкүн. Сүрөттү басып чоңойтуңуз. Жаңы моделдердин мурдагы нускасы жок. Бирдей көрүнгөн кадрлар өзгөрүүсүз калган көрүнүштөрдү да көрсөтөт.</p>
+<nav><select aria-label="Бөлүм" id="group"></select><select id="item" aria-label="Модель"></select><select id="size" aria-label="Экран"></select><button id="prev" aria-label="Мурунку">←</button><button id="next" aria-label="Кийинки">→</button></nav>
+<h2></h2><main></main><dialog><button>Жабуу ×</button><img alt=""></dialog>
+<script>
+const photos=__IMAGES__,data=__ROWS__,q=s=>document.querySelector(s);
+const group=q('#group'),item=q('#item'),size=q('#size'),dialog=q('dialog');
+for(const name of new Set(data.map(r=>r.group)))group.add(new Option(name,name));
+function list(){item.replaceChildren(...data.filter(r=>r.group===group.value).map(r=>new Option(r.name,r.id)));sizes()}
+function sizes(){const last=size.value||'1440',w=Object.keys(data.find(r=>r.id===item.value).widths);size.replaceChildren(...w.map(n=>new Option(n+' px',n)));size.value=w.includes(last)?last:w[0];draw()}
+function draw(){const r=data.find(r=>r.id===item.value);q('h2').textContent=r.name;q('main').replaceChildren(...r.widths[size.value].map(([key,i])=>{
+ const b=document.createElement('button'),img=new Image();b.textContent=key;img.alt=r.name;img.src='data:image/webp;base64,'+photos[i];b.append(img);
+ b.onclick=()=>{q('dialog img').src=img.src;q('dialog img').alt=r.name;dialog.showModal()};return b
+}))}
+q('dialog button').onclick=()=>dialog.close();group.onchange=list;item.onchange=sizes;size.onchange=draw;
+for(const dir of [-1,1])q(dir<0?'#prev':'#next').onclick=()=>{item.selectedIndex=(item.selectedIndex+dir+item.length)%item.length;sizes()};list()
+</script></html>
