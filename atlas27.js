@@ -1,7 +1,9 @@
 import {tracePlane,tissueRegions} from '/lab23-webgl.js';
 import * as T from '/assets/three-r180/three.module.min.js';
 const slugs='bones muscle heart lung gut nerve renal hormone lymph sense'.split(' ');
-const systems=['Скелет|Скелет','Булчуңдар|Мышцы','Жүрөк жана кан тамырлар|Сердце и сосуды','Дем алуу|Дыхание','Тамак сиңирүү|Пищеварение','Нерв системасы|Нервная система','Заара бөлүп чыгаруу|Мочевыделение','Ички секреция|Эндокринная система','Лимфа системасы|Лимфатическая система','Сезүү органдары|Органы чувств'];
+const systems=['Скелет|Скелет','Булчуңдар|Мышцы','Жүрөк жана кан тамырлар|Сердце и сосуды','Дем алуу|Дыхание','Тамак сиңирүү|Пищеварение','Нерв системасы|Нервная система','Заара бөлүп чыгаруу|Мочевыделение','Ички секреция|Эндокринная система','Лимфа системасы|Лимфатическая система','Сезүү органдары|Органы чувств','Тери|Кожа'];
+// Skin is a procedural explant, independent of the sense-organ GLB.
+const channel=r=>r?.key==='skin'?10:r?.system;
 const items=globalThis.AG_ATLAS27;
 const notes=globalThis.AG_ATLAS27_NOTES;
 const links=globalThis.AG_ATLAS27_LINKS;
@@ -58,7 +60,7 @@ function studyMeshes(system,add){
     for(const side of [-1,1])loft('thyroid',0xa74749,[[15*side,1430,1,0,0],[17*side,1437,2,8,10],[16*side,1453,2,9,11],[15*side,1467,-1,6,7],[14*side,1478,-4,0,0]]);
     tube('thyroid',0xa74749,[[-13,1446,8],[0,1446,11],[13,1446,8]],3.6);
   }
-  if(system===9){
+  if(system===10){
     for(const [name,c,y,h] of [['Эпидермис|Эпидермис',0xd69877,6,1],['Дерма|Дерма',0xb9665e,3,5],['Май катмары|Подкожная клетчатка',0xe7b452,-3,7]]){
       add('skin',new T.BoxGeometry(.026,h*.001,.018).translate(.23,1.1+y*.001,.035),c,name);
     }
@@ -146,6 +148,7 @@ function componentLabel(label,parent,t){
 }
 
 export function showAtlas(stamp){
+  const {latin,route}=globalThis.AG32_ATLAS;
   const lang=document.documentElement.lang==='ru'?1:0;
   const t=s=>s.split('|')[lang], name=r=>t(r.label),note=r=>notes[r.note][lang];
   const dialog=document.createElement('dialog');
@@ -153,10 +156,11 @@ export function showAtlas(stamp){
   dialog.innerHTML=`<div class="atlasGrid"><header><strong>AGARTUU · ${t('Анатомия|Анатомия')}</strong><button id="aClose">${t('Жабуу|Закрыть')} ×</button></header>
    <main><canvas tabindex="0" aria-label="${t('Анатомия модели|Анатомическая модель')}"></canvas><div role="status" id="aStatus"></div><div class="bar" id="aTools"></div></main>
    <aside><select id="aSystem" aria-label="${t('Система|Система')}"></select>
-   <input type="search" id="aSearch" placeholder="${t('Сөөктү же органды издөө|Найти кость или орган')}">
+   <details id="aCombine"><summary>${t('Системаларды бириктирүү|Совместить системы')}</summary><div id="aLayers"></div></details>
+   <input type="search"  id="aSearch" placeholder="${t('Сөөктү же органды издөө|Найти кость или орган')}">
    <select id="aQuiz" aria-label="${t('Режим|Режим')}"></select>
    <p id="aAsk" aria-live="polite"></p><div id="aChoices" class="bar"></div>
-   <h2 id="aName"></h2><p id="aInfo"></p><div class="bar" id="aActions"></div>
+   <h2 id="aName"></h2><p id="aInfo"></p><a id="aStudy" hidden></a><div class="bar" id="aActions"></div>
    <details id="aNeighbors" hidden><summary></summary><div class="bar" id="aPairs"></div></details>
    <div id="aList"></div><small>${t('Чоң адамдын скелети · адатта 206 сөөк. Жеке айырмалар бар.|Скелет взрослого · обычно 206 костей. Возможны индивидуальные различия.')}
    <br>BodyParts3D © DBCLS · HRA / HuBMAP © K. Browne, H. Schlehlein · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · AGARTUU
@@ -191,6 +195,36 @@ export function showAtlas(stamp){
   };
   const controller=new AbortController(),groups=new Map(),loading=new Map(),hidden=new Set();
   let companion=null,system=0,current=null,isolated=false,layer=-1,token=0,task=null,frame,disposed=false;
+  const overlays=new Set();
+  const belongs=r=>system===-1||channel(r)===system&&relevant(r)||overlays.has(channel(r));
+  function checkLayers(){
+    q('Combine').hidden=system<0||q('Quiz').value!=='0';
+    for(const input of q('Layers').querySelectorAll('input')){
+      input.disabled=system===+input.value;
+      input.checked=input.disabled||overlays.has(+input.value);
+    }
+  }
+  systems.forEach((title,i)=>{
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.type='checkbox';input.value=i;label.append(input,t(title));q('Layers').append(label);
+    input.onchange=async()=>{
+      const mine=token;
+      if(input.checked){
+        input.disabled=true;
+        try{await ensure(i)}catch{
+          if(mine===token){q('Status').textContent=t('Кайра тандаңыз|Повторите загрузку');checkLayers()}
+          return;
+        }finally{if(mine===token)input.disabled=false}
+        if(disposed||mine!==token)return;
+        overlays.add(i);
+      }else{
+        overlays.delete(i);
+        if(channel(current)===i)current=null;
+      }
+      isolated=false;companion=null;layer=-1;q('Search').value='';
+      info();list();checkLayers();sync(true);
+    };
+  });
   const draw=()=>{
     if(frame||!renderer||disposed)return;
     frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,camera)});
@@ -232,6 +266,7 @@ export function showAtlas(stamp){
   async function ensure(n){
     if(!renderer)return;
     if(!loading.has(n))loading.set(n,(async()=>{
+      if(n===10){studyMeshes(n,add);return}
       const res=await fetch('/artwork/atlas27-'+slugs[n]+'.glb'+stamp,{signal:controller.signal});
       if(!res.ok)throw Error('atlas');
       const buf=await res.arrayBuffer();if(disposed)return;
@@ -366,7 +401,7 @@ export function showAtlas(stamp){
     for(const [key,g] of groups){
       const r=find(key),selected=current===r;
       const paired=companion===r;
-      g.visible=(isolated?(selected||paired):(system===-1||system===r.system&&relevant(r)))&&!hidden.has(key);
+      g.visible=(isolated?(selected||paired):belongs(r))&&!hidden.has(key);
       if(isolated&&layer===-1&&current?.key==='kidney'&&key==='pyramids'&&!hidden.has(key))g.visible=true;
       for(const [i,m] of g.children.entries()){
         m.material.clippingPlanes=null;
@@ -382,7 +417,7 @@ export function showAtlas(stamp){
   }
   function list(){
     const term=q('Search').value.trim().toLowerCase();q('List').replaceChildren();
-    const matches=items.filter(r=>term?r.label.toLowerCase().includes(term):system===-1||r.system===system&&relevant(r));
+    const matches=items.filter(r=>term?(r.label+' '+latin(r)).toLowerCase().includes(term):belongs(r));
     matches.sort((a,b)=>name(a).localeCompare(name(b),'ru',{numeric:true}));
     for(const r of matches){
       const b=button('List',(hidden.has(r.key)&&!task?'○ ':'')+name(r),()=>choose(r));
@@ -398,7 +433,20 @@ export function showAtlas(stamp){
     neighbors.hidden=!!task||!current||current.system!==0;
     q('Pairs').replaceChildren();
     if(neighbors.hidden)neighbors.open=false;
+    const study=q('Study');
+    study.hidden=true;study.removeAttribute('href');
     if(!current||task)return;
+    if(!current.system){
+      const side=lang?0:1;
+      q('Info').prepend(current.label.split('|')[side]+' · '+latin(current)+' — ');
+    }
+    const id=route(current);
+    const related=[...globalThis.AG23_MODELS,...globalThis.AG31_DETAILS].find(m=>m.id===id);
+    if(related&&renderer){
+      study.href='#'+id;study.hidden=false;
+      study.textContent=t('Изилдөө|Исследовать')+' · '+related.title[lang]+' →';
+      study.onclick=()=>{dialog.close();requestAnimationFrame(()=>document.querySelector('#scene').scrollIntoView({block:'center'}))};
+    }
     if(current.system===0){
       const linked=links.get(current.key);
       neighbors.querySelector('summary').textContent=t('Негизги биригүүлөр|Основные соединения')+' · '+linked.size;
@@ -458,12 +506,12 @@ export function showAtlas(stamp){
   };
   async function load(n,r=null){
     region.hidden=n!==0||!!task||q('Quiz').value!=='0';region.value='-1';
-    const mine=++token;system=n;q('System').value=n;
+    const mine=++token;system=n;q('System').value=n;overlays.clear();checkLayers();
     companion=null;current=r;isolated=!!r;layer=-1;
     q('Status').textContent=renderer?t('Жүктөлүүдө…|Загрузка…'):t('2D · Маалымдама|2D · Справочник');
     q('List').replaceChildren();info();
     try{
-      if(n===-1){for(let s=0;s<slugs.length;s++){await ensure(s);if(mine!==token)return}}
+      if(n===-1){for(let s=0;s<systems.length;s++){await ensure(s);if(mine!==token)return}}
       else await ensure(n);
       if(mine!==token)return;
       if(renderer)q('Status').textContent=n<0?t('Жалпы көрүнүш|Общий вид'):t(systems[n]);
@@ -478,7 +526,7 @@ export function showAtlas(stamp){
   function choose(r){
     if(task)return answer(r);
     hidden.delete(r.key);
-    if(r.system!==system&&system!==-1)return load(r.system,r);
+    if(channel(r)!==system&&system!==-1&&!overlays.has(channel(r)))return load(channel(r),r);
     companion=null;current=r;layer=-1;
     if(q('Search').value){isolated=true;region.value='-1'}
     info();list();sync(isolated);
@@ -542,7 +590,7 @@ export function showAtlas(stamp){
     if(!mode)return load(system);
     const bones=items.filter(x=>!x.system), organs=items.filter(x=>x.system&&x.source!=='study');
     const target=shuffled(mode<=2?bones:mode===5?bones.filter(x=>['femur','tibia','humerus','hip','scapula','ulna','radius'].includes(x.note)):organs)[0];
-    const n=target.system;
+    const n=channel(target);
     await load(n);
     if(+q('Quiz').value!==mode||system!==n)return;
     const prompt=[null,name(target),t('Көрсөтүлгөн сөөктү ордуна кой|Верните кость на место'),t('Бул кайсы түзүлүш?|Какая структура показана?'),name(target),t('Кайсы сөөк жок?|Какой кости не хватает?')][mode];

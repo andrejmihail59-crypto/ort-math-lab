@@ -142,3 +142,24 @@ body[data-ag-page=lab] .lab23{max-width:1540px;padding-inline:clamp(10px,2vw,28p
 .lab23 .work31 button:is(:hover,:focus-visible){background:#1041ef;color:white}
 .lab23 .work31 output{display:block;white-space:pre-line;line-height:1.55;margin-top:10px}
 .lab23 .work31 button:disabled{opacity:.5}
+#atlas27 #aLayers {display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:4px;padding:6px 0}
+#atlas27 #aLayers label {display:flex;align-items:center;gap:7px;cursor:pointer;min-height:36px;font-size:13px}
+#atlas27 #aLayers input {width:18px;height:18px;min-height:18px;accent-color:#073fff}
+#atlas27 #aStudy:not([hidden]) {display:block;padding:10px 14px;border-radius:12px;background:#073fff;color:white;text-decoration:none;font-weight:700}
+
+/* Small controls below the canvas stay clear of touch rotation and the section plane. */
+.lab23 .bench32{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0}
+.lab23 .bench32 :is(input,button){min-width:0;max-width:100%;border:1px solid var(--line31);border-radius:11px;background:var(--paper31);color:var(--ink31);padding:9px 12px;min-height:42px;font-size:14px}
+.lab23 .bench32 input{flex:1 1 156px;font-size:16px}
+.lab23 .bench32 button:disabled{opacity:.55}
+.lab23 .bench32 button:is([aria-pressed=true],:enabled:hover){background:#104bfa;color:#fff}
+.lab23 .bench32 details{flex-basis:100%;padding:10px;background:var(--soft31);border-radius:12px}
+.lab23 .bench32 summary{cursor:pointer;font-weight:700}
+.lab23 .bench32 details button{min-width:40px;margin:6px 4px 5px 0}
+.lab23 .bench32 output{display:block}
+.lab23 #parts button[hidden],.lab23 .study26[hidden]{display:none}
+@media(max-width:560px){.lab23 .bench32 input{flex-basis:100%}.lab23 .bench32>button{flex:auto;padding:7px;font-size:13px}}
+.lab23 .plot32 select{margin-block:8px;max-width:100%;border:1px solid var(--line31);padding:9px 12px;border-radius:10px;color:var(--ink31);background:var(--paper31)}
+.lab23 .plot32 svg{display:block;width:min(100%,460px);margin:auto;color:var(--blue31)}
+.lab23 .plot32 p{margin:5px 0;font-variant-numeric:tabular-nums}
+.lab23 .plot32 output{line-height:1.5;overflow-wrap:anywhere}

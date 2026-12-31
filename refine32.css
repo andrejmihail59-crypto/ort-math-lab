@@ -1,0 +1,88 @@
+/* Shared shell for staff, families, and the remaining course pages.
+   Role-specific menus, access gates and the student summit stay in their templates. */
+body:is(.ag16-login,.nexus){
+  --paper31:#fff;--canvas31:#f7f9fd;--soft31:#ecf3ff;--ink31:#10172b;--muted31:#4b607d;--blue31:#104cf2;--line31:#dce5f1
+}
+body:is(.ag16-login,.nexus).dark{
+  --paper31:#151f31;--canvas31:#0e1624;--soft31:#203657;--ink31:#f2f6ff;--muted31:#adbed5;--blue31:#89b4ff;--line31:#2b394e
+}
+body[data-ag-page],body.ag16-login{
+  --ag17-surface:var(--paper31);--ag17-background:var(--canvas31);--ag17-ink:var(--ink31);
+  --ag17-muted:var(--muted31);--ag17-border:var(--line31);--ag17-soft:var(--soft31);
+  --ag17-blue:#1047f7;--ag17-link:var(--blue31);--ag17-sidebar-ink:var(--ink31);
+  --ag17-sidebar-muted:var(--muted31);--ag17-sidebar-active:var(--soft31);
+  --ag16-primary:#1047f7;--ag16-radius:16px;--ag16-card:var(--paper31);
+  --ag16-soft:var(--soft31);--ag16-line:var(--line31);--ag16-ink:var(--ink31)
+}
+body:is(.ag16-shell,.ag16-login,.ag-home){background:var(--canvas31);color:var(--ink31)}
+body:not(.student31) :is(#ag16Sidebar,.ag16-toolbar,#ag16Bottom,.ag-top){
+  border-color:var(--line31);color:var(--ink31);background:var(--paper31);box-shadow:none
+}
+body:not(.student31) #ag16Sidebar{border-inline-end:1px solid var(--line31)}
+body:not(.student31) #ag16Sidebar :is(a,summary,b){color:var(--ink31)}
+body:not(.student31) #ag16Sidebar :is(h2,small,.ag-version,.ag-navgroup>span){color:var(--muted31)}
+body:not(.student31) #ag16Nav :is(summary,a){border-radius:12px;font-size:14px;min-height:44px;font-weight:640}
+body:not(.student31) #ag16Sidebar :is(a[aria-current],nav a:hover,summary:hover),body:not(.student31) #ag16Bottom a[aria-current]{
+  color:var(--blue31);background:var(--soft31);box-shadow:none
+}
+body:not(.student31) #ag16Sidebar nav svg{color:inherit}
+body[data-ag-page] :is(.ag16-panel,.ag-metric,.ag-tile,.ag-profile-shell,.ag-plan-card,.ag-profile-dialog,.ag18-dialog,.ag16-dialog,.ag18-card){
+  background:var(--paper31);color:var(--ink31);border:1px solid var(--line31);border-radius:18px;box-shadow:var(--shade31)
+}
+body[data-ag-page] :is(.ag16-dashboard,#adminPanel,.ag-profile-dialog,.ag16-wrap) :is(table,td,th){border-color:var(--line31);font-variant-numeric:tabular-nums}
+body[data-ag-page] :is(.ag16-dashboard,#adminPanel,.ag16-wrap) th{background:var(--soft31);color:var(--ink31);font-weight:700}
+body[data-ag-page] :is(.ag16-dashboard,#adminPanel,.ag-profile-dialog,.ag16-wrap,.ag18-dialog) :is(select,textarea,input[type=text],input[type=date],input[type=time],input[type=search]){
+  border:1px solid var(--line31);background:var(--paper31);color:var(--ink31);border-radius:11px;min-height:42px
+}
+body[data-ag-page] :is(.ag16-panel,.ag16-dashboard) summary{cursor:pointer;line-height:1.45}
+body[data-ag-page] :is(.ag16-dashboard,.ag16-wrap) :is(h1,h2){letter-spacing:-.03em;color:var(--ink31)}
+body[data-ag-page] :is(.ag16-dashboard,.ag16-wrap,.ag18-teacher) :is(.ag16-btn,.ed-btn,.secondary-btn){border-radius:12px;font-weight:650}
+body[data-ag-page] :is(.ag16-plain,.ag-profile-links .secondary-btn){background:var(--paper31);color:var(--blue31);border:1px solid var(--line31)}
+body[data-ag-page] :is(.ag-profile-identity,.ag-plan-intro){
+  color:var(--ink31);background:var(--soft31);box-shadow:none;border-radius:17px;border:1px solid var(--line31)
+}
+body[data-ag-page] :is(.ag-profile-identity,.ag-plan-intro) p{color:var(--muted31)}
+body[data-ag-page] .ag-profile-avatar{border-radius:50%;background:#1047f7}
+body[data-ag-page] #profileStats17>div{background:var(--paper31);border-radius:14px}
+body[data-ag-page] .ag-profile-dialog::backdrop{background:#08193755;backdrop-filter:blur(4px)}
+body.ag-home .ag18-teacher .ag18-hero{
+  background:linear-gradient(90deg,#d7edff 8%,#d7edfff2 32%,transparent 90%),url(/artwork/tian31.webp) 63% center/cover;
+  color:#10172b;box-shadow:none;border-radius:20px
+}
+body.ag-home .ag18-teacher .ag18-hero h1{color:inherit;max-width:22ch}
+body.ag-home .ag18-teacher .ag18-hero .ag18-date{color:#1952a5}
+body.ag-home .ag18-teacher .ag18-hero :is(.ag18-hero-emblem,.winter21-strand),body.ag-home .ag18-teacher .ag18-hero::after{display:none}
+body.ag-home .ag18-teacher .ag-home-actions .ed-btn{background:#fff;color:#1041de;border-color:#d2dff2}
+body.ag-home .ag18-teacher .ag-home-actions .ed-primary,body.ag16-login #submitAuth{background:#073fff!important;color:white!important;border-color:transparent!important}
+body.dark.ag-home .ag18-teacher .ag18-hero{color:#fff;background-image:linear-gradient(90deg,#0c1d37 10%,#10203ad4 42%,#19335b44 94%),url(/artwork/tian31.webp)}
+body.ag16-login .ag-auth-layout{border:1px solid var(--line31);border-radius:22px;box-shadow:0 14px 40px #12366b0c;background:var(--paper31)}
+html:not(.winter21) body.ag16-login .ag-auth-art{background:linear-gradient(0deg,#092247df,transparent 78%),url(/artwork/tian31.webp) 72% center/cover}
+body.ag16-login .ag-auth-layout .ed-auth{color:var(--ink31);background:var(--paper31)}
+body.ag16-login .ed-auth :is(input:not([type=checkbox]),.ed-btn){border-radius:12px;border:1px solid var(--line31);min-height:46px}
+body.ag16-login .ed-auth #roleTitle{font-size:clamp(24px,2.3vw,34px);letter-spacing:-.035em;color:var(--ink31)}
+body.ag16-login #authStatus:empty{padding:0;margin:0;min-height:0}
+body:is(.ag16-login,[data-ag-page],.nexus) :is(button,a,summary,input,select):focus-visible{outline:3px solid var(--blue31);outline-offset:2px}
+/* Keep on-air contrast, chosen game themes and result indicators. */
+body.nexus[data-theme=quantum]{--accent:#8bbdff;--accent-2:#a5cbff;--line:#293e5b;--glow:#14305b;--shape:13px;background:#0e1624}
+body.nexus[data-theme=quantum] :is(.card,.nexus-question,.result,.nexus-clock-card){background:#151f31;border:1px solid var(--line);box-shadow:none}
+body.nexus[data-theme=quantum] .nexus-section-intro h2{font-size:clamp(28px,4vw,47px);letter-spacing:-.04em}
+body.nexus[data-theme=quantum] :is(.field,select){background:#101b30;border-radius:12px}
+body.nexus[data-theme=quantum] .btn:not(.alt,.danger){color:white;background:#1047f7;border-radius:12px}
+@media(max-width:620px){
+  body[data-ag-page] :is(.ag16-panel,.ag-tile,.ag-metric,.ag-profile-shell,.ag-plan-card){border-radius:15px}
+  body.ag-home .ag18-teacher .ag18-hero{padding:20px 16px;background-position:55% center}
+  body.ag-home .ag18-teacher .ag18-hero h1{font-size:clamp(22px,6vw,28px)}
+  body.ag16-login .ag-auth-layout{border-radius:17px}
+  body.ag16-login .ed-auth input:not([type=checkbox]){font-size:16px}
+}
+/* The classic teacher navigation still has high-priority night colours. */
+body.ag-home #ag16Sidebar .ag-navlink{color:var(--ink31)!important}
+body.ag-home #ag16Sidebar .ag-navlink:is([aria-current],:hover){color:var(--blue31)!important}
+body.ag-home #ag16Sidebar .ag-side-end :is(small,.ag-version){color:var(--muted31)!important}
+body.dark.ag-home .ag18-teacher .ag18-hero .ag18-date{color:#c0ddff}
+.ag-classroom-detail .ag-journal-downloads{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:12px
+}
+.ag-classroom-detail .ag-journal-downloads .ag16-btn{
+  min-height:44px;margin:0;flex:1 1 190px
+}

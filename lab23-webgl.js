@@ -1158,7 +1158,15 @@ export function create(canvas,onPick,redraw) {
       line([[0,0,-height/2],[0,0,height/2]],gold,.009*span);
       for(const sign of [-1,1])oval([0,0,sign*height/2],Array(3).fill(span*.029),gold);
       section=parts[2];
-      if(panels){
+      if(panels&&canvas.dataset.vertices!==undefined){
+        const points=Array.from({length:8},(_,i)=>[(i&1?.5:-.5)*a,(i&2?.5:-.5)*(id==='cube'?a:b),(i&4?.5:-.5)*height]);
+        const ids=Array.from(canvas.dataset.vertices,Number);
+        points.forEach((p,i)=>{
+          oval(p,Array(3).fill(.035*span),ids.includes(i)?gold:ice);
+          text(p.map(v=>v*1.18),'ABCDEFGH'[i]);
+        });
+        ids.slice(1).forEach((k,i)=>line([points[ids[i]],points[k]],gold,.016*span));
+      }else if(panels){
         const d=id==='cube'?a:b;
         const start=[-a/2,d/2,-height/2],foot=[a/2,-d/2,-height/2],top=[a/2,-d/2,height/2];
         const edges=[line([start,top],0xff9664,span*.014),line([start,foot],ice,span*.009),line([foot,top],gold,span*.009)];
@@ -1927,7 +1935,26 @@ export function create(canvas,onPick,redraw) {
       if(capMesh)capMesh.position.copy(origin).addScaledVector(normal,sign*span*.00012);
       if(cutGroup)cutGroup.position.copy(normal).multiplyScalar(sign*span*.00012);
       renderer.clippingPlanes=[plane];
-      renderer.render(world,camera);
+      // The skeleton contains many independent GLB chunks. Reject only a
+      // whole bounding box strictly behind this half's clipping plane.
+      // Test in mesh space so zoom, rotation and separation cannot crop a bone.
+      const skipped=[];
+      if(id==='skeleton'){
+        const local=new T.Plane(),inverse=new T.Matrix4(),corner=new T.Vector3();
+        for(const node of meshes){
+          if(!node.visible||!node.userData.cutLayer||node.isInstancedMesh)continue;
+          if(!node.geometry.boundingBox)node.geometry.computeBoundingBox();
+          const {min,max}=node.geometry.boundingBox;
+          local.copy(plane).applyMatrix4(inverse.copy(node.matrixWorld).invert());
+          const {x,y,z}=local.normal;
+          corner.set(x<0?min.x:max.x,y<0?min.y:max.y,z<0?min.z:max.z);
+          if(local.distanceToPoint(corner)<-1e-5){
+            node.visible=false;skipped.push(node);
+          }
+        }
+      }
+      try{renderer.render(world,camera)}
+      finally{for(const node of skipped)node.visible=true}
       views.push({plane,rotation:pivot.quaternion.clone(),surfaceOffset:cutGroup?.position.clone(),position:pivot.position.clone(),scale:pivot.scale.clone()});
     }
     renderer.autoClear=true;
@@ -2854,7 +2881,7 @@ export function create(canvas,onPick,redraw) {
       renderer.setPixelRatio(Number(size.split(',')[2]));renderer.setSize(w,h,false);
       camera.aspect=w/h;camera.updateProjectionMatrix();currentSize=size;
     }
-    const key=[id,coarse,...values,['newton','series','parallel','lever','throw','meeting','chase','trip','friction','numberLine'].includes(id)&&size,exam&&id==='reaction'&&time>.5,id==='earthLayers'&&cut<1].join();
+    const key=[id,coarse,canvas.dataset.packing,canvas.dataset.vertices,...values,['newton','series','parallel','lever','throw','meeting','chase','trip','friction','numberLine'].includes(id)&&size,exam&&id==='reaction'&&time>.5,id==='earthLayers'&&cut<1].join();
     if(key!==previous){
       delete canvas.dataset.map;delete canvas.dataset.botany;
       reset();previous=key;
@@ -2913,9 +2940,22 @@ export function create(canvas,onPick,redraw) {
           section=parts[i];
           const obj=mesh(g,color,[0,0,0],opacity,0);
           obj.material.roughness=.58;
+          if(model.subject==='biology'&&order>=0&&g.attributes.uv&&opacity>=.4){
+            const bone=model.parent31==='skeleton';
+            const map=tissue(bone?'skeleton':id==='microGut'||id==='microStomach'?'heart':'lung');
+            obj.material.map=map.color;
+            if(!coarse){obj.material.bumpMap=map.bump;obj.material.bumpScale=.008}
+            obj.material.roughness=bone?.74:.48;
+          }
           if(model.sectionable&&order>=0)obj.userData.cutLayer={order,color:new T.Color(color).lerp(new T.Color(0xffdbad),.15),opacity:1,edge:0x793e38};
           return obj;
-        },fn=>animators.push(fn),values);
+        },fn=>animators.push(fn),values,coarse,(i,color,count,radius)=>{
+          section=parts[i];
+          const dots=use(new T.InstancedMesh(use(new T.SphereGeometry(radius,coarse?8:12,6)),
+            use(new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.46})),count));
+          dots.instanceMatrix.setUsage(T.DynamicDrawUsage);
+          return put(dots,[0,0,0]);
+        });
       }
       else if(model.atlasParts)atlas(id,parts,values,model.routes,model.cycle);
       else if(id==='cubeSum')sumBlocks(shapes);
@@ -2926,6 +2966,15 @@ export function create(canvas,onPick,redraw) {
       else if(id==='plantCell')leafCell(values,parts);
       else if(id==='plant')waterTransport(values,parts);
       else if(id==='frustum')frustum(values,parts,exam);
+      else if(!exam&&canvas.dataset.packing==='space'&&['water','methane','ammonia','co2'].includes(model.id)){
+        section=parts[0];
+        const radii={C:1.7,O:1.52,H:1.2,N:1.55};
+        for(const [i,o] of shapes.entries())if(o.kind==='ball'){
+          const element=shapes[i+1].text;
+          const r=(radii[element]||1.2)*.61;
+          oval(o.points[0],[r,r,r],o.color,1,coarse?20:36);
+        }
+      }
       else if(reaction)regroup(reaction,parts);
       else if(id==='tank')reservoir(values,parts,exam);
       else if(id==='gravity')gravityRig(shapes,parts,exam);
@@ -3022,7 +3071,7 @@ export function create(canvas,onPick,redraw) {
       else body.position.z=(1-3*exploded)*a/Math.sqrt(48)*size;
     }
     if(!exam&&(id==='cube'||id==='box')){
-      factor*=id==='cube'?.81:.85;
+      factor*=canvas.dataset.vertices!==undefined?.68:id==='cube'?.81:.85;
       for(const o of meshes)if(o.isSprite){
         o.visible=cut===1&&!hiddenParts?.has(o.userData.section);
         const label=.203/(body.scale.x*factor);

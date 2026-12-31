@@ -3,6 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),test=require('node:test'),asse
 const T=require('three');
 const base=require('../lab23-models');
 const ctx={AG23_MODELS:base};
+vm.runInNewContext(fs.readFileSync(require.resolve('../studies32'),'utf8'),ctx);
 vm.runInNewContext(fs.readFileSync(require.resolve('../lab31'),'utf8'),ctx);
 const extras=ctx.AG31_DETAILS;
 test('standalone specimens preserve the original curriculum and never alias lesson IDs',()=>{
@@ -77,4 +78,62 @@ test('organ mesh picks keep their original bilingual functions and match a speci
  assert.equal(count,77);
  const entries=ctx.AG31_LANDMARKS({atlasParts:organs[0].atlasParts.slice().reverse()});
  assert.equal(entries.at(-1)[2],'Atrium dextrum');
+});
+
+test('32 · thin lens, pulley, wave and seasons match the geometry',()=>{
+ const study=id=>extras.find(m=>m.id==='micro'+id);
+ const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-7,x+' ≠ '+y);
+ for(const d of [15,20,25,30]){
+   const lens=study('Lens'),b=lens.value(d)[0];
+   near(1/b+1/d,.1);near(lens.readouts(.1,d)[2][1],-b/d);
+ }
+ for(const n of [.5,1,2]){
+   const wave=study('Wave');
+   near(wave.duration(n)*n,1);near(wave.value(n)[0]*n,2);
+   near(wave.readouts(.25,n)[1][1],-.46);
+ }
+ const force=study('Pulley').readouts(1,4);
+ near(force[0][1],39.24);near(force[2][1],.9*39.24);
+ for(const [t,delta] of [[0,23.44],[.25,0],[.5,-23.44],[.75,0]])near(study('Seasons').readouts(t,23.44)[1][1],delta);
+});
+test('32 · endpoint after division contains two diploid or four haploid cells',()=>{
+ for(const [name,count] of [['microMitosis',2],['microMeiosis',4]]){
+   const m=extras.find(x=>x.id===name),fns=[],cells=[],strands=[];
+   m.detail31(T,(i,g,c)=>{
+     const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:c}));
+     if(i===0)cells.push(mesh);
+     if(i===1||i===2)strands.push(mesh);
+     return mesh;
+   },fn=>fns.push(fn),[5]);
+   assert.equal(m.oneShot,true);
+   for(const fn of fns)fn(1);
+   const final=cells.filter(x=>x.scale.x>.99);
+   assert.equal(final.length,count);
+   for(const c of final)assert.equal(strands.filter(s=>s.position.distanceTo(c.position)<.45).length,4/count);
+ }
+});
+
+test('physics plots agree with independent first-output calculations along every axis',()=>{
+ const g=9.81,rad=Math.PI/180;
+ const expected={
+   newton:(f,m)=>f/m,gravity:(m,g)=>m*g,fall:h=>Math.sqrt(2*h/g),
+   slope:a=>g*Math.sin(rad*a),throw:(v,a)=>v**2*Math.sin(2*rad*a)/g,
+   series:(u,a,b)=>u/(a+b),parallel:(u,a,b)=>u*(a+b)/(a*b),
+   field:(i,r)=>20*i/r,pendulum:l=>2*Math.PI*Math.sqrt(l/g),
+   spring:(m,k)=>2*Math.PI*Math.sqrt(m/k),mirror:a=>2*a,
+   refraction:(a,n)=>Math.asin(Math.sin(a*rad)/n)/rad,
+   pressure:h=>1000*g*h,buoyancy:d=>d/1000,lever:(f,l,r)=>f*l/r,
+   friction:(v,mu)=>v*v/(2*mu*g),microLens:d=>1/(.1-1/d),
+   microWave:f=>2/f,microPulley:m=>m*g
+ };
+ const experiments=[...base,...extras].filter(m=>m.subject==='physics');
+ assert.deepEqual(experiments.map(m=>m.id).sort(),Object.keys(expected).sort());
+ for(const m of experiments)for(const [i,v] of m.vars.entries()){
+   for(let j=0;j<=64;j++){
+     const args=m.vars.map(x=>x.value);
+     args[i]=v.min+j*(v.max-v.min)/64;
+     const actual=m.value(...args)[0],reference=expected[m.id](...args);
+     assert.ok(Math.abs(actual-reference)<1e-8,[m.id,i,j,actual,reference].join(' '));
+   }
+ }
 });
