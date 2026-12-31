@@ -10,34 +10,47 @@ const solids=['cube','box','cylinder','pyramid','prism','cone','sphere','section
 // an invented disk across a missing boundary.
 function tracePlane(position,index,matrix,normal,offset,epsilon,byEdge=false,phi=0){
   const c=Math.cos(phi),s=Math.sin(phi);
-  const count=position.count,xyz=new Float64Array(count*3);
+  const count=position.count,signed=new Float64Array(count);
   let min=Infinity,max=-Infinity;
   const p=new T.Vector3();
   for(let i=0;i<count;i++){
     p.fromBufferAttribute(position,i).applyMatrix4(matrix);
     const d=p.dot(normal)-offset;
-    xyz[3*i]=p.x;xyz[3*i+1]=p.y;xyz[3*i+2]=p.z;
+    signed[i]=d-epsilon*4;
     min=Math.min(min,d);max=Math.max(max,d);
   }
   if(min>=0||max<=0)return [];
   // Sample infinitesimally beside a coplanar edge. Project the result back
   // onto the requested plane to avoid cracks at exact poles and equators.
-  const signed=new Float64Array(count);
-  for(let i=0;i<count;i++)signed[i]=normal.x*xyz[3*i]+normal.y*xyz[3*i+1]+normal.z*xyz[3*i+2]-offset-epsilon*4;
-  const graph=new Map();
+  // Only endpoints of intersected edges need world coordinates. Keep one
+  // scalar per vertex and weld exact seam duplicates lazily on dense GLBs.
+  const graph=new Map(),welded=byEdge?new Map():null,vertices=byEdge?new Map():null;
+  const q=new T.Vector3();
+  function endpoint(i){
+    let vertex=vertices.get(i);
+    if(vertex)return vertex;
+    vertex=new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(matrix);
+    const key=vertex.x+','+vertex.y+','+vertex.z;
+    if(!welded.has(key))welded.set(key,{point:vertex,id:welded.size});
+    const record=welded.get(key);
+    vertices.set(i,record);
+    return record;
+  }
   function cross(i,j){
-    const t=signed[i]/(signed[i]-signed[j]);
-    const at=k=>xyz[3*i+k]+t*(xyz[3*j+k]-xyz[3*i+k]);
-    const u=(c*normal.x+s*normal.z)*at(1)-normal.y*(c*at(0)+s*at(2)),v=c*at(2)-s*at(0);
-    // Two sides of a thin wall can fall into the same quantisation bin.
-    // For high-density GLBs use endpoints of the actual shared edge as
-    // the key, including duplicated vertices at texture/normal seams.
-    let id;
+    let id,a,b;
     if(byEdge){
-      const key=k=>xyz[3*k]+','+xyz[3*k+1]+','+xyz[3*k+2];
-      const a=key(i),b=key(j);
-      id=a<b?a+';'+b:b+';'+a;
-    }else id=Math.round(u/epsilon)+':'+Math.round(v/epsilon);
+      const m=endpoint(i),n=endpoint(j);
+      id=Math.min(m.id,n.id)*count+Math.max(m.id,n.id);
+      if(graph.has(id))return graph.get(id);
+      a=m.point;b=n.point;
+    }else{
+      a=p.fromBufferAttribute(position,i).applyMatrix4(matrix);
+      b=q.fromBufferAttribute(position,j).applyMatrix4(matrix);
+    }
+    const t=signed[i]/(signed[i]-signed[j]);
+    const x=a.x+t*(b.x-a.x),y=a.y+t*(b.y-a.y),z=a.z+t*(b.z-a.z);
+    const u=(c*normal.x+s*normal.z)*y-normal.y*(c*x+s*z),v=c*z-s*x;
+    if(!byEdge)id=Math.round(u/epsilon)+':'+Math.round(v/epsilon);
     if(!graph.has(id))graph.set(id,{u,v,to:new Set()});
     return graph.get(id);
   }
@@ -2303,7 +2316,48 @@ export function create(canvas,onPick,redraw) {
       });
     }
   }
+  // Keep both smooth backbones. Batch repeated beads and straight bonds by
+  // selectable component so a ray hit or an exploded group still has one name.
+  function doubleHelix(shapes){
+    const groups=new Map();
+    for(const o of shapes){
+      section=o.section;
+      if(o.points.length>2){
+        line(o.points,o.color,.056,true);
+        continue;
+      }
+      if(!groups.has(section))groups.set(section,{ball:[],line:[]});
+      groups.get(section)[o.kind].push(o);
+    }
+    const up=new T.Vector3(0,1,0);
+    const detail=16; // Small beads, including the initial frame before adaptive quality.
+    for(const [name,group] of groups){
+      section=name;
+      for(const [kind,items] of Object.entries(group)){
+        if(!items.length)continue;
+        const bead=kind==='ball';
+        const geometry=bead?new T.SphereGeometry(1,detail,Math.floor(detail*.75)):new T.CylinderGeometry(1,1,1,10);
+        const material=use(new T.MeshStandardMaterial({metalness:.07,roughness:.42,side:T.DoubleSide}));
+        const batch=use(new T.InstancedMesh(use(geometry),material,items.length));
+        items.forEach(({points,size,color},i)=>{
+          const p=vec(points[0]),scale=new T.Vector3().setScalar(size),q=new T.Quaternion();
+          if(!bead){
+            const delta=vec(points[1]).sub(p),r=size===1?.014:.079;
+            scale.set(r,delta.length(),r);
+            p.addScaledVector(delta,.5);
+            q.setFromUnitVectors(up,delta.normalize());
+          }
+          batch.setMatrixAt(i,new T.Matrix4().compose(p,q,scale));
+          batch.setColorAt(i,new T.Color(color));
+        });
+        batch.computeBoundingSphere();
+        batch.castShadow=batch.receiveShadow=true;
+        put(batch,[0,0,0]);
+      }
+    }
+  }
   function convert(shapes,model,parts,exam,values){
+    if(model.id==='dna')return doubleHelix(shapes);
     if(!exam&&['water','methane','ammonia','co2'].includes(model.id))bondAngles(model.id,shapes,parts);
     const id=model.id;
     const bonded=!exam&&['co2','methane','ammonia','water','reaction'].includes(id);
@@ -2352,8 +2406,8 @@ export function create(canvas,onPick,redraw) {
             use(new T.LineBasicMaterial({color:ice,transparent:true,opacity:.26}))),[0,0,0]);
           wire.userData.section=parts[0];continue;
         }
-        const thickness=id==='dna'?({1:.014,4:.056,6:.079})[r]:model.subject==='chemistry'&&id!=='atom'?.051:span*r*.003;
-        const wire=line(p,id==='spring'?0xcde4f7:c,id==='spring'?.034:thickness, p.length>2 && ['spring','field','circulation','throw','globe','parallelLength','day','atom','dna'].includes(id));
+        const thickness=model.subject==='chemistry'&&id!=='atom'?.051:span*r*.003;
+        const wire=line(p,id==='spring'?0xcde4f7:c,id==='spring'?.034:thickness, p.length>2 && ['spring','field','circulation','throw','globe','parallelLength','day','atom'].includes(id));
         if(!wire)continue;
         if(id==='spring'){
           wire.material.metalness=.38;wire.material.roughness=.24;

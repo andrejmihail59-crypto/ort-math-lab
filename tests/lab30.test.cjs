@@ -158,3 +158,21 @@ test('all reaction meshes retain their atom inventory and depict bond multiplici
     assert.equal(read('reaction',.5,h,o)['ΣO'],2*o);
   }
 });
+
+test('dense anatomical cuts weld duplicated seams but keep sub-pixel wall layers separate',()=>{
+  const T=require('three');
+  const source=require('node:fs').readFileSync(require.resolve('../lab23-webgl.js'),'utf8');
+  const trace=new Function('T',source.slice(source.indexOf('function tracePlane('),source.indexOf('export function create('))+';return tracePlane')(T);
+  const block=new T.BoxGeometry(2,2,2).toNonIndexed();
+  const outer=block.attributes.position.array;
+  const inner=outer.map(v=>v*(1-1e-7));
+  const vertices=new T.BufferAttribute(new Float32Array([...outer,...inner]),3);
+  const transform=new T.Matrix4().makeRotationY(.13);
+  for(const angle of [.02,.46,1.23]){
+    const n=new T.Vector3(Math.cos(angle),Math.sin(angle),0);
+    const rings=trace(vertices,null,transform,n,0,1e-6,true);
+    assert.equal(rings.length,2);
+    const areas=rings.map(r=>Math.abs(T.ShapeUtils.area(r)));
+    assert.ok(areas[0]>areas[1]&&areas[0]-areas[1]<2e-6);
+  }
+});
