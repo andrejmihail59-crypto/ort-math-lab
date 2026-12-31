@@ -95,7 +95,14 @@
     return [key, pick];
   });
   if (!Object.hasOwn(bank, initial)) {
-    setup.replaceChildren(picker);
+    const lab=el('a',t('3D лаборатория','3D-лаборатория'),'start31');
+    lab.href='lab23.html';
+    lab.insertAdjacentHTML('afterbegin',window.AG_UI.icon('subject'));
+    const official=el('a',t('ЦООМО · 2026 · 8 предмет','ЦООМО · 2026 · 8 предметов'),'source31');
+    official.href='https://testing.kg/media/uploads/2026/06/01/brosh_rus_2026.pdf';
+    official.target='_blank';official.rel='noopener noreferrer';
+    const head=el('div',undefined,'links31');head.append(lab,official);
+    setup.replaceChildren(head,picker);
     setup.classList.add('ag-subject-catalog-panel');
     tablist.hidden = true;
     return;
@@ -175,6 +182,9 @@
       `Официальный предметный тест: ${officialCount} заданий, ${minutes} минут.`);
     officialLink.hidden = selectedSubject==='geography';
     if (officialLink.hidden) officialNote.textContent=t('AGARTUU машыгуусу · мектеп географиясы','Тренировка AGARTUU по школьной географии');
+    if(size<officialCount&&selectedSubject!=='geography'){
+      officialNote.textContent+=t(' Толук тестке суроо жетишсиз. Кыска вариант жеткиликтүү.',' Для полного варианта недостаточно заданий. Доступна сокращённая версия.');
+    }
     mockStart.disabled = !size;
     refreshCount();
     showTheory(subject);
@@ -291,7 +301,12 @@
     field.append(control);
     form.append(field);
   }
-  practice.append(el('h2', t("Тема боюнча машыгуу","Практика по теме")), form, notice, actions);
+  const quick=button(t('Кыска тест','Короткий тест'),()=>{
+    topics.selectedIndex=0;level.selectedIndex=0;refreshCount();
+    count.value=String(Math.min(5,count.options.length));
+    if(!count.disabled)start(false,'practice');
+  });
+  practice.append(el('h2', t("Тема боюнча машыгуу","Практика по теме")), form, notice, actions,quick);
   topics.onchange = level.onchange = refreshCount;
 
   function showCourseProgress(rows) {
@@ -356,7 +371,7 @@
     if (totals.size) {
       const topicsList = el('ul', undefined, 'ag16-dashlist');
       for (const [name, result] of [...totals].sort((a, b) => a[1].correct / a[1].total - b[1].correct / b[1].total)) {
-        topicsList.append(el('li', `${name} · ${result.correct}/${result.total} ${t('туура','верных')}`));
+        topicsList.append(el('li', `${name} · ${result.correct}/${result.total} ${t('туура','верных')} · ${result.total-result.correct} ${t('ката же жоопсуз','ошибок или пропусков')}`));
       }
       history.append(el('h3', t("Темалар боюнча тактык","Точность по темам")), topicsList);
     }

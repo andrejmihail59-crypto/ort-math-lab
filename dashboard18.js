@@ -194,7 +194,8 @@
         ${model.diagnostic ? link(t('Диагностика','Диагностика'),'smart-study.html#diagnostic') : ''}
       </nav>`;
     const intro = detailed ? `<header class="winter21-result-heading"><h1>${title}</h1>
-      ${link(t('Башкы бетке кайтуу','На главную'),'index.html')}</header>` : compact;
+      ${link(t('Башкы бетке кайтуу','На главную'),'index.html')}</header>` : window.AG31?.learner({me,model,resumePath,chart,t,icon,esc,
+        tools:compact.slice(compact.indexOf('<nav class="winter21-quick"'))}) ?? compact;
     root.innerHTML = `<div class="ag18-layout">${intro}${detailed?`
       <div class="ag18-metrics">
         ${metric('chart',t('Орточо балл','Средний балл'),model.average,'/ 245')}

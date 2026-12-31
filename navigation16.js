@@ -87,8 +87,9 @@
       ['more', ['olympiad', 'plans', 'formula', 'guide', 'subjects', 'calculator', 'logic', 'university']]
     ];
     if (role === 'student') return [
-      ['study', ['home', 'exam', 'topics', 'calculator']],
-      ['platform', ['groups', 'results', 'join']], ['more', ['olympiad', 'plans', 'subjects', 'guide', 'logic', 'university']]
+      ['study', ['home','topics','exam','results','account']],
+      ['more', ['subjects','olympiad','groups','join','calculator','university','logic','plans','guide','journey']],
+      ['account',['settings']]
     ];
     if (isPractice()) return [
       ['study', study], ['smart', ['calculator', 'university']], ['platform', ['join']], ['more', []]
@@ -233,7 +234,7 @@
   }
   function navLink(key, footer = false) {
     const { symbol, url, title } = entry(key);
-    const short = { home: t('Башкы бет', 'Главная'), topics: t('Темалар', 'Темы'), exam: t('Тесттер','Тесты'), subjects: t('Предметтер','Предметы'),
+    const short = { results:t('Натыйжа','Итоги'), home: t('Башкы', 'Главная'), topics: t('Темалар', 'Темы'), exam: t('ЖРТ','ОРТ'), subjects: t('Предметтер','Предметы'),
       live: t('QR таймаш','QR-турнир'), join: t('QR таймаш','QR-турнир'), classroom: t('Группалар','Группы'),
       account: t('Профиль','Профиль'), adminUsers:t('Аккаунттар','Аккаунты'), adminApplications:t('Өтүнмөлөр','Заявки') };
     return `<a href="${url}" data-menu-key="${key}" title="${title}"${(key === selected() || (footer && ((key === 'exam' && page === 'exam') || (key === 'account' && page === 'account')))) ? ' aria-current="page"' : ''}${classic && !footer ? ' class="ag-navlink"' : ''}>${icon(symbol)}<span>${footer && short[key] ? short[key] : title}</span>${key === 'adminApplications' && adminPending ? `<span class="ag16-nav-count">${adminPending}</span>` : ''}</a>`;
@@ -256,9 +257,16 @@
         : `<section><h2>${t(...groups[category])}</h2>${items}</section>`;
     }).join('');
     const keys = role === 'admin' ? ['control', 'adminUsers', 'adminApplications', 'account'] : role === 'teacher' ? ['home', 'exam', 'topics', 'live', 'account']
-      : ['home', 'exam', 'topics', 'join', 'account'];
+      : role==='student'?['home','exam','topics','results','account']:['home', 'exam', 'topics', 'join', 'account'];
     const bottom = id('ag16Bottom');
     bottom.innerHTML = keys.map(key => navLink(key, true)).join('');
+    if(role==='student'){
+      for(const node of document.querySelectorAll('#ag16Nav [data-menu-key],#ag16Bottom [data-menu-key]')){
+        const k=node.dataset.menuKey;
+        const labels={topics:t('Темалар','Темы'),account:t('Профиль','Профиль'),results:t('Жыйынтыктар','Результаты')};
+        if(labels[k]&&!bottom.contains(node))node.querySelector('span').textContent=labels[k];
+      }
+    }
     bottom.setAttribute('aria-label', t('Тез навигация', 'Быстрая навигация'));
   }
   const searchButton = document.createElement('button');
@@ -482,6 +490,7 @@
   const account = fetchAccount().then(me => {
     const switchable=window.AG_CABINET.bind(me,mode,t);
     role=me.viewMode;
+    document.body.classList.toggle('student31',role==='student');
     currentAccount = me;
     if (me.email) locale.activate(me.profile?.language);
     if (switchable) id('ag17ModeRow').hidden=false;
@@ -520,6 +529,28 @@
     locale.activate(selected);
     chrome();
   }
+  const switch31=document.createElement('button');
+  switch31.type='button';switch31.className='switch31';
+  function locale31(){
+    switch31.textContent=locale.language==='ru'?'RU':'KY';
+    switch31.title=locale.language==='ru'?'Кыргызча':'Русский';
+  }
+  switch31.onclick=async()=>{
+    if(lang.disabled)return;
+    lang.value=locale.language==='ru'?'ky':'ru';
+    switch31.disabled=true;
+    try{await lang.onchange()}finally{locale31();switch31.disabled=false}
+  };
+  profileMenu.before(switch31);
+  if(classic){
+    const title=document.createElement('div');title.className='hello31';
+    toolbarActions.before(title);
+    const host=id('dashboard14');
+    const syncTitle=()=>{title.textContent=host.querySelector('.learn31 h1')?.textContent||''};
+    new MutationObserver(syncTitle).observe(host,{childList:true});
+    syncTitle();
+  }
+  window.addEventListener('ag:language',locale31);locale31();
   lang.onchange = async () => {
     const value = lang.value;
     lang.disabled = true;
