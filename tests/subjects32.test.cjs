@@ -80,3 +80,19 @@ test('32 · second specialist maths worksheet 1–20, independent solutions',()=
     assert(Math.abs(((x*x-4)/x)/(((x+2)/x)**2)-x*(x-2)/(x+2))<1e-9);
   }
 });
+test('32 · second specialist worksheet 21–40, check computed quantities and signs',()=>{
+  const answers=Array.from({length:20},(_,i)=>{const q=at('math',28+i);return q.ky.options[q.answerIndex].replaceAll("−","-")});
+  const f=String.raw;
+  const factorial=Array.from({length:30},(_,i)=>BigInt(i+1)).reduce((a,b)=>a*b);
+  let power=0;while(factorial%9n**BigInt(power+1)===0n)power++;
+  assert.deepEqual(answers,[
+    f`\(\frac S3\)`,String(Math.round(3*Math.sin(5*Math.PI/6)+5*Math.sin(7*Math.PI/6))),'I, III',f`\(8\sqrt5\)`,'(1; 2)',
+    String(Math.sqrt(39**2-36**2)),'(0; 1)',String(81/3*2/3),String(7+9*(-5-7)/6),f`\(12\)`,
+    String((18/1.5-14/2)/2).replace('.',','),String(30/2+1),String(360/120),
+    String([-3,-2,-1,0,1,2,3].filter(x=>x+2>0).length),f`\(\frac45\)`,f`\((-3;0;3\sqrt2)\)`,
+    f`\(\sqrt[6]{-a^4b}\)`,String((7-3)/2),'2',String(power)
+  ]);
+  assert.equal((226-34)*(130-62)/2/((226-34)*(130-28)),1/3);
+  assert.equal(((174-118)**2+(72-128)**2)/(168/12)**2,32);
+  assert(Math.abs(Math.sin(2*Math.atan(2))-.8)<1e-10);
+});
