@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {inspect}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const keys={pump:'2013213021',flock:'1302103201',kiln:'3031210022',saltbed:'2031230130',horizon:'1302031210',margins:'3120130231',brochure:'310213021',guidegrammar:'2130210321032',ladle:'1302103202',stage:'2013021310',buzz:'2013032130',frame:'2031310203',loom:'1302310210',lantern:'2031130231',airless:'1302203102',plume:'3021203130',felt:'1203201302',marsh:'3102130212',chill:'2031231021',square:'1302103210',trace:'2031210312',bank:'1302123021',dual:'1032210312',pulse:'2031230130',album:'3120231012',signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'21031230122130213012032203102130213221302130211302021321130222103210312203120310213021320122031130230203113023120312310231302130213201302132020310321203131021312032103123012023102',sound:'2130203121',grammar:'2130210312130220312003120123011203213012302130120321023102131320212301301302031213021203120312031021302103210213021032021312021302132013012320310213203112031203201321023120312103023120201312213012310213023120213012031203201313021203130210231023013201130220310231102302132031201320312130321012302021302013102320310321203102130231021302132012032103121031021302130201310212031120312301302021302130212031102302132013022031213021031320321021302310213201302130213120231031230201203130120321021302213021301231021320310213022103120320312030213102301203123021302103120',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
+const keys={aperture:'1302130231',pausecue:'2013210320',typeface:'3021031203',pump:'2013213021',flock:'1302103201',kiln:'3031210022',saltbed:'2031230130',horizon:'1302031210',margins:'3120130231',brochure:'310213021',guidegrammar:'2130210321032',ladle:'1302103202',stage:'2013021310',buzz:'2013032130',frame:'2031310203',loom:'1302310210',lantern:'2031130231',airless:'1302203102',plume:'3021203130',felt:'1203201302',marsh:'3102130212',chill:'2031231021',square:'1302103210',trace:'2031210312',bank:'1302123021',dual:'1032210312',pulse:'2031230130',album:'3120231012',signal:'1302321023',rings:'2031021302',wick:'2031312012',silence:'2130120321',echo:'1302103213',bridge:'2031130231',shore:'2031301202',queue:'1302120312',shade:'2013120312',ditch:'1302120312',complete:'21031230122130213012032203102130213221302130211302021321130222103210312203120310213021320122031130230203113023120312310231302130213201302132020310321203131021312032103123012023102',sound:'2130203121',grammar:'2130210312130220312003120123011203213012302130120321023102131320212301301302031213021203120312031021302103210213021032021312021302132013012320310213203112031203201321023120312103023120201312213012310213023120213012031203201313021203130210231023013201130220310231102302132031201320312130321012302021302013102320310321203102130231021302132012032103121031021302130201310212031120312301302021302130212031102302132013022031213021031320321021302310213201302130213120231031230201203130120321021302213021301231021320310213022103120320312030213102301203123021302103120',leaf:'1302130213',halo:'2031230120',bell:'1302120312',map:'2013213021'};
 test('26 · sentence, grammar and reading editions preserve keys, topics, block order and formatting',()=>{
   const pairs=new Map();
   for(const language of ['ky','ru']){
@@ -35,8 +35,8 @@ test('26 · sentence, grammar and reading editions preserve keys, topics, block 
         }
         if(row.sec==='D'){
           assert.equal(row.passage,rows[0].passage);
-          assert.equal(row.readingRole,['queue','bell','ditch','rings','dual','square','felt','plume','loom','stage','kiln','margins'].includes(slug)?'paired':'standalone');
-          if(['queue','bell','ditch','rings','dual','square','felt','plume','loom','stage','kiln','margins'].includes(slug)){
+          assert.equal(row.readingRole,['queue','bell','ditch','rings','dual','square','felt','plume','loom','stage','typeface','kiln','margins'].includes(slug)?'paired':'standalone');
+          if(['queue','bell','ditch','rings','dual','square','felt','plume','loom','stage','typeface','kiln','margins'].includes(slug)){
             const texts=row.passage.split(/\n\nII (?:үзүндү|отрывок)\./u);
             assert.equal(texts.length,2);
             assert(texts.every(text=>text.split(/\s+/).filter(w=>/\p{L}/u.test(w)).length>=400));
@@ -53,7 +53,7 @@ function readExtraPassageIds(){
   const ledger=require('node:fs').readFileSync(require.resolve('../docs/registry28.csv'),'utf8')
     .trim().split(/\r?\n/).slice(1).map(s=>s.split(','));
   const singles=require('node:fs').readFileSync(require.resolve('../docs/originals28.csv'),'utf8')
-    .trim().split(/\r?\n/).slice(1).map(s=>s.split(',')[0]).filter(id=>/^ort26-(?:plume|ladle|stage|pump|flock|kiln|saltbed|horizon|margins)-/.test(id));
+    .trim().split(/\r?\n/).slice(1).map(s=>s.split(',')[0]).filter(id=>/^ort26-(?:plume|ladle|stage|aperture|pausecue|typeface|pump|flock|kiln|saltbed|horizon|margins)-/.test(id));
   return new Set([...ledger.filter(r=>['06-1','04-2','04-3','05-1','215-3'].includes(r[0]) && r[3]==='D').map(r=>r[4]),...singles]);
 }
 
@@ -76,6 +76,7 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         assert.deepEqual(format.readingLines(r.passage).flat().map(l=>l.text),words);
         if(['saltbed','horizon','margins'].includes(id))assert.deepEqual(words,require('./extraD30.json')[id][lang]);
         else if(['pump','flock','kiln'].includes(id))assert.deepEqual(words,require('./nextD30.json')[id][lang]);
+        else if(['aperture','pausecue','typeface'].includes(id))assert.deepEqual(words,require('./finalD30.json')[id][lang]);
         else if(['ladle','stage'].includes(id))assert.deepEqual(words,require('./guidereading30.json')[id][lang]);
         else if(['buzz','frame','loom'].includes(id))assert.deepEqual(words,require('./nextreading30.json')[id][lang]);
         else if(['lantern','airless','plume'].includes(id))assert.deepEqual(words,require('./reading30.json')[id][lang]);
@@ -148,7 +149,7 @@ test('26 · cited lines stay bound to the reviewed text of each language edition
         assert.match(fragments[0],/талдын түбүндө|под той ивой/u);
         assert.match(fragments[1],/колумду картадан алдым|убрал руку с карты/u);
       }
-      if(['ort26-kiln-007','ort26-kiln-008','ort26-kiln-009','ort26-kiln-010','ort26-margins-008','ort26-margins-009','ort26-margins-010','ort26-stage-003','ort26-stage-005','ort26-stage-006','ort26-stage-007','ort26-stage-008','ort26-stage-009','ort26-stage-010','ort26-loom-009','ort26-loom-010','ort26-plume-008','ort26-plume-009','ort26-plume-010','ort26-felt-008','ort26-felt-009','ort26-felt-010','ort26-square-007','ort26-square-008','ort26-square-009','ort26-square-010','ort26-dual-007','ort26-dual-008','ort26-dual-009','ort26-dual-010','ort26-rings-007','ort26-rings-008','ort26-rings-009','ort26-rings-010','ort26-queue-008','ort26-queue-009','ort26-bell-009'].includes(r.canonicalId)){
+      if(['ort26-typeface-007','ort26-typeface-008','ort26-typeface-009','ort26-typeface-010','ort26-kiln-007','ort26-kiln-008','ort26-kiln-009','ort26-kiln-010','ort26-margins-008','ort26-margins-009','ort26-margins-010','ort26-stage-003','ort26-stage-005','ort26-stage-006','ort26-stage-007','ort26-stage-008','ort26-stage-009','ort26-stage-010','ort26-loom-009','ort26-loom-010','ort26-plume-008','ort26-plume-009','ort26-plume-010','ort26-felt-008','ort26-felt-009','ort26-felt-010','ort26-square-007','ort26-square-008','ort26-square-009','ort26-square-010','ort26-dual-007','ort26-dual-008','ort26-dual-009','ort26-dual-010','ort26-rings-007','ort26-rings-008','ort26-rings-009','ort26-rings-010','ort26-queue-008','ort26-queue-009','ort26-bell-009'].includes(r.canonicalId)){
         assert.equal(ref.length,2);
         const second=lines.find(l=>l.text.startsWith('II ')).number;
         assert(ref[0].last<second&&ref[1].first>second);

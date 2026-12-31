@@ -20,7 +20,8 @@ function editorialLedger(events){
   };
 }
 const decisions=[
-  {id:'ort26-quant-768',status:'ARCHIVED',date:'2026-12-31',reason:'Same mixed-number subtraction template as ort26-quant-244',replacement:'ort26-repair-001'}
+  {id:'ort26-quant-768',status:'ARCHIVED',date:'2026-12-31',reason:'Same mixed-number subtraction template as ort26-quant-244',replacement:'ort26-repair-001'},
+  {id:'ort26-quant-949',status:'ARCHIVED',date:'2026-12-31',reason:'Same subtraction from equal fractions as ort26-quant-896',replacement:'ort26-repair-002'}
 ];
 const decision=editorialLedger(decisions);
 const editorialStatus=row=>decision(row)?.status||'ACTIVE';

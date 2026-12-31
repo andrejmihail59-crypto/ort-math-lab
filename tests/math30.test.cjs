@@ -4,7 +4,8 @@ const assert=require('node:assert/strict');
 const {teacherRows}=require('../managed-question-bank17-server');
 const {templateKey}=require('../question-audit-server');
 const selection=require('../question-selection19');
-const rows=['ky','ru'].map(lang=>teacherRows(null,lang).filter(r=>r.canonicalId?.startsWith('ort26-quant-')));
+// Preserve the original answer-key check even after an item is retired.
+const rows=['ky','ru'].map(lang=>teacherRows(null,lang).concat(require('../bank-server').withheld[lang]).filter(r=>r.canonicalId?.startsWith('ort26-quant-')));
 const cmp=(a,b)=>Math.abs(a-b)<1e-8?2:a>b?0:1;
 function varies(a,b,c,d){assert.notEqual(cmp(a,b),cmp(c,d));return 3;}
 const rt=Math.sqrt,rad=Math.PI/180;

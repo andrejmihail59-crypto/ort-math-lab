@@ -5,7 +5,7 @@ const {execFileSync}=require('node:child_process');
 const path=require('node:path'),vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const managed=require('../managed-question-bank17-server'),bank=require('../bank-server');
 const core=require('../bank_core'),{inspect}=require('../question-audit-server');
-const {canonical,signature}=require('../question-selection19');
+const {canonical,signature,family}=require('../question-selection19');
 const base={ORT_BANK_V7:[],ORT_RU72:[]};
 const root=path.join(__dirname,'..');
 vm.runInNewContext(execFileSync('git',['show','a9b35df:ort26.js'],{cwd:root,encoding:'utf8',maxBuffer:32000000}),{window:base},{timeout:10000});
@@ -19,7 +19,14 @@ const all=['ky','ru'].map(lang=>{
  const items=pool.filter(q=>canonical(q).startsWith('ort26-'));
  const audit=inspect(items,lang);
  console.log(lang,'paired in circulation',items.length,'format findings',audit.findings.length,'simple computations',audit.exactMath);
- if(audit.findings.length)console.log(audit.findings.slice(0,6));
+ assert.deepEqual(audit.findings,[],lang+' format audit');
+ const templates=new Map();
+ for(const q of items){
+  const key=family(q);
+  if(!key)continue;
+  assert(!templates.has(key),lang+' repeated template '+templates.get(key)+' / '+canonical(q));
+  templates.set(key,canonical(q));
+ }
  const expressions=new Map();
  for(const q of pool.filter(x=>x.sec==='C')){
   for(const text of [q.question,...q.options]){

@@ -25,3 +25,22 @@ test('30 · reactivation requires a new bilingual review after archival',()=>{
   assert.equal(core.editorialLedger([original,review])(original.id+'-ru').status,'REVIEW');
   assert.equal(core.editorialLedger([original,review,restored])(original.id+'-ky').status,'ACTIVE');
 });
+test('30 · retain the retired equal-fraction comparison and verify its independent successor',()=>{
+  for(const lang of ['ky','ru']){
+    const old=managed.view(null,lang,'ort26-quant-949-'+lang);
+    assert.equal(old.status,'archived');
+    assert.equal(old.editorial.replacement,'ort26-repair-002');
+    const pool=managed.teacherRows(null,lang);
+    assert(!pool.some(q=>q.canonicalId==='ort26-quant-949'));
+    const row=pool.find(q=>q.canonicalId===old.editorial.replacement);
+    assert.equal(row.answer,1);
+    assert.equal(row.columns.length,2);
+    // 8(n+2) - 5(m+n+3) = 3n-5m+1 = 1 for every permitted m,n.
+    for(const t of [-5,-.5,0,.5,5]){
+      const m=3*t,n=5*t;
+      assert.equal(8*(n+2)-5*(m+n+3),1);
+    }
+    const prior=pool.find(q=>q.canonicalId==='ort26-quant-896');
+    assert(!require('../question-selection19').conflicts(row,[prior]));
+  }
+});

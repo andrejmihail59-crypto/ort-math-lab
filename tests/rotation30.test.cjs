@@ -1,0 +1,28 @@
+'use strict';
+const {test}=require('node:test'), assert=require('node:assert/strict');
+const {teacherRows}=require('../managed-question-bank17-server');
+const {select,verbal,testConflicts,canonical}=require('../question-selection19');
+test('30 · prevent analogy stems from recurring even reversed or in another answer',()=>{
+ for(const language of ['ky','ru']){
+  const pool=teacherRows(null,language).filter(q=>q.sec==='C');
+  const pair=n=>pool.find(q=>canonical(q)==='ort26-pair-'+n);
+  for(const [a,b] of [['057','104'],['035','208']]){
+   for(const [one,two] of [[pair(a),pair(b)],[pair(b),pair(a)]]){
+    assert(testConflicts(one,[two]));
+    assert.equal(select([one],1,{used:[two]}).length,0);
+    assert.equal(select([one,two],2).length,1);
+   }
+  }
+  const seen=[];
+  for(let run=0;run<5;run++){
+   const selected=verbal(pool,30,{full:true,language,seen,rotationHistory:[],exposures:{}});
+   assert.equal(selected.length,30);
+   for(const [i,row] of selected.entries()){
+    assert.equal(row.kind==='completion'||/^(complete|contrast|cause)/.test(row.topicId),i>=20);
+    assert(!testConflicts(row,selected.slice(0,i)),String(row.id));
+    assert(!seen.includes(canonical(row)));
+    seen.push(canonical(row));
+   }
+  }
+ }
+});
