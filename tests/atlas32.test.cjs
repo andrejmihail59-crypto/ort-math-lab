@@ -16,3 +16,13 @@ test('all adult bones retain two labels, location/function notes, neighbours and
    assert.equal(AG_ATLAS27_LINKS.get(r.key).size===0,r.note==='hyoid');
  }
 });
+
+test('every atlas organ and bone points to a selectable study without inventing a tissue for an individual bone',()=>{
+ const {readFileSync}=require('node:fs'),vm=require('node:vm');
+ const ctx={AG23_MODELS:require('../lab23-models')};
+ for(const file of ['studies32','lab31'])vm.runInNewContext(readFileSync(require.resolve('../'+file),'utf8'),ctx);
+ const keys=new Set([...ctx.AG23_MODELS,...ctx.AG31_DETAILS].map(x=>x.id));
+ for(const item of AG_ATLAS27)assert.ok(keys.has(AG32_ATLAS.route(item)),item.key);
+ for(const [note,scene] of [['frontal','microDiploe'],['femur','microKnee'],['skin','microSkin'],['kidney','microKidney']])
+   assert.equal(AG32_ATLAS.route(AG_ATLAS27.find(r=>r.note===note)),scene);
+});

@@ -31,6 +31,8 @@
    return term?term+(/справа$/.test(ru)?' · dext.':/слева$/.test(ru)?' · sin.':''):'';
  }
  const scenes={
+   pituitary:'microThyroidAxis',thyroid:'microThyroidAxis',adrenal:'microAdrenal',
+   spleen:'microSpleen',thymus:'microThymus',bladder:'microBladder',
    ra:'heart',rv:'heart',la:'heart',lv:'heart',wall:'heart',valves:'microValve',aorta:'circulation',pa:'circulation',pv:'circulation',cava:'circulation',carotid:'circulation',jugular:'circulation',
    trachea:'lungs',bronchi:'microAlveoli',lu:'lungs',ll:'lungs',ru:'lungs',rm:'lungs',rl:'lungs',dia:'microBreath',
    kidney:'microKidney',pyramids:'microNephron',ureter:'microKidney',cerebrum:'microBrain',cerebellum:'brain',stem:'brain',cord:'microImpulse',optic:'visualPath',
@@ -41,6 +43,7 @@
    if(scenes[r.key])return scenes[r.key];
    if(r.system===1)return 'microImpulse';
    if(r.system!==0)return '';
+   if(/^(Os frontale|Os parietale|Os occipitale)/.test(latin(r)))return 'microDiploe';
    if(['hammer','anvil','stirrup'].includes(r.note))return 'microEar';
    if(['femur','tibia','patella','fibula'].includes(r.note))return 'microKnee';
    if(['ulna','radius'].includes(r.note))return 'microElbow';

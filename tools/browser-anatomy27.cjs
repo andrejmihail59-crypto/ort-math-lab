@@ -25,9 +25,20 @@ async function verify(engine){
     if(!await l('#atlas27 canvas').evaluate(e=>e.getContext('webgl2')!==null)){
       assert(!process.env.REQUIRE_WEBGL&&engine===webkit);console.log('WebKit fallback');return;
     }
+    await l('#aCombine summary').click();
+    const vessels=l('#aLayers input[value="2"]');
+    await vessels.check();
+    await p.waitForFunction(()=>document.querySelectorAll('#aList button').length>206);
+    await shot('combined');
+    await vessels.uncheck();
+    await l('#aCombine summary').click();
+    assert.equal(await l('#aList button').count(),206);
+    await l('#aSearch').fill('Femur');
+    assert.equal(await l('#aList button').count(),2);
     await l('#aSearch').fill('бедренная');
     await l('#aList button').first().click();await shot('femur');
     assert.match(await l('#aInfo').textContent(),/головка/i);
+    assert.equal(await l('#aStudy').getAttribute('href'),'#microKnee');
     await l('#aNeighbors summary').click();
     assert.equal(await l('#aPairs button').count(),3);
     const knee=l('#aPairs button').filter({hasText:'Надколенник'}).first();
@@ -42,9 +53,14 @@ async function verify(engine){
     assert.match(await l('#aName').innerText(),/Бедренная/);
     await l('#aActions button').last().click();assert.match(await l('#aList button').first().innerText(),/○/);
     await l('#aTools button').last().click();
-    for(const n of [1,2,3,4,5,6,7,8,9,-1]){
+    for(const n of [1,2,3,4,5,6,7,8,9,10,-1]){
       await l('#aSystem').selectOption(String(n));
       await l('#atlas27 canvas[data-loaded="'+n+'"]').waitFor();
+      if(n===10){
+        assert.equal(await l('#aList button').count(),1);
+        await l('#aList button').click();
+        assert.equal(await l('#aStudy').getAttribute('href'),'#microSkin');
+      }
       await shot('system-'+n);
     }
     await l('#aSearch').fill('Почки');
@@ -76,7 +92,7 @@ async function verify(engine){
       }
     }
     await l('#aClose').click();await l('#atlas27').waitFor({state:'detached'});
-    assert.deepEqual(errors,[]);console.log('PASS',engine.name(),'206 bones, 10 systems, global view, hide, bilingual search, isolation and 5 activities');
+    assert.deepEqual(errors,[]);console.log('PASS',engine.name(),'206 bones, 11 layers, global view, hide, bilingual search, isolation and 5 activities');
   }finally{await browser.close()}
 }
 server.listen(0,'127.0.0.1',async()=>{try{await verify(chromium);if(process.env.AGARTUU_WEBKIT==='1')await verify(webkit)}catch(e){console.error(e);process.exitCode=1}finally{io.close()}});
