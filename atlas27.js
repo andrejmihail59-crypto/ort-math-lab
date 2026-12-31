@@ -146,6 +146,7 @@ function componentLabel(label,parent,t){
 }
 
 export function showAtlas(stamp){
+  const {latin,route}=globalThis.AG32_ATLAS;
   const lang=document.documentElement.lang==='ru'?1:0;
   const t=s=>s.split('|')[lang], name=r=>t(r.label),note=r=>notes[r.note][lang];
   const dialog=document.createElement('dialog');
@@ -153,10 +154,11 @@ export function showAtlas(stamp){
   dialog.innerHTML=`<div class="atlasGrid"><header><strong>AGARTUU · ${t('Анатомия|Анатомия')}</strong><button id="aClose">${t('Жабуу|Закрыть')} ×</button></header>
    <main><canvas tabindex="0" aria-label="${t('Анатомия модели|Анатомическая модель')}"></canvas><div role="status" id="aStatus"></div><div class="bar" id="aTools"></div></main>
    <aside><select id="aSystem" aria-label="${t('Система|Система')}"></select>
-   <input type="search" id="aSearch" placeholder="${t('Сөөктү же органды издөө|Найти кость или орган')}">
+   <details id="aCombine"><summary>${t('Системаларды бириктирүү|Совместить системы')}</summary><div id="aLayers"></div></details>
+   <input type="search"  id="aSearch" placeholder="${t('Сөөктү же органды издөө|Найти кость или орган')}">
    <select id="aQuiz" aria-label="${t('Режим|Режим')}"></select>
    <p id="aAsk" aria-live="polite"></p><div id="aChoices" class="bar"></div>
-   <h2 id="aName"></h2><p id="aInfo"></p><div class="bar" id="aActions"></div>
+   <h2 id="aName"></h2><p id="aInfo"></p><a id="aStudy" hidden></a><div class="bar" id="aActions"></div>
    <details id="aNeighbors" hidden><summary></summary><div class="bar" id="aPairs"></div></details>
    <div id="aList"></div><small>${t('Чоң адамдын скелети · адатта 206 сөөк. Жеке айырмалар бар.|Скелет взрослого · обычно 206 костей. Возможны индивидуальные различия.')}
    <br>BodyParts3D © DBCLS · HRA / HuBMAP © K. Browne, H. Schlehlein · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> · AGARTUU
@@ -191,6 +193,36 @@ export function showAtlas(stamp){
   };
   const controller=new AbortController(),groups=new Map(),loading=new Map(),hidden=new Set();
   let companion=null,system=0,current=null,isolated=false,layer=-1,token=0,task=null,frame,disposed=false;
+  const overlays=new Set();
+  const belongs=r=>system===-1||r.system===system&&relevant(r)||overlays.has(r.system);
+  function checkLayers(){
+    q('Combine').hidden=system<0||q('Quiz').value!=='0';
+    for(const input of q('Layers').querySelectorAll('input')){
+      input.disabled=system===+input.value;
+      input.checked=input.disabled||overlays.has(+input.value);
+    }
+  }
+  systems.forEach((title,i)=>{
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.type='checkbox';input.value=i;label.append(input,t(title));q('Layers').append(label);
+    input.onchange=async()=>{
+      const mine=token;
+      if(input.checked){
+        input.disabled=true;
+        try{await ensure(i)}catch{
+          if(mine===token){q('Status').textContent=t('Кайра тандаңыз|Повторите загрузку');checkLayers()}
+          return;
+        }finally{if(mine===token)input.disabled=false}
+        if(disposed||mine!==token)return;
+        overlays.add(i);
+      }else{
+        overlays.delete(i);
+        if(current?.system===i)current=null;
+      }
+      isolated=false;companion=null;layer=-1;q('Search').value='';
+      info();list();checkLayers();sync(true);
+    };
+  });
   const draw=()=>{
     if(frame||!renderer||disposed)return;
     frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,camera)});
@@ -366,7 +398,7 @@ export function showAtlas(stamp){
     for(const [key,g] of groups){
       const r=find(key),selected=current===r;
       const paired=companion===r;
-      g.visible=(isolated?(selected||paired):(system===-1||system===r.system&&relevant(r)))&&!hidden.has(key);
+      g.visible=(isolated?(selected||paired):belongs(r))&&!hidden.has(key);
       if(isolated&&layer===-1&&current?.key==='kidney'&&key==='pyramids'&&!hidden.has(key))g.visible=true;
       for(const [i,m] of g.children.entries()){
         m.material.clippingPlanes=null;
@@ -382,7 +414,7 @@ export function showAtlas(stamp){
   }
   function list(){
     const term=q('Search').value.trim().toLowerCase();q('List').replaceChildren();
-    const matches=items.filter(r=>term?r.label.toLowerCase().includes(term):system===-1||r.system===system&&relevant(r));
+    const matches=items.filter(r=>term?(r.label+' '+latin(r)).toLowerCase().includes(term):belongs(r));
     matches.sort((a,b)=>name(a).localeCompare(name(b),'ru',{numeric:true}));
     for(const r of matches){
       const b=button('List',(hidden.has(r.key)&&!task?'○ ':'')+name(r),()=>choose(r));
@@ -398,7 +430,20 @@ export function showAtlas(stamp){
     neighbors.hidden=!!task||!current||current.system!==0;
     q('Pairs').replaceChildren();
     if(neighbors.hidden)neighbors.open=false;
+    const study=q('Study');
+    study.hidden=true;study.removeAttribute('href');
     if(!current||task)return;
+    if(!current.system){
+      const side=lang?0:1;
+      q('Info').prepend(current.label.split('|')[side]+' · '+latin(current)+' — ');
+    }
+    const id=route(current);
+    const related=[...globalThis.AG23_MODELS,...globalThis.AG31_DETAILS].find(m=>m.id===id);
+    if(related&&renderer){
+      study.href='#'+id;study.hidden=false;
+      study.textContent=t('Изилдөө|Исследовать')+' · '+related.title[lang]+' →';
+      study.onclick=()=>{dialog.close();requestAnimationFrame(()=>document.querySelector('#scene').scrollIntoView({block:'center'}))};
+    }
     if(current.system===0){
       const linked=links.get(current.key);
       neighbors.querySelector('summary').textContent=t('Негизги биригүүлөр|Основные соединения')+' · '+linked.size;
@@ -458,7 +503,7 @@ export function showAtlas(stamp){
   };
   async function load(n,r=null){
     region.hidden=n!==0||!!task||q('Quiz').value!=='0';region.value='-1';
-    const mine=++token;system=n;q('System').value=n;
+    const mine=++token;system=n;q('System').value=n;overlays.clear();checkLayers();
     companion=null;current=r;isolated=!!r;layer=-1;
     q('Status').textContent=renderer?t('Жүктөлүүдө…|Загрузка…'):t('2D · Маалымдама|2D · Справочник');
     q('List').replaceChildren();info();
@@ -478,7 +523,7 @@ export function showAtlas(stamp){
   function choose(r){
     if(task)return answer(r);
     hidden.delete(r.key);
-    if(r.system!==system&&system!==-1)return load(r.system,r);
+    if(r.system!==system&&system!==-1&&!overlays.has(r.system))return load(r.system,r);
     companion=null;current=r;layer=-1;
     if(q('Search').value){isolated=true;region.value='-1'}
     info();list();sync(isolated);

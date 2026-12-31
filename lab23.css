@@ -142,3 +142,7 @@ body[data-ag-page=lab] .lab23{max-width:1540px;padding-inline:clamp(10px,2vw,28p
 .lab23 .work31 button:is(:hover,:focus-visible){background:#1041ef;color:white}
 .lab23 .work31 output{display:block;white-space:pre-line;line-height:1.55;margin-top:10px}
 .lab23 .work31 button:disabled{opacity:.5}
+#atlas27 #aLayers {display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:4px;padding:6px 0}
+#atlas27 #aLayers label {display:flex;align-items:center;gap:7px;cursor:pointer;min-height:36px;font-size:13px}
+#atlas27 #aLayers input {width:18px;height:18px;min-height:18px;accent-color:#073fff}
+#atlas27 #aStudy:not([hidden]) {display:block;padding:10px 14px;border-radius:12px;background:#073fff;color:white;text-decoration:none;font-weight:700}
