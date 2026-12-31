@@ -66,3 +66,17 @@ test('32 · equal gas volumes, hydrate composition and limiting reagent',()=>{
   assert.equal(Number(answer(4)),2*15-3*4);
   assert.equal(answer(5),'Al, '+(5.4-14.2/71*2/3*27).toFixed(1).replace('.',',')+' г');
 });
+test('32 · second specialist maths worksheet 1–20, independent solutions',()=>{
+  const answers=Array.from({length:20},(_,i)=>{const q=at('math',8+i);return q.ky.options[q.answerIndex].replaceAll('−','-')});
+  const f=String.raw;
+  assert.deepEqual(answers,[
+    f`\(-\frac18\)`,String(6*4/3/2),String(Math.abs(-7+Math.abs(-12))-8),String(Math.round((-Math.cbrt(4))**3+1)),
+    f`\(\frac47\)`,'3,8','0,2',String(22/0.88),(360-120-120)/2+'°',f`\(\frac27\)`,
+    String((16*5-3*12)/2),String(6+3/3),'m + 2n',f`\(\frac{x(x-2)}{x+2}\)`,'19',f`\(-6\ln3\)`,
+    String(174/6-5),f`\(y=\lvert x-2\rvert-3\)`,String((8**2-(32/8)**2)/4),f`\(\frac13\)`
+  ]);
+  assert.equal([146,164,416,461,614,641].filter(n=>!(n%4)).length,2);
+  for(const x of [-9,-4,1,2,3,4,6,10]){
+    assert(Math.abs(((x*x-4)/x)/(((x+2)/x)**2)-x*(x-2)/(x+2))<1e-9);
+  }
+});
