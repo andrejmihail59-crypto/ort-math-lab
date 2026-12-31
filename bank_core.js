@@ -29,6 +29,13 @@ const decisions=[
   {id:'ort26-pair-292',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-244 in at least one edition',replacement:'ort26-pair-467'},
   {id:'ort26-quant-758',status:'ARCHIVED',date:'2026-12-31',reason:'Same 120 degree arc as ort26-quant-028 with diameter expressed as a sum of radii',replacement:'ort26-repair-003'}
 ];
+// Older identities retain their published source records. Apply shared skills
+// at assembly so cross-section variants also rotate together.
+const relatedSkills=new Map([
+  ['arc-diameter',['quant-028','repair-003']],
+  ['ratio-difference',['quant-024','quant-206']],
+  ['root-exponent',['quant-062','quant-255']]
+].flatMap(([skill,ids])=>ids.map(id=>['ort26-'+id,'ort30-'+skill])));
 const decision=editorialLedger(decisions);
 const editorialStatus=row=>decision(row)?.status||'ACTIVE';
 const eligible=row=>editorialStatus(row)==='ACTIVE';
@@ -69,8 +76,8 @@ function build(W){
     const key=JSON.stringify([q.question,q.options,q.columns,q.figure,q.passageId]);
     if(seen.has(key))return;seen.add(key);
     const cat=String(q.category||'').startsWith('Тема: ')?(byId[q.topic]?.title||q.category):q.category;
-    const group=['ort26-quant-028','ort26-repair-003'].includes(q.canonicalId)
-      ? {skillFamilyId:'ort30-arc-diameter'} : {};
+    const sharedSkill=relatedSkills.get(q.canonicalId);
+    const group=sharedSkill?{skillFamilyId:sharedSkill}:{};
     all.push({...q,...group,category:cat,id:q.id,diagram:questionDiagram(q),sec:secOf(q),topicId:topicOf(q)});
   });
   // «Логика» вариантына кошумча ой жүгүртүү суроолору
