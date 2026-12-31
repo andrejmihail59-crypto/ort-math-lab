@@ -696,6 +696,7 @@
   }
   let currentHint;
   function load(m){
+    if(ctx&&m.detail31)m=models.find(x=>x.id===m.parent31);
     hiddenParts.clear();stepGroup=-1;cut=alpha=speed=1;resetSlice();
     cancelAnimationFrame(tween);attempt=[];split=false;spread.clear();
     cancelAnimationFrame(motion);model=m;values=m.vars.map(v=>v.value);focus='';partNames=[];
@@ -726,7 +727,7 @@
     }
     }
     select.setAttribute('aria-label',t('Модель','Модель'));
-    select.replaceChildren(...(embedded?choices.map(id=>models.find(x=>x.id===id)):models.filter(x=>x.subject===m.subject)).map(x=>new Option(label(x),x.id)));select.value=m.id==='plantCell'?'cell':m.id;
+    select.replaceChildren(...(embedded?choices.map(id=>models.find(x=>x.id===id)):models.filter(x=>x.subject===m.subject&&!(ctx&&x.detail31))).map(x=>new Option(label(x),x.id)));select.value=m.id==='plantCell'?'cell':m.id;
     if(m.id==='plantCell')select.selectedOptions[0].textContent=label(m);
     typeset($('rule'),m,undefined,rule(m));
     if(!embedded){
@@ -736,7 +737,7 @@
       for(const item of related.filter(x=>x!==m)){
         const a=document.createElement('a');a.textContent=label(item);a.href='#'+item.id;links.append(a);
       }
-      if(links.childElementCount)select.after(links);
+      if(!ctx&&links.childElementCount)select.after(links);
     }
     if(m.id==='mirror')$('rule').append(t('α — нормаль менен нурдун ортосундагы бурч.','α отсчитывается от нормали.'));
     $('lesson').replaceChildren(m.note?t(...m.note):window.AG23_LESSON(m));
@@ -938,7 +939,9 @@
       if(destroyed)return;
       engine=module.create(canvas,text=>$('parts')?.children[partNames.indexOf(text)]?.click(),paint);
       if(!engine)return fallback();
-      canvas.dataset.renderer='webgl';if(!exam)tools(currentHint);paint();
+      canvas.dataset.renderer='webgl';
+      if(!exam){tools(currentHint);explore31(model)}
+      paint();
     }catch(error){
       if(engine)throw error;
       fallback();

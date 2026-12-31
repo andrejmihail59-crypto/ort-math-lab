@@ -90,5 +90,15 @@
     }
     return stack.flat();
   }
-  Object.assign(window.AG31,{verbal,shuffle});
+  function shortOrder(rows,perSection){
+    if(!perSection)return shuffle(rows);
+    // Timed short tests have contiguous, equally sized sections. Keep their
+    // boundaries and the original order of questions within each reading.
+    const ordered=[];
+    for(let i=0;i<rows.length;i+=perSection){
+      ordered.push(...shuffle(rows.slice(i,i+perSection)));
+    }
+    return ordered;
+  }
+  Object.assign(window.AG31,{verbal,shuffle,shortOrder});
 })();

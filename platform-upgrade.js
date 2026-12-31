@@ -182,7 +182,7 @@ function setup(){
     </div>
     <div id="ptTopicBlock"><label for="ptTopic">${translate('Тема','Тема')}</label><select id="ptTopic"><option value="">${translate('Бардык темалар','Все темы')}</option>${window.ORT_TOPICS.filter(topic=>topic.id && !topic.id.startsWith('section-')).map(topic=>`<option value="${esc(topic.id)}">${esc(document.documentElement.lang==='ru' ? window.AGARTUU_TOPIC_TITLES_RU?.[topic.id] || topic.title : topic.title)}</option>`).join('')}</select></div>
     <div id="ptCountBlock"><label for="ptCount"><span id="ptCountLabel">${translate('Суроолордун саны', 'Количество заданий')}</span></label>
-    <select id="ptCount">${Array.from({length:25},(_,index)=>index+1).map(n=>`<option>${n}</option>`).join('')}</select></div>
+    <select id="ptCount">${Array.from({length:125},(_,index)=>index+1).filter(n=>n<=25||n%5===0).map(n=>`<option>${n}</option>`).join('')}</select></div>
     <div id="ptLevelBlock"><label for="ptLevel">${translate('Татаалдык', 'Сложность')}</label><select id="ptLevel">
     ${[['all','Бардык деңгээл','Все уровни'],['Жеңил','Жеңил','Лёгкий'],['Орто','Орто','Средний'],['Кыйын','Кыйын','Сложный'],['Өтө кыйын','Өтө кыйын','Повышенная сложность']].map(([value,ky,ru])=>`<option value="${value}">${translate(ky,ru)}</option>`).join('')}</select></div>
     ${accountName ? '' : `<div><label for="ptStudent">${translate('Аты (милдеттүү эмес)', 'Имя (необязательно)')}</label><input id="ptStudent" value="${esc(data.student)}"></div>`}</section>
@@ -245,8 +245,11 @@ function updateExamSetup(){
  $('#ptTopicBlock').hidden=!practice;
  $('.choice31').hidden=mode!=='short';
  const mixed=mode==='short'&&!examState.section;
- for(const opt of $('#ptCount').options)opt.disabled=mixed&&Number(opt.value)%5!==0;
- if(mixed&&count%5){$('#ptCount').value='5';return updateExamSetup()}
+ for(const opt of $('#ptCount').options){
+   const n=Number(opt.value);
+   opt.hidden=opt.disabled=mixed?n%5!==0:n>25;
+ }
+ if(mixed?count%5:count>25){$('#ptCount').value='5';return updateExamSetup()}
  for(const btn of document.querySelectorAll('.count31 button'))btn.setAttribute('aria-pressed',String(Number(btn.textContent)===count));
  $('.exam21-rules').hidden=!full;
  $('#summary25').textContent=selected.closest('label').querySelector('strong').textContent;
@@ -643,7 +646,7 @@ $('#ptMain').addEventListener('click',async e=>{
    const maxShort = full ? Math.min(25, ...available.filter((_value,index)=>sections[index].id!=='D')) : Math.min(count-1,...available);
    const shorter = remote ? remote.shorter : Array.from({ length: Math.max(0,maxShort) }, (_,index) => maxShort-index).find(size =>
      scoped?quality.scoped(pool,size,preferences).length===size:quality.mock(pool,size,{...preferences,level:full?'all':level}).selected.length === size*5);
-   if (shorter&&(!(full||mixed)||shorter<=5)) {
+   if (shorter&&(!(full||mixed)||shorter<=25)) {
      const button = document.createElement('button');
      button.type = 'button';
      button.className = 'secondary-btn';
@@ -659,7 +662,7 @@ $('#ptMain').addEventListener('click',async e=>{
    }
    return;
  }
- const ordered=randomize&&(scoped||untimed)?window.AG31.shuffle(selected):selected;
+ const ordered=randomize?window.AG31.shortOrder(selected,mixed&&!untimed?count:0):selected;
  startTest(ordered,full?215:scoped?count*(section==='A'?1:2):count*9,
    full?'exam':practice||untimed?'practice':scoped?'quick':'short-exam',null,Boolean(remote),language,level);
  break}

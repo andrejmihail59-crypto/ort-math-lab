@@ -75,6 +75,7 @@ async function check(browser,base,screenshots) {
   };
   await page.setViewportSize({width:1440,height:1000});
   await fixed('index.html');
+  await page.locator('.extra31 > summary').click();
   await page.locator('.winter21-quick').waitFor();
   await page.locator('html.winter21-motion').waitFor({state:'attached'});
   const sidebarLogo=page.locator('.ag-brand img');
@@ -82,7 +83,7 @@ async function check(browser,base,screenshots) {
   assert.match(await sidebarLogo.getAttribute('src'),/^\/icons\/agartuu-(standard|winter)\.png$/);
   assert.equal(await page.locator('.ag18-metric').count(),0);
   assert.equal(await page.locator('.winter21-quick a svg').count(),4);
-  await page.locator('.ag18-hero .winter21-edition').waitFor();
+  await page.locator('.season31 .winter21-edition').waitFor();
   assert.equal(await page.locator('.winter21-quote').textContent(),'Жаңы жылга жаңы билим, жаңы максаттар менен!');
   const model=await (await learner.request.get(base+'/api/account/dashboard18')).json();
   const ring=page.locator('.winter21-score-ring');
@@ -94,14 +95,15 @@ async function check(browser,base,screenshots) {
   await contactLinks.locator('a[href="mailto:support@example.invalid"]').waitFor({state:'attached'});
   for (const href of ['https://www.instagram.com/agartuu_test','https://wa.me/996555000000','https://t.me/agartuu_preview'])
     assert.equal(await contactLinks.locator(`a[href="${href}"] svg`).count(),1);
-  await page.locator('.ag18-hero .winter21-snow').waitFor();
-  const flake=page.locator('.ag18-hero .winter21-crystal:visible').first();
+  await page.locator('.season31 .winter21-snow').waitFor();
+  await page.locator('.season31').scrollIntoViewIfNeeded();
+  const flake=page.locator('.season31 .winter21-crystal:visible').first();
   assert.equal(await flake.evaluate(node=>getComputedStyle(node).animationName),'winter21-fall');
   const transform=await flake.evaluate(node=>getComputedStyle(node).transform);
-  await page.waitForFunction(previous=>getComputedStyle(document.querySelector('.ag18-hero .winter21-crystal')).transform!==previous,transform);
-  assert.equal(await page.locator('.ag18-hero .winter21-wire path').count(),1);
-  assert.equal(await page.locator('.ag18-hero .winter21-strand i').first().evaluate(node=>getComputedStyle(node).animationName),'winter21-glow');
-  const glow=page.locator('.ag18-hero .winter21-artwork i').first();
+  await page.waitForFunction(previous=>getComputedStyle(document.querySelector('.season31 .winter21-crystal')).transform!==previous,transform);
+  assert.equal(await page.locator('.season31 .winter21-wire path').count(),1);
+  assert.equal(await page.locator('.season31 .winter21-strand i').first().evaluate(node=>getComputedStyle(node).animationName),'winter21-glow');
+  const glow=page.locator('.season31 .winter21-artwork i').first();
   assert.equal(await glow.evaluate(node=>getComputedStyle(node).animationName),'winter217-tree-glow');
   const footer=page.locator('footer.ag181-footer');
   await footer.locator('.winter21-snow').waitFor();
@@ -128,7 +130,7 @@ async function check(browser,base,screenshots) {
   await page.locator('.winter21-study-links a[href="ai20.html"]').waitFor({state:'detached'});
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.locator('html.winter21-motion').waitFor({state:'detached'});
-  assert.equal(await page.locator('.ag18-hero .winter21-snow').isVisible(),false);
+  assert.equal(await page.locator('.season31 .winter21-snow').isVisible(),false);
   assert.equal(await glow.isVisible(),false);
   assert.equal(await footer.locator('.winter21-snow').isVisible(),false);
   await page.emulateMedia({reducedMotion:'no-preference'});
@@ -150,6 +152,7 @@ async function check(browser,base,screenshots) {
   const winterResponse=page.waitForResponse(response=>response.url()===base+'/api/winter21');
   await fixed('index.html');
   assert.equal((await (await winterResponse).json()).enabled,false);
+  await page.locator('.extra31 > summary').click();
   await page.locator('.winter21-quick').waitFor();
   await page.locator('html.winter21').waitFor({state:'detached'});
 
@@ -214,12 +217,14 @@ async function check(browser,base,screenshots) {
     return (await response.json()).resume?.href==='topics.html#percent';
   });
   await fixed('index.html');
+  await page.locator('.extra31 > summary').click();
   await page.locator('#ag18-continue21 a[href="topics.html#percent"]').waitFor();
   assert.deepEqual(errors,[]);
   const empty=await browser.newContext();
   assert.equal((await signIn(empty,'winter-empty')).status(),200);
   const noScore=await empty.newPage();
   await noScore.goto(base);
+  await noScore.locator('.extra31 > summary').click();
   await noScore.getByText('Биринчи тесттен кийин прогресс көрүнөт.').waitFor();
   assert.equal(await noScore.locator('.winter21-score-ring').count(),0);
   await empty.close();

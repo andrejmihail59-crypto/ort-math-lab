@@ -71,6 +71,9 @@
         status.textContent = t('Жаңыртуудан мурда тапшырманы аяктаңыз.', 'Завершите задание перед обновлением.');
         return;
       }
+      if (worker.state==='redundant'||worker.state==='activated') {
+        notice.remove();updateNotice=null;return;
+      }
       apply.disabled = true;
       requestedUpdate = true;
       worker.postMessage({ type:'AGARTUU_ACTIVATE' });
@@ -81,7 +84,9 @@
 
   if ('serviceWorker' in navigator && isSecureContext) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (requestedUpdate) location.reload();
+      // An update accepted in another tab must not reload an active attempt.
+      if (requestedUpdate) { requestedUpdate=false;location.reload(); }
+      else { updateNotice?.remove();updateNotice=null; }
     });
     window.addEventListener('load', async () => {
       try {
@@ -105,6 +110,7 @@
         // Check again on a standalone launch, including a restore from the back/forward cache.
         const check = () => registration.update().then(()=>offerUpdate(registration.waiting)).catch(()=>{});
         if(installed())check();
+        window.addEventListener('online',check);
         window.addEventListener('pageshow',event=>{if(event.persisted)check()});
         watch(registration.installing);
         registration.addEventListener('updatefound', () => watch(registration.installing));

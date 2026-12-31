@@ -168,3 +168,31 @@ body #ptMain .setup25 .choice31 input{min-height:21px;width:21px}
 #ptCountBlock .count31{flex-wrap:nowrap}
 #ptCountBlock .count31 button{min-width:0;padding:6px 3px;font-size:15px}
 @media(max-width:380px){.student31 .ag181-mobile-brand{font-size:12px}.student31 .switch31{padding:0 6px}}
+/* Keep the controls clear of seasonal overlays. */
+body[data-ag-page] :is(.exam21-intro,.ag16-sidebar,.ag-sidebar,.ag-hero:not(.winter21-hero)) :is(.winter21-strand,.winter21-snow,.winter21-artwork),
+body[data-ag-page] .exam21-intro::before, body[data-ag-page] .ag181-footer :is(.ag181-footer-emblem,.ag181-social-mark)::after{display:none!important}
+html:not(.winter21) body[data-ag-page] .ag181-footer{background:#101c35;color:#f1f5ff;border-top:1px solid var(--line31)}
+body[data-ag-page] .ag181-footer :is(h2,h3){color:#d2e3ff}
+body.student31 #ag16Nav{display:flex;flex:1;flex-direction:column}
+body.student31 #ag16Nav>:last-child:has([data-menu-key=settings]){margin-top:auto}
+body.student31 #ag16Nav [data-menu-key=settings]{padding-top:17px}
+body.student31 #ag16Nav [data-menu-key=settings] svg{display:none}
+body.student31 #ag16Nav [data-menu-key=settings]::before{content:"";width:22px;height:22px;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M10 2h4l.6 2.6 2.3 1.3 2.5-.7 2 3.5-1.9 1.9v2.8l1.9 1.9-2 3.5-2.5-.7-2.3 1.3L14 22h-4l-.6-2.6-2.3-1.3-2.5.7-2-3.5 1.9-1.9v-2.8L2.6 8.7l2-3.5 2.5.7 2.3-1.3z'/%3E%3Ccircle cx='12' cy='12' r='3.6'/%3E%3C/svg%3E") center/contain no-repeat}
+@media(min-width:1051px){
+ body.student31 #ag16Nav :is(a,summary){font-size:clamp(16px,1.3vw,20px);gap:16px;min-height:54px}
+ body.student31 #ag16Nav svg{width:23px;height:23px}
+ body.student31 #ag16Sidebar :is(.ag-brand,.ag16-brand){font-size:22px;gap:12px}
+ body.student31 .score31{min-height:clamp(220px,19vw,280px)}
+}
+.drawerSearch31{display:none}
+body.student31 #ag16Sidebar small.edition31{display:block;font-size:11px;margin:9px 14px 0;color:var(--muted31)}
+body.student31.ag16-collapsed #ag16Sidebar small.edition31{display:none}
+body.student31 .switch31{min-height:44px;min-width:44px}
+@media(max-width:720px){
+ .drawerSearch31{display:flex;align-items:center;gap:12px;background:none;border:none;color:inherit;min-height:46px;font:inherit;font-weight:650;margin-inline:6px;cursor:pointer}
+ .drawerSearch31 svg{width:21px;height:21px}
+}
+html:not(.winter21) .season31{display:none}
+.winter21 .season31{isolation:isolate;min-height:180px;color:#fff;padding:36px 24px;position:relative;overflow:hidden;background:#102744}
+.winter21 .season31 .winter21-quote{max-width:55%;position:relative;color:white;font-size:1.1rem}
+body.student31 #ag16Sidebar #ag16Nav [data-menu-key=settings]{color:var(--ink31)}

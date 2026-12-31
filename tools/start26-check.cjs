@@ -8,7 +8,7 @@ async function setup(page,base,{mode='short',lang='ky',section='',count=20,level
   await page.locator('#ptLanguage').selectOption(lang);
   if(mode!=='full'){
     await page.locator('#ptSection').selectOption(section);
-    await page.locator('#ptCount').selectOption(String(count));
+    await page.locator('#ptCount').selectOption(String(mode==='short'&&!section?count*5:count));
     await page.locator('#ptLevel').selectOption(level);
   }
   return page.locator('[data-action=start]');

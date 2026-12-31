@@ -101,7 +101,7 @@
     const sidebar = document.createElement('aside');
     sidebar.className = 'ag16-sidebar';
     sidebar.id = 'ag16Sidebar';
-    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="/icons/agartuu-standard.png" alt=""><span><b>AGARTUU</b><small>27.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 27.0</div>';
+    sidebar.innerHTML = '<a class="ag16-brand" href="index.html"><img src="/icons/agartuu-standard.png" alt=""><span><b>AGARTUU</b><small>31.0</small></span></a><nav id="ag16Nav"></nav><div class="ag16-sidebar-foot">AGARTUU · 31.0</div>';
     const overlay = document.createElement('button');
     overlay.type = 'button';
     overlay.id = 'ag16Overlay';
@@ -261,6 +261,15 @@
     const bottom = id('ag16Bottom');
     bottom.innerHTML = keys.map(key => navLink(key, true)).join('');
     if(role==='student'){
+      const drawerSearch=document.createElement('button');
+      drawerSearch.className='drawerSearch31';
+      drawerSearch.type='button';
+      drawerSearch.innerHTML=icon('search')+'<span>'+t('Издөө','Поиск')+'</span>';
+      drawerSearch.onclick=()=>{close();searchButton.click()};
+      id('ag16Nav').querySelector('.ag17-more')?.before(drawerSearch);
+      const edition=document.createElement('small');edition.className='edition31';
+      edition.textContent=document.querySelector('meta[name="application-name"]')?.content||'AGARTUU 31.0';
+      id('ag16Nav').querySelector('[data-menu-key=settings]')?.after(edition);
       for(const node of document.querySelectorAll('#ag16Nav [data-menu-key],#ag16Bottom [data-menu-key]')){
         const k=node.dataset.menuKey;
         const labels={topics:t('Темалар','Темы'),account:t('Профиль','Профиль'),results:t('Жыйынтыктар','Результаты')};
@@ -543,7 +552,7 @@
   };
   profileMenu.before(switch31);
   if(classic){
-    const title=document.createElement('div');title.className='hello31';
+    const title=document.createElement('h1');title.className='hello31';title.translate=false;title.style.margin='0';
     toolbarActions.before(title);
     const host=id('dashboard14');
     const syncTitle=()=>{title.textContent=host.querySelector('.learn31 h1')?.textContent||''};

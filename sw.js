@@ -27,7 +27,10 @@ const PUBLIC = new Set([
 ]);
 
 const DOCUMENTS = new Set([...PUBLIC].filter(path => path === '/' || path.endsWith('.html')));
-const CORE = new Set(['/brand21.js', '/icons/agartuu-standard.png', '/exam21.css', '/exam21.js', '/short-result213.js', '/winter21.css', '/winter21.js', '/index.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/agartuu-theme.css', '/premium-shell17.css', '/education14.css', '/premium15.css', '/classic-home.css',
+const CORE = new Set([
+  '/premium31.js', '/premium31.css', '/artwork/tian31.webp',
+  '/fonts/manrope-latin-wght-normal.woff2', '/fonts/manrope-cyrillic-wght-normal.woff2', '/fonts/manrope-cyrillic-ext-wght-normal.woff2',
+  '/brand21.js', '/icons/agartuu-standard.png', '/exam21.css', '/exam21.js', '/short-result213.js', '/winter21.css', '/winter21.js', '/index.html', '/i18n181.js', '/footer-contacts.js', '/mobile181.js', '/mobile181.css', '/agartuu-theme.css', '/premium-shell17.css', '/education14.css', '/premium15.css', '/classic-home.css',
   '/profile12.js', '/sync73.js', '/premium15.js', '/navigation16.js','/cabinet23.js', '/dashboard14.js', '/dashboard18.js', '/dashboard18.css', '/motion18.js', '/agartuu-motion18.css', '/pwa.js',
   '/manifest.webmanifest', '/icons/agartuu-app22-192.png', '/icons/agartuu-app22-512.png',
   '/icons/agartuu-app22-maskable-192.png', '/icons/agartuu-app22-maskable-512.png', '/icons/agartuu-app22-apple.png',
@@ -76,21 +79,25 @@ self.addEventListener('message', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys =>
-    Promise.all(keys.filter(key => key.startsWith('ort-math-lab-') && key !== CACHE).map(key => caches.delete(key)))
+    Promise.all(keys.filter(key => key.startsWith('ort-math-lab-agartuu-') && key !== CACHE).map(key => caches.delete(key)))
   ).then(() => self.clients.claim()));
 });
 
 async function navigate(request, path) {
   const key = path === '/' ? '/index.html' : path;
   const cache = await caches.open(CACHE);
+  const fallback = async () => {
+    const saved = await cache.match(key);
+    return valid(saved, key) ? saved : null;
+  };
   try {
     // Public page shells are fetched without account cookies. Private pages and APIs bypass the worker.
     const response = await fetch(new Request(request.url, { credentials:'omit', cache:'no-store' }));
     if (valid(response, path)) await cache.put(key, response.clone());
     if (response.status < 500) return response;
-    return await cache.match(key) || response;
+    return await fallback() || response;
   } catch {
-    return await cache.match(key) || new Response('Интернет жок. Алгач онлайн ач.', { status: 503 });
+    return await fallback() || new Response('Интернет жок. Алгач онлайн ач.', { status: 503 });
   }
 }
 
@@ -128,7 +135,8 @@ self.addEventListener('fetch', event => {
     const subjectLink = path === '/subject15.html' && /^\?subject=(math|physics|chemistry|biology|history|english|kyrgyz|russian|geography)$/.test(url.search);
     const roomLink = path === '/join.html' && /^\?room=[A-HJ-NP-Z2-9]{5}$/i.test(url.search);
     const similarLink = path === '/topics.html' && /^\?from=[A-Za-z0-9_-]{1,120}&language=(ky|ru)$/u.test(url.search);
-    if (!url.search || subjectLink || roomLink || similarLink) event.respondWith(navigate(request, path));
+    const setupLink = path === '/ort-platform.html' && /^\?mode=(?:short|practice|full)(&section=[A-E])?$/.test(url.search);
+    if (!url.search || setupLink || subjectLink || roomLink || similarLink) event.respondWith(navigate(request, path));
     return;
   }
   if (DOCUMENTS.has(path)) return;

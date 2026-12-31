@@ -29,7 +29,7 @@ for(const m of extras)test(m.id+' · controls, animated geometry, selectable lay
    const meshes=[],motion=[],parts=new Set();
    m.detail31(T,(i,g,c,a,order)=>{
      assert.ok(m.info31[i]);
-     const o=new T.Mesh(g,new T.MeshStandardMaterial({color:c,opacity:a}));
+     const o=new T.Mesh(g,new T.MeshStandardMaterial({color:c,opacity:a??1}));
      parts.add(i);meshes.push(o);return o;
    },fn=>motion.push(fn),[n]);
    assert.equal(parts.size,m.info31.length);

@@ -28,6 +28,67 @@ async function run(){
    if(folder)await page.screenshot({path:path.join(folder,info[0]+'-'+name+'.png'),animations:'disabled'});
    if(info[1]>info[0]+1)errors.push(name+' '+info.join(' '));
  };
+ if(process.env.CHECK31){
+   await page.setViewportSize({width:390,height:880});
+   await page.goto(base+'/index.html');
+   await page.locator('.learn31').waitFor();
+   assert.match(await page.title(),/AGARTUU 31\.0/);
+   assert.equal(await page.locator('.learn31 a[href*=lab23]').count(),0);
+   assert.equal(await page.locator('.edition31').textContent(),'AGARTUU 31.0');
+   assert.equal(await page.locator('#ag16Bottom a').count(),5);
+   await page.locator('.switch31').click();
+   await page.waitForFunction(()=>document.documentElement.lang==='ru'&&document.querySelector('.summit31 h2')?.textContent==='Пробный ОРТ');
+   await shot('russian');
+   await page.locator('.switch31').click();
+   await page.waitForFunction(()=>document.documentElement.lang==='ky'&&document.querySelector('.summit31 h2')?.textContent==='Сынамык ЖРТ');
+   for(const [section,lang,clock,count] of [['C1','ky',false,5],['C2','ru',true,5],['','ky',true,10]]){
+     await page.goto(base+'/ort-platform.html?mode=short#setup');
+     await page.selectOption('#ptLanguage',lang);
+     await page.selectOption('#ptSection',section);
+     await page.selectOption('#ptCount',String(count));
+     await page.locator('#clock31').setChecked(clock);
+     await page.locator('[data-action=start]').first().click();
+     await page.waitForSelector('.ag17-testing');
+     assert.equal(await page.locator('.pt-options').getAttribute('lang'),lang);
+     assert.match(await page.locator('#ptClock').textContent(),clock?/\d+:\d+/:/Машыгуу|Практика/);
+     const state=await page.evaluate(()=>{
+       const d=JSON.parse(localStorage.getItem(ORT_PROFILE12.key('ort_platform_6_state'))).draft;
+       return {count:d.items.length,unique:new Set(d.items.map(q=>q.id)).size,sections:d.items.map(q=>q.sec||q.sectionId).join(''),mode:d.mode};
+     });
+     assert.equal(state.count,count);
+     assert.equal(state.unique,count);
+     assert.equal(state.sections,section?'CCCCC':'AABBCCDDEE');
+     assert.equal(state.mode,section?(clock?'quick':'practice'):'short-exam');
+     await page.locator('[data-action=flag]').click();
+     await page.locator('.pt-option').first().click();
+     await page.locator('[data-action=next]').click();
+     await page.locator('[data-action=prev]').click();
+     assert.equal(await page.locator('[data-action=flag]').getAttribute('aria-pressed'),'true');
+     await shot('test-'+(section||'all'));
+   }
+   await page.goto(base+'/lab23.html#microNephron');
+   await page.locator('#scene[data-renderer=webgl]').waitFor();
+   const panel=page.locator('.work31');
+   await panel.locator('summary').click();
+   const act=panel.locator('div').first().locator('button');
+   await act.nth(0).click();
+   await page.locator('#variables input').first().fill('7');
+   await act.nth(1).click();
+   assert.match(await panel.locator('output').innerText(),/Δ/);
+   await panel.locator('div').last().locator('button').click();
+   assert.equal(await page.locator('#variables input').first().inputValue(),'5');
+   await act.nth(2).click();
+   assert.equal(await page.locator('.lab-time30 input').inputValue(),'50');
+   await act.nth(4).click();
+   await panel.locator('div').last().locator('button').first().click();
+   assert.match(await panel.locator('output').textContent(),/Туура|кызматы|Верно|функция/);
+   await act.nth(5).click();
+   await panel.locator('div').last().locator('button').filter({hasText:/Боумен/}).click();
+   assert.equal(await panel.locator('button:disabled').count(),1);
+   await shot('exercise');
+   assert.deepEqual(errors,[]);
+   return;
+ }
  for(const width of (process.env.W31||'390 1440').split(' ').map(Number)){
   await page.setViewportSize({width,height:width>800?960:860});
   for(const [name,url,sel] of [['home','index.html','#dashboard14[aria-busy=false]'],['exam','ort-platform.html#setup','.ag-exam-mode'],['short','ort-platform.html?mode=short#setup','#ptCount'],['subjects','subject15.html','.ag-subject-choice'],['results','index.html#results','.ag18-chart'],['profile','account.html','main'],['lab','lab23.html#heart','#scene[data-anatomy=glb]']]){

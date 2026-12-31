@@ -135,7 +135,8 @@ async function run() {
         assert(!(await page.evaluate(()=>window.AGARTUU_PRACTICE.apply(window.ORT_buildBank(window).all,'ky')
           .some(row=>row.id==='old-published-fixture'))));
         await page.locator('label').filter({has:page.locator('input[name=ptMode][value="short"]')}).click();
-        await page.locator('#ptCount').selectOption('1');
+        await page.locator('#ptCount').selectOption('5');
+        assert.match(await page.locator('#ptMinutes').textContent(),/^5 /);
         await page.locator('[data-action=start]').press('Enter');
         // A saved test resumes offline (checked above). A new signed-in
         // attempt must reserve its quota on the server before it can start.
@@ -155,7 +156,8 @@ async function run() {
         await page.locator('[data-go="setup"]').last().click();
         await page.locator('label').filter({has:page.locator('input[name=ptMode][value="short"]')}).click();
         await page.locator('#ptLanguage').selectOption('ru');
-        await page.locator('#ptCount').selectOption('1');
+        await page.locator('#ptCount').selectOption('5');
+        assert.match(await page.locator('#ptMinutes').textContent(),/^5 /);
         await page.locator('[data-action=start]').press('Enter');
         await page.getByText('Сравните величины в колонках А и Б.').waitFor();
         await page.locator('[data-action=next]').press('Enter');
