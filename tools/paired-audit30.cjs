@@ -52,8 +52,12 @@ const all=['ky','ru'].map(lang=>{
 const [ky,ru]=all;
 assert.deepEqual([...ky.keys()].sort(),[...ru.keys()].sort());
 for(const id of before)assert(ky.has(id),id);
-const counts={},report=['id,part,origin,delivery,ky_pair_overlap,ru_pair_overlap,diagram'];
+const counts={},report=['id,part,origin,delivery,ky_pair_overlap,ru_pair_overlap,diagram,solution_sequence_diff,archive_date,successor'];
 const figures=new Set();
+// A shortened intermediate step or a number spelled out in prose also trips this flag.
+// Never archive based solely on this triage signal.
+const steps=q=>JSON.stringify(q.explanation.match(/\\\(.*?\\\)|\d+(?:[.,]\d+)?/g)||[]);
+let differences=0;
 for(const [id,k] of ky){
  const r=ru.get(id);
  for(const field of ['answer','sec','topic','level','kind','passageId'])assert.equal(k[field],r[field],id+' '+field);
@@ -64,8 +68,12 @@ for(const [id,k] of ky){
  c[status.toLowerCase()]++;
  if(pending.has(id))c.overlap++;
  if(!before.has(id)&&k.figure)figures.add(k.figure);
- report.push([id,key,before.has(id)?'existing':'new',status,overlap.get(id+'ky'),overlap.get(id+'ru'),k.figure?1:0].join(','));
+ const diff=status==='ACTIVE'&&['A','B'].includes(key)&&steps(k)!==steps(r);
+ if(diff)differences++;
+ const event=core.decisions.findLast(x=>x.id===id&&x.status===status);
+ report.push([id,key,before.has(id)?'existing':'new',status,overlap.get(id+'ky'),overlap.get(id+'ru'),k.figure?1:0,diff?1:0,event?.date,event?.replacement].join(','));
 }
 console.table(counts);
+console.log('math solution sequence differences for editorial review',differences);
 console.log('new distinct SVG strings',figures.size,'pair overlap candidates',pending.size);
 if(process.argv[2])fs.writeFileSync(process.argv[2],report.join('\n')+'\n');
