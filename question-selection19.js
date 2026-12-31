@@ -166,13 +166,19 @@
     return {recent,history,descriptions:new Map()};
   }
 
-  function select(rows, count, { cache, used = [], seen = [], exposures, topicMode = false, random = Math.random,
+  function select(rows, count, options) {
+    return Array.from(selectStream(rows,count,options));
+  }
+
+  // Interactive practice only needs the next ranked question. Keep the
+  // original pool, tie breaks, exposures and exclusion sets across clicks.
+  function* selectStream(rows, count, { cache, used = [], seen = [], exposures, topicMode = false, random = Math.random,
     language = 'ky', section = sectionOf(rows[0] || {}), geometryLimit, hardGeometry = false, distribution, rotationHistory, targetLevel, languageMix, visualTarget, visualLimit = Infinity } = {}) {
     const {recent,history,descriptions}=cache || selectionCache(seen,rotationHistory,exposures);
     const ids = new Set(), signatures = new Set(), families = new Set(), skills = new Set(), shapes = new Set();
     const pairStems=new Set(), pairChoices=new Set();
     const topics = new Map(), methods = new Map(), rotations = new Map(), levels = new Map(), domains = new Map(), pastTopics = new Map();
-    const chosen = [];
+    let selected = 0;
     const recentFamilies=new Set(), recentPassages=new Set(), recentSignatures=new Set();
     let geometryCount = 0, figures=0;
     const weights = distribution?.weights || (!topicMode && evidence?.byLanguage[language]?.[section]);
@@ -231,7 +237,7 @@
       pool.forEach(record);
       history.forEach(record);
     }
-    while (chosen.length < count) {
+    while (selected < count) {
       let best;
       let bestRank;
       for (const candidate of pool) {
@@ -271,14 +277,14 @@
         }
       }
       if (!best) break;
-      chosen.push(best.row);
+      selected++;
       track(best);
       increment(levels,tier(best.row));
       if (best.domain) increment(domains,best.domain);
       geometryCount += Number(best.geometry);
       if(best.row.figure||best.row.image)figures++;
+      yield best.row;
     }
-    return chosen;
   }
 
   function compareRank(left,right) {
@@ -409,7 +415,7 @@
     return assemble(pool,count,{...preferences,section,topicMode:Boolean(topic),languageMix:level==='all'});
   }
 
-  const engine = { blueprint, select, reading, verbal, math, mock, scoped, quotas, canonical, family, signature, conflicts, testConflicts,
+  const engine = { blueprint, select, selectStream, reading, verbal, math, mock, scoped, quotas, canonical, family, signature, conflicts, testConflicts,
     shuffleOptions, isGeometry, domainOf, topicOf, rotationFamily, recentPractice, mathReadiness };
   if (typeof module === 'object' && module.exports) module.exports = engine;
   else global.AGARTUU_QUESTION_SELECTION = engine;
