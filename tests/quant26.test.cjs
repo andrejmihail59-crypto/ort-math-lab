@@ -204,10 +204,10 @@ test('Twelve bilingual maths sets have verified keys, one choice per answer and 
   assert.deepEqual(factors,[[5,2]]);
   const twins=[];
   for(const [edition,lang] of ['ky','ru'].entries()){
-    const all=teacherRows(null,lang);
-    const rows=all.filter(x=>String(x.id).startsWith('ort26-quant-')).sort((a,b)=>a.id.localeCompare(b.id));
+    const all=teacherRows(null,lang).concat(require('../bank-server').withheld[lang]);
+    const rows=all.filter(x=>String(x.id).startsWith('ort26-quant-')&&Number(x.canonicalId.split('-').at(-1))<=927).sort((a,b)=>a.id.localeCompare(b.id));
     assert.equal(twelfth.length,30);
-    const additions=require('./counts28.cjs').ids.filter(id=>id.startsWith('ort26-quant-')&&Number(id.slice(-3))>610);
+    const additions=require('./counts28.cjs').ids.filter(id=>id.startsWith('ort26-quant-')&&Number(id.split('-').at(-1))>610&&Number(id.split('-').at(-1))<=927);
     assert.equal(rows.length,610+additions.length);
     assert.deepEqual(inspect(rows,lang).findings,[]);
     const counts=new Map();

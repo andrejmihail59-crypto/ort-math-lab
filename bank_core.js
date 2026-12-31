@@ -2,6 +2,29 @@
    Бардык булактарды бириктирет, ар бир суроого бөлүм (sec) жана тема (topicId) belгилейт. */
 (function(g){
 const cache=new WeakMap();
+// Append-only editorial decisions are shared by both editions, including offline.
+// Restoration requires a separate review of the corrected KY/RU pair.
+function editorialLedger(events){
+  const last=new Map();
+  for(const event of events){
+    const {id,status,date,reason,verified}=event, prior=last.get(id);
+    if(!id || !['ARCHIVED','REVIEW','ACTIVE'].includes(status) || !reason?.trim() ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) || (prior && date<prior.date) ||
+      (status==='ACTIVE' && (prior?.status!=='REVIEW'||verified!=='KY+RU')))
+      throw Error('Invalid editorial decision '+id);
+    last.set(id,Object.freeze({...event}));
+  }
+  return function decision(row){
+    const key=String(row?.id??row).replace(/-(ky|ru)$/,'');
+    return last.get(key)||last.get(row?.canonicalId)||null;
+  };
+}
+const decisions=[
+  {id:'ort26-quant-768',status:'ARCHIVED',date:'2026-12-31',reason:'Same mixed-number subtraction template as ort26-quant-244',replacement:'ort26-repair-001'}
+];
+const decision=editorialLedger(decisions);
+const editorialStatus=row=>decision(row)?.status||'ACTIVE';
+const eligible=row=>editorialStatus(row)==='ACTIVE';
 const selection=typeof module==='object'&&module.exports ? require('./question-selection19') : null;
 function build(W){
   const old=cache.get(W);if(old&&old.raw===W.ORT_BANK_V7&&old.topics===W.ORT_TOPICS)return old.result;
@@ -32,8 +55,9 @@ function build(W){
   function mathText(s){return escapeHTML(s).replace(/\^(\d+)/g,'<sup>$1</sup>').replace(/(\d+!?)\/(\d+!?)/g,'<span class="ort-frac"><span>$1</span><span>$2</span></span>');}
   function questionDiagram(q){return (q.figure||'')+(q.columns?'<div class="ort-columns">'+q.columns.map((x,i)=>'<div><b>'+['А КОЛОНКАСЫ','Б КОЛОНКАСЫ'][i]+'</b><div class="ort-column-box">'+mathText(x)+'</div></div>').join('')+'</div>':'');}
   const seen=new Set();
-  const all=[];
+  const all=[],withheld=[];
   raw.forEach(q=>{
+    if(q&&!eligible(q)){withheld.push({...q,topicId:topicOf(q)});return;}
     if(!q||!q.question||!Array.isArray(q.options)||q.options.length<2)return;
     const key=JSON.stringify([q.question,q.options,q.columns,q.figure,q.passageId]);
     if(seen.has(key))return;seen.add(key);
@@ -71,7 +95,8 @@ function build(W){
     return selector.select(all.filter(row => row.sec === 'A' || row.sec === 'B'),count);
 
   }
-  const result={all,topics,byId,SEC_LABEL,secOf,topicOf,forTopic,pick,shuffle};cache.set(W,{raw:W.ORT_BANK_V7,topics:W.ORT_TOPICS,result});return result;
+  const result={all,withheld,topics,byId,SEC_LABEL,secOf,topicOf,forTopic,pick,shuffle};cache.set(W,{raw:W.ORT_BANK_V7,topics:W.ORT_TOPICS,result});return result;
 }
+Object.assign(build,{decision,eligible,editorialStatus,editorialLedger,decisions:Object.freeze(decisions.map(Object.freeze))});
 if(typeof module!=='undefined'&&module.exports)module.exports=build;else g.ORT_buildBank=build;
 })(typeof window!=='undefined'?window:globalThis);

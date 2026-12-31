@@ -5,5 +5,5 @@ const sandbox={window:{}};vm.createContext(sandbox);
 for(const f of FILES){const p=path.join(__dirname,f);if(fs.existsSync(p))vm.runInContext(fs.readFileSync(p,'utf8'),sandbox,{filename:f})}
 const build = require('./bank_core.js');
 const primary = build(sandbox.window);
-const russian = build({ ORT_BANK_V7: sandbox.window.ORT_RU72, ORT_TOPICS: primary.topics }).all;
-module.exports = { ...primary, russian, rawCounts: { ky: sandbox.window.ORT_BANK_V7.length, ru: sandbox.window.ORT_RU72.length } };
+const ruEdition = build({ ORT_BANK_V7: sandbox.window.ORT_RU72, ORT_TOPICS: primary.topics });
+module.exports = { ...primary, russian:ruEdition.all, withheld:{ky:primary.withheld,ru:ruEdition.withheld}, rawCounts: { ky: sandbox.window.ORT_BANK_V7.length, ru: sandbox.window.ORT_RU72.length } };
