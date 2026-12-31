@@ -13,11 +13,12 @@
      note:['Чоңойтулган окуу модели. Бөлүктөрдүн өлчөмү жана кыймылы шарттуу.','Учебная визуализация. Размеры деталей и движение показаны условно.'],
      build(s){for(const [ky,ru,,a,b,c,d] of info31)s.part(ky+' — '+a+'. '+c+'.',ru+' — '+b+'. '+d+'.');
        const r=opts.extent||1.7;s.line([[-r,-r,-r],[r,r,r]],'#fff')},
-     detail31(T,add,animate,[n]){
+     detail31(T,add,animate,[n],coarse=false){
        const vector=p=>new T.Vector3(...p);
        // A swept cross-section, welded at the seam. For hollow organs the
        // return contour follows the lumen, closing both annular end faces.
        function shell(part,color,profile,shape=(x,y,z)=>[x,y,z],alpha=1,order=part,around=44){
+         if(coarse&&around===44)around=32;
          const vertices=[],tri=[],rows=profile.length;
          for(let j=0;j<rows;j++)for(let k=0;k<around;k++){
            const a=k*tau/around,[y,r]=profile[j];
@@ -30,6 +31,7 @@
          return add(part,g,color,alpha,order);
        }
        function lobe(part,color,center,radii,distort=(x,y,z)=>[x,y,z],alpha=1,order=part,steps=18){
+         if(coarse&&steps>=16)steps=Math.ceil(steps*.75);
          const g=new T.SphereGeometry(1,steps*2,steps);
          const a=g.attributes.position;
          for(let i=0;i<a.count;i++){
@@ -40,6 +42,7 @@
          const o=add(part,g,color,alpha,order);o.position.copy(vector(center));return o;
        }
        function tube(i,color,path,r,order=i,segments=24,alpha=1){
+         if(coarse&&segments===24)segments=18;
          const curve=new T.CatmullRomCurve3(path.map(vector));
          const g=new T.TubeGeometry(curve,segments,r,9,false);
          // Close the two small ends with fans, reusing each end ring.

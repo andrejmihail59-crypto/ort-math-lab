@@ -730,6 +730,7 @@
     return ky+' · '+ru+(latin?' · '+latin:'')+' — '+t(locKy,locRu)+'. '+sentence+'.';
   }
   function load(m){
+    delete canvas.dataset.packing;delete canvas.dataset.vertices;
     if(ctx&&m.detail31)m=models.find(x=>x.id===m.parent31);
     hiddenParts.clear();stepGroup=-1;cut=alpha=speed=1;resetSlice();
     cancelAnimationFrame(tween);attempt=[];split=false;spread.clear();
@@ -813,8 +814,95 @@
       });
     }
     update();
+    workstation(m);
     explore31(m);
   }
+  function workstation(m){
+    root.querySelector('.bench32')?.remove();
+    study.hidden=false;
+    if(embedded||!engine)return;
+    const bar=document.createElement('div');
+    bar.className='bench32';
+    $('parts').before(bar);
+    if(partNames.length>1){
+      const search=document.createElement('input');
+      search.type='search';
+      search.placeholder=t('Бөлүктү издөө','Поиск детали');
+      search.setAttribute('aria-label',search.placeholder);
+      search.oninput=()=>{
+        const text=search.value.trim().toLowerCase();
+        [...$('parts').children].forEach((b,i)=>{
+          b.hidden=![b.textContent,partNames[i],...partInfo?.[i]?.slice(0,3)||[]].join(' ').toLowerCase().includes(text);
+        });
+      };
+      bar.append(search);
+    }
+    // Save only the camera, never a pupil's identity, exercise or results.
+    const key='ag.lab.camera.1.'+m.id;
+    const read=()=>{
+      try{
+        const v=JSON.parse(localStorage.getItem(key));
+        if(Array.isArray(v)&&v.length===5&&v.every(Number.isFinite)&&v[2]>=.45&&v[2]<=6&&Math.max(Math.abs(v[3]),Math.abs(v[4]))<=.46)return v;
+      }catch{}
+    };
+    button(bar,t('Ракурсту сактоо','Сохранить ракурс'),()=>{
+      try{
+        localStorage.setItem(key,JSON.stringify([yaw,tilt,Math.min(zoom,6),pan.x/canvas.clientWidth,pan.y/canvas.clientHeight]));
+        restore.disabled=!read();
+      }catch{$('explain').textContent=t('Браузер сактоого уруксат берген жок.','Хранилище браузера недоступно.')}
+    });
+    const restore=button(bar,t('Менин ракурсум','Мой ракурс'),()=>{
+      const v=read();if(!v)return;
+      cancelAnimationFrame(motion);
+      [yaw,tilt,zoom]=v;pan.x=v[3]*canvas.clientWidth;pan.y=v[4]*canvas.clientHeight;paint();
+    });
+    restore.disabled=!read();
+    if(study.childElementCount){
+      const fold=button(bar,t('Жөндөөлөр','Настройки'),()=>{
+        study.hidden=!study.hidden;fold.setAttribute('aria-expanded',String(!study.hidden));
+      });
+      fold.setAttribute('aria-expanded','true');
+    }
+    if(['water','ammonia','co2','methane'].includes(m.id)){
+      const toggle=button(bar,t('Мейкиндик модели','Пространственная модель'),()=>{
+        const space=canvas.dataset.packing!=='space';
+        canvas.dataset.packing=space?'space':'stick';
+        toggle.setAttribute('aria-pressed',String(space));
+        toggle.textContent=space?t('Шар жана таякча','Шаростержневая модель'):t('Мейкиндик модели','Пространственная модель');
+        focus='';hiddenParts.clear();
+        $('explain').textContent=space?t('Атомдордун салыштырма өлчөмү шарттуу көрсөтүлдү.','Показаны относительные размеры атомов в условном масштабе.'):currentHint;
+        paint();
+      });
+    }
+    if(['cube','box'].includes(m.id)){
+      const ruler=document.createElement('details'),summary=document.createElement('summary'),out=document.createElement('output');
+      summary.textContent=t('Чокулар жана бурчтар','Вершины и углы');
+      ruler.append(summary);bar.append(ruler);
+      const picks=[];
+      function measure(){
+        if(ruler.open)canvas.dataset.vertices=picks.join('');else delete canvas.dataset.vertices;
+        const [a,b=a,h=a]=values;
+        const p=picks.map(i=>[i&1?a:0,i&2?b:0,i&4?h:0]);
+        const title=picks.map(i=>'ABCDEFGH'[i]).join('');
+        if(p.length<2)out.textContent=t('Үч чокуну тандаңыз','Выберите три вершины')+' · '+title;
+        else{
+          const vector=j=>p[j].map((x,k)=>x-p[1][k]),u=vector(0),v=p.length===3?vector(2):null;
+          const len=x=>Math.hypot(...x);
+          const dot=v&&u.reduce((s,x,k)=>s+x*v[k],0);
+          out.textContent=title.slice(0,2)+' = '+fmt(len(u))+(v?' · ∠'+title+' = '+fmt(Math.acos(Math.max(-1,Math.min(1,dot/len(u)/len(v))))*180/Math.PI)+'°':'');
+        }
+        paint();
+      }
+      for(let i=0;i<8;i++)button(ruler,'ABCDEFGH'[i],()=>{
+        if(picks.length===3)picks.length=0;
+        if(!picks.includes(i))picks.push(i);
+        measure();
+      });
+      ruler.append(out);ruler.ontoggle=()=>{if(m===model)measure()};
+      $('variables').oninput=measure;
+    }else $('variables').oninput=null;
+  }
+
   // Session-only activities. These never construct exam attempts or save scores.
   function explore31(m){
     root.querySelector('.work31')?.remove();
@@ -880,9 +968,19 @@
       lungs:['Кекиртек|Трахея','Бронх|Бронх','Бронхиола|Бронхиола','Альвеола|Альвеола'],
       microNephron:[0,1,2,3,4,5],microImpulse:[0,1,2,4,5],microEye:[0,1,2,3,4,5],microKidney:[1,2,3,4]
     };
-    const steps=path[m.id]||path[m.parent31]||(m.id==='circulation'?path.heart:null);
-    if(!steps)return;
-    const labels=steps.map(row=>typeof row==='number'?t(...m.info31[row].slice(0,2)):t(...row.split('|')));
+    const steps=path[m.id]||(!m.detail31&&path[m.parent31])||(m.id==='circulation'?path.heart:null);
+    if(partInfo?.length>=2)button(actions,t('Катаны тап','Найти ошибку'),()=>{
+      answers.replaceChildren();
+      const [a,b]=mix(partInfo);
+      const wrong=Math.random()<.5;
+      const rows=[[a,wrong?b:a],[b,wrong?b:a]];
+      note.textContent=t('Кайсы жуп туура эмес?','Какая пара неверна?');
+      for(const [obj,fn] of rows)button(answers,t(...obj.slice(0,2))+' — '+t(fn[5],fn[6]),()=>{
+        note.textContent=(obj!==fn?t('Туура! ','Верно! '):t('Бул туура жуп. ','Эта пара верна. '))+[a,b].map(row=>t(...row.slice(0,2))+' — '+t(row[5],row[6])).join('. ');
+      });
+    });
+    if(!steps&&!m.stageLabels)return;
+    const labels=m.stageLabels?.map(row=>t(...row))||steps.map(row=>typeof row==='number'?t(...m.info31[row].slice(0,2)):t(...row.split('|')));
     button(actions,steps===path.heart?t('Кандын багыты','Путь крови'):t('Иретин тап','Порядок этапов'),()=>{
       answers.replaceChildren();
       let i=1;
@@ -971,7 +1069,7 @@
       engine=module.create(canvas,text=>$('parts')?.children[partNames.indexOf(text)]?.click(),paint);
       if(!engine)return fallback();
       canvas.dataset.renderer='webgl';
-      if(!exam){tools(currentHint);explore31(model)}
+      if(!exam){tools(currentHint);workstation(model);explore31(model)}
       paint();
     }catch(error){
       if(engine)throw error;

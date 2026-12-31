@@ -1025,7 +1025,15 @@ export function create(canvas,onPick,redraw) {
       line([[0,0,-height/2],[0,0,height/2]],gold,.009*span);
       for(const sign of [-1,1])oval([0,0,sign*height/2],Array(3).fill(span*.029),gold);
       section=parts[2];
-      if(panels){
+      if(panels&&canvas.dataset.vertices!==undefined){
+        const points=Array.from({length:8},(_,i)=>[(i&1?.5:-.5)*a,(i&2?.5:-.5)*(id==='cube'?a:b),(i&4?.5:-.5)*height]);
+        const ids=Array.from(canvas.dataset.vertices,Number);
+        points.forEach((p,i)=>{
+          oval(p,Array(3).fill(.035*span),ids.includes(i)?gold:ice);
+          text(p.map(v=>v*1.18),'ABCDEFGH'[i]);
+        });
+        ids.slice(1).forEach((k,i)=>line([points[ids[i]],points[k]],gold,.016*span));
+      }else if(panels){
         const d=id==='cube'?a:b;
         const start=[-a/2,d/2,-height/2],foot=[a/2,-d/2,-height/2],top=[a/2,-d/2,height/2];
         const edges=[line([start,top],0xff9664,span*.014),line([start,foot],ice,span*.009),line([foot,top],gold,span*.009)];
@@ -2363,6 +2371,16 @@ export function create(canvas,onPick,redraw) {
   }
   function convert(shapes,model,parts,exam,values){
     if(model.id==='dna')return doubleHelix(shapes);
+    if(!exam&&canvas.dataset.packing==='space'&&['water','methane','ammonia','co2'].includes(model.id)){
+      section=parts[0];
+      const radii={C:1.7,O:1.52,H:1.2,N:1.55};
+      for(const [i,o] of shapes.entries())if(o.kind==='ball'){
+        const element=shapes[i+1].text;
+        const r=(radii[element]||1.2)*.61;
+        oval(o.points[0],[r,r,r],o.color,1,coarse?20:36);
+      }
+      return;
+    }
     if(!exam&&['water','methane','ammonia','co2'].includes(model.id))bondAngles(model.id,shapes,parts);
     const id=model.id;
     const bonded=!exam&&['co2','methane','ammonia','water','reaction'].includes(id);
@@ -2564,7 +2582,7 @@ export function create(canvas,onPick,redraw) {
       renderer.setPixelRatio(Number(size.split(',')[2]));renderer.setSize(w,h,false);
       camera.aspect=w/h;camera.updateProjectionMatrix();currentSize=size;
     }
-    const key=[id,coarse,...values,['newton','series','parallel','lever','throw','meeting','chase','trip','friction','numberLine'].includes(id)&&size,exam&&id==='reaction'&&time>.5,id==='earthLayers'&&cut<1].join();
+    const key=[id,coarse,canvas.dataset.packing,canvas.dataset.vertices,...values,['newton','series','parallel','lever','throw','meeting','chase','trip','friction','numberLine'].includes(id)&&size,exam&&id==='reaction'&&time>.5,id==='earthLayers'&&cut<1].join();
     if(key!==previous){
       delete canvas.dataset.map;delete canvas.dataset.botany;
       reset();previous=key;
@@ -2623,7 +2641,7 @@ export function create(canvas,onPick,redraw) {
           obj.material.roughness=.58;
           if(model.sectionable&&order>=0)obj.userData.cutLayer={order,color:new T.Color(color).lerp(new T.Color(0xffdbad),.15),opacity:1,edge:0x793e38};
           return obj;
-        },fn=>animators.push(fn),values);
+        },fn=>animators.push(fn),values,coarse);
       }
       else if(model.atlasParts)atlas(id,parts,values,model.routes,model.cycle);
       else if(id==='cubeSum')sumBlocks(shapes);
