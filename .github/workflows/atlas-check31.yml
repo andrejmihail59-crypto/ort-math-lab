@@ -1,0 +1,47 @@
+name: Verify deployed atlas and mock tests
+on:
+  push:
+    branches: [agartuu-31-bank]
+    paths:
+      - tools/browser-atlas26.cjs
+      - .github/workflows/atlas-check31.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [walk, gallery]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Keep the follow-up bank out of the reference pool for deployed checks.
+      - uses: actions/checkout@v4
+        with:
+          ref: agartuu-16
+          path: deployed
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Run guest checks on the verified staging commit
+        env:
+          AG31_PROOF_PART: ${{ matrix.part }}
+        run: |
+          export AG31_TARGET_SHA="$(git -C deployed rev-parse HEAD)"
+          cp tools/browser-atlas26.cjs deployed/tools/browser-atlas26.cjs
+          npm install --prefix "$RUNNER_TEMP/atlas" --no-audit --no-fund playwright-core@1.65.2
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/atlas/node_modules/playwright-core"
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          export AG23_SHOTS="$RUNNER_TEMP/atlas-images"
+          node deployed/tools/browser-atlas26.cjs --staging
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-${{ matrix.part }}
+          path: ${{ runner.temp }}/atlas-images/*.png
+          retention-days: 7

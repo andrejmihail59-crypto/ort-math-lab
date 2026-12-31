@@ -12,6 +12,8 @@ const folder=process.env.AG23_SHOTS||dir;
 // the catalogue size. The staging job has only Playwright and Node installed.
 const editions={ORT_BANK_V7:[],ORT_RU72:[]};
 require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'../ort26.js'),'utf8'),{window:editions});
+const atlas={AG23_MODELS:require('../lab23-models')};
+require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname,'../lab31.js'),'utf8'),atlas);
 const expected=Array.from(editions.ORT_BANK_V7,r=>r.canonicalId).sort();
 assert(expected.length>=820 && new Set(expected).size===expected.length);
 assert.deepEqual(Array.from(editions.ORT_RU72,r=>r.canonicalId).sort(),expected);
@@ -34,7 +36,7 @@ async function practice(page,base,language){
     location.hash='resume';
     return {stems:items.map(q=>q.question),ids};
   },language);
-  assert.deepEqual(ids,expected,'Public 27.0 edition differs from checkout: '+language);
+  assert.deepEqual(ids,expected,'Public practice edition differs from checkout: '+language);
   await page.reload();
   await page.locator('[data-answer]').first().waitFor();
   for(let i=0;i<stems.length;i++){
@@ -56,12 +58,14 @@ async function run(){
     const base=staging?'https://agartuu-staging.onrender.com':'http://127.0.0.1:'+server.address().port;
     if(staging){
       const health=await (await fetch(base+'/health')).json();
-      assert(health.ok&&health.commit&&health.commit===process.env.GITHUB_SHA,'Unexpected staging revision');
+      assert(health.ok&&health.commit&&health.commit===(process.env.AG31_TARGET_SHA||process.env.GITHUB_SHA),'Unexpected staging revision');
     }
     const errors=[];
 
     fs.mkdirSync(folder,{recursive:true});
-    for(const mobile of process.env.ATLAS26_MOBILE?[true]:[false,true]){
+    const part=process.env.AG31_PROOF_PART||'all';
+    assert(['all','walk','gallery'].includes(part));
+    if(part!=='gallery')for(const mobile of process.env.ATLAS26_MOBILE?[true]:[false,true]){
       const page=await browser.newPage({serviceWorkers:'block',viewport:mobile?{width:390,height:844}:{width:1440,height:1020},hasTouch:mobile,isMobile:mobile});
       page.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});
       page.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,150))});
@@ -106,7 +110,13 @@ async function run(){
         assert.match(await page.locator('#explain').innerText(),/ — /);
         if(!['cubeSum','cone','cylinder','pyramid','prism'].includes(id)){
           const model=require('../lab23-models').find(item=>item.id===id);
-          assert.equal(await page.locator('#explain').innerText(),model.atlasParts[0].split('|')[mobile?0:1]);
+          const [ky,ru,latin,locKy,locRu]=atlas.AG31_LANDMARKS(model)[0];
+          const description=model.atlasParts[0].split('|')[mobile?0:1].split(' — ').slice(1).join(' — ');
+          const location=mobile?locKy:locRu;
+          assert(ky&&ru&&latin&&location&&description,id+' missing atlas metadata');
+          const sentence=description.replace(/^./u,ch=>ch.toUpperCase()).replace(/\.$/,'');
+          assert.equal(await page.locator('#explain').innerText(),
+            ky+' · '+ru+' · '+latin+' — '+location+'. '+sentence+'.',id+' '+lang);
         }
         console.log(mobile,id,(await page.locator('#explain').innerText()).slice(0,78));
         await page.locator('#parts button').first().click();
@@ -153,7 +163,7 @@ async function run(){
       await require('./reading26-check.cjs').checkReading(page,base,mobile?'ky':'ru',folder);
       await page.close();
     }
-    if(staging)await gallery(browser,base,folder,errors);
+    if(staging&&part!=='walk')await gallery(browser,base,folder,errors);
     assert.deepEqual(errors,[]);
   }finally{await browser.close()}
 }
