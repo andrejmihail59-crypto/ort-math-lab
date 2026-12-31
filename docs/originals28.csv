@@ -418,3 +418,13 @@ ort26-chair-007,D,read_argument,original,paired,practice
 ort26-chair-008,D,read_argument,original,paired,practice
 ort26-chair-009,D,read_context,original,paired,practice
 ort26-chair-010,D,read_style,original,paired,practice
+ort26-snowcover-001,D,read_context,original,paired,practice
+ort26-snowcover-002,D,read_argument,original,paired,practice
+ort26-snowcover-003,D,read_context,original,paired,practice
+ort26-snowcover-004,D,read_argument,original,paired,practice
+ort26-snowcover-005,D,read_infer,original,paired,practice
+ort26-snowcover-006,D,read_infer,original,paired,practice
+ort26-snowcover-007,D,read_style,original,paired,practice
+ort26-snowcover-008,D,read_infer,original,paired,practice
+ort26-snowcover-009,D,read_argument,original,paired,practice
+ort26-snowcover-010,D,read_style,original,paired,practice
