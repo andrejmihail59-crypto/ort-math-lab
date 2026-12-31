@@ -8,7 +8,7 @@ assert(archive&&root,'gallery32.cjs <31 captures> <32 captures>');
 const ctx={AG23_MODELS:require('../lab23-models')};
 for(const name of ['studies32','lab31'])vm.runInNewContext(fs.readFileSync(require.resolve('../'+name),'utf8'),ctx);
 const groups={biology:'Биология',geography:'География',math:'Математика',physics:'Физика',chemistry:'Химия'};
-const ui={teacher:'Мугалим',admin:'Администратор',classroom:'Класс',users:'Колдонуучулар',lab:'Лаборатория',home:'Башкы бет',exam:'ЖРТ',profile:'Профиль',settings:'Жөндөөлөр',subjects:'Предметтер',live:'QR таймаш',olympiad:'Олимпиада',plans:'Тарифтер',login:'Кирүү',register:'Катталуу',reset:'Сырсөздү калыбына келтирүү'};
+const ui={journal:'Электрондук журнал',attendance:'Катышуу',homework:'Үй тапшырмалары',archive:'Архив',notifications:'Билдирүүлөр',teacher:'Мугалим',admin:'Администратор',classroom:'Класс',users:'Колдонуучулар',lab:'Лаборатория',home:'Башкы бет',exam:'ЖРТ',profile:'Профиль',settings:'Жөндөөлөр',subjects:'Предметтер',live:'QR таймаш',olympiad:'Олимпиада',plans:'Тарифтер',login:'Кирүү',register:'Катталуу',reset:'Сырсөздү калыбына келтирүү'};
 const files=new Map(),rows=[];
 const photo=(base,...segments)=>{
  const file=path.join(base,...segments);
@@ -17,7 +17,7 @@ const photo=(base,...segments)=>{
  return files.get(file);
 };
 const pic=(...segments)=>photo(root,...segments);
-for(const [id,name] of Object.entries(ui)){
+for(const [id,name] of Object.entries(ui).sort(([a],[b])=>Number(b==='home')-Number(a==='home'))){
  const widths={};
  for(const w of [390,1440]){
    const file=w+'-'+id+'.png',views=[];
@@ -40,17 +40,19 @@ for(const m of [...ctx.AG23_MODELS,...ctx.AG31_DETAILS]){
    if(fs.existsSync(path.join(root,dir,f)))views.push([label,pic(dir,f)]);
  }
  if(m.sectionable)assert(views.some(v=>v[0].startsWith('37°')),id);
- for(const dir of ['systems','recut','details']){
+ for(const dir of ['bone','systems','recut','details']){
    if(!fs.existsSync(path.join(root,dir,prefix+'-macro.png')))continue;
    for(const [suffix,label] of [['cut45','45°'],['turned','Эки бөлүк'],['macro','Жакындан']])
-     views.push([label+' · 32, аралык текшерүү',pic(dir,prefix+'-'+suffix+'.png')]);
+     views.push([label+(dir==='bone'?' · 32':' · 32, аралык текшерүү'),pic(dir,prefix+'-'+suffix+'.png')]);
    break;
  }
  const desktop=[];
  if(bench[id])desktop.push(['32 · курал',pic('bench1440',bench[id]+'.png')]);
  for(const suffix of ['','-motion','-macro']){
    const f=prefix+suffix+'.png';
-   if(fs.existsSync(path.join(root,'desktop',f)))desktop.push(['32 · аралык текшерүү '+suffix,pic('desktop',f)]);
+   const key={'':'Жалпы көрүнүш','-motion':'Кыймыл','-macro':'Жакындан'}[suffix];
+   if(fs.existsSync(path.join(root,'close',f)))desktop.push([key+' · 32',pic('close',f)]);
+   else if(fs.existsSync(path.join(root,'desktop',f)))desktop.push([key+' · 32, аралык текшерүү',pic('desktop',f)]);
  }
  if(desktop.length)widths[1440]=desktop;
  rows.push({id,group:groups[subject],name:m.title.join(' / '),widths,old:!!old});

@@ -70,13 +70,13 @@
       cache: 'no-store', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
     });
     const data = await response.json();
-    if (!response.ok) throw Error(data.error || 'Сервер жеткиликсиз.');
+    if (!response.ok) throw Error(data.error || t('Сервер жеткиликсиз.','Сервер недоступен.'));
     return data;
   }
   async function update(body) {
     await api('classroom', body);
     await load();
-    status.textContent = 'Өзгөртүү сакталды.';
+    status.textContent = t('Өзгөртүү сакталды.','Изменения сохранены.');
   }
   function download(name, data, type) {
     const url = URL.createObjectURL(new Blob([data], { type }));
@@ -122,50 +122,50 @@
   function invite(parent, link, code) {
     const url = new URL(link, location.href).href;
     parent.append(el('p', 'Код: ' + code));
-    const anchor = el('a', 'Кошулуу шилтемеси');
+    const anchor = el('a', t('Кошулуу шилтемеси','Ссылка для вступления'));
     anchor.href = url;
     parent.append(anchor);
-    button(parent, 'QR кодду ачуу', async () => {
+    button(parent, t('QR кодду ачуу','Открыть QR-код'), async () => {
       const response = await fetch('/api/qr?text=' + encodeURIComponent(url));
-      if (!response.ok) throw Error('QR код жүктөлгөн жок.');
+      if (!response.ok) throw Error(t('QR код жүктөлгөн жок.','Не удалось загрузить QR-код.'));
       const payload = await response.json();
       const old = parent.querySelector('img');
       const image = old || el('img', undefined, 'ag16-invite-qr');
       image.src = payload.dataUrl;
-      image.alt = 'Төмөнкү код үчүн QR: ' + code;
+      image.alt = t('Төмөнкү код үчүн QR: ','QR-код для ') + code;
       if (!old) parent.append(image);
     });
   }
   function attendance(parent, group, owner) {
-    const pane = details(parent, 'Сабакка катышуу');
+    const pane = details(parent, t('Сабакка катышуу','Посещаемость'));
     const enter = form(pane);
     if (group.archivedAt) enter.hidden=true;
     else if (owner) {
-      const title = field(enter, 'Сабактын аталышы');
-      button(enter, '15 мүнөттүк QR катышууну ачуу', () => update({ action: 'attendance-open', id: group.id, title: title.value }));
+      const title = field(enter, t('Сабактын аталышы','Название занятия'));
+      button(enter, t('15 мүнөттүк QR катышууну ачуу','Открыть отметку по QR-коду на 15 минут'), () => update({ action: 'attendance-open', id: group.id, title: title.value }));
     } else {
-      const code = field(enter, 'Катышуу коду', 'text', params.get('group') === group.id ? params.get('attendance') || '' : '');
-      button(enter, 'Катыштым', () => update({ action: 'attendance-mark', id: group.id, code: code.value }), true);
+      const code = field(enter, t('Катышуу коду','Код посещаемости'), 'text', params.get('group') === group.id ? params.get('attendance') || '' : '');
+      button(enter, t('Катыштым','Отметиться'), () => update({ action: 'attendance-mark', id: group.id, code: code.value }), true);
       if (code.value) pane.open = true;
     }
     for (const session of (group.attendance || []).slice().reverse()) {
-      const block = details(pane, session.title + (session.marked ? ' · Катыштың' : ''));
+      const block = details(pane, session.title + (session.marked ? t(' · Катыштың',' · Присутствие отмечено') : ''));
       if (session.code) invite(block, 'classroom13.html?group=' + encodeURIComponent(group.id) + '&attendance=' + encodeURIComponent(session.code), session.code);
-      if (owner) block.append(el('p', session.attendees.length ? session.attendees.join(', ') : 'Катышуу белгилене элек.'));
+      if (owner) block.append(el('p', session.attendees.length ? session.attendees.join(', ') : t('Катышуу белгилене элек.','Отметок пока нет.')));
     }
   }
   function assignments(parent, group, owner) {
-    const pane = details(parent, 'Үй тапшырмалары');
+    const pane = details(parent, t('Үй тапшырмалары','Домашние задания'));
     if (owner && !group.archivedAt) {
       const bank=el('a',t('Суроолор банкынан тапшырма берүү','Назначить из банка вопросов'),'ag16-btn ag16-plain');
       bank.href='question-bank17.html?group='+encodeURIComponent(group.id);
       pane.append(bank);
       const supplemental=details(pane,t('Тексттик тапшырма','Текстовое задание'));
       const fields = form(supplemental);
-      const title = field(fields, 'Тапшырманын аталышы');
-      const instructions = field(fields, 'Шарттары', 'textarea');
-      const due = field(fields, 'Мөөнөтү', 'date');
-      button(fields, 'Тапшырма берүү', () => update({ action: 'assignment-create', id: group.id, title: title.value, instructions: instructions.value, due: due.value }));
+      const title = field(fields, t('Тапшырманын аталышы','Название задания'));
+      const instructions = field(fields, t('Шарттары','Условие'), 'textarea');
+      const due = field(fields, t('Мөөнөтү','Срок сдачи'), 'date');
+      button(fields, t('Тапшырма берүү','Выдать задание'), () => update({ action: 'assignment-create', id: group.id, title: title.value, instructions: instructions.value, due: due.value }));
     }
     for (const task of (group.assignments || []).slice().reverse()) {
       const block = details(pane, task.title);
@@ -175,9 +175,9 @@
         link.href='online-test.html?test='+encodeURIComponent(task.shareId);
         block.append(link);
       }
-      if (task.due) block.append(el('p', 'Мөөнөтү: ' + task.due));
+      if (task.due) block.append(el('p', t('Мөөнөтү: ','Срок сдачи: ') + task.due));
       if (owner) {
-        if (!task.submissions.length) block.append(el('p', 'Жооп жөнөтүлө элек.', 'ag16-muted'));
+        if (!task.submissions.length) block.append(el('p', t('Жооп жөнөтүлө элек.','Ответов пока нет.'), 'ag16-muted'));
         for (const submission of task.submissions) {
           const review = details(block, submission.memberId + (submission.reviewedAt ? ' · ' + submission.score + '/100' : ''));
           review.append(el('p', submission.answer));
@@ -186,9 +186,9 @@
           const score = field(fields, 'Балл / 100', 'number', submission.score ?? '');
           score.min = 0;
           score.max = 100;
-          const feedback = field(fields, 'Пикир', 'textarea', submission.feedback || '');
-          button(fields, 'Текшерүүнү сактоо', () => {
-            if (!score.value) throw Error('Баллды киргиз.');
+          const feedback = field(fields, t('Пикир','Комментарий'), 'textarea', submission.feedback || '');
+          button(fields, t('Текшерүүнү сактоо','Сохранить оценку'), () => {
+            if (!score.value) throw Error(t('Баллды киргиз.','Введите балл.'));
             return update({ action: 'assignment-review', id: group.id, task: task.id, submission: submission.id, score: Number(score.value), feedback: feedback.value });
           });
         }
@@ -196,8 +196,8 @@
         block.append(el('p', 'Балл: ' + task.mySubmission.score + '/100'), el('p', task.mySubmission.feedback || ''), el('p', task.mySubmission.answer));
       } else if (!group.archivedAt) {
         const fields = form(block);
-        const answer = field(fields, 'Жооп', 'textarea', task.mySubmission?.answer || '');
-        button(fields, task.mySubmission ? 'Жоопту жаңыртуу' : 'Жооп жөнөтүү', () => update({
+        const answer = field(fields, t('Жооп','Ответ'), 'textarea', task.mySubmission?.answer || '');
+        button(fields, task.mySubmission ? t('Жоопту жаңыртуу','Обновить ответ') : t('Жооп жөнөтүү','Отправить ответ'), () => update({
           action: 'assignment-submit', id: group.id, task: task.id, answer: answer.value
         }));
       }
@@ -216,42 +216,44 @@
     if (owner) {
       const members = group.members || [];
       const grades = members.map(member => member.average).filter(Number.isFinite);
-      node.append(el('p', `${members.length} окуучу · Орточо балл: ${grades.length ? Math.round(grades.reduce((sum, score) => sum + score, 0) / grades.length) : '—'}`));
-      const access = details(node, 'Окуучу кошуу');
+      node.append(el('p', `${t(members.length+' окуучу','Учеников: '+members.length)} · ${t('Орточо балл','Средний балл')}: ${grades.length ? Math.round(grades.reduce((sum, score) => sum + score, 0) / grades.length) : '—'}`));
+      const access = details(node, t('Окуучу кошуу','Добавить ученика'));
       if(!group.archivedAt)invite(access, 'classroom13.html?join=' + encodeURIComponent(group.code), group.code);
       else access.hidden=true;
-      const journal = details(node, 'Электрондук журнал');
-      if (!members.length) journal.append(el('p', 'Группага окуучу кошула элек.', 'ag16-muted'));
+      const journal = details(node, t('Электрондук журнал','Электронный журнал'));
+      if (!members.length) journal.append(el('p', t('Группага окуучу кошула элек.','В группе пока нет учеников.'), 'ag16-muted'));
       for (const member of members) {
-        const progress = details(journal, `${member.alias} · ${member.count} тест · Мыктысы ${member.best ?? '—'}`);
+        const progress = details(journal, `${member.alias} · ${t(member.count+' тест','Тестов: '+member.count)} · ${t('Мыктысы','Лучший балл')} ${member.best ?? '—'}`);
         for (const row of member.progress) progress.append(el('p', `${row.day} · ${row.score} / 245`));
       }
-      const paper = details(journal, 'AGARTUU Scan жыйынтыктары');
+      const paper = details(journal, t('AGARTUU Scan жыйынтыктары','Результаты AGARTUU Scan'));
       for (const record of group.paperGrades || []) {
         paper.append(el('p', `${record.alias} · ${record.title} · ${record.correct}/${record.total} · ${record.percent}%`));
       }
-      if (!(group.paperGrades || []).length) paper.append(el('p', 'Сакталган кагаз тест жок.'));
+      if (!(group.paperGrades || []).length) paper.append(el('p', t('Сакталган кагаз тест жок.','Нет сохранённых бумажных тестов.')));
       const report = [
-        ['Окуучу', 'Тесттер', 'Акыркы балл', 'Мыкты балл', 'Орточо балл'],
+        [t('Окуучу','Ученик'), t('Тесттер','Тесты'), t('Акыркы балл','Последний балл'), t('Мыкты балл','Лучший балл'), t('Орточо балл','Средний балл')],
         ...members.map(member => [member.alias, member.count, member.last, member.best, member.average]),
         [],
-        ['Сабак', 'Катышкандар'],
+        [t('Сабак','Занятие'), t('Катышкандар','Присутствовали')],
         ...(group.attendance || []).map(session => [session.title, session.attendees.join(', ')]),
         [],
-        ['Тапшырма', 'Окуучу', 'Балл'],
+        [t('Тапшырма','Задание'), t('Окуучу','Ученик'), 'Балл'],
         ...(group.assignments || []).flatMap(task => task.submissions.map(row => [task.title, row.memberId, row.score])),
         [],
-        ['Кагаз тести', 'Окуучу', 'Туура', 'Жоопсуз', 'Жалпы', 'Пайыз'],
+        [t('Кагаз тести','Бумажный тест'), t('Окуучу','Ученик'), t('Туура','Верно'), t('Жоопсуз','Без ответа'), t('Жалпы','Всего'), t('Пайыз','Процент')],
         ...(group.paperGrades || []).map(row => [row.title, row.alias, row.correct, row.unanswered, row.total, row.percent])
       ];
-      button(journal, 'Журналды CSV кылып жүктөө', () => csv('AGARTUU-classroom.csv', report));
-      button(journal, 'Excel отчетун жүктөө', () => excel(report));
-      button(journal, 'PDF катары басып чыгаруу', () => printReport(group.name, report));
-      const rename = details(node, 'Группанын атын өзгөртүү');
+      const downloads=el('div',undefined,'ag-journal-downloads');
+      journal.append(downloads);
+      button(downloads, t('Журналды CSV кылып жүктөө','Скачать журнал в CSV'), () => csv('AGARTUU-classroom.csv', report));
+      button(downloads, t('Excel отчетун жүктөө','Скачать отчёт Excel'), () => excel(report));
+      button(downloads, t('PDF катары басып чыгаруу','Распечатать в PDF'), () => printReport(group.name, report));
+      const rename = details(node, t('Группанын атын өзгөртүү','Переименовать группу'));
       if(!group.archivedAt){
         const fields = form(rename);
-        const name = field(fields, 'Жаңы аты', 'text', group.name);
-        button(fields, 'Атын сактоо', () => update({ action: 'rename', id: group.id, name: name.value }));
+        const name = field(fields, t('Жаңы аты','Новое название'), 'text', group.name);
+        button(fields, t('Атын сактоо','Сохранить название'), () => update({ action: 'rename', id: group.id, name: name.value }));
       }
       const action=group.archivedAt?t('Архивден чыгаруу','Восстановить из архива'):t('Архивге өткөрүү','Перенести в архив');
       button(rename,action,()=>{
@@ -259,19 +261,19 @@
       });
     }
     if (!owner && group.paperGrades?.length) {
-      const paper = details(node, 'Менин кагаз тесттерим');
+      const paper = details(node, t('Менин кагаз тесттерим','Мои бумажные тесты'));
       for (const record of group.paperGrades) paper.append(el('p', `${record.title} · ${record.correct}/${record.total} · ${record.percent}%`));
     }
     attendance(node, group, owner);
     assignments(node, group, owner);
-    if (!group.owned) button(node, 'Группадан чыгуу', () => update({ action: 'leave', id: group.id }));
+    if (!group.owned) button(node, t('Группадан чыгуу','Выйти из группы'), () => update({ action: 'leave', id: group.id }));
   }
   async function load() {
     account = await window.AGARTUU16.account;
     if (!account.email) {
       root.replaceChildren();
-      status.textContent = 'Группага кошулуу үчүн аккаунтка кир.';
-      const link = el('a', 'Аккаунтка кирүү', 'ag16-btn');
+      status.textContent = t('Группага кошулуу үчүн аккаунтка кир.','Войдите в аккаунт, чтобы вступить в группу.');
+      const link = el('a', t('Аккаунтка кирүү','Войти в аккаунт'), 'ag16-btn');
       link.href = 'login14.html?next=' + encodeURIComponent(location.pathname + location.search);
       root.append(link);
       return;
@@ -296,25 +298,25 @@
         const panel=el('div');panel.append(el('strong',String(value)),el('span',label));metrics.append(panel);
       }
       controls.append(metrics);
-      button(actions,'Жаңы группа түзүү',()=>modal('Жаңы группа түзүү',dialog=>{
-        const fields=form(dialog), name=field(fields,'Группанын аты');
-        button(fields,'Группа түзүү',()=>update({action:'create',name:name.value}),true);
+      button(actions,t('Жаңы группа түзүү','Создать новую группу'),()=>modal(t('Жаңы группа түзүү','Создать новую группу'),dialog=>{
+        const fields=form(dialog), name=field(fields,t('Группанын аты','Название группы'));
+        button(fields,t('Группа түзүү','Создать группу'),()=>update({action:'create',name:name.value}),true);
       }),true);
     }
     function joinDialog(){
       modal(t('Группага кошулуу','Вступить в группу'), dialog=>{
         const join=form(dialog);
-        const code=field(join,'Мугалим берген код','text',params.get('join')||'');
+        const code=field(join,t('Мугалим берген код','Код от учителя'),'text',params.get('join')||'');
         const alias=field(join,'Псевдоним','text',account.profile?.name?.split(/\s+/)[0]||'');
-        const consent=field(join,'Мугалимге машыгуу баллдарымды көрсөтүүгө макулмун','checkbox');
+        const consent=field(join,t('Мугалимге машыгуу баллдарымды көрсөтүүгө макулмун','Разрешаю учителю видеть мои результаты тренировок'),'checkbox');
         window.AGARTUU_SCAN_INVITE?.mount(join,{path:'/classroom13.html',key:'join',pattern:/^[A-Z0-9]{5,20}$/i,
           onCode(value){code.value=value;consent.focus();}});
-        button(join,'Кошулуу',async()=>{
+        button(join,t('Кошулуу','Вступить'),async()=>{
           await api('classroom',{action:'join',code:code.value,alias:alias.value,consent:consent.checked});
           history.replaceState(null,'','classroom13.html');
           params.delete('join');
           await load();
-          status.textContent='Группа кошулду.';
+          status.textContent=t('Группа кошулду.','Вы вступили в группу.');
         },true);
       });
     }
@@ -326,7 +328,7 @@
       const panel=card(grid,group.name);
       panel.classList.add('ag-classroom-group');
       if(group.teacherName&&!teacher)panel.append(el('p',t('Мугалим','Учитель')+' · '+group.teacherName));
-      panel.append(el('p', group.archivedAt?t('Архив','Архив'):teacher?`${group.members?.length||0} ${t('окуучу','учеников')}`:
+      panel.append(el('p', group.archivedAt?t('Архив','Архив'):teacher?`${t((group.members?.length||0)+' окуучу','Учеников: '+(group.members?.length||0))}`:
         `${(group.assignments||[]).filter(task=>!task.mySubmission?.reviewedAt).length} ${t('активдүү тапшырма','активных заданий')}`,'ag16-muted'));
       const open=el('a',t('Группаны ачуу','Открыть группу'),'ag16-btn ag16-plain');
       open.href='classroom13.html?group='+encodeURIComponent(group.id);
@@ -337,11 +339,11 @@
         if(tasks.length){const list=el('ul');for(const task of tasks)list.append(el('li',task.title+(task.due?' · '+task.due:'')));panel.append(list);}
       }
     }
-    if (!groups.length) grid.append(el('p', 'Группа жок.', 'ag16-empty'));
+    if (!groups.length) grid.append(el('p', t('Группа жок.','Групп пока нет.'), 'ag16-empty'));
     if (params.get('join'))joinDialog();
     if (location.hash === '#groupResults') grid.scrollIntoView();
     if (data.role === account.viewMode && ['admin','student'].includes(data.role)) {
-      const link = el('a', data.role === 'admin' ? 'Башкаруу панелин ачуу' : 'Мугалим болууга өтүнмө', 'ag16-btn');
+      const link = el('a', data.role === 'admin' ? t('Башкаруу панелин ачуу','Открыть панель управления') : t('Мугалим болууга өтүнмө','Заявка на роль учителя'), 'ag16-btn');
       link.href = data.role === 'admin' ? 'admin16.html' : 'account.html#teacherApplication';
       controls.append(link);
     }

@@ -119,12 +119,59 @@ async function run() {
 
   try{
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']});
+    if(process.argv.includes('--staff')){
+      const staff=await open(browser,teacher,{isMobile:false});
+      const student=await open(browser,learner,{isMobile:false});
+      const api=async(session,data)=>{
+        const reply=await session.context.request.fetch(base+'/api/account/classroom',{method:data?'POST':'GET',data});
+        assert.equal(reply.status(),200);
+        return reply.json();
+      };
+      await api(staff,{action:'create',name:'ЖРТ · 11'});
+      const {id,code}=(await api(staff)).groups[0];
+      await api(student,{action:'join',code,alias:'Айдана',consent:true});
+      await api(staff,{action:'assignment-create',id,title:'Геометрия',instructions:dark?'Постройте сечение куба.':'Кубдун кесилишин түзгүлө.'});
+      const {page,go}=staff;
+      const url='/classroom13.html?group='+encodeURIComponent(id);
+      await page.setViewportSize({width:1440,height:960});
+      const capture=async(name,selector)=>{
+        for(const width of [1440,390]){
+          await page.setViewportSize({width,height:width===390?860:960});
+          await page.waitForTimeout(320);
+          if(selector)await page.locator(selector).first().evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
+          await screenshot(page,width+'-'+name);
+          await noOverflow(page,name);
+          console.log(width,name);
+        }
+      };
+      await go(url);
+      const panels=page.locator('.ag-classroom-detail > details');
+      await panels.nth(4).waitFor({timeout:30000});
+      const labels=await panels.locator(':scope > summary').allTextContents();
+      assert.deepEqual([labels[1],labels[3],labels[4]],dark?['Электронный журнал','Посещаемость','Домашние задания']:['Электрондук журнал','Сабакка катышуу','Үй тапшырмалары']);
+      for(const [n,name] of [[1,'journal'],[3,'attendance'],[4,'homework']]){
+        await panels.nth(n).locator(':scope > summary').click();
+        await capture(name,'.ag-classroom-detail > details[open]');
+        await panels.nth(n).locator(':scope > summary').click();
+      }
+      await api(staff,{action:'archive-group',id,archived:true});
+      await go(url);
+      await panels.nth(2).locator(':scope > summary').click();
+      await capture('archive','.ag-classroom-detail > details[open]');
+      await page.setViewportSize({width:1440,height:960});
+      await page.locator('#ag17Notifications').click();
+      await page.locator('#ag17NotificationsHeading').waitFor();
+      await capture('notifications');
+      assert.deepEqual(errors,[]);
+      return;
+    }
     const shots=[
       [0,'home'],[3,'exam'],[9,'profile'],[10,'settings'],[14,'teacher'],[15,'classroom'],[18,'live'],[19,'admin'],[20,'users'],[22,'login'],[22,'register'],[['/login14.html?role=teacher&mode=reset','#submitAuth',null],'reset'],
       [['/plans.html','main',learner],'plans'],[['/olympiad22.html','main',learner],'olympiad'],[['/lab23.html#heart','#scene[data-anatomy=glb]',learner],'lab'],[['/subject15.html','main',learner],'subjects']
     ];
     const devices=new Map();
     for(const [n,id] of shots){
+      if(process.env.AG32_ONLY && !process.env.AG32_ONLY.split(',').includes(id))continue;
       const [url,selector,user]=typeof n==='number'?screens[n]:n;
       if(!devices.has(user))devices.set(user,await open(browser,user,{isMobile:false}));
       const {page,go}=devices.get(user);

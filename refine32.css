@@ -80,3 +80,9 @@ body.ag-home #ag16Sidebar .ag-navlink{color:var(--ink31)!important}
 body.ag-home #ag16Sidebar .ag-navlink:is([aria-current],:hover){color:var(--blue31)!important}
 body.ag-home #ag16Sidebar .ag-side-end :is(small,.ag-version){color:var(--muted31)!important}
 body.dark.ag-home .ag18-teacher .ag18-hero .ag18-date{color:#c0ddff}
+.ag-classroom-detail .ag-journal-downloads{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:12px
+}
+.ag-classroom-detail .ag-journal-downloads .ag16-btn{
+  min-height:44px;margin:0;flex:1 1 190px
+}
