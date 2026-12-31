@@ -33,13 +33,18 @@ const decisions=[
   {id:'ort26-quant-420',status:'ARCHIVED',date:'2026-12-31',reason:'Same five-object nonadjacency permutation as math-082',replacement:'ort26-repair-006'},
   {id:'ort26-quant-443',status:'ARCHIVED',date:'2026-12-31',reason:'Same comparison of consecutive fractions as quant-131',replacement:'ort26-repair-007'},
   {id:'ort26-quant-049',status:'ARCHIVED',date:'2026-12-31',reason:'Same two-digit parity and digit-sum count as math-038',replacement:'ort26-repair-008'},
-  {id:'ort26-quant-229',status:'ARCHIVED',date:'2026-12-31',reason:'Same sign check on the difference of squared sum and squared difference as quant-015',replacement:'ort26-repair-009'}
+  {id:'ort26-quant-229',status:'ARCHIVED',date:'2026-12-31',reason:'Same sign check on the difference of squared sum and squared difference as quant-015',replacement:'ort26-repair-009'},
+  {id:'ort26-quant-236',status:'ARCHIVED',date:'2026-12-31',reason:'Same five-value mean-to-median procedure as quant-029 with x equal to the mean',replacement:'ort26-repair-010'},
+  {id:'ort26-quant-251',status:'ARCHIVED',date:'2026-12-31',reason:'Same parity assumptions and b²−a key as quant-039',replacement:'ort26-repair-011'},
+  {id:'ort26-quant-759',status:'ARCHIVED',date:'2026-12-31',reason:'Same missing fifth value and median comparison as quant-029',replacement:'ort26-repair-012'}
 ];
 // Older identities retain their published source records. Apply shared skills
 // at assembly so cross-section variants also rotate together.
 const relatedSkills=new Map([
   ['separated-permutations',['math-082','repair-006']],
   ['squares-identity',['quant-015','repair-009']],
+  ['mean-and-order',['quant-029','repair-010','repair-012']],
+  ['parity-reasoning',['quant-039','repair-011']],
   ['digit-parity',['math-038','repair-008']],
   ['adjacent-fractions',['quant-131','repair-007']],
   ['arc-diameter',['quant-028','repair-003']],

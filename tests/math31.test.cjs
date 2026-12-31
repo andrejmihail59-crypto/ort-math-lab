@@ -195,3 +195,58 @@ test('31 · graph interpretation, tick marks, signs and strict inequalities thro
     }
   }
 });
+
+test('31 · independent keys for diagrams, identities and counting through quant-270',()=>{
+  const angles=n=>n+'°';
+  const digits=Array.from({length:450},(_,i)=>100+i*2).filter(n=>String(n).split('').reduce((a,b)=>a+Number(b),0)===5);
+  const meanX=50-(2+9+13+16);
+  const cases=[
+    [233,compare(49*2,11*9)],[234,1],[235,compare(2*Math.PI*6/6,6.3)],
+    [236,compare([2,9,13,16,meanX].sort((a,b)=>a-b)[2],meanX)],
+    [237,compare(8**2*1.5,100)],[265,compare(19*100,158*12)],
+    [266,1],[268,2],[270,indeterminate([-5+2,0],[-2+5,0])],[759,compare(7,8)]
+  ];
+  const values=[
+    [238,(123-43)/2],[240,angles(180-2*65)],[245,100*(6-1.5)/6],[246,10*(18-10)/2],
+    [247,'1/5'],[248,27/3],[249,'−1'],[250,17-11],[251,'b²−a'],[253,angles(128/2)],
+    [254,24-180/10],[257,(6**2+8**2)/4],[260,(-2-3)**2+1],[261,digits.length],
+    [262,2*3*2],[264,60+45-(100-15)]
+  ];
+  assert.equal(cases.length+values.length,26);
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const q=n=>rows.find(q=>q.canonicalId==='ort26-quant-'+n);
+    for(const [n,key] of cases)assert.equal(q(n).answer,key,'quant '+n);
+    for(const [n,v] of values){
+      assert.equal(q(n).options[q(n).answer],String(v),String(n));
+      assert.equal(q(n).options.filter(x=>x===String(v)).length,1);
+    }
+    assert.equal(q(260).question.split('\n').length,2);
+    assert.match(q(237).figure,/<text x="83" y="94">B</);
+  }
+});
+
+test('31 · independent medians and adjacent-coin reachability, both editions',()=>{
+  const core=require('../bank_core');
+  const sum=list=>list.reduce((s,n)=>s+n,0);
+  const medians=new Set(),gaps=new Set();
+  for(let a=1;a<22;a++)for(let b=a+1;b<22;b++)for(let c=b+1;c<22;c++)for(let d=c+1;d<22;d++){
+    const e=50-sum([a,b,c,d]);
+    if(d<e&&e<22)medians.add(compare((c+d)/2,12));
+  }
+  assert(medians.size>1);
+  for(let x=2;x<8;x++)for(let y=9;y<16;y++)if(sum([1,x,8,y,16])===45)gaps.add(y-x);
+  assert.deepEqual([...gaps],[10,8,6]);
+  let states=new Set([511]);
+  for(let i=0;i<3;i++)states=new Set([...states].flatMap(bits=>Array.from({length:8},(_,j)=>bits^(3<<j))));
+  const heads=new Set([...states].map(bits=>bits.toString(2).replaceAll('0','').length));
+  assert.deepEqual([...heads].sort(),[3,5,7]);
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const q=s=>rows.find(r=>r.canonicalId==='ort26-'+s);
+    for(const id of ['quant-236','quant-251','quant-759'])assert(!core.eligible(q(id)));
+    for(const id of ['repair-010','repair-011','repair-012'])assert(core.eligible(q(id)));
+    assert.equal(q('repair-010').answer,3);
+    const coins=q('repair-011');
+    assert.deepEqual(Array.from(coins.options).filter(n=>heads.has(+n)),[coins.options[coins.answer]]);
+    assert.equal(q('repair-012').answer,compare(Math.min(...gaps),5));
+  }
+});

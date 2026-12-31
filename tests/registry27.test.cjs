@@ -124,6 +124,41 @@ test('27 · every new KY/RU practice pair has one distinct worksheet position an
           row={...row,columns:['Кичине айланалардын узундуктарынын суммасы',row.columns[1]]};
         }
       }
+      if(row.canonicalId==='ort26-quant-234'&&!edition){
+        const revised="Белгилери ар башка эки сандын суммасынын модулу алардын модулдарынын айырмасынын модулуна барабар.";
+        assert(row.explanation.includes(revised));
+        row={...row,explanation:row.explanation.replace(revised,"Эки санды кошкондо алардын модулдарынын айырмасынын модулун алабыз.")};
+      }
+      if(row.canonicalId==='ort26-quant-237'){
+        const revised="<text x=\"83\" y=\"94\">B</text>";
+        assert(row.figure.includes(revised));
+        row={...row,figure:row.figure.replace(revised,"<text x=\"99\" y=\"103\">B</text>")};
+      }
+      if(row.canonicalId==='ort26-quant-237'){
+        const revised="<text x=\"162\" y=\"65\">D₁</text>";
+        assert(row.figure.includes(revised));
+        row={...row,figure:row.figure.replace(revised,"<text x=\"155\" y=\"59\">D₁</text>")};
+      }
+      if(row.canonicalId==='ort26-quant-245'&&!edition){
+        const revised="Өрүк кургатылганга чейин 6 кг, кургатылгандан кийин 1,5 кг болду. Массасы канча пайызга азайды?";
+        assert(row.question.includes(revised));
+        row={...row,question:row.question.replace(revised,"Кургатканда өрүктүн массасы 6 кг дан 1,5 кг га чейин азайды. Массасы канча пайызга азайды?")};
+      }
+      if(row.canonicalId==='ort26-quant-245'&&!edition){
+        const revised="Аны баштапкы массага бөлөбүз.";
+        assert(row.explanation.includes(revised));
+        row={...row,explanation:row.explanation.replace(revised,"Аны баштапкы 6 кг га бөлөбүз.")};
+      }
+      if(row.canonicalId==='ort26-quant-247'&&!edition){
+        const revised="Теңдеменин эки жагын тең бөлүмгө көбөйтсөк,";
+        assert(row.explanation.includes(revised));
+        row={...row,explanation:row.explanation.replace(revised,"Теңдеменин эки жагын x − 3 кө көбөйтсөк,")};
+      }
+      if(row.canonicalId==='ort26-quant-260'){
+        const revised="\\(f(x)=2x-3,\\ g(x)=x^2+1\\)\n\\(g(f(-1))=?\\)";
+        assert(row.question.includes(revised));
+        row={...row,question:row.question.replace(revised,"\\(f(x)=2x-3,\\quad g(x)=x^2+1,\\quad g(f(-1))=?\\)")};
+      }
       if(row.canonicalId==='ort26-quant-004'){
         const hand='M135 79L157.50 105.81M119.41 88A18 18 0 0 0 146.57 92.79';
         assert(row.figure.includes(hand));
