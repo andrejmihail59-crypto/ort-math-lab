@@ -1901,7 +1901,15 @@ export function create(canvas,onPick,redraw) {
       const moving=id.startsWith('micro')||id==='heart'||id==='lungs'||id==='circulation';
       materialSection(id,normal,point,moving?key+'|'+time:key,phi);
       cutGroup.visible=true;canvas.dataset.cutFaces=String(cutGroup.userData.regions);
-    }else if(cutGroup)cutGroup.visible=false;
+    }else{
+      if(cutGroup)cutGroup.visible=false;
+      // Solid geometry has a triangulated cap, not a tissue group. Count
+      // only actual filled regions, including the separate (a+b)³ tiles.
+      const regions=capMesh?.geometry.attributes.position.count>=3
+        ? (id==='cubeSum'?capMesh.children.filter(child=>child.isMesh).length:1)
+        : 0;
+      canvas.dataset.cutFaces=String(regions);
+    }
     const baseRotation=pivot.quaternion.clone();
     const saved=pivot.position.clone(),direction=normal.clone().applyQuaternion(pivot.quaternion);
     const factor=pivot.scale.x;
