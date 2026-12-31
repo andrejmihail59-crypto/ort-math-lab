@@ -49,6 +49,8 @@ const relatedSkills=new Map([
   ['mean-and-order',['quant-029','repair-010','repair-012']],
   ['parity-reasoning',['quant-039','repair-011']],
   ['odd-sum',['quant-102','repair-013']],
+  ['center-coordinates',['quant-384','quant-625']],
+  ['rectangle-diagonals',['quant-392','quant-903']],
   ['eliminate-middle',['quant-250','repair-014']],
   ['function-input',['quant-702','repair-015']],
   ['digit-parity',['math-038','repair-008']],

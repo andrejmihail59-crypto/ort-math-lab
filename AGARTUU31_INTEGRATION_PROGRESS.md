@@ -67,3 +67,8 @@
 ## 31I · comparisons, sectors and number line
 
 - 18 further pending reviews through quant-367. 218 new reviews, 591/2185 cumulative, 1594 pending. Improved KY/RU explanations, moved 120° clear of the cylinder arc, suppressed the hidden rear arc and fixed the open endpoint at −5. Visually checked the six drawings in the Chromium capture. Browser KY/RU 390/820/1440 clear, 25 focused tests passed, paired audit 3000 active in each edition. Next pending quant-372.
+
+## 31J · coordinates, ratios and related skills
+
+- 18 more pending IDs through quant-409 and the parallel cases quant-625 and 903. Verified the interval signs, possible ratios of whole fruit, 3D midpoint, rectangle diagonal and angle at its centre. Kept distinct skills but separated 384/625 and 392/903 in test selection. Chromium in two languages at all three widths, reviewed the contact sheet and passed 26 focused tests.
+- 236 individual old IDs reviewed since the merge, including 8 archived with replacements. 609/2185 cumulative. Next quant-411. Pending by section A 254, B 217, C1 332, C2 141, D 240, E 392 = 1576. The paired scan still reports 39 analogy overlap candidates and 312 numerical sequence differences. These are review flags, not confirmed defects.

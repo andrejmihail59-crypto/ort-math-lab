@@ -322,3 +322,40 @@ test('31I · check both keys and construction data on comparisons 329–353 and 
     assert.equal((227-135)/(155-135),4.6);
   }
 });
+
+test('31J · integer shares, coordinates, signs and changing order, including two related diagrams',()=>{
+  const star=(a,b)=>2*b-a;
+  const cmp=new Map([
+    [386,compare(480/16,480/15)],[387,compare(2**6*9**3,3**6*4**3)],
+    [391,0], // reciprocals with positive denominators differing by 2n
+    [392,compare(2*Math.hypot(84,45),Math.hypot(168,90))],
+    [393,compare(2**2+1,5)],[395,1], // c(a−b)<0
+    [397,0], // b(a+1)−a(b+1) = b−a > 0
+    [398,1], // x²−y² = (x−y)(x+y) < 0 in II
+    [404,indeterminate([-1,1],[1,-1])],
+    [407,indeterminate([1,.5+.25],[1,.8+.64])],
+    [408,indeterminate([210+159,108+159],[108+159,210+159])],
+    [409,1], // ad < bd < bc
+    [625,compare((-5+3+1+9)/2,4)],[903,compare((180-(180-120))/2,60)]
+  ]);
+  for(const rows of [window.ORT_BANK_V7,window.ORT_RU72]){
+    const q=n=>rows.find(r=>r.canonicalId==='ort26-quant-'+n);
+    for(const [n,k] of cmp)assert.equal(q(n).answer,k,String(n));
+    const correct=(n,match)=>assert.deepEqual(Array.from(q(n).options).filter(match),[q(n).options[q(n).answer]]);
+    correct(372,s=>{
+      const [a,b]=s.split(':').map(Number);
+      return !Array.from({length:16},(_,i)=>i).some(i=>b*i===a*(15-i));
+    });
+    correct(380,s=>s===((2**2+6**2)/4)+'π');
+    correct(381,s=>star(star(Number(s.replace('−','-')),3),5)===2);
+    correct(384,s=>s==='('+[-1,1,-1].map((v,i)=>(v+[3,5,3][i])/2).join(';')+')');
+    assert.match(q(380).figure,/r="63.24555"/);
+    assert(Math.abs(Math.hypot(60,20)-63.24555)<.00001);
+    assert.match(q(384).figure,/M69 136L200 18/);
+    assert.match(q(395).figure,/M50 76v12M95 76v12M135 76v12M213 76v12/);
+    assert.match(q(398).figure,/cx="100" cy="44"/);
+    assert.match(q(408).figure,/M30 130L88 26H196L240 130ZM59 78H218/);
+    assert.match(q(903).figure,/M118.546 69.5A19 19 0 0 1 151.454 69.5/);
+    assert(Math.abs(Math.atan2(100,221.603-48.397)-Math.PI/6)<.00001);
+  }
+});
