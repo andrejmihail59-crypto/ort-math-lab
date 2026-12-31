@@ -36,6 +36,8 @@ def reconcile(folder):
     done.update(('04-4', page) for page in (1, 2, 3, 4, 26))
     done.update(('05-1', page) for page in range(15, 29))
     done.update(('215-3', page) for page in range(10, 35))
+    done.update(('215-3', page) for page in range(35, 51))
+    done.update(('215-2', page) for page in [13, 14, *range(16, 20)])
     done.update(('215-2', page) for page in [*range(20, 31), *range(35, 44)])  # Subject previews stay in REVIEW.
     done.update(('215-3', page) for page in [6, *range(64, 78)])
     done.update(('04-4', page) for page in range(15, 26))

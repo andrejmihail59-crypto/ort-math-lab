@@ -51,6 +51,8 @@ test('The authored analogies have short prompts and retain the intended target a
 targetKy.push(...["бийик", "чатыр", "кумган", "көчөт", "элдешүү", "аякча", "тунук", "каардануу", "литр", "видеоредактор", "актоо", "үнөмчүл", "чебер", "кыл", "көптүк сан"]);
 targetRu.push(...["высокий", "палатка", "графин", "саженец", "помириться", "креманка", "прозрачное", "гневаться", "литр", "видеоредактор", "оправдывать", "бережливый", "умелый", "струна", "множественное"]);
 
+  targetKy.push(...["кыпчуур", "чычкан", "кой", "физика", "таң", "акын", "окутуучу", "өнөктөш", "кызаруу", "ачуу", "февраль", "бейшемби", "айнек", "суктануу", "кир", "өрүк", "аз", "күч", "өтүк", "нөшөрлөө", "шакекче", "ийленген", "чопо", "сактоо", "жыштык", "эске тутуу"]);
+  targetRu.push(...["пинцет", "мышь", "овца", "физика", "утро", "поэт", "педагог", "союзник", "румянец", "отпереть", "февраль", "четверг", "стекло", "восхищение", "грязь", "абрикос", "низкая", "сила", "сапог", "ливень", "звено", "выделанная", "глина", "хранить", "частота", "память"]);
   assert.equal(targetKy.length,targetRu.length);
   const ids=new Map();
   const {canonical}=require('../question-selection19');
@@ -86,7 +88,7 @@ test('28AJ · another stem or its reversal cannot supply a new analogy',()=>{
   for(const lang of ['ky','ru']){
     const all=bank.teacherRows(null,lang).filter(q=>q.sec==='C');
     const normalize=s=>s.toLowerCase().split(/\s*:\s*/).sort().join(':');
-    for(let i=322;i<=381;i++){
+    for(let i=322;i<=422;i++){
       const row=all.find(q=>q.canonicalId==='ort26-pair-'+i);
       const other=all.find(q=>q!==row&&[q.question,...q.options].some(s=>normalize(s)===normalize(row.question)));
       assert.equal(other?.id,undefined,row.id+' overlaps '+other?.id);
