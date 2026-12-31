@@ -26,3 +26,15 @@ test('30 · prevent analogy stems from recurring even reversed or in another ans
   }
  }
 });
+
+test('30 · no mirrored stem and correct pair survive in either active edition',()=>{
+ const norm=s=>s.toLowerCase().replace(/ё/g,'е').split(/\s*:\s*/).sort().join(':');
+ for(const language of ['ky','ru']){
+  const pairs=new Map();
+  for(const q of teacherRows(null,language).filter(q=>q.kind==='analogy'&&canonical(q).startsWith('ort26-'))){
+   const key=[norm(q.question),norm(q.options[q.answer])].sort().join('/');
+   assert(!pairs.has(key),q.id+' mirrors '+pairs.get(key));
+   pairs.set(key,q.id);
+  }
+ }
+});

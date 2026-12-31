@@ -21,7 +21,12 @@ function editorialLedger(events){
 }
 const decisions=[
   {id:'ort26-quant-768',status:'ARCHIVED',date:'2026-12-31',reason:'Same mixed-number subtraction template as ort26-quant-244',replacement:'ort26-repair-001'},
-  {id:'ort26-quant-949',status:'ARCHIVED',date:'2026-12-31',reason:'Same subtraction from equal fractions as ort26-quant-896',replacement:'ort26-repair-002'}
+  {id:'ort26-quant-949',status:'ARCHIVED',date:'2026-12-31',reason:'Same subtraction from equal fractions as ort26-quant-896',replacement:'ort26-repair-002'},
+  {id:'ort26-pair-161',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-011 in at least one edition',replacement:'ort26-pair-463'},
+  {id:'ort26-pair-240',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-180 in at least one edition',replacement:'ort26-pair-464'},
+  {id:'ort26-pair-249',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-143 in at least one edition',replacement:'ort26-pair-465'},
+  {id:'ort26-pair-257',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-234 in at least one edition',replacement:'ort26-pair-466'},
+  {id:'ort26-pair-292',status:'ARCHIVED',date:'2026-12-31',reason:'Mirrors stem and answer of ort26-pair-244 in at least one edition',replacement:'ort26-pair-467'}
 ];
 const decision=editorialLedger(decisions);
 const editorialStatus=row=>decision(row)?.status||'ACTIVE';

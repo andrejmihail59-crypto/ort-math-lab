@@ -32,3 +32,7 @@ pdf,page,number,section,status,reason
 215-3,42,,C,ordinal,Два примера без номера по порядку
 215-2,13-14,1,C,ordinal,Первый пример в каждом языковом подразделе
 04-4,10,22,A,replaced,ort26-quant-949 → ort26-repair-002
+01-2,12,20,C,replaced,ort26-pair-240 → ort26-pair-464
+02-1,12,9,C,replaced,ort26-pair-249 → ort26-pair-465
+02-1,12,17,C,replaced,ort26-pair-257 → ort26-pair-466
+02-3,10,11,C,replaced,ort26-pair-292 → ort26-pair-467
