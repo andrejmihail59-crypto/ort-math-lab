@@ -408,3 +408,13 @@ ort26-repair-014,B,systems,original,paired,practice
 ort26-repair-015,B,funvalue14,original,paired,practice
 ort26-repair-016,B,rem14,original,paired,practice
 ort26-repair-017,A,cmppower14,original,paired,practice
+ort26-chair-001,D,read_infer,original,paired,practice
+ort26-chair-002,D,read_argument,original,paired,practice
+ort26-chair-003,D,read_argument,original,paired,practice
+ort26-chair-004,D,read_infer,original,paired,practice
+ort26-chair-005,D,read_infer,original,paired,practice
+ort26-chair-006,D,read_style,original,paired,practice
+ort26-chair-007,D,read_argument,original,paired,practice
+ort26-chair-008,D,read_argument,original,paired,practice
+ort26-chair-009,D,read_context,original,paired,practice
+ort26-chair-010,D,read_style,original,paired,practice
