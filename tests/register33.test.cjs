@@ -32,8 +32,8 @@ test('33 · no reused source slots, missing translations or suppressed new items
     for(const [,,sec,num,id,prior] of registry){
       const q=pool.get(id);
       assert(q,id);assert.equal(q.sec,sec);assert(q.explanation.length>=40,id);
-      if(sec==='E'||sec==='B'){
-        const older=prior==='ort26-quant-309'?require('../bank-server').withheld[lang].find(item=>item.canonicalId===prior):pool.get(prior);
+      if(['E','B','C'].includes(sec)){
+        const older=['ort26-quant-309','ort26-pair-235','ort26-pair-240'].includes(prior)?require('../bank-server').withheld[lang].find(item=>item.canonicalId===prior):pool.get(prior);
         assert(older,prior);
         assert(testConflicts(q,[older]),prior);
       }
