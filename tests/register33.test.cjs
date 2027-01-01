@@ -42,3 +42,21 @@ test('33 · no reused source slots, missing translations or suppressed new items
   }
   assert.notEqual(compare((4-2)*2.2,5),compare((5-2)*3,5));
 });
+
+test('33 · three consecutive full verbal sections keep 20 analogies then 10 completions per language',()=>{
+  const {verbal,canonical}=require('../question-selection19');
+  for(const language of ['ky','ru']){
+    const pool=teacherRows(null,language).filter(q=>q.sec==='C');
+    const seen=new Set();
+    for(let i=0;i<3;i++){
+      const rows=verbal(pool,30,{full:true,section:'C',seen:[...seen],language});
+      assert.equal(rows.length,30);
+      for(const [position,row] of rows.entries()){
+        const completion=row.kind==='completion'||/^(complete|contrast|cause)/.test(row.topicId);
+        assert.equal(completion,position>=20,row.id);
+        assert(!seen.has(canonical(row)),row.id);
+        seen.add(canonical(row));
+      }
+    }
+  }
+});
