@@ -18,7 +18,7 @@ function audit(){
       const ru=subjects.translation(row);
       if(ru)stats.paired++;else stats.untranslated++;
       if(current.has(key)){assert(ru);stats.added++}
-      for(const [lang,v] of [['ky',row],['ru',ru]]){
+      for(const [lang,v] of [['ky',subjects.kyEdition(row)],['ru',ru]]){
         if(!v)continue;
         assert.equal(v[0],row[0]);assert.equal(v[3],row[3]);assert.equal(v[5],row[5]);assert.equal(v[6],row[6]);
         assert(v[0]&&v[1]&&v[4]&&Number.isInteger(v[3])&&v[2][v[3]],key);

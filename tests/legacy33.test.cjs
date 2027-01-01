@@ -66,3 +66,14 @@ test('33 · every active course row has a Russian edition including rows with no
     assert.deepEqual(ky[2],ru[2]);
   }
 });
+
+test('33 · prevent silent reassignment of 499 indexed localizations to unrelated legacy questions',()=>{
+  const {pairs,report}=require('../tools/audit-subject33.cjs')();
+  assert.equal(pairs.length,499);
+  const checksum=require('node:crypto').createHash('sha256').update(JSON.stringify(pairs)).digest('hex');
+  assert.equal(checksum,'a5fca817edf8c370bc702666e76bcec9574999c14046a4d6d5bf5d1dcd6c4c1f');
+  for(const [id,stats] of Object.entries(report)){
+    assert.equal(stats.active,stats.paired,id);
+    assert(stats.newIds>=3,id);
+  }
+});
