@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'), test=require('node:test');
 const bank=require('../subjects-server'), additions=require('../subject-additions33');
 const {gradeSubject}=require('../learning16-server');
-const keys={math:'213',physics:'221',chemistry:'102',biology:'103',history:'201',english:'230',kyrgyz:'130',russian:'201',geography:'312'};
+const keys={math:'213',physics:'221',chemistry:'102',biology:'103',history:'201',english:'230',kyrgyz:'130',russian:'201',geography:'312120312031221301230123021230210'};
 test('33 · new subject editions retain answer order and actual server scoring',()=>{
   for(const [subject,answers] of Object.entries(keys)){
     const qs=additions.filter(q=>q.subject===subject);
@@ -50,4 +50,30 @@ test('33 · independent calculations for subjects and measurements in SVG space'
   const heights=[121,41,101,21].map(y=>500+(121-y)*2.5);
   check('geography',1,heights.reduce((a,h,i)=>a+Math.max(0,h-(heights[i-1]??h)),0)+' м');
   check('geography',3,'1:'+8*75/12+' 000');
+});
+
+function verifySeries(subject,expected){
+  assert.equal(expected.length,30);
+  expected.forEach((value,i)=>{
+    const id='ort33-'+subject+'-'+String(i+4).padStart(3,'0');
+    const q=additions.find(q=>q.id===id);
+    for(const version of [q.ky,q.ru]){
+      const correct=version.options[q.answerIndex];
+      if(typeof value==='number'){
+        const number=parseFloat(correct.replace(/^1:/,'').replaceAll(' ','').replace('−','-').replace(',','.'));
+        assert(Math.abs(number-value)<1e-8,id+' '+correct+' vs '+value);
+      }else assert(value.includes(correct),id+' '+correct);
+    }
+  });
+}
+test('33 · geographic scales, solar times, bearings and altitude profile',()=>{
+  verifySeries('geography',[
+    18*.5/4.5,[100000,200000,250000,500000].find(n=>3600000/n<=16),.2*10000/1000,
+    (6.5/5-1)*100,(6+4/2)*(4*.25)**2,2*(3+5)*20-4,Math.hypot(6,8),7.5/3,6/4*6.5,60/.04*100/5,
+    ['50° ч. у.','50° в. д.'],20*111*Math.cos(Math.PI/3),38+180,['02:30'],42+48/60,180-80-15,
+    ['42° т. к.','42° с. ш.'],(315+80)%360,['Түндүк-чыгышта','На северо-востоке'],['42°35′'],
+    1873,-28-74,(1520-1320)/80,1050-(900+360/3),['Түштүккө','На юг'],['Чыгышка','На восток'],
+    1600+(137-109)*40/28,900+12/.6*100,1381,1440+.4*60
+  ]);
+  assert.match(additions.find(q=>q.id==='ort33-geography-030').svg,/L124 25L180 109L240 53/);
 });
