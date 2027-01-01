@@ -32,7 +32,11 @@ test('33 · no reused source slots, missing translations or suppressed new items
     for(const [,,sec,num,id,prior] of registry){
       const q=pool.get(id);
       assert(q,id);assert.equal(q.sec,sec);assert(q.explanation.length>=40,id);
-      if(sec==='E'||sec==='B')assert(testConflicts(q,[pool.get(prior)]),prior);
+      if(sec==='E'||sec==='B'){
+        const older=prior==='ort26-quant-309'?require('../bank-server').withheld[lang].find(item=>item.canonicalId===prior):pool.get(prior);
+        assert(older,prior);
+        assert(testConflicts(q,[older]),prior);
+      }
       if(!id.startsWith('ort26-summit-'))continue;
       assert.equal(q.answer,keys[+num-1],id);assert.equal(q.columns.length,2);
       assert(testConflicts(q,[pool.get(prior)]),prior);
@@ -116,5 +120,46 @@ test('33 · independently solve 01-2 B, validate the chart scales and projected 
     assert.match(q(40).figure,/L113.987 143.672/);
     assert(Math.abs(degrees(143.672-79,113.987-135)-360*.3)<.001);
     assert(q(42).figure.includes('L'+(76+244)/2+' 38'));
+  }
+});
+
+test('33 · 01-2 B 45–60 check parity, enumerate digits, solve and reproject figures',()=>{
+  const range=Array.from({length:101},(_,i)=>i);
+  const odd=range.map(n=>n-50).filter(n=>n%2);
+  const statements=[(m,n)=>m*(n+1),(m,n)=>m*m-n*n,(m,n)=>(m+1)*(n-1)];
+  assert.deepEqual(statements.map(f=>odd.every(m=>odd.every(n=>f(m,n)%4===0))),[false,true,true]);
+  const ratios=new Set();
+  for(let a=1;a<20;a++)for(let b=1;b<20;b++)if(4*a-3*b===b+2*(a+b))ratios.add(b/a);
+  assert.deepEqual([...ratios],[1/3]);
+  const order=Object.entries({a:Math.sqrt(7)/4,b:2/3,c:Math.sqrt(5)/3}).sort((a,b)=>a[1]-b[1]).map(x=>x[0]).join('<');
+  const terms=range.map(x=>123-6*x).filter(v=>v>0);
+  const values=[8,11,4,5,12,8,15].sort((a,b)=>a-b);
+  const expected=['II,III','1/3',order,3**2+5**2,81/(9*3),terms.reduce((s,v,i)=>s+(-1)**i*v,0),
+    48*2*75/360+'π',range.filter(n=>n>=10&&n<100&&n%2===0&&Math.floor(n/10)*(n%10)===18).length,
+    range.map(x=>x-50).filter(x=>Math.abs(3-2*x)===9).reduce((a,b)=>a+b),'25/4',
+    values[3]-values.reduce((a,b)=>a+b)/7,'2,4·10⁴','50−'+9*40/24/3+'t',(56-42)/2,'√6/4',
+    [...String(1001001*37)].filter(c=>c==='0').length];
+  assert(Math.abs(4**(Math.log2(10)-2)-25/4)<1e-12);
+  assert.equal(64000*3/8,2.4e4);
+  assert(Math.abs(Math.sqrt(3)/2/Math.SQRT2-Math.sqrt(6)/4)<1e-12);
+  for(const lang of ['ky','ru']){
+    const all=new Map(teacherRows(null,lang).map(r=>[r.canonicalId,r]));
+    const q=i=>all.get('ort26-ridge-0'+i);
+    expected.forEach((x,i)=>{
+      const r=q(i+45);
+      assert.equal(r.options.length,5);
+      assert.equal(r.options[r.answer],String(x).replace('-','−'),r.id);
+    });
+    const projected=[[0,-1],[-3,4],[2,7],[5,2]].map(([x,y])=>[108+15*x,121-15*y].join(' '));
+    assert(q(48).figure.includes('M'+projected.join('L')+'Z'));
+    for(const deg of [15,165]){
+      const t=deg*Math.PI/180;
+      const p=[133+63*Math.cos(t),79+63*Math.sin(t)].map(v=>v.toFixed(3)).join(' ');
+      assert.equal(q(51).figure.split(p).length,3);
+    }
+    assert.match(q(58).figure,/M30 139L80 19H150L240 139ZM80 19L170 139/);
+    assert.equal(Math.hypot(5,12)+Math.hypot(9,12)+14,42);
+    assert(q(59).figure.includes('M58 138L206 20M58 138L206 105'));
+    assert(q(59).figure.includes('cx="'+(58+206)/2+'" cy="'+(138+20)/2+'"'));
   }
 });
