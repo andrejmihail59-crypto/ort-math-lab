@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'), test=require('node:test');
 const bank=require('../subjects-server'), additions=require('../subject-additions33');
 const {gradeSubject}=require('../learning16-server');
-const keys={math:'213',physics:'221',chemistry:'102',biology:'103',history:'201',english:'230',kyrgyz:'130',russian:'201',geography:'312120312031221301230123021230210'};
+const keys={math:'213',physics:'221210310231203210312023102130213',chemistry:'102',biology:'103',history:'201',english:'230',kyrgyz:'130',russian:'201',geography:'312120312031221301230123021230210'};
 test('33 · new subject editions retain answer order and actual server scoring',()=>{
   for(const [subject,answers] of Object.entries(keys)){
     const qs=additions.filter(q=>q.subject===subject);
@@ -76,4 +76,16 @@ test('33 · geographic scales, solar times, bearings and altitude profile',()=>{
     1600+(137-109)*40/28,900+12/.6*100,1381,1440+.4*60
   ]);
   assert.match(additions.find(q=>q.id==='ort33-geography-030').svg,/L124 25L180 109L240 53/);
+});
+
+test('33 · mechanics, thermodynamics, optics and electricity in SI units',()=>{
+  const parallel=1/(1/6+1/3);
+  verifySeries('physics',[
+    2/(1/30+1/60),(7-3)/2,2*50/20,5*(9-4),24/60,9/2,50*(10-2),
+    100*200/(50*5),100*(.06**2-.02**2),(60+80*.5)/2,25*16,1000*18/6,
+    (2*80+3*20)/5,4200*2*30/840,50*2.3,150*400/300,60/120,3/(1/3),
+    18*parallel/(4+parallel)/6,(12-10)/2,20/5,2/(1/3)**2,1/(1/12-1/18),
+    Math.round(1000/(5-2))/10,2*7,600/1.5,60/Math.sqrt(4),340*.9,1240/2.5,8/2
+  ]);
+  assert.match(additions.find(q=>q.id==='ort33-physics-022').svg,/M105 82H137V40/);
 });
