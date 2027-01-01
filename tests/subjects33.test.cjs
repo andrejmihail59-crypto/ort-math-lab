@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'), test=require('node:test');
 const bank=require('../subjects-server'), additions=require('../subject-additions33');
 const {gradeSubject}=require('../learning16-server');
-const keys={math:'213',physics:'221210310231203210312023102130213',chemistry:'102',biology:'103',history:'201',english:'230',kyrgyz:'130',russian:'201',geography:'312120312031221301230123021230210'};
+const keys={math:'213',physics:'221210310231203210312023102130213',chemistry:'102120310231203213012301203210321',biology:'103',history:'201',english:'230',kyrgyz:'130',russian:'201',geography:'312120312031221301230123021230210'};
 test('33 · new subject editions retain answer order and actual server scoring',()=>{
   for(const [subject,answers] of Object.entries(keys)){
     const qs=additions.filter(q=>q.subject===subject);
@@ -88,4 +88,14 @@ test('33 · mechanics, thermodynamics, optics and electricity in SI units',()=>{
     Math.round(1000/(5-2))/10,2*7,600/1.5,60/Math.sqrt(4),340*.9,1240/2.5,8/2
   ]);
   assert.match(additions.find(q=>q.id==='ort33-physics-022').svg,/M105 82H137V40/);
+});
+
+test('33 · atomic structure, composition, charge, mole and volume balances',()=>{
+  verifySeries('chemistry',[
+    2+8+6,.8*11+.2*10,['K⁺'],['Li < Na < K'],['CH₂O'],100*28/(28+4+48),['CO₂'],1+2,
+    (14-2)/2,['Zn'],1+3+2+3,25*.8*44/100,.25*8,4-9/3,(120*5+80*20)/200,
+    (180*.25-18)/.75,1200*.1/40,2*20/100*25/200,['BaCl₂ + K₂SO₄'],25*.2*2/.5,
+    10**(5-3),['K₂O'],['2NO₂ ⇌ N₂O₄'],3/(2*.5**2),['CH₃–CH₂–CH₂–CH₃'],(14-8)/2,
+    6*(3+8/4),['CO₂'],6-4,.2*(2+3)
+  ]);
 });
