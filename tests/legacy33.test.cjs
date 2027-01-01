@@ -42,3 +42,16 @@ test('33 · excluded subject rows retain both versions and their historical answ
     }
   }
 });
+
+test('33 · language tasks localize instructions while retaining the language being assessed', () => {
+  for (const subject of ['russian', 'kyrgyz']) {
+    for (const row of subjects[subject].activeRows) {
+      const ky = subjects.kyEdition(row), ru = subjects.translation(row);
+      assert(ky && ru && ky[1] && ru[1] && ky[4] && ru[4]);
+      assert.equal(ky[3],ru[3]);
+      assert.equal(ky[6],ru[6]);
+      assert.notEqual(ky[4],ru[4]);
+      if (!row[6] || !row[6].match(/^(ort3|.*-j23)/)) assert.deepEqual(ky[2],ru[2]);
+    }
+  }
+});

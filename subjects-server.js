@@ -21,4 +21,5 @@ Object.defineProperty(subjects, 'hasLesson', { value(subject, id) {
   return Object.hasOwn(courses, subject) && courses[subject].some(lesson => lesson.id === id);
 } });
 Object.defineProperty(subjects, "translation", {value: row => context.window.AG33_TRANSLATION(row)});
+Object.defineProperty(subjects, "kyEdition", {value: row => context.window.AG33_KY(row)});
 module.exports = subjects;

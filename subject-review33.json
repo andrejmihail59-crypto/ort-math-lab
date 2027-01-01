@@ -20,5 +20,19 @@
     "42": "Same earliest event, dates and distractors as 69",
     "53": "Implausible alternatives including reversal of time",
     "60": "Same syndicated news independence test as 70"
+  },
+  "kyrgyz": {
+    "20": "Performer name given in the option, same as 44",
+    "40": "Identical placement and punctuation as 72",
+    "64": "Same opening address and comma as 72",
+    "66": "Identifies the trope in the prompt, example reused in 84"
+  },
+  "russian": {
+    "5": "Same initial address as 18 and final dangling comma",
+    "14": "Same perfective infinitive choice as 28",
+    "17": "Same three-noun list and conjunction as 34",
+    "25": "Same root stress test as 64",
+    "39": "Same two predicates and single subject as 61",
+    "57": "Same shared time modifier as 63"
   }
 }
