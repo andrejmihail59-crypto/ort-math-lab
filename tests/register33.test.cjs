@@ -14,7 +14,11 @@ const keys=[
   compare((4-1)*2+0.001,6),compare(Math.log(2**11/8)/Math.log(4),5),
   compare((15-8)*10,3*24),compare(5**12,25**5*5),compare(star(4,1),star(1,4)),
   compare(2*(4+3)/(6-5)-5,9),compare(2/3,(1/2+1/3)**2),
-  compare((fact(8)-fact(7))/fact(6),fact(5)/fact(2)),3
+  compare((fact(8)-fact(7))/fact(6),fact(5)/fact(2)),3,
+  compare(180-2*30,115),compare(20*0.75,120*0.12),compare(2*(18-7)-3*7,2),
+  compare((-2/3)**5,-((-2/3)**6)),compare(34/2-0.01,17),compare(-3/6,-4/9),
+  compare((4+1)*(4+2)/2,15),0,3,compare(360-(360-120),120),3,
+  compare(Math.hypot(1,0.5,0.5),Math.SQRT2),compare(-Math.sqrt(19+6),-5)
 ];
 test('33 · no reused source slots, missing translations or suppressed new items',()=>{
   const slots=new Set(),ids=new Set();
@@ -28,9 +32,20 @@ test('33 · no reused source slots, missing translations or suppressed new items
     for(const [,,sec,num,id,prior] of registry){
       const q=pool.get(id);
       assert(q,id);assert.equal(q.sec,sec);assert(q.explanation.length>=40,id);
+      if(sec==='E')assert(testConflicts(q,[pool.get(prior)]),prior);
       if(!id.startsWith('ort26-summit-'))continue;
       assert.equal(q.answer,keys[+num-1],id);assert.equal(q.columns.length,2);
       assert(testConflicts(q,[pool.get(prior)]),prior);
+      if(+num===18){
+        assert.match(q.figure,/M45 26H225V129.923/);
+        assert(Math.abs(180*Math.tan(Math.PI/6)-103.923)<0.001);
+      }
+      if(+num===24)assert.match(q.figure,/M72 76L168 28V108Z/);
+      if(+num===27){
+        const polar=angle=>[130+60*Math.cos(angle*Math.PI/180),79+60*Math.sin(angle*Math.PI/180)];
+        for(const angle of [160,280,40])assert(q.figure.includes(polar(angle).map(n=>n.toFixed(2)).join(' ')));
+      }
+      if(+num===29)assert(q.figure.includes('L'+(62+203)/2+' '+(58+22)/2));
       if(+num===4)assert.match(q.figure,/M18 126L171 34H241L228 126ZM158 126/);
       if(+num===6)assert.match(q.figure,/M57 68V80M131 68V80M191 68V80/);
       if(+num===9){
@@ -40,6 +55,12 @@ test('33 · no reused source slots, missing translations or suppressed new items
       }
     }
   }
+  const seq=[1,3];
+  while(seq.length<6)seq.push(seq.at(-2)+seq.at(-1));
+  assert.deepEqual([seq[3],seq[5]],[7,18]);
+  for(const ac of [13.5,15])assert(ac*ac>12**2+5**2&&ac<12+5);
+  for(const m of [-2,0])assert(Math.abs(m)===-m);
+  for(let p=-12;p<=12;p++)for(let q=-12;q<=12;q++)if(p+q<0&&p*p<q*q)assert(p>q);
   assert.notEqual(compare((4-2)*2.2,5),compare((5-2)*3,5));
 });
 

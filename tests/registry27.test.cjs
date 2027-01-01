@@ -80,6 +80,19 @@ test('27 · every new KY/RU practice pair has one distinct worksheet position an
       ['ort26-quant-168',["\\(\\lvert x-3\\rvert=5,\\ \\lvert y+1\\rvert=4,\\ x<0<y,\\quad xy=?\\)", "\\(\\lvert x-3\\rvert=5,\\ \\lvert y+1\\rvert=4\\)\n\\(x<0<y,\\quad xy=?\\)"]]
     ]);
     const legacy=[...map.values()].map(row=>{
+      // Pin the extra selection metadata before checking the unchanged content digest.
+      const number=Number(row.canonicalId.match(/^ort26-quant-(\d+)$/)?.[1]);
+      if(number>=265&&number<=294){
+        assert.equal(row.skillFamilyId,'ort33-compare-'+(number-264));
+        row={...row};
+        delete row.skillFamilyId;
+      }
+      const grammar=Number(row.canonicalId.match(/^ort26-grammar-(\d+)$/)?.[1]);
+      if(grammar>=81&&grammar<=110){
+        assert.equal(row.skillFamilyId,'ort33-sabak-'+(grammar-80));
+        row={...row};
+        delete row.skillFamilyId;
+      }
       if(row.canonicalId==='ort26-quant-140'){
         assert.equal(row.columns[0],'\\(\\frac{a+b+c+d+e}{5}\\)');
         row={...row,columns:['\\((a+b+c+d+e)/5\\)',row.columns[1]]};
