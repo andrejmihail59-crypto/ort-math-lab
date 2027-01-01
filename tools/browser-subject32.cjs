@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),asse
 for(const key of ['DATABASE_URL','RENDER','ORT_HTTPS'])delete process.env[key];
 process.env.ORT_DATA_DIR=fs.mkdtempSync(path.join(os.tmpdir(),'ag32-'));
 const {server,io}=require('../server');
-const records=require('../subject32'),out=process.env.SHOTS32;
+const records=process.env.CHECK33 ? require('../subject-additions33') : require('../subject32'),out=process.env.SHOTS32;
 if(out)fs.mkdirSync(out,{recursive:true});
 const widths=[390,820,1440];
 const expected={biology:40,chemistry:40,math:40,physics:40,history:40,kyrgyz:40,russian:40,english:50,geography:9};

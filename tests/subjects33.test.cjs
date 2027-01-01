@@ -1,0 +1,53 @@
+'use strict';
+const assert=require('node:assert/strict'), test=require('node:test');
+const bank=require('../subjects-server'), additions=require('../subject-additions33');
+const {gradeSubject}=require('../learning16-server');
+const keys={math:'213',physics:'221',chemistry:'102',biology:'103',history:'201',english:'230',kyrgyz:'130',russian:'201',geography:'312'};
+test('33 · new subject editions retain answer order and actual server scoring',()=>{
+  for(const [subject,answers] of Object.entries(keys)){
+    const qs=additions.filter(q=>q.subject===subject);
+    assert.equal(qs.map(q=>q.answerIndex).join(''),answers,subject);
+    for(const q of qs){
+      const index=bank[subject].rows.findIndex(x=>x[6]===q.id);
+      const row=bank[subject].rows[index];
+      assert(bank[subject].activeRows.includes(row));
+      for(const [edition,version] of [[row,q.ky],[bank.translation(row),q.ru]]){
+        assert.equal(edition[1],version.question);
+        assert.deepEqual([...edition[2]],version.options);
+        assert.equal(edition[4],version.explanation);
+        assert(edition[4].length>=40);
+        assert.equal(edition[3],q.answerIndex);
+      }
+      for(let j=0;j<4;j++){
+        const result=gradeSubject({id:crypto.randomUUID(),subject,responses:[[index,j]],elapsed:10});
+        assert.equal(result.correct,Number(j===q.answerIndex));
+      }
+    }
+  }
+});
+test('33 · independent calculations for subjects and measurements in SVG space',()=>{
+  const pick=(s,i)=>additions.find(q=>q.id==='ort33-'+s+'-00'+i);
+  function check(s,i,v){
+    const q=pick(s,i);
+    for(const lang of ['ky','ru'])assert.equal(q[lang].options[q.answerIndex],String(v),q.id);
+  }
+  assert.match(pick('math',1).svg,/M25 154L115 34L275 154ZM115 34V154/);
+  assert.equal((25-115)*(275-115)+(154-34)**2,0);
+  check('math',1,(120+Math.hypot(90,120))/10);
+  const alpha=Math.PI-Math.asin(3/5);
+  check('math',2,Math.round(25*(Math.cos(2*alpha)-Math.sin(2*alpha)))+'/25');
+  check('math',3,Math.log2((3-1)*(5-3)));
+  const graph=pick('physics',1).svg.match(/M41 39H117L231 159H269/);
+  assert(graph);
+  const speed=t=>t<2?4:t>5?-2:8-2*t;
+  let d=0,s=0;
+  for(let t=0;t<6;t++){const v=(speed(t)+speed(t+1))/2;d+=v;s+=Math.abs(v)}
+  check('physics',1,(s-Math.abs(d))+' м');
+  check('physics',3,1/(1/30+1/60)+' см');
+  check('chemistry',1,12-2*(12+6-14)+' л');
+  check('chemistry',2,60-35);
+  assert.match(pick('geography',1).svg,/M35 121L115 41L195 101L275 21/);
+  const heights=[121,41,101,21].map(y=>500+(121-y)*2.5);
+  check('geography',1,heights.reduce((a,h,i)=>a+Math.max(0,h-(heights[i-1]??h)),0)+' м');
+  check('geography',3,'1:'+8*75/12+' 000');
+});

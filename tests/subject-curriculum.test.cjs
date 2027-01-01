@@ -81,7 +81,7 @@ test('all nine expanded banks retain legacy indexes and contain unique, valid au
     }
   }
   assert.equal(generated, 528);
-  assert.equal([...ids].filter(id => !id.includes('-chapter-')).length, 744 + 48 + 24 + 14 + 64 + 29 + require('../subject32').length);
+  assert.equal([...ids].filter(id => !id.includes('-chapter-')).length, 744 + 48 + 24 + 14 + 64 + 29 + require('../subject32').length + require('../subject-additions33').length);
 });
 
 const oldMath = {
@@ -141,7 +141,7 @@ test('Beta 3 chapters add 15 worked cases each and preserve the complete Beta 2 
     'subject15-bank.js', 'subject-theory.js', 'subject-lessons-stem.js',
     'subject-lessons-humanities.js', 'subject-lessons-languages.js', 'subject-number-practice.js'
   ];
-  const expanded = ['subject-chapters-stem.js', 'subject-chapters-humanities.js', 'subject-chapters-languages.js','subject-syllabus17.js','subject-foundations21.js','subject-practice213.js','subject-practice214.js','subject23.js','subject31.js','subject32.js'];
+  const expanded = ['subject-chapters-stem.js', 'subject-chapters-humanities.js', 'subject-chapters-languages.js','subject-syllabus17.js','subject-foundations21.js','subject-practice213.js','subject-practice214.js','subject23.js','subject31.js','subject32.js','subject33.js','subject-additions33.js'];
   const load = file => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
   base.forEach(load);
   const before = Object.fromEntries(Object.entries(context.window.ORT15_SUBJECTS).map(([subject, { rows }]) =>
