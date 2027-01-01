@@ -60,7 +60,7 @@
   const actions = el('div', undefined, 'ag16-actions');
   actions.append(button(t("Машыгууну баштоо","Начать практику"), () => start()), button(t("Алсыз темалар","Слабые темы"), () => start(true)), button(t("PDF тест жана жооп барагы","Тест и бланк ответов PDF"), printTest));
 
-  const activeEntries = subjectId => bank[subjectId].rows.map((question, index) => ({ question:window.AGARTUU_I18N.language==="ru" ? window.AG23_RU_ROWS.get(question[6]) || question : question, index }))
+  const activeEntries = subjectId => bank[subjectId].rows.map((question, index) => ({ question:window.AGARTUU_I18N.language==="ru" ? window.AG33_TRANSLATION(question) || question : question, index }))
     .filter(({ index }) => !window.AGARTUU_LEGACY_ARCHIVE(subjectId, index));
   function pool() {
     return activeEntries(subjects.value)
