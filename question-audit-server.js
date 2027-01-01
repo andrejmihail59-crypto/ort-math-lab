@@ -103,6 +103,8 @@ const archivedVerbal = new Set([
   '700156','710332','710333','710334','710338','710339','710340',
   '710344','710345','710346','710350','710351','710352'
 ]);
+// Editorial decision batch 2027-01-01. Keys are permanent course row indexes.
+const reviewedSubjects = require('./subject-review33.json');
 const archivedKyrgyzCourse = new Set(['6','16','19']);
 function redundantLanguage(source,id) {
   return source==='ky' ? archivedVerbal.has(id) : source==='kyrgyz' && archivedKyrgyzCourse.has(id);
@@ -130,6 +132,7 @@ function inspect(items, source) {
     if (main && ((supplement ? ![4,6].includes(options.length) : options.length !== (item.sec==='B'?5:4)) || !text(item.explanation) ||
         (item.sec==='A' && (item.columns?.length !== 2 || item.columns.some(column=>!text(column)))) ||
         (item.sec==='D' && (!text(item.passage) || !item.passageId)))) codes.push('ortFormat');
+    if (Object.hasOwn(reviewedSubjects,source) && Object.hasOwn(reviewedSubjects[source],id)) codes.push('editorialFamily');
     if (redundantLanguage(source,id)) codes.push('languageQuality');
     if (editorialFamily(item, source)) codes.push('editorialFamily');
     if (templates.has(templateKey(item))) codes.push('templateVariant');

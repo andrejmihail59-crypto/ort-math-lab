@@ -7,7 +7,7 @@ const {gradeSubject} = require('../learning16-server');
 
 test('33 · legacy pairs share scoring indexes, levels and topics without falling back to Kyrgyz', () => {
   const counts = audit();
-  for (const id of ['math','physics','chemistry','geography']) {
+  for (const id of ['math','physics','chemistry','biology','history','geography']) {
     assert.equal(counts[id].untranslated, 0, id);
     const bank = subjects[id];
     for (const row of bank.activeRows) {
@@ -28,5 +28,17 @@ test('33 · similarity is given and both scales yield the same answers in KY and
     const ru = subjects.translation(row);
     assert.match(ru[1],/подобн/i);
     for (const r of [row,ru]) assert.equal(parseFloat(r[2][r[3]]),value);
+  }
+});
+
+test('33 · excluded subject rows retain both versions and their historical answer key', () => {
+  for (const [subject, entries] of Object.entries(require('../subject-review33.json'))) {
+    for (const [index, reason] of Object.entries(entries)) {
+      const bank = subjects[subject], row = bank.rows[+index];
+      assert(reason && row && !bank.activeRows.includes(row), subject+index);
+      assert.equal(subjects.translation(row)[3], row[3]);
+      const old = gradeSubject({subject, id:crypto.randomUUID(), responses:[[+index,row[3]]], elapsed:1});
+      assert.equal(old.correct,1);
+    }
   }
 });

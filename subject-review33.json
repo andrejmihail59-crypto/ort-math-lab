@@ -1,0 +1,24 @@
+{
+  "biology": {
+    "6": "Same mitochondrial ATP question as 75, less precise about respiration",
+    "10": "Same xylem transport direction and key as 43",
+    "13": "Same blood cell and oxygen question as 41",
+    "19": "Same decomposer identification as 51",
+    "24": "Same cross and complementary probability as 37",
+    "27": "Phenotype giveaway with two identical recessive homozygotes",
+    "61": "Same dye transport experiment as 77",
+    "64": "Distractors unrelated to transpiration",
+    "66": "All distractors are colours unrelated to swimming",
+    "72": "Same conditional heterozygote calculation as 76"
+  },
+  "history": {
+    "5": "Same UN foundation year as 46",
+    "6": "Same change to union republic as 40",
+    "12": "Answer repeated in the question itself",
+    "17": "Same industrial revolution origin as 43",
+    "21": "Contemporary primary source, same skill as 25 with less specific provenance",
+    "42": "Same earliest event, dates and distractors as 69",
+    "53": "Implausible alternatives including reversal of time",
+    "60": "Same syndicated news independence test as 70"
+  }
+}
