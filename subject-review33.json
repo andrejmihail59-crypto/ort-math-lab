@@ -34,5 +34,18 @@
     "25": "Same root stress test as 64",
     "39": "Same two predicates and single subject as 61",
     "57": "Same shared time modifier as 63"
+  },
+  "english": {
+    "4": "Same since and year gap as 52",
+    "6": "Same rain and future conditional as 33",
+    "8": "Invented comparative forms with no plausible distractor",
+    "10": "Three ungrammatical options all signalled by extra to",
+    "12": "Garble in all three reported speech distractors",
+    "14": "Incoherent tense and time markers in distractors",
+    "19": "Selfish is not a precise opposite of generous",
+    "28": "Same since and year gap as 52",
+    "34": "No grammatical competing modal verb option",
+    "63": "Same open conditional form as 33 and 6",
+    "65": "Same past counterfactual completion as 57"
   }
 }
