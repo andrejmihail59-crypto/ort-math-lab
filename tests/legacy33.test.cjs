@@ -7,7 +7,7 @@ const {gradeSubject} = require('../learning16-server');
 
 test('33 · legacy pairs share scoring indexes, levels and topics without falling back to Kyrgyz', () => {
   const counts = audit();
-  for (const id of ['math','physics','geography']) {
+  for (const id of ['math','physics','chemistry','geography']) {
     assert.equal(counts[id].untranslated, 0, id);
     const bank = subjects[id];
     for (const row of bank.activeRows) {
