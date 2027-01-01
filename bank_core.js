@@ -67,10 +67,11 @@ const relatedSkills=new Map([
   ['root-exponent',['quant-062','repair-005']]
 ].flatMap(([skill,ids])=>ids.map(id=>['ort26-'+id,'ort30-'+skill])));
 // Rotate new 01-3 questions with their predecessors, retaining older shared skills.
-for(let i=1;i<=30;i++){
+for(let i=1;i<=57;i++){
   const suffix=String(i).padStart(3,'0');
   const prior='ort26-quant-'+suffix;
-  const family=relatedSkills.get(prior)||'ort33-pass-'+suffix;
+  const family=(i===35||i===36)?'ort26-loans':i===49?relatedSkills.get('ort26-repair-008'):
+    relatedSkills.get(prior)||'ort33-pass-'+suffix;
   relatedSkills.set(prior,family);
   relatedSkills.set('ort26-pass-'+suffix,family);
 }

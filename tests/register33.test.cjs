@@ -33,9 +33,10 @@ test('33 · no reused source slots, missing translations or suppressed new items
       const q=pool.get(id);
       assert(q,id);assert.equal(q.sec,sec);assert(q.explanation.length>=40,id);
       if(['E','B','C'].includes(sec)){
-        const older=['ort26-quant-309','ort26-pair-235','ort26-pair-240'].includes(prior)?require('../bank-server').withheld[lang].find(item=>item.canonicalId===prior):pool.get(prior);
+        const older=['ort26-quant-049','ort26-quant-309','ort26-pair-235','ort26-pair-240'].includes(prior)?require('../bank-server').withheld[lang].find(item=>item.canonicalId===prior):pool.get(prior);
         assert(older,prior);
-        assert(testConflicts(q,[older]),prior);
+        if(prior==='ort26-quant-049')assert(testConflicts(q,[pool.get('ort26-repair-008')]));
+        else assert(testConflicts(q,[older]),prior);
       }
       if(!id.startsWith('ort26-summit-'))continue;
       assert.equal(q.answer,keys[+num-1],id);assert.equal(q.columns.length,2);
@@ -171,7 +172,7 @@ test('33 · 01-3 A, solve comparisons and check the plotted dimensions',()=>{
     c(5/11,0.45),c(1070,1008),c((-2)**2,3+2),c(-.5+1,.5),
     c(75*9,700),c(Math.ceil(1+7)-1,8),c(Math.SQRT2,Math.sqrt(3)-1),c((3/6+2)/5,.5),
     c(7*12,7*7+12*3),c(24*29,17*41),c(4*(-1),0),c(24/3,8),c(-101+99+102-100,0),
-    c(64*3/5,25*3/2),c(75*4,300),c(Math.log2(4/2),0),c(8**2+3**2-11*3/2,57),
+    c(64*3/5,25*3/2),c(75*4,300),c(Math.log2(4/2),0),c(((8-3)*8+3**2)/2,25),
     c(1/.6,1/.8),c(20/4*Math.SQRT2,7),3,c(Math.sqrt(5**2-3**2),4),
     c(2**(Math.log(7)/Math.log(4)+1),6),3,c(135*Math.PI/180,2),c((4+9)/2,7),c(36+36/2,9*6)
   ];
@@ -196,7 +197,7 @@ test('33 · 01-3 A, solve comparisons and check the plotted dimensions',()=>{
     assert(Math.abs(100*Math.sqrt(3)-173.205)<.001);
     assert.match(fig(16),/M69 51L198.904 126/);
     assert(Math.abs(75*Math.sqrt(3)-129.904)<.001);
-    assert.match(fig(21),/M47 134V22H159V92H201Z/);
+    assert.match(fig(21),/M47 134L159 22V92ZM159 134V92H201Z/);
     assert.equal((159-47)/8,(201-159)/3);
     assert.match(fig(23),/M80 134V24H190V134Z/);
     assert.match(fig(25),/cx="136" cy="79" r="60"/);
@@ -205,5 +206,57 @@ test('33 · 01-3 A, solve comparisons and check the plotted dimensions',()=>{
     assert.match(fig(28),/M75 79H195M135 79L177.426 36.574/);
     assert(Math.abs(Math.hypot(42.426,42.426)-60)<.001);
     assert.match(fig(30),/M112 109H200L68 137L200 21/);
+  }
+});
+
+test('33 · 01-3 B, independent solutions, calibrated drawings and calendar',()=>{
+  const rows=registry.filter(r=>r[0]==='01-3'&&r[2]==='B');
+  assert.equal(rows.length,27);
+  const digits=n=>Math.floor(n/10)+n%10;
+  const count=Array.from({length:90},(_,i)=>i+10).filter(n=>digits(n)===10&&n%4===0).length;
+  const first=Array.from({length:7},(_,i)=>i+1).filter(i=>[i,i+7,i+14,i+21,i+28].filter(d=>d<=31&&d%2===0).length===3);
+  assert.deepEqual(first,[2]);
+  assert.equal((18-first[0])%7,2);
+  const expected=['2,136','12p²q',Math.floor(503/8),'−3',8000,1000*(10-4),'13/30','x⁶','I,II',7,
+    60*35/84,'m−5','N',((3*5+1)/2+4)/3,33/3*4,1023-999,null,'50°',count,'−10,5°',
+    18/(1-.5-.2-.05), '−1/32768',8*Math.sqrt(2*37.5/3),7-35/5,'1/3','67,5°',null];
+  assert.equal(((-2/4)**3/4)**3,-1/32768);
+  assert.equal(3*(40/8)**2/2,37.5);
+  assert.equal((60+45-85)/60,1/3);
+  for(const lang of ['ky','ru']){
+    const pool=new Map(teacherRows(null,lang).map(q=>[q.canonicalId,q]));
+    const q=n=>pool.get(rows[n-31][4]);
+    for(const [i,[,page,,num,id]] of rows.entries()){
+      assert.equal(+num,i+31);
+      assert.equal(+page,5+[34,38,43,49,53].filter(end=>+num>end).length);
+      const item=q(+num);
+      assert.equal(new Set(item.options).size,5);
+      if(expected[i]!=null)assert.equal(item.options[item.answer],String(expected[i]),id);
+    }
+    assert.equal(q(57).options[q(57).answer],lang==='ky'?'Бейшемби':'Четверг');
+    assert.match(q(47).options[q(47).answer],/frac\{200t\}\{200\+kt\}/);
+    assert.deepEqual([...q(37).options].filter(s=>{
+      const [a,b]=s.split('/').map(Number);return a*12>b*5&&a*9<b*4;
+    }),['13/30']);
+    assert.match(q(33).figure,/M55 79H135L175 9.718/);
+    assert(Math.abs(Math.hypot(40,79-9.718)-80)<.001);
+    const bars=q(35).figure;
+    assert.equal(q(36).figure,bars);
+    assert(testConflicts(q(35),[q(36)]));
+    assert.deepEqual([...bars.matchAll(/>(20\d\d)</g)].map(m=>+m[1]),[2019,2020,2021,2022,2023]);
+    assert.deepEqual([...bars.matchAll(/130V(\d+)H/g)].map(m=>(130-m[1])/10),[8,4,6,10,8]);
+    assert.match(q(40).figure,/cx="200" cy="103"/);
+    assert.equal((200-60)/20,7);
+    assert.match(q(43).figure,/x="210" y="63">N/);
+    assert.equal(120+(150-60),210);
+    assert.match(q(45).figure,/M38.005 79L135 23L231.995 79/);
+    assert(Math.abs(Math.hypot(96.995,56)-112)<.001);
+    assert.match(q(48).figure,/H157L240.91 130ZM157 30L110.369 130/);
+    for(const [angle,run] of [[50,83.91],[65,46.631]])assert(Math.abs(100/Math.tan(angle*Math.PI/180)-run)<.001);
+    assert.match(q(51).figure,/M135 79L113.987 14.328/);
+    assert(Math.abs(68*Math.sin(Math.PI/10)-(135-113.987))<.001);
+    assert.match(q(53).figure,/M27 43L99 115L243 43Z/);
+    assert.match(q(56).figure,/M25 116L90 51L246.924 116ZM90 116V51L155 116/);
+    assert(Math.abs(65*Math.SQRT2-(246.924-155))<.001);
   }
 });
