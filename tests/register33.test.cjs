@@ -32,7 +32,7 @@ test('33 · no reused source slots, missing translations or suppressed new items
     for(const [,,sec,num,id,prior] of registry){
       const q=pool.get(id);
       assert(q,id);assert.equal(q.sec,sec);assert(q.explanation.length>=40,id);
-      if(sec==='E')assert(testConflicts(q,[pool.get(prior)]),prior);
+      if(sec==='E'||sec==='B')assert(testConflicts(q,[pool.get(prior)]),prior);
       if(!id.startsWith('ort26-summit-'))continue;
       assert.equal(q.answer,keys[+num-1],id);assert.equal(q.columns.length,2);
       assert(testConflicts(q,[pool.get(prior)]),prior);
@@ -79,5 +79,42 @@ test('33 · three consecutive full verbal sections keep 20 analogies then 10 com
         seen.add(canonical(row));
       }
     }
+  }
+});
+
+test('33 · independently solve 01-2 B, validate the chart scales and projected angles',()=>{
+  const orderedPairs=Array.from({length:5},(_,i)=>[0,1,2,3,4].filter(j=>j!==i)).flat();
+  const solutions=[];
+  for(let x=-20;x<=20;x++)for(let y=-20;y<=20;y++)if(3*x-2*y===16&&2*x-3*y===9)solutions.push(x+y);
+  assert.deepEqual(solutions,[7]);
+  const speeds=[12-3,12+3];
+  const lengths=Array.from({length:99},(_,i)=>i+1).filter(d=>d/speeds[0]+d/speeds[1]===8);
+  assert.deepEqual(lengths,[45]);
+  const products=Array.from({length:4},(_,i)=>(2*i+2)*(18-2*i));
+  const expected=[(3**8-3**6)/3**5,solutions[0],orderedPairs.length,(60+40)+'°',10+5+15,
+    'x²/4−3xy+9y²','12n+33',2*8+Math.round(16*Math.sin(Math.PI/6)),lengths[0],
+    54*(100-50-30)/30,Math.round(331-0.6*18),14*(2*2-1),'−'+16**3+'/'+15**3,Math.max(...products)];
+  for(const [x,y] of [[2,3],[-1,4],[7,-1]])assert.equal((x/2-3*y)**2,x*x/4-3*x*y+9*y*y);
+  for(const n of [1,2,10])assert.equal(45+12*(n-1),12*n+33);
+  assert(Math.abs((-4/5)**3/(4/3)**-3+4096/3375)<1e-12);
+  for(const lang of ['ky','ru']){
+    const all=new Map(teacherRows(null,lang).map(r=>[r.canonicalId,r]));
+    const q=i=>all.get('ort26-ridge-'+String(i).padStart(3,'0'));
+    expected.forEach((value,i)=>{
+      const row=q(i+31);
+      assert.equal(row.options.length,5);
+      assert.equal(row.options[row.answer],String(value),row.id);
+    });
+    const degrees=(dy,dx)=>Math.atan2(dy,dx)*180/Math.PI;
+    assert.match(q(34).figure,/213.593L101.575 31L85 125/);
+    assert(Math.abs(degrees(94,101.575-85)-80)<.01);
+    assert(Math.abs(degrees(94,213.593-101.575)-40)<.01);
+    const bars=[...q(35).figure.matchAll(/M48 (\d+)H(\d+)V\d+H48/g)].map(m=>(+m[2]-48)/9);
+    assert.deepEqual(bars,[12,5,15,10,8]);
+    assert.match(q(38).figure,/H216.277ZM50 126L133.138 78/);
+    assert(Math.abs(degrees(96,166.277)-30)<.001);
+    assert.match(q(40).figure,/L113.987 143.672/);
+    assert(Math.abs(degrees(143.672-79,113.987-135)-360*.3)<.001);
+    assert(q(42).figure.includes('L'+(76+244)/2+' 38'));
   }
 });

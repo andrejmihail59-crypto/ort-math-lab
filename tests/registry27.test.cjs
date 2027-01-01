@@ -82,7 +82,7 @@ test('27 · every new KY/RU practice pair has one distinct worksheet position an
     const legacy=[...map.values()].map(row=>{
       // Pin the extra selection metadata before checking the unchanged content digest.
       const number=Number(row.canonicalId.match(/^ort26-quant-(\d+)$/)?.[1]);
-      if(number>=265&&number<=294){
+      if(number>=265&&number<=308){
         assert.equal(row.skillFamilyId,'ort33-compare-'+(number-264));
         row={...row};
         delete row.skillFamilyId;
