@@ -163,3 +163,47 @@ test('33 · 01-2 B 45–60 check parity, enumerate digits, solve and reproject f
     assert(q(59).figure.includes('cx="'+(58+206)/2+'" cy="'+(138+20)/2+'"'));
   }
 });
+
+test('33 · 01-3 A, solve comparisons and check the plotted dimensions',()=>{
+  const c=compare;
+  const answers=[
+    c(24-18/3*2,(24-18)*2),c(4-2*3,2*-2),c(84/7,-84/7),c(360-(310-120),165),
+    c(5/11,0.45),c(1070,1008),c((-2)**2,3+2),c(-.5+1,.5),
+    c(75*9,700),c(Math.ceil(1+7)-1,8),c(Math.SQRT2,Math.sqrt(3)-1),c((3/6+2)/5,.5),
+    c(7*12,7*7+12*3),c(24*29,17*41),c(4*(-1),0),c(24/3,8),c(-101+99+102-100,0),
+    c(64*3/5,25*3/2),c(75*4,300),c(Math.log2(4/2),0),c(8**2+3**2-11*3/2,57),
+    c(1/.6,1/.8),c(20/4*Math.SQRT2,7),3,c(Math.sqrt(5**2-3**2),4),
+    c(2**(Math.log(7)/Math.log(4)+1),6),3,c(135*Math.PI/180,2),c((4+9)/2,7),c(36+36/2,9*6)
+  ];
+  assert.notEqual(c(2+7,18),c(6+21,18));
+  assert.notEqual(c(4,6),c(20,18));
+  const rows=registry.filter(r=>r[0]==='01-3'&&r[2]==='A');
+  assert.equal(rows.length,30);
+  for(const lang of ['ky','ru']){
+    const pool=new Map(teacherRows(null,lang).map(q=>[q.canonicalId,q]));
+    const fig=n=>pool.get(rows[n-1][4]).figure;
+    rows.forEach(([,p,,n,id,prior],i)=>{
+      const q=pool.get(id);
+      assert.equal(+n,i+1);
+      assert.equal(+p,1+(i>=8)+(i>=18)+(i>=25));
+      assert.equal(q.answer,answers[i],id);
+      assert(testConflicts(q,[pool.get(prior)]),id);
+    });
+    assert.match(fig(4),/107.422 55.86L135 79L178.301 104/);
+    assert(Math.abs(Math.atan2(135-107.422,79-55.86)*180/Math.PI-50)<.002);
+    assert.match(fig(8),/M48 73V85M132 73V85M216 73V85/);
+    assert.match(fig(11),/M45 130V30H218.205V130ZM45 130L145 30/);
+    assert(Math.abs(100*Math.sqrt(3)-173.205)<.001);
+    assert.match(fig(16),/M69 51L198.904 126/);
+    assert(Math.abs(75*Math.sqrt(3)-129.904)<.001);
+    assert.match(fig(21),/M47 134V22H159V92H201Z/);
+    assert.equal((159-47)/8,(201-159)/3);
+    assert.match(fig(23),/M80 134V24H190V134Z/);
+    assert.match(fig(25),/cx="136" cy="79" r="60"/);
+    assert.equal(Math.hypot(136-100,79-31),60);
+    assert.match(fig(27),/M93 72V84M167 72V84/);
+    assert.match(fig(28),/M75 79H195M135 79L177.426 36.574/);
+    assert(Math.abs(Math.hypot(42.426,42.426)-60)<.001);
+    assert.match(fig(30),/M112 109H200L68 137L200 21/);
+  }
+});
