@@ -1,0 +1,44 @@
+'use strict';
+const assert=require('node:assert/strict'),test=require('node:test');
+const {teacherRows}=require('../managed-question-bank17-server');
+const {testConflicts}=require('../question-selection19');
+const registry=require('node:fs').readFileSync(require.resolve('../docs/bank33.csv'),'utf8')
+  .trim().split(/\r?\n/).slice(1).map(line=>line.split(','));
+const compare=(a,b)=>a===b?2:a>b?0:1;
+const star=(a,b)=>(a-b)*(a+2*b);
+const fact=n=>n<2?1:n*fact(n-1);
+const keys=[
+  compare(49*100,273*18),compare((15-6)*2/3,15*2/3-6),compare(42/7,42*0.14),
+  compare((158-18)*(126-34)/2,(228-158)*(126-34)),compare(36-12+1,25),
+  compare((-2+3)**2,(-2-3)**2),compare((4*13+9+17)/6,13),compare(2.5-4,-10),
+  compare((4-1)*2+0.001,6),compare(Math.log(2**11/8)/Math.log(4),5),
+  compare((15-8)*10,3*24),compare(5**12,25**5*5),compare(star(4,1),star(1,4)),
+  compare(2*(4+3)/(6-5)-5,9),compare(2/3,(1/2+1/3)**2),
+  compare((fact(8)-fact(7))/fact(6),fact(5)/fact(2)),3
+];
+test('33 · no reused source slots, missing translations or suppressed new items',()=>{
+  const slots=new Set(),ids=new Set();
+  for(const [pdf,page,sec,num,id,prior,status] of registry){
+    slots.add([pdf,page,sec,num].join('/'));ids.add(id);
+    assert.notEqual(id,prior);assert.equal(status,'author-checked');
+  }
+  assert.equal(slots.size,registry.length);assert.equal(ids.size,registry.length);
+  for(const lang of ['ky','ru']){
+    const pool=new Map(teacherRows(null,lang).map(q=>[q.canonicalId,q]));
+    for(const [,,sec,num,id,prior] of registry){
+      const q=pool.get(id);
+      assert(q,id);assert.equal(q.sec,sec);assert(q.explanation.length>=40,id);
+      if(!id.startsWith('ort26-summit-'))continue;
+      assert.equal(q.answer,keys[+num-1],id);assert.equal(q.columns.length,2);
+      assert(testConflicts(q,[pool.get(prior)]),prior);
+      if(+num===4)assert.match(q.figure,/M18 126L171 34H241L228 126ZM158 126/);
+      if(+num===6)assert.match(q.figure,/M57 68V80M131 68V80M191 68V80/);
+      if(+num===9){
+        assert.match(q.figure,/M14 28L248 145/);assert.match(q.figure,/cx="198" cy="100"/);
+        for(const [u,v] of [[14,28],[248,145]])assert.equal((120-v)/20,4-(u-38)/40);
+        assert((120-100)/20>4-(198-38)/40);
+      }
+    }
+  }
+  assert.notEqual(compare((4-2)*2.2,5),compare((5-2)*3,5));
+});
